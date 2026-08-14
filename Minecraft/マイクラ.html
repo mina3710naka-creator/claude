@@ -401,7 +401,7 @@
             COBWEB: 259, LILY_PAD: 260,
             MELON: 261, MELON_SEEDS: 262,
             PUMPKIN_SEEDS: 263,
-            DARK_OAK_PLANK2: 264, DARK_OAK_STAIR: 265, DARK_OAK_DOOR: 266,
+            DARK_OAK_STAIR: 265, DARK_OAK_DOOR: 266,
             NETHERITE_HOE: 267, C_SWORD: 268, C_PICK: 269, C_AXE: 270, C_SHOVEL: 271, C_HOE: 272,
             // ===== 水流・溶岩流（流体シミュレーション用） =====
             FLOWING_WATER: 273, FLOWING_LAVA: 274,
@@ -409,7 +409,9 @@
             GOLDEN_APPLE: 275, FIREWORK: 276, CLOCK: 277, COMPASS: 278,
             IRON_NUGGET: 279, GOLD_NUGGET: 280, NETHER_STAR: 281,
             BLAZE_ROD: 282, BLAZE_POWDER: 283,
-            POTION_HEALING: 284, POTION_SPEED: 285
+            POTION_HEALING: 284, POTION_SPEED: 285,
+            // ===== 欠落していたブロック定義（バグ修正で追加） =====
+            BEDROCK: 286, VINES: 287, BOOK: 288
         };
 
         const PROPS = {
@@ -698,7 +700,12 @@
             [BLOCKS.BLAZE_ROD]: { ja: 'ブレイズロッド', en: 'Blaze Rod', isItem: true, fuelValue: 120 },
             [BLOCKS.BLAZE_POWDER]: { ja: 'ブレイズパウダー', en: 'Blaze Powder', isItem: true },
             [BLOCKS.POTION_HEALING]: { ja: '回復のポーション', en: 'Potion of Healing', isItem: true },
-            [BLOCKS.POTION_SPEED]: { ja: '俊敏のポーション', en: 'Potion of Swiftness', isItem: true }
+            [BLOCKS.POTION_SPEED]: { ja: '俊敏のポーション', en: 'Potion of Swiftness', isItem: true },
+            // バグ修正: 未定義だった BLOCKS.BEDROCK / VINES / BOOK を追加
+            // (ネザー/オーバーワールドの床・天井生成と、苔石・本棚レシピが参照していたが定義が欠落していた)
+            [BLOCKS.BEDROCK]: { ja: '岩盤', en: 'Bedrock', color: '#3a3a3a', drop: 0, hard: 3600000, req: 'pick', minTier: 99 },
+            [BLOCKS.VINES]: { ja: 'つた', en: 'Vines', isItem: true, color: '#3a6b2a' },
+            [BLOCKS.BOOK]: { ja: '本', en: 'Book', isItem: true, color: '#b08040' }
         };
 
         const _ = null;
@@ -1604,8 +1611,6 @@
             "                ","   1   1   1   1","   2   2   2   2","   3   3   3   3",
             "                ","  1   1   1   1 ","  2   2   2   2 ","  3   3   3   3 ",
             "                ","                ","                ","                "] };
-        // 265 DARK_OAK_PLANK2 (same as 207)
-        TEX_DATA[264] = TEX_DATA[207];
         // 266 DARK_OAK_STAIR (same as dark oak plank)
         TEX_DATA[265] = TEX_DATA[207];
         // 267 DARK_OAK_DOOR
@@ -3051,7 +3056,7 @@
                 }
                 
                 for(let k of needed) {
-                    if (!this.chunks.has(k) && !this.chunkBuildQueue.includes(k)) {
+                    if (!this.chunks.has(k) && !this.chunkBuildQueue.some(q => q.key === k)) {
                         const [kx, kz] = k.split(',').map(Number);
                         const dx = kx - cx, dz = kz - cz;
                         const dist = dx*dx + dz*dz;
@@ -5775,13 +5780,15 @@
             }
 
             update(delta, player, ticks, ui) {
-                const isNightSpawn = app.timeOfDay > 0.5;
-                if (isNightSpawn) {
-                    if (Math.floor(ticks) % 7 === 0) {
-                        this._trySpawnAroundPlayer(player);
-                    }
-                } else {
-                    if (Math.floor(ticks) % 80 === 0) {
+                // バグ修正: Math.floor(ticks) % N === 0 はfps依存で、高fpsでは同じtickに何度も
+                // 一致し過剰発火、低fpsでは倍数を飛び越えて発火しないことがあったため、
+                // 「新しい整数tickに入った瞬間」だけを検知するエッジトリガー方式に変更
+                const tickInt = Math.floor(ticks);
+                if (tickInt !== this._lastSpawnCheckTick) {
+                    this._lastSpawnCheckTick = tickInt;
+                    const isNightSpawn = app.timeOfDay > 0.5;
+                    const interval = isNightSpawn ? 7 : 80;
+                    if (tickInt % interval === 0) {
                         this._trySpawnAroundPlayer(player);
                     }
                 }
@@ -6297,7 +6304,8 @@
 
             _bindEvents() {
                 document.addEventListener('keydown', e => {
-                    if (e.code === 'KeyZ') {
+                    // ポインタロック中（プレイ中）のみ有効。メニューの入力欄でのタイプに反応しないようにする
+                    if (e.code === 'KeyZ' && this.controls.isLocked) {
                         app.cameraMode = ((app.cameraMode || 0) + 1) % 3;
                         return;
                     }
@@ -6312,7 +6320,7 @@
                             this._lastHandStateKey = null; 
                             this.ui.render();
                         }
-                        if (e.code >= 'Digit1' && e.code <= 'Digit9') this.ui.setHotbar(parseInt(e.key)-1);
+                        if (e.code >= 'Digit1' && e.code <= 'Digit9') this.ui.setHotbar(parseInt(e.code.slice(5))-1);
                         
                         if (this.ui.isOpen) return;
                         
@@ -6365,6 +6373,9 @@
 
             loadStats(worldId) {
                 const saved = JSON.parse(localStorage.getItem(`voxel_world_${worldId}_stats`) || 'null');
+                // バグ修正: 保存されていた次元（ネザー/オーバーワールド）を復元する。
+                // world.updateChunks() が呼ばれる前に反映しないと、誤った次元の地形が生成されてしまう。
+                if (window.app) window.app.dimension = (saved && saved.dimension) || 'overworld';
                 if (saved) {
                     this.health = saved.health; this.hunger = saved.hunger; this.breath = saved.breath || 20;
                     this.camera.position.set(saved.x, saved.y, saved.z);
@@ -6373,9 +6384,9 @@
                     this.controls.getObject().rotation.y = saved.rotY || 0;
                 } else {
                     this.health = 20; this.hunger = 20; this.breath = 20;
-                    this.spawn(true); 
+                    this.spawn(true);
                 }
-                if(this.health <= 0) this.health = 20; 
+                if(this.health <= 0) this.health = 20;
                 this.calculateArmor();
                 this.ui.updateStatusBars(this.health, this.hunger, this.breath, this.armor);
                 this.fallHighestY = this.camera.position.y;
@@ -6383,10 +6394,11 @@
 
             saveStats() {
                 if(!this.world.worldId) return;
-                safeLocalStorageSet(`voxel_world_${this.world.worldId}_stats`, JSON.stringify({ 
+                safeLocalStorageSet(`voxel_world_${this.world.worldId}_stats`, JSON.stringify({
                     health: this.health, hunger: this.hunger, breath: this.breath,
                     x: this.camera.position.x, y: this.camera.position.y, z: this.camera.position.z,
-                    rotX: this.controls.getObject().rotation.x, rotY: this.controls.getObject().rotation.y
+                    rotX: this.controls.getObject().rotation.x, rotY: this.controls.getObject().rotation.y,
+                    dimension: (window.app && window.app.dimension) || 'overworld'
                 }));
             }
 
@@ -6453,24 +6465,22 @@
                 requestAnimationFrame(tickBall);
             }
 
-            takeDamage(amount, attackDir = null) {
+            takeDamage(amount, attackDir = null, noKnockback = false) {
                 if (this.mode !== 'survival' || this.health <= 0) return;
-                
+
+                // シールドは方向のある物理攻撃のみ防げる（炎上・溶岩・落下等の無方向ダメージは防げない）
                 const offHand = this.ui.inv[84];
-                if (offHand && PROPS[offHand.id] && PROPS[offHand.id].tool === 'shield' && this.isSneaking) {
-                    let isFrontal = true;
-                    if (attackDir) {
-                        const facingDir = new THREE.Vector3();
-                        this.camera.getWorldDirection(facingDir);
-                        facingDir.y = 0; facingDir.normalize();
-                        attackDir = attackDir.clone(); attackDir.y = 0; attackDir.normalize();
-                        isFrontal = facingDir.dot(attackDir) < 0.3;
-                    }
+                if (attackDir && offHand && PROPS[offHand.id] && PROPS[offHand.id].tool === 'shield' && this.isSneaking) {
+                    const facingDir = new THREE.Vector3();
+                    this.camera.getWorldDirection(facingDir);
+                    facingDir.y = 0; facingDir.normalize();
+                    const dirFlat = attackDir.clone(); dirFlat.y = 0; dirFlat.normalize();
+                    const isFrontal = facingDir.dot(dirFlat) < 0.3;
                     if (isFrontal) {
                         if(offHand.dur === undefined) offHand.dur = PROPS[offHand.id].maxDur;
                         offHand.dur -= 1;
                         if(offHand.dur <= 0) { this.ui.inv[84] = null; this.ui.render(); }
-                        return; 
+                        return;
                     }
                     // 非正面からの攻撃はシールドで防げない
                 }
@@ -6492,8 +6502,8 @@
                 this.health -= Math.max(1, Math.floor(amount));
                 SoundManager.playHurt();
                 
-                // バグ修正: プレイヤーへのノックバックを実装
-                if (attackDir) {
+                // プレイヤーへのノックバック（noKnockback指定時や無方向ダメージ時は適用しない）
+                if (attackDir && !noKnockback) {
                     this._kbVelX = (this._kbVelX || 0) + attackDir.x * 6.0;
                     this._kbVelZ = (this._kbVelZ || 0) + attackDir.z * 6.0;
                     if (!this.isFlying) this.vel.y = Math.max(this.vel.y, 4.5);
@@ -6707,7 +6717,7 @@
 
                 if (inLava) {
                     if (Math.floor(performance.now() / 500) % 2 === 0) {
-                        if (!this.lavaTick) { this.takeDamage(4, new THREE.Vector3(0,0,0), true); this.lavaTick = true; }
+                        if (!this.lavaTick) { this.takeDamage(4, null, true); this.lavaTick = true; }
                     } else { this.lavaTick = false; }
                     this.onFire = Math.max(this.onFire, 15); // 溶岩中は常に炎上
                 } else {
@@ -6722,7 +6732,7 @@
                     this.onFire -= delta;
                     if (Math.floor(performance.now() / 1000) !== this._lastFireTick) {
                         this._lastFireTick = Math.floor(performance.now() / 1000);
-                        this.takeDamage(1, new THREE.Vector3(0,0,0), true);
+                        this.takeDamage(1, null, true);
                     }
                     // 画面を炎色に
                     const ov = document.getElementById('damage-overlay');
@@ -7750,6 +7760,8 @@
                             if (bid && bid !== BLOCKS.AIR && PROPS[bid] && PROPS[bid].hard >= 0) {
                                 // modsに直接書き込み（チャンク再構築をトリガーしない）
                                 this.world.mods.set(`${bx},${by},${bz}`, BLOCKS.AIR);
+                                // バグ修正: チェスト/かまど等が爆破された時、blockEntitiesのゴミが残り続けるのを防ぐ
+                                this.world.blockEntities.delete(`${bx},${by},${bz}`);
                                 const chunkX = Math.floor(bx / CHUNK_SIZE);
                                 const chunkZ = Math.floor(bz / CHUNK_SIZE);
                                 affectedChunks.add(`${chunkX},${chunkZ}`);
@@ -8064,7 +8076,7 @@
             }
 
             isPlank(id) { return [BLOCKS.PLANK, BLOCKS.BIRCH_PLANK, BLOCKS.ACACIA_PLANK, BLOCKS.JUNGLE_PLANK, BLOCKS.DARK_OAK_PLANK, BLOCKS.MANGROVE_PLANK, BLOCKS.CHERRY_PLANK].includes(id); }
-            isLog(id) { return [BLOCKS.WOOD, BLOCKS.BIRCH_LOG, BLOCKS.ACACIA_LOG, BLOCKS.JUNGLE_LOG].includes(id); }
+            isLog(id) { return [BLOCKS.WOOD, BLOCKS.BIRCH_LOG, BLOCKS.ACACIA_LOG, BLOCKS.JUNGLE_LOG, BLOCKS.DARK_OAK_LOG, BLOCKS.MANGROVE_LOG, BLOCKS.CHERRY_LOG].includes(id); }
 
             initStatusIcons() {
                 const drawIcon = (color, inner) => {
@@ -8265,11 +8277,14 @@
 
             buildCreativePanel() {
                 const list = document.getElementById('creative-list'); list.innerHTML = '';
-                const HIDDEN_IDS = new Set([BLOCKS.OAK_STAIR]);
+                // STONE_BUTTON/STONE_PRESSURE_PLATE: PROPSが未定義の未実装ブロックのため非表示
+                // （表示するとホバー時のツールチップ参照でクラッシュする）
+                const HIDDEN_IDS = new Set([BLOCKS.OAK_STAIR, BLOCKS.STONE_BUTTON, BLOCKS.STONE_PRESSURE_PLATE]);
                 Object.keys(BLOCKS).forEach(k => {
                     const id = BLOCKS[k]; if (id === 0) return;
                     if (HIDDEN_IDS.has(id)) return;
-                    if (PROPS[id] && PROPS[id]._hidden) return;
+                    // PROPSが存在しないIDは安全のためスキップ（ツールチップ参照でのクラッシュ防止）
+                    if (!PROPS[id] || PROPS[id]._hidden) return;
                     const d = document.createElement('div'); d.className = 'slot'; d.dataset.cid = id;
                     d.innerHTML = `<img src="${getTexture(id).image.toDataURL()}">`;
                     d.addEventListener('mousedown', e => this.handleSlotClick(e, 'creative', id));
@@ -8623,8 +8638,9 @@
                         } else break;
                     }
                 } else {
+                    const maxStack = (PROPS[res.id] && PROPS[res.id].maxDur !== undefined) ? 1 : 64;
                     if(!this.cursorItem) { this.cursorItem = {id: res.id, count: res.count}; taken = true; }
-                    else if (this.cursorItem.id === res.id && this.cursorItem.count + res.count <= 64) {
+                    else if (this.cursorItem.id === res.id && this.cursorItem.count + res.count <= maxStack) {
                         this.cursorItem.count += res.count; taken = true;
                     }
                     if(taken) {
@@ -8972,7 +8988,14 @@
 
             resetAllData() {
                 if(confirm(LANG === 'ja' ? "すべてのワールドデータを削除しますか？" : "Delete all world data?")) {
-                    localStorage.clear();
+                    // バグ修正: localStorage.clear() は同一オリジンの他アプリ（Tetris等）のデータも
+                    // 消してしまうため、このゲームのキー（voxel_ 接頭辞）のみを削除する
+                    const keysToRemove = [];
+                    for (let i = 0; i < localStorage.length; i++) {
+                        const k = localStorage.key(i);
+                        if (k && k.startsWith('voxel_')) keysToRemove.push(k);
+                    }
+                    keysToRemove.forEach(k => localStorage.removeItem(k));
                     location.reload();
                 }
             }
