@@ -1,0 +1,3730 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GRIDLOCK</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Space+Mono:wght@400;700&display=swap');
+
+/* ══ DARK THEME (default) ══ */
+:root {
+  --bg:       #080a10;
+  --surface:  #0d1018;
+  --panel:    #12151f;
+  --border:   #1e2235;
+  --ink:      #e8ecff;
+  --ink2:     #a8b0d8;
+  --mute:     #48526a;
+
+  /* Player colours — slightly desaturated for premium feel */
+  --p1:       #00d4eb;
+  --p1-dim:   rgba(0,212,235,.12);
+  --p1-glow:  rgba(0,212,235,.25);
+  --p2:       #e020c0;
+  --p2-dim:   rgba(224,32,192,.12);
+  --p2-glow:  rgba(224,32,192,.25);
+  --fever:    #e8c000;
+  --fever-glow:rgba(232,192,0,.3);
+  --bomb:     #e84800;
+  --bomb-glow:rgba(232,72,0,.3);
+  --hi:       #7c3aed;
+
+  --card-w:52px; --card-h:74px;
+  --card-tag-fs:.52rem;
+  --ff:'Rajdhani',sans-serif;
+  --ff-mono:'Space Mono',monospace;
+  --cell:52px;
+  --r:5px;
+
+  --scanline-opacity: 0;
+  --grid-line-opacity: .028;
+  --card-bg: linear-gradient(160deg,#181c2c 0%,#0e1018 100%);
+  --card-gloss: rgba(255,255,255,.06);
+  --cell-shadow: inset 0 1px 0 rgba(255,255,255,.04), inset 0 -1px 0 rgba(0,0,0,.4);
+  --cell-hover-bg: #181c2c;
+}
+
+/* ══ LIGHT THEME ══ */
+:root.light {
+  --bg:       #e8ecf8;
+  --surface:  #f0f3fc;
+  --panel:    #f6f8fe;
+  --border:   #c8d0e8;
+  --ink:      #181c38;
+  --ink2:     #383e60;
+  --mute:     #6872a0;
+
+  --p1:       #0066bb;
+  --p1-dim:   rgba(0,102,187,.1);
+  --p1-glow:  rgba(0,102,187,.15);
+  --p2:       #a8009a;
+  --p2-dim:   rgba(168,0,154,.1);
+  --p2-glow:  rgba(168,0,154,.15);
+  --fever:    #8a6000;
+  --fever-glow:rgba(138,96,0,.2);
+  --bomb:     #a82800;
+  --bomb-glow:rgba(168,40,0,.2);
+  --hi:       #5b21b6;
+
+  --scanline-opacity: 0;
+  --grid-line-opacity: .028;
+  --card-bg: linear-gradient(160deg,#ffffff 0%,#eef1fc 100%);
+  --card-gloss: rgba(255,255,255,.5);
+  --cell-shadow: inset 0 1px 0 rgba(255,255,255,.8), inset 0 -1px 0 rgba(0,0,0,.06);
+  --cell-hover-bg: #ffffff;
+}
+
+/* ── LIGHT: ambient background ── */
+:root.light body::after {
+  background-image:
+    radial-gradient(ellipse 60% 45% at 18% 12%, rgba(140,170,255,.22) 0%, transparent 70%),
+    radial-gradient(ellipse 50% 50% at 82% 85%, rgba(190,130,255,.18) 0%, transparent 65%);
+  background-size: 100% 100%;
+  animation: none;
+}
+
+/* ── LIGHT: card ── */
+:root.light .card {
+  background: var(--card-bg);
+  border-color: rgba(180,190,220,.7);
+  box-shadow: 0 1px 4px rgba(60,80,160,.08), inset 0 1px 0 rgba(255,255,255,.9);
+  animation: none;
+}
+:root.light .card:hover:not(.disabled) {
+  border-color: var(--p1);
+  box-shadow: 0 8px 24px rgba(0,80,200,.14), inset 0 1px 0 rgba(255,255,255,1);
+  animation: none;
+}
+:root.light .card::before {
+  background: linear-gradient(135deg, rgba(255,255,255,.75) 0%, transparent 55%);
+}
+/* ── LIGHT: selected cards — vivid colour fill so selection is unmistakable ── */
+:root.light .card.selected-p1 {
+  border-color: #2563eb;
+  border-width: 2px;
+  background: linear-gradient(160deg,#dbeafe 0%,#bfdbfe 100%);
+  box-shadow: 0 0 0 3px rgba(37,99,235,.35), 0 8px 20px rgba(37,99,235,.2);
+  transform: translateY(-9px) rotateX(4deg);
+}
+:root.light .card.selected-p2 {
+  border-color: #9333ea;
+  border-width: 2px;
+  background: linear-gradient(160deg,#f3e8ff 0%,#e9d5ff 100%);
+  box-shadow: 0 0 0 3px rgba(147,51,234,.35), 0 8px 20px rgba(147,51,234,.2);
+  transform: translateY(-9px) rotateX(4deg);
+}
+/* ── LIGHT: steal/reroll target cards in opponent hand ── */
+:root.light .card.target-highlight {
+  border-color: #f59e0b;
+  border-width: 2px;
+  background: linear-gradient(160deg,#fffbeb 0%,#fef3c7 100%);
+  box-shadow: 0 0 0 3px rgba(245,158,11,.4), 0 6px 16px rgba(245,158,11,.2);
+}
+
+/* ── LIGHT: cells ── */
+:root.light .cell {
+  background: #f0f3fc;
+  border-color: #c8d0e8;
+}
+:root.light .cell:hover {
+  background: #ffffff;
+  border-color: var(--p1);
+}
+:root.light .cell.p1-cell {
+  background: var(--p1);
+  border-color: var(--p1);
+  box-shadow: 0 2px 8px var(--p1-glow);
+  text-shadow: none;
+}
+:root.light .cell.p2-cell {
+  background: var(--p2);
+  border-color: var(--p2);
+  box-shadow: 0 2px 8px var(--p2-glow);
+  text-shadow: none;
+}
+
+/* ── LIGHT: panels ── */
+:root.light .score-bar {
+  background: rgba(240,243,252,.9);
+  border-color: rgba(180,190,220,.6);
+  box-shadow: 0 1px 6px rgba(60,80,160,.08);
+}
+:root.light .settings-box,
+:root.light .overlay-box {
+  background: #f6f8fe;
+  border-color: #c8d0e8;
+  box-shadow: 0 8px 32px rgba(30,50,120,.12);
+}
+:root.light .size-btn,
+:root.light .mode-btn {
+  background: #ffffff;
+  border-color: #c8d0e8;
+  box-shadow: 0 1px 4px rgba(60,80,160,.08);
+}
+
+/* ── LIGHT: header ── */
+:root.light header h1 { text-shadow: none; }
+:root.light header h1 .c1 { filter: none; }
+:root.light header h1 .c2 { filter: none; }
+:root.light .tagline { opacity: .6; }
+
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+/* ── GAME AREA ACTIVE STATE ── */
+#gameArea.game-active {
+  display: flex !important;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+/* ── BODY ── */
+body{
+  background:var(--bg);
+  font-family:var(--ff);
+  color:var(--ink);
+  min-height:100dvh;
+  overflow-y:auto;
+  overflow-x:hidden;
+  display:flex;flex-direction:column;align-items:center;
+  padding:4px 6px 8px;gap:2px;
+  position:relative;
+}
+/* Subtle dot-grid — one layer only, replaces scanline+grid combo */
+body::before{ display:none }
+body::after{
+  content:'';pointer-events:none;
+  position:fixed;inset:0;z-index:0;
+  background-image:
+    radial-gradient(circle, rgba(0,212,235,var(--grid-line-opacity)) 1px, transparent 1px);
+  background-size:32px 32px;
+  will-change:transform;
+  transform:translateZ(0);
+}
+
+/* ── HEADER ── */
+header{text-align:center;position:relative;z-index:1}
+header h1{
+  font-family:var(--ff);font-size:1.75rem;font-weight:700;
+  letter-spacing:.14em;text-transform:uppercase;
+  line-height:1;
+  color:var(--ink);
+  text-shadow: 0 1px 2px rgba(0,0,0,.6);
+  animation: none;
+}
+header h1 .c1{color:var(--p1);filter:drop-shadow(0 0 8px var(--p1-glow))}
+header h1 .c2{color:var(--p2);filter:drop-shadow(0 0 8px var(--p2-glow))}
+.tagline{
+  font-family:var(--ff-mono);font-size:.55rem;color:var(--ink2);
+  letter-spacing:.2em;text-transform:uppercase;margin-top:3px;
+  text-shadow:0 0 8px rgba(200,210,240,.3);
+  opacity:.85;
+}
+
+/* ── SIZE PICKER ── */
+#sizePicker{
+  display:flex;flex-direction:column;align-items:center;gap:20px;
+  padding:40px 0;position:relative;z-index:1;
+}
+.size-title{
+  font-family:var(--ff-mono);font-size:.68rem;font-weight:700;
+  letter-spacing:.18em;text-transform:uppercase;
+  color:var(--mute);
+}
+.size-options{display:flex;gap:14px;flex-wrap:wrap;justify-content:center}
+.size-btn{
+  width:120px;height:120px;border-radius:10px;
+  border:1px solid var(--border);
+  background:var(--panel);
+  cursor:pointer;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:5px;
+  transition:all .2s;font-family:var(--ff);
+  position:relative;overflow:hidden;
+  transform-style:preserve-3d;
+  perspective:400px;
+}
+.size-btn::before{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(135deg,rgba(255,255,255,.05) 0%,transparent 60%);
+  pointer-events:none;
+}
+.size-btn:hover{
+  transform:translateY(-4px);
+  border-color:var(--p1);
+  box-shadow:0 8px 24px rgba(0,0,0,.5);
+}
+.size-btn .size-label{
+  font-size:1.6rem;font-weight:700;letter-spacing:.04em;color:var(--ink);
+  text-shadow:none;
+}
+.size-btn .size-sub{
+  font-size:.55rem;color:var(--mute);text-transform:uppercase;
+  letter-spacing:.1em;font-family:var(--ff-mono);
+}
+.size-btn .size-tag{
+  font-family:var(--ff-mono);font-size:.5rem;padding:2px 7px;
+  border-radius:3px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;
+}
+.size-btn.quick   .size-tag{background:rgba(0,245,255,.15);color:var(--p1);border:1px solid rgba(0,245,255,.3)}
+.size-btn.standard .size-tag{background:rgba(255,230,0,.12);color:var(--fever);border:1px solid rgba(255,230,0,.3)}
+.size-btn.epic    .size-tag{background:rgba(255,0,204,.12);color:var(--p2);border:1px solid rgba(255,0,204,.3)}
+
+/* ── SCORE BAR ── */
+.score-bar{
+  display:flex;align-items:center;width:100%;max-width:700px;height:28px;
+  border-radius:var(--r);overflow:hidden;
+  border:1px solid var(--border);
+  font-family:var(--ff-mono);font-size:.82rem;font-weight:700;
+  position:relative;z-index:1;
+}
+.score-p1{
+  background:linear-gradient(90deg,var(--p1-dim) 0%,rgba(0,212,235,.2) 70%,transparent 100%);
+  color:var(--p1);
+  display:flex;align-items:center;justify-content:flex-start;
+  padding:0 10px;transition:width .5s cubic-bezier(.4,0,.2,1);
+  white-space:nowrap;overflow:hidden;
+  text-shadow:none;
+  position:relative;
+}
+.score-p1::after{ display:none }
+.score-p2{
+  background:linear-gradient(270deg,var(--p2-dim) 0%,rgba(224,32,192,.2) 70%,transparent 100%);
+  color:var(--p2);
+  display:flex;align-items:center;justify-content:flex-end;
+  padding:0 10px;transition:width .5s cubic-bezier(.4,0,.2,1);
+  white-space:nowrap;overflow:hidden;
+  text-shadow:none;
+  position:relative;
+}
+.score-p2::after{ display:none }
+.score-mid{
+  background:var(--surface);color:var(--mute);font-size:.55rem;
+  letter-spacing:.1em;text-align:center;padding:0 8px;
+  white-space:nowrap;min-width:54px;flex-shrink:0;
+}
+
+.main{
+  display:flex;flex-direction:row;align-items:flex-start;
+  gap:12px;width:100%;max-width:1300px;position:relative;z-index:1;
+  justify-content:center;margin:0 auto;
+}
+.grid-column{
+  display:flex;flex-direction:column;align-items:center;gap:6px;flex-shrink:0;
+}
+.hand-column{
+  display:flex;flex-direction:column;gap:8px;flex-shrink:0;width:76px;
+  justify-content:flex-start;padding-top:4px;
+}
+.hand-column-left{align-items:flex-end}
+.hand-column-right{align-items:flex-start}
+.hand-vertical{flex-direction:column !important;flex-wrap:nowrap !important;gap:5px !important;align-items:center}
+.hand-column .hand-zone{width:100%}
+.hand-column .hand-label{
+  flex-direction:row !important;align-items:center;gap:5px;
+  justify-content:space-between;flex-wrap:nowrap;
+}
+.hand-label .owner-dot{flex-shrink:0}
+.reroll-btn{
+  font-family:var(--ff-mono);font-size:.65rem;
+  padding:3px 7px;border-radius:4px;
+  border:1px solid rgba(232,192,0,.4);
+  background:rgba(232,192,0,.07);
+  cursor:pointer;color:#e8c000;letter-spacing:.04em;
+  transition:all .15s;font-weight:700;
+  box-shadow:none;
+  text-shadow:none;
+  flex-shrink:0;
+}
+/* ── HAND ZONE ── */
+.hand-zone{width:100%;display:flex;flex-direction:column;gap:3px}
+.hand-label{
+  font-family:var(--ff-mono);font-size:.6rem;letter-spacing:.14em;
+  text-transform:uppercase;color:var(--mute);
+  display:flex;align-items:center;gap:8px;
+  flex-wrap:wrap;
+}
+.hand-label .owner-dot{
+  width:7px;height:7px;border-radius:50%;display:inline-block;
+  box-shadow:0 0 6px currentColor;
+}
+.reroll-btn:hover:not(:disabled){
+  color:#f0d000;border-color:rgba(232,192,0,.7);
+  background:rgba(232,192,0,.14);
+  box-shadow:none;
+}
+.reroll-btn:disabled{opacity:.22;cursor:not-allowed;filter:grayscale(.6)}
+.reroll-btn.used{opacity:.28;cursor:not-allowed;filter:grayscale(.7)}
+:root.light .reroll-btn{
+  border-color:rgba(160,120,0,.5);background:rgba(160,120,0,.08);
+  color:#8a6500;text-shadow:none;box-shadow:none;
+}
+:root.light .reroll-btn:hover:not(:disabled){
+  border-color:rgba(160,120,0,.9);background:rgba(160,120,0,.16);
+  box-shadow:0 0 8px rgba(160,120,0,.2);
+}
+.hand{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-start}
+
+/* ── CARD SHIMMER ANIMATION ── */
+@keyframes card-shimmer {
+  0%   { background-position: -200% center; }
+  100% { background-position:  200% center; }
+}
+@keyframes card-idle-glow {
+  /* removed: cards no longer float constantly */
+  0%,100% { box-shadow: 0 2px 6px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.06); }
+}
+@keyframes cell-pulse {
+  0%,100% { box-shadow: var(--cell-shadow); }
+  50%     { box-shadow: var(--cell-shadow), 0 0 16px rgba(0,232,255,.18); }
+}
+@keyframes placed-pop {
+  0%   { transform: scale(1.3); opacity:.6; }
+  60%  { transform: scale(0.92); }
+  100% { transform: scale(1); opacity:1; }
+}
+@keyframes header-flicker {
+  0%,94%,100% { opacity: 1; }
+  95%          { opacity: .85; }
+  97%          { opacity: 1; }
+  98%          { opacity: .9; }
+}
+@keyframes scanline-move {
+  0%   { background-position: 0 0; }
+  100% { background-position: 0 80px; }
+}
+@keyframes score-bar-shine {
+  0%   { background-position: -200% center; }
+  100% { background-position: 200% center; }
+}
+@keyframes target-breathe {
+  0%,100% { border-color: rgba(0,232,255,.45); box-shadow: 0 0 8px rgba(0,232,255,.2); }
+  50%     { border-color: rgba(0,232,255,.9); box-shadow: 0 0 18px rgba(0,232,255,.45); }
+}
+
+/* ── REROLL ANIMATIONS ── */
+@keyframes reroll-fly-p1 {
+  0%   { transform: scale(1) translate(0,0) rotate(0deg); opacity:1; }
+  100% { transform: scale(0.2) translate(var(--fly-x), var(--fly-y)) rotate(-30deg); opacity:0; }
+}
+@keyframes reroll-fly-p2 {
+  0%   { transform: scale(1) translate(0,0) rotate(0deg); opacity:1; }
+  100% { transform: scale(0.2) translate(var(--fly-x), var(--fly-y)) rotate(30deg); opacity:0; }
+}
+@keyframes reroll-deal-p1 {
+  0%   { transform: scale(0.1) translate(var(--deal-x), var(--deal-y)) rotate(20deg); opacity:0; }
+  60%  { transform: scale(1.08) translate(0,0) rotate(-3deg); opacity:1; }
+  100% { transform: scale(1) translate(0,0) rotate(0deg); opacity:1; }
+}
+@keyframes reroll-deal-p2 {
+  0%   { transform: scale(0.1) translate(var(--deal-x), var(--deal-y)) rotate(-20deg); opacity:0; }
+  60%  { transform: scale(1.08) translate(0,0) rotate(3deg); opacity:1; }
+  100% { transform: scale(1) translate(0,0) rotate(0deg); opacity:1; }
+}
+.card.reroll-exit-p1 { animation: reroll-fly-p1 0.28s cubic-bezier(.55,0,1,.45) forwards; }
+.card.reroll-exit-p2 { animation: reroll-fly-p2 0.28s cubic-bezier(.55,0,1,.45) forwards; }
+.card.reroll-enter-p1{ animation: reroll-deal-p1 0.32s cubic-bezier(.22,1,.36,1) both; }
+.card.reroll-enter-p2{ animation: reroll-deal-p2 0.32s cubic-bezier(.22,1,.36,1) both; }
+
+/* ── CARD IMAGE ICON (lock etc.) ── */
+.card-img-icon {
+  width: calc(var(--card-w) - 16px);
+  height: calc(var(--card-w) - 16px);
+  object-fit: contain;
+  position: relative;
+  z-index: 3;
+  flex-shrink: 0;
+  filter: drop-shadow(0 0 4px rgba(148,163,184,.5));
+}
+
+/* ── CARD MINI GRID (skill card visual) ── */
+.card-mini-grid {
+  display: block;
+  flex-shrink: 1;
+  position: relative;
+  z-index: 3;
+  filter: drop-shadow(0 0 2px rgba(0,0,0,.6));
+  max-width: calc(var(--card-w) - 8px);
+  max-height: calc(var(--card-h) - 26px);
+  width: auto;
+  height: auto;
+}
+/* Skill cards: tighter padding, grid centered */
+.card:has(.card-mini-grid) {
+  gap: 2px;
+  padding: 4px 3px 3px;
+  justify-content: center;
+}
+:root.light .card-mini-grid rect { opacity: .92; }
+
+/* ── CARD — 3D perspective lift ── */
+.card-wrap{perspective:700px;display:inline-block}
+.card{
+  width:var(--card-w);height:var(--card-h);
+  border-radius:7px;
+  border:1px solid var(--border);
+  background:var(--card-bg);
+  cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;
+  justify-content:center;gap:3px;padding:5px 3px;
+  transition:transform .2s cubic-bezier(.2,.8,.3,1),box-shadow .16s ease,border-color .16s ease;
+  position:relative;user-select:none;
+  transform-style:preserve-3d;
+  box-shadow: 0 2px 6px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.06);
+  animation: none;
+}
+/* gloss corner — subtle, not a full sweep */
+.card::before{
+  content:'';position:absolute;inset:0;border-radius:7px;
+  background:linear-gradient(135deg,
+    rgba(255,255,255,.11) 0%,
+    transparent 45%
+  );
+  pointer-events:none;z-index:1;
+}
+/* shimmer stripe that sweeps across on hover */
+.card .shimmer-layer{
+  position:absolute;inset:0;border-radius:7px;overflow:hidden;pointer-events:none;z-index:2;
+  opacity:0;transition:opacity .15s;
+}
+.card .shimmer-layer::after{
+  content:'';position:absolute;inset:-50%;
+  background:linear-gradient(105deg,
+    transparent 40%,
+    rgba(255,255,255,.18) 50%,
+    transparent 60%
+  );
+  background-size:200% 100%;
+  animation:card-shimmer .5s linear;
+}
+.card:hover:not(.disabled) .shimmer-layer{ opacity:1 }
+
+/* bottom edge depth shadow */
+.card::after{
+  content:'';position:absolute;bottom:-3px;left:5px;right:5px;height:3px;
+  border-radius:0 0 5px 5px;
+  background:rgba(0,0,0,.4);
+  filter:blur(3px);
+  pointer-events:none;
+}
+/* Hover: controlled lift, no twist */
+.card:hover:not(.disabled){
+  transform:translateY(-5px) rotateX(6deg);
+  box-shadow:0 12px 28px rgba(0,0,0,.55), 0 0 0 1px rgba(255,255,255,.1);
+  border-color:rgba(255,255,255,.25);
+  animation:none;
+  filter: brightness(1.06);
+}
+/* Selected: clear colour signal, minimal extra transform */
+.card.selected-p1{
+  border-color:var(--p1);
+  transform:translateY(-7px) rotateX(5deg);
+  box-shadow:0 0 0 1px var(--p1), 0 8px 20px rgba(0,0,0,.5), 0 0 16px var(--p1-glow);
+  animation:none;
+}
+.card.selected-p2{
+  border-color:var(--p2);
+  transform:translateY(-7px) rotateX(5deg);
+  box-shadow:0 0 0 1px var(--p2), 0 8px 20px rgba(0,0,0,.5), 0 0 16px var(--p2-glow);
+  animation:none;
+}
+.card.disabled{opacity:.28;pointer-events:none;animation:none}
+.card.reroll-target{
+  border-color:var(--fever) !important;opacity:.85;cursor:alias !important;
+  box-shadow:0 0 14px rgba(255,230,0,.5) !important;
+  animation:none !important;
+}
+.card.reroll-target:hover{transform:translateY(-4px) !important}
+
+.card-value{
+  font-family:var(--ff-mono);font-size:1.45rem;font-weight:700;line-height:1;
+  position:relative;z-index:3;
+}
+.card-type-tag{
+  font-family:var(--ff-mono);font-size:var(--card-tag-fs, .5rem);font-weight:700;
+  letter-spacing:.03em;text-transform:uppercase;
+  padding:1px 3px;border-radius:3px;line-height:1;
+  position:relative;z-index:3;
+  white-space:nowrap;
+  display:inline-block;
+  transform-origin:center center;
+}
+
+/* per-type colours — one glow layer only, value is the signal */
+.type-num     .card-value{color:var(--ink);text-shadow:none}
+.type-num     .card-type-tag{background:rgba(128,128,128,.1);color:var(--mute)}
+
+.type-double  .card-value{color:#f8c840;text-shadow:0 0 10px rgba(248,200,64,.55)}
+.type-double  .card-type-tag{background:rgba(248,200,64,.1);color:#f8c840;border:1px solid rgba(248,200,64,.2)}
+
+.type-steal   .card-value{color:#3ecf78;text-shadow:0 0 10px rgba(62,207,120,.5)}
+.type-steal   .card-type-tag{background:rgba(62,207,120,.1);color:#3ecf78;border:1px solid rgba(62,207,120,.2)}
+
+.type-swap    .card-value{color:#f07070;text-shadow:0 0 10px rgba(240,112,112,.5)}
+.type-swap    .card-type-tag{background:rgba(240,112,112,.1);color:#f07070;border:1px solid rgba(240,112,112,.2)}
+
+.type-lock    .card-value{color:#90a0bc;text-shadow:none}
+.type-lock    .card-type-tag{background:rgba(144,160,188,.1);color:#90a0bc;border:1px solid rgba(144,160,188,.18)}
+
+.type-mirror  .card-value{color:var(--p1);text-shadow:0 0 10px var(--p1-glow)}
+.type-mirror  .card-type-tag{background:var(--p1-dim);color:var(--p1);border:1px solid rgba(0,212,235,.2)}
+
+.type-slash   .card-value{color:#f090c0;text-shadow:0 0 10px rgba(240,144,192,.5)}
+.type-slash   .card-type-tag{background:rgba(240,144,192,.1);color:#f090c0;border:1px solid rgba(240,144,192,.2)}
+
+.type-takeover .card-value{color:var(--p2);text-shadow:0 0 10px var(--p2-glow)}
+.type-takeover .card-type-tag{background:var(--p2-dim);color:var(--p2);border:1px solid rgba(224,32,192,.2)}
+
+.type-bomb    .card-value{color:#f07040;text-shadow:0 0 10px rgba(240,112,64,.5)}
+.type-bomb    .card-type-tag{background:rgba(240,112,64,.1);color:#f07040;border:1px solid rgba(240,112,64,.2)}
+
+.type-hammer  .card-value{color:#ddb870;text-shadow:0 0 8px rgba(221,184,112,.45)}
+.type-hammer  .card-type-tag{background:rgba(221,184,112,.1);color:#ddb870;border:1px solid rgba(221,184,112,.2)}
+
+.type-drain   .card-value{color:#60c8f0;text-shadow:0 0 10px rgba(96,200,240,.5)}
+.type-drain   .card-type-tag{background:rgba(96,200,240,.1);color:#60c8f0;border:1px solid rgba(96,200,240,.25)}
+
+/* ── LIGHT MODE: darker card type colours for readability ── */
+
+
+:root.light .type-double  .card-value{color:#92400e;text-shadow:none}
+:root.light .type-double  .card-type-tag{background:rgba(146,64,14,.1);color:#92400e;border:1px solid rgba(146,64,14,.22)}
+
+:root.light .type-steal   .card-value{color:#065f46;text-shadow:none}
+:root.light .type-steal   .card-type-tag{background:rgba(6,95,70,.1);color:#065f46;border:1px solid rgba(6,95,70,.22)}
+
+:root.light .type-swap    .card-value{color:#991b1b;text-shadow:none}
+:root.light .type-swap    .card-type-tag{background:rgba(153,27,27,.1);color:#991b1b;border:1px solid rgba(153,27,27,.22)}
+
+:root.light .type-lock    .card-value{color:#374151;text-shadow:none}
+:root.light .type-lock    .card-type-tag{background:rgba(55,65,81,.1);color:#374151;border:1px solid rgba(55,65,81,.2)}
+
+:root.light .type-mirror  .card-value{color:#1a5fa8;text-shadow:none}
+:root.light .type-mirror  .card-type-tag{background:rgba(26,95,168,.1);color:#1a5fa8;border:1px solid rgba(26,95,168,.22)}
+
+:root.light .type-slash   .card-value{color:#9d174d;text-shadow:none}
+:root.light .type-slash   .card-type-tag{background:rgba(157,23,77,.1);color:#9d174d;border:1px solid rgba(157,23,77,.22)}
+
+:root.light .type-takeover .card-value{color:#86198f;text-shadow:none}
+:root.light .type-takeover .card-type-tag{background:rgba(134,25,143,.1);color:#86198f;border:1px solid rgba(134,25,143,.22)}
+
+
+
+:root.light .type-bomb    .card-value{color:#9a3412;text-shadow:none}
+:root.light .type-bomb    .card-type-tag{background:rgba(154,52,18,.1);color:#9a3412;border:1px solid rgba(154,52,18,.22)}
+
+:root.light .type-hammer  .card-value{color:#78350f;text-shadow:none}
+:root.light .type-hammer  .card-type-tag{background:rgba(120,53,15,.1);color:#78350f;border:1px solid rgba(120,53,15,.22)}
+
+:root.light .type-drain   .card-value{color:#0369a1;text-shadow:none}
+:root.light .type-drain   .card-type-tag{background:rgba(3,105,161,.1);color:#0369a1;border:1px solid rgba(3,105,161,.22)}
+:root.light .type-drain img { filter: drop-shadow(0 2px 5px rgba(3,105,161,.4)); }
+
+/* ── CARD TOOLTIP ── */
+.card-tooltip{
+  display:none;
+  position:absolute;bottom:calc(100% + 10px);left:50%;transform:translateX(-50%);
+  background:rgba(10,12,22,.95);
+  color:#edf0ff;
+  font-family:'Space Mono',monospace;font-size:.52rem;font-weight:400;
+  line-height:1.5;letter-spacing:.02em;
+  padding:7px 10px;border-radius:6px;
+  width:140px;text-align:center;
+  border:1px solid rgba(255,255,255,.1);
+  box-shadow:0 6px 20px rgba(0,0,0,.5);
+  pointer-events:none;z-index:999;
+  white-space:normal;
+}
+:root.light .card-tooltip{
+  background:rgba(25,30,60,.92);
+  border:1px solid rgba(180,190,220,.25);
+  box-shadow:0 6px 20px rgba(60,80,160,.2);
+  color:#f0f2ff;
+}
+.card-tooltip::after{
+  content:'';position:absolute;top:100%;left:50%;transform:translateX(-50%);
+  border:5px solid transparent;
+  border-top-color:rgba(10,12,22,.95);
+}
+:root.light .card-tooltip::after{
+  border-top-color:rgba(25,30,60,.92);
+}
+.card-wrap{position:relative}
+.show-tooltip .card-wrap:hover .card-tooltip,
+.show-tooltip .card:hover .card-tooltip{ display:block }
+
+
+/* ── GRID AREA ── */
+.grid-area{display:flex;flex-direction:column;align-items:center}
+.grid-wrapper{display:flex;align-items:flex-start}
+.row-labels{display:flex;flex-direction:column;gap:2px;padding-top:26px}
+.row-label{
+  width:32px;height:var(--cell);display:flex;align-items:center;justify-content:center;
+  font-family:var(--ff-mono);font-size:.78rem;font-weight:700;color:var(--mute);
+  cursor:default;line-height:1;
+}
+.row-score-right{display:flex;flex-direction:column;gap:2px;padding-top:26px}
+.row-score{
+  width:72px;height:var(--cell);display:flex;flex-direction:column;align-items:center;justify-content:center;
+  font-family:var(--ff-mono);font-weight:700;
+  border-radius:var(--r);margin-left:3px;gap:1px;
+}
+.row-score.p1-wins{background:var(--p1-dim);color:var(--p1)}
+.row-score.p2-wins{background:var(--p2-dim);color:var(--p2)}
+.row-score.tied{background:var(--panel);color:var(--mute)}
+.rs-who{font-size:.52rem;letter-spacing:.08em;opacity:.75}
+.rs-val{font-size:.88rem;letter-spacing:.02em;line-height:1}
+.rs-sep{opacity:.45;margin:0 1px}
+
+/* ── GRID ── */
+.grid{display:grid;gap:2px}
+
+.cell{
+  width:var(--cell);height:var(--cell);
+  border:1px solid var(--border);border-radius:var(--r);
+  background:var(--panel);
+  display:flex;align-items:center;justify-content:center;
+  cursor:pointer;
+  transition:background .12s,border-color .12s,box-shadow .12s;
+  position:relative;
+  font-family:var(--ff-mono);font-weight:700;
+  font-size:calc(var(--cell) * 0.43);
+  box-shadow:var(--cell-shadow);
+  color:var(--ink);
+  overflow:hidden;
+}
+.cell:hover{
+  border-color:var(--mute);
+  background:var(--cell-hover-bg);
+  box-shadow:var(--cell-shadow);
+  transform: scale(1.04);
+  transition: transform .1s ease, background .12s, border-color .12s, box-shadow .12s;
+}
+.cell.p1-cell{
+  background:var(--p1);
+  border-color:var(--p1);
+  color:#fff;
+  text-shadow:0 1px 2px rgba(0,0,0,.4);
+  box-shadow:0 0 10px var(--p1-glow), inset 0 1px 0 rgba(255,255,255,.2);
+}
+.cell.p2-cell{
+  background:var(--p2);
+  border-color:var(--p2);
+  color:#fff;
+  text-shadow:0 1px 2px rgba(0,0,0,.4);
+  box-shadow:0 0 10px var(--p2-glow), inset 0 1px 0 rgba(255,255,255,.2);
+}
+:root.light .cell.p1-cell{
+  background:var(--p1);border-color:var(--p1);color:#fff;
+  box-shadow:0 0 10px rgba(0,200,230,.3);text-shadow:none;
+}
+:root.light .cell.p2-cell{
+  background:var(--p2);border-color:var(--p2);color:#fff;
+  box-shadow:0 0 10px rgba(200,0,160,.3);text-shadow:none;
+}
+.cell.blocked{
+  background:#0a0b10;border-color:#1a1a1a;color:#333;font-size:.7rem;
+  box-shadow:inset 0 2px 6px rgba(0,0,0,.8);
+}
+:root.light .cell.blocked{
+  background:#c8ccda;border-color:#9098b8;color:#777;
+  box-shadow:inset 0 2px 4px rgba(0,0,0,.15);
+}
+.cell.locked{
+  outline:2px solid rgba(100,116,139,.5);outline-offset:-2px;
+}
+.cell.shielded{box-shadow:inset 0 0 0 2px #10b981,0 0 8px rgba(16,185,129,.3)}
+.cell.locked::before{
+  content:'🔒';position:absolute;font-size:.6rem;top:1px;left:2px;line-height:1;opacity:.75;
+}
+.cell.doubled::after{
+  content:'×2';position:absolute;font-size:.6rem;font-weight:700;
+  bottom:1px;right:2px;color:#f8c840;text-shadow:none;
+}
+.cell.quadrupled::after{
+  content:'×4';position:absolute;font-size:.6rem;font-weight:700;
+  bottom:1px;right:2px;color:#f07070;text-shadow:none;
+}
+
+/* ── FEVER ── */
+.cell.fever{
+  background:linear-gradient(135deg,rgba(255,220,0,.32),rgba(255,180,0,.14));
+  border-color:rgba(255,220,0,.95);
+  border-width:2px;
+  box-shadow:0 0 0 1px rgba(255,200,0,.3), inset 0 0 8px rgba(255,210,0,.15);
+}
+.cell.fever::before{
+  content:'×3';position:absolute;font-size:.58rem;font-weight:700;
+  top:1px;left:2px;color:#ffe000;text-shadow:0 0 6px rgba(255,200,0,.8);line-height:1;
+}
+@keyframes fever-pulse{
+  0%,100%{box-shadow:inset 0 1px 0 rgba(255,255,255,.06), 0 0 0 1px rgba(232,192,0,.2)}
+  50%{box-shadow:inset 0 1px 0 rgba(255,255,255,.06), 0 0 0 2px rgba(232,192,0,.45), 0 0 12px rgba(232,192,0,.2)}
+}
+.fever-notice{
+  font-family:var(--ff-mono);font-size:.6rem;font-weight:700;
+  color:var(--fever);
+  background:rgba(255,230,0,.06);
+  border:1px solid rgba(255,230,0,.3);
+  border-radius:var(--r);padding:3px 10px;text-align:center;
+  letter-spacing:.06em;
+  text-shadow:0 0 8px var(--fever);
+  animation:fever-notice-pulse 2s ease infinite;
+}
+@keyframes fever-notice-pulse{
+  0%,100%{box-shadow:0 0 0 0 rgba(255,230,0,.3)}
+  50%{box-shadow:0 0 16px 0 rgba(255,230,0,.1)}
+}
+
+/* ── TAKEOVER LABEL HIGHLIGHT ── */
+.row-label.takeover-active, .col-label.takeover-active{
+  color:var(--p1);cursor:pointer;
+  background:rgba(0,232,255,.12);border-radius:4px;
+  box-shadow:0 0 8px rgba(0,232,255,.3);
+  transition:background .12s,box-shadow .12s;
+}
+.row-label.takeover-active:hover, .col-label.takeover-active:hover{
+  background:rgba(0,232,255,.25);
+  box-shadow:0 0 16px rgba(0,232,255,.5);
+  color:var(--p1);
+}
+body.takeover-p2 .row-label.takeover-active, body.takeover-p2 .col-label.takeover-active{
+  color:var(--p2);background:rgba(255,42,212,.12);box-shadow:0 0 8px rgba(255,42,212,.3);
+}
+body.takeover-p2 .row-label.takeover-active:hover, body.takeover-p2 .col-label.takeover-active:hover{
+  background:rgba(255,42,212,.25);box-shadow:0 0 16px rgba(255,42,212,.5);
+}
+
+/* ── NON-SELECTABLE cells dim during placement ── */
+/* (handled via JS inline style to avoid specificity conflicts) */
+/* ── Selectable cells: always full opacity, never dimmed ── */
+#grid.placing .cell.target-highlight {
+  pointer-events: auto !important;
+}
+
+/* ── TARGET HIGHLIGHT — same approach in both themes ── */
+
+.cell.target-highlight {
+  border-color: #ffffff;
+  border-width: 2px;
+  background: rgba(255,255,255,.18);
+  position: relative;
+  box-shadow: 0 0 0 1px rgba(255,255,255,.35), inset 0 0 10px rgba(255,255,255,.10);
+  opacity: 1 !important;
+  filter: none !important;
+  pointer-events: auto !important;
+  animation: dark-target-breathe 1.6s ease-in-out infinite;
+}
+@keyframes dark-target-breathe {
+  0%,100% { box-shadow: 0 0 0 1px rgba(255,255,255,.30), inset 0 0 8px rgba(255,255,255,.08); }
+  50%      { box-shadow: 0 0 0 2px rgba(255,255,255,.55), inset 0 0 14px rgba(255,255,255,.16), 0 0 12px rgba(255,255,255,.12); }
+}
+.cell.target-highlight::before,
+.cell.target-highlight::after { display: none; }
+.cell.target-highlight > .cell-scan { display: none; }
+
+.cell.target-highlight:hover {
+  border-color: #ffffff;
+  background: rgba(255,255,255,.30);
+  transform: scale(1.06);
+  box-shadow: 0 0 0 2px rgba(255,255,255,.6), 0 4px 16px rgba(255,255,255,.15);
+  animation: none;
+  z-index: 2;
+}
+
+.cell.target-highlight.p1-cell {
+  background: var(--p1);
+  border-color: rgba(255,215,50,.8);
+  border-width: 2px;
+}
+.cell.target-highlight.p1-cell:hover { border-color: rgba(255,215,50,1); }
+
+.cell.target-highlight.p2-cell {
+  background: var(--p2);
+  border-color: rgba(255,215,50,.8);
+  border-width: 2px;
+}
+.cell.target-highlight.p2-cell:hover { border-color: rgba(255,215,50,1); }
+
+/* fever cell keeps its gold identity when selectable */
+.cell.target-highlight.fever {
+  background: linear-gradient(135deg,rgba(255,220,0,.32),rgba(255,180,0,.14));
+  border-color: #ffe000;
+  border-width: 2px;
+  box-shadow: 0 0 0 2px rgba(255,210,0,.5), inset 0 0 8px rgba(255,210,0,.15);
+}
+.cell.target-highlight.fever:hover {
+  background: linear-gradient(135deg,rgba(255,220,0,.5),rgba(255,180,0,.28));
+  border-color: #ffe000;
+  box-shadow: 0 0 0 2px rgba(255,210,0,.8), 0 4px 14px rgba(0,0,0,.38);
+}
+/* keep the ×3 label visible (::before is hidden by target-highlight rule above) */
+.cell.target-highlight.fever::before {
+  display: block;
+}
+:root.light .cell.target-highlight {
+  border-color: #2563eb;
+  border-width: 2px;
+  background: rgba(219,234,254,.55);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.9), 0 1px 4px rgba(37,99,235,.12);
+  animation: none;
+  opacity: 1 !important;
+  filter: none !important;
+  pointer-events: auto !important;
+}
+:root.light .cell.target-highlight:hover {
+  border-color: #1d4ed8;
+  background: rgba(219,234,254,.85);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,1), 0 3px 10px rgba(37,99,235,.18);
+  transform: scale(1.05);
+  z-index: 2;
+}
+/* ── LIGHT: p1/p2 cells that are selectable targets ── */
+:root.light .cell.target-highlight.p1-cell,
+:root.light .cell.target-highlight.p2-cell {
+  border-color: #d97706;
+  border-width: 2px;
+  box-shadow: 0 0 0 3px rgba(245,158,11,.55), inset 0 0 8px rgba(245,158,11,.25);
+  animation: light-target-pulse-amber 1.4s ease-in-out infinite;
+  opacity: 1 !important;
+  filter: none !important;
+  pointer-events: auto !important;
+  /* Override the generic light target-highlight blue bg/border for owned cells */
+  background: var(--p1) !important;
+}
+:root.light .cell.target-highlight.p2-cell {
+  background: var(--p2) !important;
+}
+:root.light .cell.target-highlight.p1-cell:hover,
+:root.light .cell.target-highlight.p2-cell:hover {
+  border-color: #b45309;
+  box-shadow: 0 0 0 5px rgba(245,158,11,.75), 0 4px 14px rgba(245,158,11,.4);
+  transform: scale(1.07);
+}
+@keyframes light-target-pulse-amber {
+  0%,100% { box-shadow: 0 0 0 3px rgba(245,158,11,.45), inset 0 0 6px rgba(245,158,11,.18); }
+  50%      { box-shadow: 0 0 0 5px rgba(245,158,11,.70), inset 0 0 10px rgba(245,158,11,.30); }
+}
+@keyframes target-pulse{
+  0%,100%{box-shadow:inset 0 1px 3px rgba(0,0,0,.4),0 0 0 0 rgba(124,58,237,.5)}
+  50%{box-shadow:inset 0 1px 3px rgba(0,0,0,.4),0 0 10px 3px rgba(124,58,237,.15)}
+}
+@keyframes pop{
+  0%  {transform:scale(.55);opacity:0;filter:brightness(2.5)}
+  50% {transform:scale(1.18);filter:brightness(1.4)}
+  75% {transform:scale(0.94)}
+  100%{transform:scale(1);opacity:1;filter:brightness(1)}
+}
+.cell.pop{animation:pop .28s cubic-bezier(.34,1.56,.64,1)}
+
+/* ── COL LABELS ── */
+.col-labels{display:flex;gap:2px;margin-bottom:2px}
+.col-label{
+  width:var(--cell);height:24px;display:flex;align-items:center;justify-content:center;
+  font-family:var(--ff-mono);font-size:.78rem;font-weight:700;color:var(--mute);
+  cursor:default;
+}
+
+/* ── COL SCORES ── */
+.col-scores{display:flex;gap:2px;margin-top:4px}
+.col-score{
+  width:var(--cell);height:36px;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  font-family:var(--ff-mono);font-weight:700;border-radius:var(--r);
+  white-space:nowrap;padding:0 2px;gap:1px;
+}
+.col-score.p1-wins{background:var(--p1-dim);color:var(--p1)}
+.col-score.p2-wins{background:var(--p2-dim);color:var(--p2)}
+.col-score.tied{background:var(--panel);color:var(--mute)}
+
+/* ── CONTROLS ── */
+.controls{display:flex;align-items:center;gap:7px;flex-wrap:wrap;justify-content:center}
+
+.turn-badge{
+  font-family:var(--ff-mono);font-size:.82rem;font-weight:700;
+  padding:4px 10px;border-radius:var(--r);letter-spacing:.06em;
+}
+.turn-p1{
+  background:rgba(0,245,255,.08);color:var(--p1);
+  border:1px solid rgba(0,245,255,.3);
+  text-shadow:0 0 8px var(--p1);
+  box-shadow:0 0 12px rgba(0,245,255,.1);
+}
+.turn-p2{
+  background:rgba(255,0,204,.08);color:var(--p2);
+  border:1px solid rgba(255,0,204,.3);
+  text-shadow:0 0 8px var(--p2);
+  box-shadow:0 0 12px rgba(255,0,204,.1);
+}
+
+button{
+  font-family:var(--ff);font-weight:600;font-size:.78rem;
+  padding:4px 11px;border-radius:var(--r);
+  border:1px solid var(--border);
+  cursor:pointer;background:var(--panel);color:var(--mute);
+  transition:all .14s;letter-spacing:.04em;
+}
+button:hover{
+  background:var(--surface);color:var(--ink);border-color:rgba(255,255,255,.15);
+}
+button.primary{
+  background:linear-gradient(135deg,rgba(0,245,255,.15),rgba(0,245,255,.06));
+  color:var(--p1);border-color:rgba(0,245,255,.4);
+  text-shadow:0 0 8px rgba(0,245,255,.5);
+  box-shadow:0 0 12px rgba(0,245,255,.1);
+}
+button.primary:hover:not(:disabled){
+  background:linear-gradient(135deg,rgba(0,245,255,.25),rgba(0,245,255,.1));
+  box-shadow:0 0 20px rgba(0,245,255,.2);
+}
+button:disabled{opacity:.25;cursor:not-allowed}
+
+/* ── LOG ── */
+.log{
+  font-family:var(--ff-mono);font-size:.72rem;color:var(--ink2);
+  text-align:center;min-height:18px;letter-spacing:.03em;
+}
+.log b{color:var(--ink);font-weight:700}
+.log .lp1{color:var(--p1);text-shadow:none}
+.log .lp2{color:var(--p2);text-shadow:none}
+
+/* ── SETTINGS BUTTON ── */
+.settings-btn{
+  position:fixed;top:12px;right:14px;z-index:200;
+  width:34px;height:34px;border-radius:8px;
+  border:1px solid var(--border);
+  background:var(--panel);
+  cursor:pointer;font-size:1rem;
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 2px 12px rgba(0,0,0,.4);
+  transition:all .14s;padding:0;color:var(--mute);
+}
+.settings-btn:hover{
+  border-color:var(--p1);color:var(--p1);
+  box-shadow:0 2px 8px rgba(0,0,0,.3);
+  transform:rotate(30deg);
+}
+
+/* ── SETTINGS MODAL ── */
+.settings-modal{
+  display:none;position:fixed;inset:0;
+  background:rgba(8,9,13,.88);
+  backdrop-filter:blur(10px);
+  align-items:center;justify-content:center;z-index:150;
+}
+:root.light .settings-modal{background:rgba(200,205,225,.82)}
+.settings-modal.show{display:flex}
+.settings-box{
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:10px;
+  padding:24px 28px;max-width:520px;width:90%;
+  box-shadow:0 16px 48px rgba(0,0,0,.55);
+  max-height:85vh;overflow-y:auto;
+}
+.settings-box h2{
+  font-size:.95rem;font-weight:700;font-family:var(--ff-mono);
+  margin-bottom:14px;letter-spacing:.08em;text-transform:uppercase;
+  color:var(--p1);text-shadow:none;
+  display:flex;justify-content:space-between;align-items:center;
+}
+.settings-close{
+  background:none;border:none;font-size:1.1rem;cursor:pointer;padding:0;
+  color:var(--mute);line-height:1;
+}
+.settings-close:hover{color:var(--p2);background:none;border:none}
+.card-guide{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px}
+.card-guide-item{
+  display:flex;flex-direction:column;gap:1px;padding:7px 9px;
+  border-radius:5px;border:1px solid var(--border);
+  background:var(--surface);
+}
+.card-guide-item .cg-name{font-size:.7rem;font-weight:700;color:var(--ink);font-family:var(--ff-mono)}
+.card-guide-item .cg-desc{font-size:.6rem;color:var(--mute);line-height:1.4}
+.settings-section{
+  font-family:var(--ff-mono);font-size:.54rem;font-weight:700;
+  letter-spacing:.14em;text-transform:uppercase;color:var(--mute);
+  margin:14px 0 7px;padding-bottom:4px;
+  border-bottom:1px solid var(--border);
+}
+
+/* ── OVERLAY ── */
+/* ── WIN BANNER ── */
+.win-banner{
+  display:none;
+  position:fixed;top:0;left:0;right:0;z-index:200;
+  padding:10px 16px;
+  background:rgba(10,12,20,.92);
+  border-bottom:1px solid rgba(255,255,255,.1);
+  backdrop-filter:blur(4px);
+  animation:banner-drop .35s cubic-bezier(.22,1,.36,1);
+}
+:root.light .win-banner{
+  background:rgba(230,235,250,.94);
+  border-bottom:1px solid rgba(100,120,200,.2);
+}
+.win-banner.show{ display:block }
+@keyframes banner-drop{
+  0%{transform:translateY(-100%);opacity:0}
+  100%{transform:translateY(0);opacity:1}
+}
+.win-banner-inner{
+  display:flex;align-items:center;gap:12px;
+  max-width:900px;margin:0 auto;flex-wrap:wrap;
+}
+.win-banner-icon{ font-size:1.6rem;flex-shrink:0; }
+.win-banner-text{ flex:1;min-width:0; }
+.win-banner-title{
+  font-family:var(--ff);font-size:1.05rem;font-weight:700;
+  letter-spacing:.06em;text-transform:uppercase;color:var(--ink);
+}
+.win-banner-body{
+  font-family:var(--ff-mono);font-size:.65rem;color:var(--mute);
+  line-height:1.5;margin-top:1px;
+}
+.win-banner-actions{ display:flex;gap:7px;flex-shrink:0; }
+
+/* ── OVERLOAD PANEL ── */
+/* overload panel removed */
+
+/* ── TAKEOVER ── */
+.takeover-btns{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:6px}
+
+/* ── MODE PICKER ── */
+.mode-options{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.mode-btn{
+  width:100px;height:88px;border-radius:10px;
+  border:1px solid var(--border);background:var(--panel);
+  cursor:pointer;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:4px;
+  transition:all .2s;font-family:var(--ff);position:relative;overflow:hidden;
+}
+.mode-btn::before{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(135deg,rgba(255,255,255,.05) 0%,transparent 60%);
+  pointer-events:none;
+}
+.mode-btn .mode-icon{font-size:1.4rem;line-height:1}
+.mode-btn .mode-label{font-size:.9rem;font-weight:700;color:var(--ink);letter-spacing:.04em}
+.mode-btn .mode-sub{font-family:var(--ff-mono);font-size:.48rem;color:var(--mute);letter-spacing:.08em;text-transform:uppercase}
+.mode-btn:hover{transform:translateY(-3px)}
+.mode-vs:hover,.mode-vs.active-mode{border-color:var(--p1);box-shadow:0 4px 16px rgba(0,0,0,.4)}
+.mode-lv1:hover,.mode-lv1.active-mode{border-color:#3ecf78;box-shadow:0 4px 16px rgba(0,0,0,.4)}
+.mode-lv2:hover,.mode-lv2.active-mode{border-color:#e8c000;box-shadow:0 4px 16px rgba(0,0,0,.4)}
+.mode-lv3:hover,.mode-lv3.active-mode{border-color:#f07040;box-shadow:0 4px 16px rgba(0,0,0,.4)}
+.mode-pro:hover,.mode-pro.active-mode{border-color:#c878e8;box-shadow:0 4px 16px rgba(0,0,0,.4)}
+.mode-lv1.active-mode .mode-label{color:#3ecf78;text-shadow:none}
+.mode-lv2.active-mode .mode-label{color:#e8c000;text-shadow:none}
+.mode-lv3.active-mode .mode-label{color:#f07040;text-shadow:none}
+.mode-pro.active-mode .mode-label{color:#c878e8;text-shadow:none}
+.mode-pro.active-mode .mode-icon{animation:skull-pulse 1.5s ease infinite}
+@keyframes skull-pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.1)}}
+
+
+/* ── TOGGLE SWITCH ── */
+.toggle-switch{position:relative;display:inline-block;cursor:pointer}
+.toggle-switch input{opacity:0;width:0;height:0;position:absolute}
+.toggle-track{
+  display:block;width:38px;height:22px;border-radius:11px;
+  background:var(--border);border:1px solid rgba(0,0,0,.1);
+  transition:background .2s, box-shadow .2s;position:relative;
+}
+.toggle-thumb{
+  position:absolute;top:2px;left:2px;
+  width:16px;height:16px;border-radius:50%;
+  background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.3);
+  transition:transform .2s, box-shadow .2s;
+  display:block;
+}
+.toggle-switch input:checked + .toggle-track{
+  background:var(--p1);
+  box-shadow:0 0 8px var(--p1-glow);
+}
+.toggle-switch input:checked + .toggle-track .toggle-thumb{
+  transform:translateX(16px);
+}
+
+/* ── THEME TOGGLE ── */
+.theme-btn{
+  position:fixed;top:52px;right:14px;z-index:200;
+  width:34px;height:34px;border-radius:8px;
+  border:1px solid var(--border);
+  background:var(--panel);
+  cursor:pointer;font-size:.9rem;
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 2px 12px rgba(0,0,0,.3);
+  transition:all .14s;padding:0;color:var(--mute);
+}
+.theme-btn:hover{
+  border-color:var(--fever);color:var(--fever);
+  box-shadow:0 2px 8px rgba(0,0,0,.3);
+}
+
+/* ── LANG BUTTON ── */
+.lang-btn{
+  position:fixed;top:92px;right:14px;z-index:200;
+  width:34px;height:34px;border-radius:8px;
+  border:1px solid var(--border);
+  background:var(--panel);
+  cursor:pointer;font-size:.6rem;font-family:var(--ff-mono);font-weight:700;
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 2px 12px rgba(0,0,0,.3);
+  transition:all .14s;padding:0;color:var(--mute);letter-spacing:.04em;
+}
+.lang-btn:hover{
+  border-color:var(--p1);color:var(--p1);
+  box-shadow:0 2px 8px rgba(0,0,0,.3);
+}
+
+/* AI thinking indicator */
+.ai-thinking{
+  display:none;position:fixed;bottom:16px;right:16px;z-index:200;
+  background:var(--panel);border:1px solid rgba(224,32,192,.3);
+  border-radius:8px;padding:6px 12px;
+  font-family:var(--ff-mono);font-size:.6rem;color:var(--p2);
+  box-shadow:0 2px 8px rgba(0,0,0,.4);
+  animation:ai-blink 1s ease infinite;
+}
+/* ── PLUS CARDS ── */
+.card.type-plus5{
+  border-color:rgba(62,207,120,.4);
+  background:linear-gradient(160deg,rgba(62,207,120,.12) 0%,rgba(62,207,120,.04) 100%);
+}
+.card.type-plus5:hover:not(.disabled){
+  border-color:#3ecf78;
+  box-shadow:0 8px 20px rgba(0,0,0,.45);
+}
+.card.type-plus10{
+  border-color:rgba(232,192,0,.45);
+  background:linear-gradient(160deg,rgba(232,192,0,.14) 0%,rgba(232,192,0,.05) 100%);
+}
+.card.type-plus10:hover:not(.disabled){
+  border-color:#e8c000;
+  box-shadow:0 8px 20px rgba(0,0,0,.45);
+}
+.ai-thinking.show{display:block}
+@keyframes ai-blink{0%,100%{opacity:1}50%{opacity:.5}}
+.ai-level-badge{
+  position:fixed;top:12px;left:14px;z-index:200;
+  font-family:var(--ff-mono);font-size:.58rem;font-weight:700;
+  padding:4px 10px;border-radius:6px;letter-spacing:.1em;text-transform:uppercase;
+}
+.ai-level-badge.lv1{background:rgba(74,222,128,.12);color:#4ade80;border:1px solid rgba(74,222,128,.35)}
+.ai-level-badge.lv2{background:rgba(250,204,21,.12);color:#facc15;border:1px solid rgba(250,204,21,.35)}
+.ai-level-badge.lv3{background:rgba(249,115,22,.12);color:#f97316;border:1px solid rgba(249,115,22,.35)}
+.ai-level-badge.pro{background:rgba(232,121,249,.12);color:#e879f9;border:1px solid rgba(232,121,249,.4);box-shadow:0 0 10px rgba(232,121,249,.2)}
+</style>
+</head>
+<body>
+
+<button class="settings-btn" onclick="toggleSettings()" title="カード説明">⚙</button>
+<button class="theme-btn" id="themeBtn" onclick="toggleTheme()" title="ライト/ダークモード切替">🌙</button>
+<button class="lang-btn" id="langBtn" onclick="toggleLang()" title="EN/JP">JP</button>
+<div class="ai-thinking" id="aiThinking">🤖 AI思考中...</div>
+<div class="ai-level-badge" id="aiLevelBadge" style="display:none"></div>
+
+<!-- SETTINGS MODAL -->
+<div class="settings-modal" id="settingsModal">
+  <div class="settings-box">
+    <h2 id="settingsTitle">カード一覧 &amp; ルール <button class="settings-close" onclick="toggleSettings()">✕</button></h2>
+    <div class="settings-section" id="settingsSec1">表示設定</div>
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;border-radius:6px;border:1px solid var(--border);background:var(--surface);margin-bottom:4px">
+      <div>
+        <div class="card-guide-item" style="border:none;background:none;padding:0">
+          <div class="cg-name" id="tooltipLabel">カードホバーで説明表示</div>
+          <div class="cg-desc" id="tooltipDesc">スキルカードにカーソルを合わせると説明を表示</div>
+        </div>
+      </div>
+      <label class="toggle-switch">
+        <input type="checkbox" id="tooltipToggle" onchange="toggleTooltip(this.checked)">
+        <span class="toggle-track"><span class="toggle-thumb"></span></span>
+      </label>
+    </div>
+    <div class="settings-section" id="settingsSec2">数字カード</div>
+    <div class="card-guide" id="guideNum">
+      <div class="card-guide-item"><div class="cg-name" data-jp="数字 (1〜9)"    data-en="NUM (1–9)">数字 (1〜9)</div><div class="cg-desc" data-jp="空きマスに数値を置く。フィーバーマスなら×3ボーナス" data-en="Place a number on an empty cell. Fever cell = ×3 bonus.">空きマスに数値を置く。フィーバーマスなら×3ボーナス</div></div>
+      <div class="card-guide-item"><div class="cg-name" data-jp="+5"             data-en="+5">+5</div><div class="cg-desc" data-jp="場にあるいずれかのマスに+5を加算（レアカード）" data-en="Add +5 to any cell already on the board. (Rare)">場にあるいずれかのマスに+5を加算（レアカード）</div></div>
+      <div class="card-guide-item"><div class="cg-name" data-jp="+10"            data-en="+10">+10</div><div class="cg-desc" data-jp="場にあるいずれかのマスに+10を加算（超レアカード）" data-en="Add +10 to any cell already on the board. (Ultra Rare)">場にあるいずれかのマスに+10を加算（超レアカード）</div></div>
+    </div>
+    <div class="settings-section" id="settingsSec3">アクションカード</div>
+    <div class="card-guide" id="guideAction">
+      <div class="card-guide-item"><div class="cg-name" data-jp="×2 ダブル"      data-en="×2 Double">×2 ダブル</div><div class="cg-desc" data-jp="自分のマスを2倍（重ねて×4）。ロック済みでも可" data-en="Double your cell value (stack for ×4). Works even on locked cells.">自分のマスを2倍（重ねて×4）。ロック済みでも可</div></div>
+      <div class="card-guide-item"><div class="cg-name" data-jp="↗ スティール"   data-en="↗ Steal">↗ スティール</div><div class="cg-desc" data-jp="相手の手札のカードを1枚選んで奪う" data-en="Pick any card from the opponent's hand and take it.">相手の手札のカードを1枚選んで奪う</div></div>
+      <div class="card-guide-item"><div class="cg-name" data-jp="⇄ スワップ"     data-en="⇄ Swap">⇄ スワップ</div><div class="cg-desc" data-jp="任意の2マスの中身を入れ替える" data-en="Swap the contents of any two cells.">任意の2マスの中身を入れ替える</div></div>
+      <div class="card-guide-item"><div class="cg-name" data-jp="🔒 ロック"      data-en="🔒 Lock">🔒 ロック</div><div class="cg-desc" data-jp="ロックしたマスは相手のアイテムによる攻撃をすべて無効化" data-en="Locked cell is immune to all opponent item attacks.">ロックしたマスは相手のアイテムによる攻撃をすべて無効化</div></div>
+      <div class="card-guide-item"><div class="cg-name" data-jp="📋 コピー"      data-en="📋 Copy">📋 コピー</div><div class="cg-desc" data-jp="相手の直前に置いた数字と同じ値を空きマスに配置" data-en="Place a copy of the opponent's last placed value on an empty cell.">相手の直前に置いた数字と同じ値を空きマスに配置</div></div>
+      <div class="card-guide-item"><div class="cg-name" data-jp="🔄 リプレイス"   data-en="🔄 Replace">🔄 リプレイス</div><div class="cg-desc" data-jp="手札の数字で相手マスを100%上書き確定。カードは常に消費" data-en="Attack an opponent cell with a number from your hand — always succeeds (100%). Card is always consumed.">手札の数字で相手マスを100%上書き確定。カードは常に消費</div></div>
+      <div class="card-guide-item"><div class="cg-name" data-jp="💧 ドレイン"     data-en="💧 Drain">💧 ドレイン</div><div class="cg-desc" data-jp="好きなマス（自分・相手問わず）の値の半分を吸い取り、自分のマスに加算する" data-en="Drain half the value from any cell (yours or opponent's) and add it to one of your own cells.">好きなマス（自分・相手問わず）の値の半分を吸い取り、自分のマスに加算する</div></div>
+      <div class="card-guide-item"><div class="cg-name" data-jp="👑 テイクオーバー" data-en="👑 Takeover">👑 テイクオーバー</div><div class="cg-desc" data-jp="相手の任意の1マスを選んで自分のものにする（ロック・シールド不可）" data-en="Take any single opponent cell as your own (locked/shielded cells immune).">相手の任意の1マスを選んで自分のものにする（ロック・シールド不可）</div></div>
+      <div class="card-guide-item"><div class="cg-name" data-jp="💣 ボム"        data-en="💣 Bomb">💣 ボム</div><div class="cg-desc" data-jp="空きマスを中心に選ぶと周囲最大4マスをランダムに空白化（ロック済みマスは対象外）" data-en="Pick an empty cell — up to 4 surrounding cells are randomly cleared. Locked cells are immune.">空きマスを中心に選ぶと周囲最大4マスをランダムに空白化（ロック済みマスは対象外）</div></div>
+      <div class="card-guide-item"><div class="cg-name" data-jp="🔨 ブレイク"    data-en="🔨 Break">🔨 ブレイク</div><div class="cg-desc" data-jp="相手のロックマスを解除（ターン終了）。相手の数値マスを破壊して空きに戻す（ターン終了）" data-en="Unlock an enemy locked cell (ends turn), or destroy an enemy numbered cell and clear it (ends turn).">相手のロックマスを解除（ターン終了）。相手の数値マスを破壊して空きに戻す（ターン終了）</div></div>
+    </div>
+    <div class="settings-section" id="settingsSec4">特殊ルール</div>
+    <div class="card-guide" id="guideSpecial">
+      <div class="card-guide-item"><div class="cg-name" data-jp="🔥 フィーバーゾーン" data-en="🔥 Fever Zone">🔥 フィーバーゾーン</div><div class="cg-desc" data-jp="両者が5手ずつ（5ラウンド）経過するごとにランダムな空きマスが光る。そこに数字を置くと値に+3のボーナス！" data-en="Every 5 rounds, a random empty cell lights up. Place a number there for a ×3 bonus!">両者が5手ずつ（5ラウンド）経過するごとにランダムな空きマスが光る。そこに数字を置くと値に+3のボーナス！</div></div>
+      <div class="card-guide-item"><div class="cg-name" data-jp="↺ リロール"     data-en="↺ Reroll">↺ リロール</div><div class="cg-desc" data-jp="手札を全て捨てて全交換（3ターンに1回）" data-en="Discard your entire hand and redraw. (Once every 3 turns)">手札を全て捨てて全交換（3ターンに1回）</div></div>
+    </div>
+  </div>
+</div>
+
+<header>
+  <h1>GRID<span class="c1">L</span><span class="c2">O</span>CK</h1>
+  <div class="tagline" id="tagline">2-Player Strategy Card Game · Grid Domination</div>
+</header>
+
+<!-- SIZE PICKER -->
+<div id="sizePicker">
+  <div class="size-title">モードを選択</div>
+  <div class="mode-options">
+    <div class="mode-btn mode-vs" id="modeVsBtn" onclick="selectMode('vs')">
+      <div class="mode-icon">👥</div>
+      <div class="mode-label">2人対戦</div>
+      <div class="mode-sub">ローカル対戦</div>
+    </div>
+    <div class="mode-btn mode-ai mode-lv1" id="modeLv1Btn" onclick="selectMode('lv1')">
+      <div class="mode-icon">🤖</div>
+      <div class="mode-label">Lv.1</div>
+      <div class="mode-sub">かんたん</div>
+    </div>
+    <div class="mode-btn mode-ai mode-lv2" id="modeLv2Btn" onclick="selectMode('lv2')">
+      <div class="mode-icon">🤖</div>
+      <div class="mode-label">Lv.2</div>
+      <div class="mode-sub">ふつう</div>
+    </div>
+    <div class="mode-btn mode-ai mode-lv3" id="modeLv3Btn" onclick="selectMode('lv3')">
+      <div class="mode-icon">🤖</div>
+      <div class="mode-label">Lv.3</div>
+      <div class="mode-sub">むずかしい</div>
+    </div>
+    <div class="mode-btn mode-ai mode-pro" id="modeProBtn" onclick="selectMode('pro')">
+      <div class="mode-icon">💀</div>
+      <div class="mode-label">Pro</div>
+      <div class="mode-sub">最強</div>
+    </div>
+  </div>
+  <div class="size-title" style="margin-top:8px">グリッドサイズを選択</div>
+  <div class="size-options">
+    <div class="size-btn quick" onclick="startGame(5)">
+      <div class="size-label">5×5</div>
+      <div class="size-sub">25マス</div>
+      <div class="size-tag">Quick</div>
+    </div>
+    <div class="size-btn standard" onclick="startGame(7)">
+      <div class="size-label">7×7</div>
+      <div class="size-sub">49マス</div>
+      <div class="size-tag">Standard</div>
+    </div>
+    <div class="size-btn epic" onclick="startGame(10)">
+      <div class="size-label">10×10</div>
+      <div class="size-sub">100マス</div>
+      <div class="size-tag">Epic</div>
+    </div>
+  </div>
+</div>
+
+<!-- GAME AREA (hidden until size chosen) -->
+<div id="gameArea" style="display:none;width:100%">
+
+<!-- SCORE BAR -->
+<div class="score-bar" style="max-width:1100px;width:100%">
+  <div class="score-p1" id="scoreBarP1" style="width:50%">P1 — <span id="p1DomCount">0</span> 列</div>
+  <div class="score-mid" id="scoreMid">0–0</div>
+  <div class="score-p2" id="scoreBarP2" style="width:50%"><span id="p2DomCount">0</span> 列 — P2</div>
+</div>
+
+<div class="main">
+  <!-- LEFT: P1 HAND COLUMN -->
+  <div class="hand-column hand-column-left">
+    <div class="hand-zone">
+      <div class="hand-label">
+        <span class="owner-dot" style="background:var(--p1)"></span>
+        <span id="p1label">P1</span>
+        <button class="reroll-btn" id="rerollBtn1" onclick="startReroll(1)">↺</button>
+      </div>
+      <div class="hand hand-vertical" id="hand1"></div>
+    </div>
+  </div>
+
+  <!-- CENTER: GRID COLUMN -->
+  <div class="grid-column">
+    <!-- GRID -->
+    <div class="grid-area">
+      <div class="grid-wrapper">
+        <div class="row-labels" id="rowLabels"></div>
+        <div>
+          <div class="col-labels" id="colLabels"></div>
+          <div class="grid" id="grid"></div>
+          <div class="col-scores" id="colScores"></div>
+        </div>
+        <div class="row-score-right" id="rowScores"></div>
+      </div>
+    </div>
+
+    <!-- FEVER NOTICE -->
+    <div class="fever-notice" id="feverNotice" style="display:none"></div>
+
+    <!-- CONTROLS -->
+    <div class="controls">
+      <div class="turn-badge" id="turnBadge" aria-live="polite">P1のターン</div>
+      <button id="cancelBtn" disabled>選択解除</button>
+      <button id="resetBtn">↩ サイズ変更</button>
+    </div>
+    <div class="log" id="log"></div>
+  </div>
+
+  <!-- RIGHT: P2 HAND COLUMN -->
+  <div class="hand-column hand-column-right">
+    <div class="hand-zone">
+      <div class="hand-label">
+        <span class="owner-dot" style="background:var(--p2)"></span>
+        <span id="p2label">P2</span>
+        <button class="reroll-btn" id="rerollBtn2" onclick="startReroll(2)">↺</button>
+      </div>
+      <div class="hand hand-vertical" id="hand2"></div>
+    </div>
+  </div>
+</div>
+
+
+
+</div><!-- /gameArea -->
+
+<!-- TAKEOVER ROW/COL PICKER (inline log area) -->
+
+
+<!-- WIN BANNER -->
+<div class="win-banner" id="overlay" role="dialog" aria-modal="true" aria-labelledby="overlayTitle">
+  <div class="win-banner-inner">
+    <span class="win-banner-icon" id="overlayIcon">🏆</span>
+    <div class="win-banner-text">
+      <div class="win-banner-title" id="overlayTitle"></div>
+      <div class="win-banner-body" id="overlayBody"></div>
+    </div>
+    <div class="win-banner-actions">
+      <button class="primary" id="playAgainBtn" onclick="showSizePicker()">↺ もう一度</button>
+      <button id="rematchBtn" onclick="startGame(GRID_SIZE)">再戦</button>
+    </div>
+  </div>
+</div>
+
+<div class="win-banner" id="confirmBanner" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+  <div class="win-banner-inner">
+    <span class="win-banner-icon">⚠️</span>
+    <div class="win-banner-text">
+      <div class="win-banner-title" id="confirmTitle"></div>
+      <div class="win-banner-body" id="confirmBody"></div>
+    </div>
+    <div class="win-banner-actions">
+      <button class="primary" id="confirmOkBtn"></button>
+      <button id="confirmCancelBtn"></button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════
+//  LANGUAGE
+// ══════════════════════════════════════
+window.LANG = 'jp';
+try { if(localStorage.getItem('gridlock-lang')==='en') window.LANG='en'; } catch(e){}
+
+const T = {
+  jp: {
+    modeTitle: 'モードを選択',
+    modeVs: '2人対戦', modeVsSub: 'ローカル対戦',
+    modeLv1Sub: 'かんたん', modeLv2Sub: 'ふつう', modeLv3Sub: 'むずかしい', modeProSub: '最強',
+    sizeTitle: 'グリッドサイズを選択',
+    sz5sub: '25マス', sz7sub: '49マス', sz10sub: '100マス',
+    scoreCol: '列',
+    settingsTitle: 'カード一覧 & ルール',
+    settingsSec1: '表示設定',
+    tooltipLabel: 'カードホバーで説明表示',
+    tooltipDesc: 'スキルカードにカーソルを合わせると説明を表示',
+    settingsSec2: '数字カード',
+    settingsSec3: 'アクションカード',
+    settingsSec4: '特殊ルール',
+    reroll: '↺ リロール',
+    rerollCd: n => `↺ ${n}ターン後`,
+    confirmBtn: '配置確定',
+    cancelBtn: '選択解除',
+    resetBtn: '↩ サイズ変更',
+    turnLabel: n => `P${n}のターン`,
+    aiTurnLabel: 'AIのターン',
+    phaseLabels: {reroll:'— リロール中', 'takeover-pick':'— 行/列選択', 'slash-pick-num':'— 数字選択中'},
+    p1hand: 'プレイヤー1 の手札',
+    p2hand: (ai) => ai ? 'AI' : 'P2',
+    aiThinking: n => `🤖 Lv.${n} 考え中…`,
+    proThinking: '💀 Pro 計算中…',
+    playAgain: '↺ もう一度',
+    sameSize: '同サイズで再戦',
+    drawTitle: '引き分け！',
+    drawBody: (a,b) => `${a}対${b} — 完全に拮抗！`,
+    winTitle: n => `プレイヤー${n}の勝利！`,
+    winBody: (w,l,total) => `ライン支配 ${w} 対 ${l}\n全${total}ラインを制した！`,
+    settingsBtn: 'カード説明',
+  },
+  en: {
+    modeTitle: 'SELECT MODE',
+    modeVs: '2-Player', modeVsSub: 'Local PvP',
+    modeLv1Sub: 'Easy', modeLv2Sub: 'Normal', modeLv3Sub: 'Hard', modeProSub: 'Hardest',
+    sizeTitle: 'SELECT GRID SIZE',
+    sz5sub: '25 cells', sz7sub: '49 cells', sz10sub: '100 cells',
+    scoreCol: 'lines',
+    settingsTitle: 'Card List & Rules',
+    settingsSec1: 'Display',
+    tooltipLabel: 'Show card tooltip on hover',
+    tooltipDesc: 'Hover over skill cards to show their description',
+    settingsSec2: 'Number Cards',
+    settingsSec3: 'Action Cards',
+    settingsSec4: 'Special Rules',
+    reroll: '↺ Reroll',
+    rerollCd: n => `↺ ${n} turns`,
+    confirmBtn: 'Confirm',
+    cancelBtn: 'Cancel',
+    resetBtn: '↩ Resize',
+    turnLabel: n => `P${n}'s Turn`,
+    aiTurnLabel: "AI's Turn",
+    phaseLabels: {reroll:'— Rerolling', 'takeover-pick':'— Pick row/col', 'slash-pick-num':'— Pick num'},
+    p1hand: 'Player 1 Hand',
+    p2hand: (ai) => ai ? 'AI' : 'P2',
+    aiThinking: n => `🤖 Lv.${n} thinking…`,
+    proThinking: '💀 Pro computing…',
+    playAgain: '↺ Play Again',
+    sameSize: 'Same Size',
+    drawTitle: 'Draw!',
+    drawBody: (a,b) => `${a} vs ${b} — Perfect tie!`,
+    winTitle: n => `Player ${n} Wins!`,
+    winBody: (w,l,total) => `Line control ${w} vs ${l}\nDominated all ${total} lines!`,
+    settingsBtn: 'Card Guide',
+  }
+};
+
+function t(key, ...args) {
+  const dict = T[window.LANG] || T.jp;
+  const val = dict[key];
+  if (typeof val === 'function') return val(...args);
+  return val !== undefined ? val : (T.jp[key] || key);
+}
+
+function applyLang() {
+  const isEn = window.LANG === 'en';
+  document.getElementById('langBtn').textContent = isEn ? 'EN' : 'JP';
+
+  // Size picker
+  document.querySelector('.size-title').textContent = t('modeTitle');
+  const sizeTitles = document.querySelectorAll('.size-title');
+  if(sizeTitles[1]) sizeTitles[1].textContent = t('sizeTitle');
+  const modeVsLabel = document.querySelector('.mode-vs .mode-label');
+  if(modeVsLabel) modeVsLabel.textContent = t('modeVs');
+  const modeVsSub = document.querySelector('.mode-vs .mode-sub');
+  if(modeVsSub) modeVsSub.textContent = t('modeVsSub');
+  const modeSubs = [{cls:'mode-lv1',k:'modeLv1Sub'},{cls:'mode-lv2',k:'modeLv2Sub'},{cls:'mode-lv3',k:'modeLv3Sub'},{cls:'mode-pro',k:'modeProSub'}];
+  modeSubs.forEach(({cls,k})=>{ const el=document.querySelector(`.${cls} .mode-sub`); if(el) el.textContent=t(k); });
+  const sz5=document.querySelector('.size-btn.quick .size-sub');
+  const sz7=document.querySelector('.size-btn.standard .size-sub');
+  const sz10=document.querySelector('.size-btn.epic .size-sub');
+  if(sz5) sz5.textContent=t('sz5sub');
+  if(sz7) sz7.textContent=t('sz7sub');
+  if(sz10) sz10.textContent=t('sz10sub');
+
+  // Settings modal — title, sections, tooltip toggle
+  const stBtn=document.querySelector('.settings-btn');
+  if(stBtn) stBtn.title=t('settingsBtn');
+  const stTitle=document.getElementById('settingsTitle');
+  if(stTitle){ const closeBtn=stTitle.querySelector('.settings-close'); stTitle.childNodes[0].textContent=(isEn?'Card List & Rules':'カード一覧 & ルール')+' '; }
+  const secMap={settingsSec1:isEn?'Display':'表示設定', settingsSec2:isEn?'Number Cards':'数字カード', settingsSec3:isEn?'Action Cards':'アクションカード', settingsSec4:isEn?'Special Rules':'特殊ルール'};
+  Object.entries(secMap).forEach(([id,txt])=>{ const el=document.getElementById(id); if(el) el.textContent=txt; });
+  const ttLabel=document.getElementById('tooltipLabel');
+  const ttDesc=document.getElementById('tooltipDesc');
+  if(ttLabel) ttLabel.textContent=isEn?'Show card tooltip on hover':'カードホバーで説明表示';
+  if(ttDesc)  ttDesc.textContent =isEn?'Hover over skill cards to show their description':'スキルカードにカーソルを合わせると説明を表示';
+  // Switch all card guide names and descs via data attributes
+  document.querySelectorAll('.card-guide-item .cg-name[data-jp], .card-guide-item .cg-desc[data-jp]').forEach(el=>{
+    el.textContent = isEn ? (el.dataset.en||el.textContent) : (el.dataset.jp||el.textContent);
+  });
+
+  // Game area buttons & labels
+  const cancelBtn=document.getElementById('cancelBtn');
+  const resetBtn=document.getElementById('resetBtn');
+  if(cancelBtn) cancelBtn.textContent=t('cancelBtn');
+  if(resetBtn) resetBtn.textContent=t('resetBtn');
+
+  // Reroll buttons
+  const rb1=document.getElementById('rerollBtn1');
+  const rb2=document.getElementById('rerollBtn2');
+  if(rb1) rb1.textContent=t('reroll');
+  if(rb2) rb2.textContent=t('reroll');
+
+  // Overlay buttons
+  const playAgainBtns=document.querySelectorAll('.overlay-box button');
+  if(playAgainBtns[0]) playAgainBtns[0].textContent=t('playAgain');
+  if(playAgainBtns[1]) playAgainBtns[1].textContent=t('sameSize');
+
+  // Score bar
+  const sb1=document.getElementById('scoreBarP1');
+  const sb2=document.getElementById('scoreBarP2');
+  const p1c=document.getElementById('p1DomCount');
+  const p2c=document.getElementById('p2DomCount');
+  if(sb1&&p1c) sb1.innerHTML=`P1 — <span id="p1DomCount">${p1c.textContent}</span> ${t('scoreCol')}`;
+  if(sb2&&p2c) sb2.innerHTML=`<span id="p2DomCount">${p2c.textContent}</span> ${t('scoreCol')} — P2`;
+
+  // AI thinking text
+  const ait=document.getElementById('aiThinking');
+  if(ait&&typeof AI_LEVEL!=='undefined'&&AI_LEVEL>0){
+    ait.textContent = AI_LEVEL===4?t('proThinking'):t('aiThinking',AI_LEVEL);
+  }
+
+  // P1 label
+  const p1l=document.getElementById('p1label');
+  if(p1l) p1l.textContent = 'P1';
+
+  if(typeof renderAll==='function' && typeof G!=='undefined' && G) renderAll();
+}
+
+function toggleLang() {
+  window.LANG = window.LANG==='en' ? 'jp' : 'en';
+  try { localStorage.setItem('gridlock-lang', window.LANG); } catch(e){}
+  applyLang();
+}
+
+// ══════════════════════════════════════
+//  CONFIG
+// ══════════════════════════════════════
+const AI_DELAY_MS     = {1:200, 2:350, 3:500, 4:700};  // thinking delay per level
+const AI_JITTER_MS    = {1:300, 2:300, 3:250, 4:200};  // randomness in delay
+const AI_ACTION_MS    = 300;  // delay between AI action steps
+const CARD_SCALE_BY_SIZE = {5: 1.05, 7: 0.92, 10: 0.80}; // card size relative to cell
+
+let GRID_SIZE = 5;
+let AI_MODE = false;   // P2 controlled by AI when true
+let AI_LEVEL = 0;      // 0=off, 1=easy, 2=normal, 3=hard, 4=pro
+let ROWS, COLS, MAX_HAND, TOTAL_LINES;
+
+const CARD_TYPES = {
+  num:      { label_jp:'数字',         label_en:'NUM',       desc: n => `このマスに${n}を配置` },
+  plus5:    { label_jp:'+5',           label_en:'+5',        desc: () => '場のマスに+5を加算' },
+  plus10:   { label_jp:'+10',          label_en:'+10',       desc: () => '場のマスに+10を加算' },
+  double:   { label_jp:'×2',           label_en:'×2',        desc: () => '自分マスを2倍（重ねて×4）' },
+  steal:    { label_jp:'スティール',     label_en:'STEAL',     desc: () => '相手の手札から1枚奪う' },
+  swap:     { label_jp:'スワップ',      label_en:'SWAP',      desc: () => '2マスを入れ替える' },
+  lock:     { label_jp:'ロック',        label_en:'LOCK',      desc: () => 'ロックしたマスは相手のアイテムによる攻撃をすべて無効化' },
+  mirror:   { label_jp:'コピー',        label_en:'COPY',    desc: () => '相手の直前値を複製' },
+  slash:    { label_jp:'リプレイス',    label_en:'REPLACE',     desc: () => '相手マスに100%確定で上書き' },
+  takeover: { label_jp:'テイクオーバー', label_en:'TAKEOVER', desc: () => '行か列の相手カードを奪う' },
+  bomb:     { label_jp:'ボム',          label_en:'BOMB',      desc: () => '周囲のマスを最大4つランダムに空白にする' },
+  hammer:   { label_jp:'ブレイク',      label_en:'BREAK',   desc: () => 'ロックは解除、数値マスは破壊して空きマスに戻す' },
+  drain:    { label_jp:'ドレイン',      label_en:'DRAIN',   desc: () => '好きなマスの値の半分を吸い取り、自分のマスに+する' },
+};
+// Helper to get current language label
+function cardLabel(type){ const c=CARD_TYPES[type]; if(!c)return type; return window.LANG==='en'?(c.label_en||c.label_jp):c.label_jp; }
+
+// ══════════════════════════════════════
+//  CARD VISUAL DEFINITIONS
+//  3×3グリッドを「before（上）」と「after（下）」の2段で表示
+//
+//  セルの書き方:
+//    ''        → 空白（薄いグレー枠）
+//    '1'       → P1色（シアン）
+//    '2'       → P2色（ピンク）
+//    '1x2'     → P1色 ×2ラベル付き
+//    '1x4'     → P1色 ×4ラベル付き
+//    '1L'      → P1色 ロックアイコン付き
+//    '2L'      → P2色 ロックアイコン付き
+//    '!'       → 爆発（オレンジ）
+//    '?'       → ミラー（破線枠）
+//    'arr'     → 矢印（グレー背景に→）
+//
+//  before/after はそれぞれ9マス（row0〜row2, col0〜col2）の配列
+//  before[r*3 + c] でマス(r,c)を指定
+//
+//  ★ここを自由に編集してカードのビジュアルを変えてください★
+// ══════════════════════════════════════
+const CARD_VISUALS = {
+  // ─── double: 自分のマス(1)を2倍に ───
+  double: {
+    before: ['', '',  '',
+             '1', '', '1x2',
+             '',  '',  ''],
+    after:  ['', '','',
+             '1x2','','1x4',
+             '',   '',  ''],
+  },
+
+  // ─── steal: 相手手札から奪う ───
+  steal: {
+    before: ['',  '',  '',
+             '', '2',  '',
+             '',  '',   ''],
+    after:  ['',  '',  '',
+             '', '1',  '',
+             '',  '',   ''],
+  },
+
+  // ─── drain: 任意マスから-5して自分マスに+5 ───
+  drain: {
+    before: ['', '2', '',
+             '',  '',  '',
+             '', '1',  ''],
+    after:  ['', '2', '',
+             '',  '',  '',
+             '', '1x2',''],
+  },
+
+  // ─── swap: 2マスの中身を入れ替え ───
+  swap: {
+    before: ['1',  '', '2',
+             '',   '', '',
+             '',   '', ''],
+    after:  ['2',  '', '1',
+             '',   'arr','',
+             '',   '', ''],
+  },
+
+  // ─── lock: 自分のマスをロック ───
+  lock: {
+    before: ['',  '', '',
+             '', '1', '',
+             '',  '',  ''],
+    after:  ['',  '','',
+             '','1L','',
+             '',  '',  ''],
+  },
+
+  // ─── mirror: アイコンなし（ミニグリッド非表示） ───
+  mirror: {
+    before: ['', '', '',
+             '', '', '',
+             '', '', ''],
+    after:  ['', '', '',
+             '', '', '',
+             '', '', ''],
+  },
+
+  // ─── slash: 相手マスに上書き挑戦 ───
+  slash: {
+    before: ['',  '',  '',
+             '',  '2',  '',
+             '',  '',   ''],
+    after:  ['',  '',  '',
+             '',  '1',  '',
+             '',  '',   ''],
+  },
+
+  // ─── takeover: 行or列の相手マスを全奪取 ───
+  takeover: {
+    before: ['', '', '',
+             '2', '2',  '2',
+             '', '',  ''],
+    after:  ['', '', '',
+             '1', '1',  '1',
+             '', '',  ''],
+  },
+
+  // ─── bomb: 周囲最大4マスをランダム空白化 ───
+  bomb: {
+    before: ['1', '2', '1',
+             '2', '',  '2',
+             '1', '2', '1'],
+    after:  ['1', '2', '1',
+             '', '',  '',
+             '', '2', ''],
+  },
+
+  // ─── hammer: 相手ロック解除 or 数値マス破壊 ───
+  hammer: {
+    before: ['',  '','',
+             '2L',  '', '2',
+             '',  '',  ''],
+    after:  ['',  '', '',
+             '2',  '',  '',
+             '',  '',  ''],
+  },
+};
+
+// ── ミニグリッドSVGを生成 ──────────────────────────────
+// ★セルの見た目を変えたい場合はこの関数内の色定義を編集してください★
+function buildCardVisual(type) {
+  if (type === 'drain') {
+    return `<img src="Drain.png" alt="Drain"
+      style="width:96%;height:auto;object-fit:contain;display:block;margin:auto;
+             image-rendering:auto;filter:drop-shadow(0 2px 6px rgba(96,200,240,.5))">`;
+  }
+  if (type === 'mirror') {
+    // 水色カード（p1）の上にピンクカード（p2）が少し重なるアイコン
+    const cardWpx = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--card-w')) || 52;
+    const isLight = document.documentElement.classList.contains('light');
+    // カードサイズ（SVG内）
+    const cw = Math.max(14, Math.floor(cardWpx * 0.38));
+    const ch = Math.round(cw * 1.42);
+    const offset = Math.round(cw * 0.28); // 重なりオフセット
+    const totalW = cw + offset;
+    const totalH = ch + offset;
+    const rx = Math.round(cw * 0.13);
+    const fontSize = Math.round(cw * 0.52);
+
+    // ダーク/ライトで色切替
+    const p1Fill   = isLight ? '#c2dcf5' : '#004a52';
+    const p1Stroke = isLight ? '#1a6fbf' : '#00e8ff';
+    const p1Text   = isLight ? '#1a6fbf' : '#00e8ff';
+    const p2Fill   = isLight ? '#f2c8ee' : '#3d0032';
+    const p2Stroke = isLight ? '#b5009a' : '#ff2ad4';
+    const p2Text   = isLight ? '#b5009a' : '#ff2ad4';
+
+    return `<svg class="card-mini-grid" width="${totalW}" height="${totalH}"
+      viewBox="0 0 ${totalW} ${totalH}" xmlns="http://www.w3.org/2000/svg">
+      <!-- 後ろ：水色カード (p1) -->
+      <rect x="0" y="${offset}" width="${cw}" height="${ch}" rx="${rx}"
+        fill="${p1Fill}" stroke="${p1Stroke}" stroke-width="1.2"/>
+      <text x="${cw/2}" y="${offset + ch/2 + fontSize*0.36}"
+        text-anchor="middle" font-size="${fontSize}" font-weight="700"
+        font-family="monospace" fill="${p1Text}">9</text>
+      <!-- 前：ピンクカード (p2)、右上にオフセット -->
+      <rect x="${offset}" y="0" width="${cw}" height="${ch}" rx="${rx}"
+        fill="${p2Fill}" stroke="${p2Stroke}" stroke-width="1.2"/>
+      <text x="${offset + cw/2}" y="${ch/2 + fontSize*0.36}"
+        text-anchor="middle" font-size="${fontSize}" font-weight="700"
+        font-family="monospace" fill="${p2Text}">9</text>
+    </svg>`;
+  }
+  const v = CARD_VISUALS[type];
+  if (!v) return `<div class="card-value">?</div>`;
+
+  // セルサイズ・余白 — カードの実際の幅に合わせて動的に計算
+  const cardWpx = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--card-w')) || 52;
+  const S = Math.max(4, Math.min(8, Math.floor((cardWpx - 10) / 5)));   // カード幅から動的計算
+  const CELL_GAP = 1;    // マス間のギャップ
+  const gridW = S * 3 + CELL_GAP * 2;
+  const arrowH = 6;    // 矢印エリアの高さ
+  const totalH = gridW * 2 + arrowH + 2;
+
+  // 色パレット — ダーク/ライトで切り替え
+  // ★色を変えたい場合はここを編集してください★
+  const isLight = document.documentElement.classList.contains('light');
+  const COL = isLight ? {
+    empty:  { fill:'#dde3f5', stroke:'#bcc5de' },
+    p1:     { fill:'#c2dcf5', stroke:'#1a6fbf' },
+    p1x2:   { fill:'#c2dcf5', stroke:'#1a6fbf', label:'×2', labelCol:'#92400e' },
+    p1x4:   { fill:'#c2dcf5', stroke:'#1a6fbf', label:'×4', labelCol:'#b91c1c' },
+    p1lock: { fill:'#c2dcf5', stroke:'#1a6fbf', lock:true },
+    p2:     { fill:'#f2c8ee', stroke:'#b5009a' },
+    p2lock: { fill:'#f2c8ee', stroke:'#b5009a', lock:true },
+    boom:   { fill:'#ffe4d0', stroke:'#b83000', label:'💥', labelCol:'#b83000' },
+    mirror: { fill:'#edf0fa', stroke:'#9098b8', dash:true },
+    arrow:  { fill:'#e4e9f7', stroke:'#7a82a8', label:'⇄',  labelCol:'#3d4468' },
+  } : {
+    empty:  { fill:'#1c1f2e', stroke:'#2a2d45' },
+    p1:     { fill:'#004a52', stroke:'#00e8ff' },
+    p1x2:   { fill:'#004a52', stroke:'#00e8ff', label:'×2', labelCol:'#fcd34d' },
+    p1x4:   { fill:'#004a52', stroke:'#00e8ff', label:'×4', labelCol:'#f87171' },
+    p1lock: { fill:'#004a52', stroke:'#00e8ff', lock:true },
+    p2:     { fill:'#3d0032', stroke:'#ff2ad4' },
+    p2lock: { fill:'#3d0032', stroke:'#ff2ad4', lock:true },
+    boom:   { fill:'#3a1500', stroke:'#ff5500', label:'💥', labelCol:'#ff7733' },
+    mirror: { fill:'#0a0c14', stroke:'#444870', dash:true },
+    arrow:  { fill:'#1a1d2e', stroke:'#4a4e6e', label:'⇄',  labelCol:'#8b9cc0' },
+  };
+
+  function cellStyle(code) {
+    if (!code || code === '') return COL.empty;
+    if (code === '1')   return COL.p1;
+    if (code === '2')   return COL.p2;
+    if (code === '1x2') return COL.p1x2;
+    if (code === '1x4') return COL.p1x4;
+    if (code === '1L')  return COL.p1lock;
+    if (code === '2L')  return COL.p2lock;
+    if (code === '!')   return COL.boom;
+    if (code === '?')   return COL.mirror;
+    if (code === 'arr') return COL.arrow;
+    return COL.empty;
+  }
+
+  function renderGrid(cells, ox, oy) {
+    let out = '';
+    for (let i = 0; i < 9; i++) {
+      const r = Math.floor(i / 3), c = i % 3;
+      const x = ox + c * (S + CELL_GAP);
+      const y = oy + r * (S + CELL_GAP);
+      const st = cellStyle(cells[i]);
+      const dash = st.dash ? `stroke-dasharray="2,1"` : '';
+      out += `<rect x="${x}" y="${y}" width="${S}" height="${S}" rx="1.5"
+        fill="${st.fill}" stroke="${st.stroke}" stroke-width="1" ${dash}/>`;
+      if (st.lock) {
+        out += `<text x="${x+S/2}" y="${y+S/2+2.5}" text-anchor="middle"
+          font-size="6" fill="#94a3b8">🔒</text>`;
+      }
+      if (st.label) {
+        out += `<text x="${x+S/2}" y="${y+S/2+2.5}" text-anchor="middle"
+          font-size="${st.label.length > 1 ? 4.5 : 6}" fill="${st.labelCol}">${st.label}</text>`;
+      }
+    }
+    return out;
+  }
+
+  const oy1 = 0;
+  const oy2 = gridW + arrowH;
+  const mid = gridW + arrowH / 2;
+
+  const svg = `<svg class="card-mini-grid" width="${gridW}" height="${totalH}"
+    viewBox="0 0 ${gridW} ${totalH}" xmlns="http://www.w3.org/2000/svg">
+    ${renderGrid(v.before, 0, oy1)}
+    <line x1="${gridW/2-5}" y1="${mid}" x2="${gridW/2+2}" y2="${mid}"
+      stroke="#3a3e5c" stroke-width="1"/>
+    <polygon points="${gridW/2+2},${mid-2} ${gridW/2+5},${mid} ${gridW/2+2},${mid+2}"
+      fill="#3a3e5c"/>
+    ${renderGrid(v.after, 0, oy2)}
+  </svg>`;
+  return svg;
+}
+
+// ══════════════════════════════════════
+//  STATE
+// ══════════════════════════════════════
+let G;
+let p1Hand, p2Hand, p1Deck, p2Deck;
+let turn;
+let selectedCard = null;
+let pendingCells = [];
+let phase = 'select-card';
+let lastPlaced = {1:null, 2:null};
+// takeover state
+let takeoverPending = false;
+// slash state
+let slashCard = null; // {handIdx}
+// fever zone state
+let turnCount = 0;       // total individual turns taken
+let roundCount = 0;      // full rounds (P1+P2 each played once = 1 round)
+let lastFeverRound = -99;// round when last fever was spawned
+let feverCell = null;    // {r,c} or null
+let feverPendingForP1 = false; // when fever spawns on P1's turn
+const FEVER_INTERVAL = 5; // spawn fever every N rounds (not turns)
+
+// ══════════════════════════════════════
+//  MODE SELECTION
+// ══════════════════════════════════════
+const MODE_MAP = {vs:0, lv1:1, lv2:2, lv3:3, pro:4};
+const LEVEL_LABELS = {1:'Lv.1', 2:'Lv.2', 3:'Lv.3', 4:'PRO'};
+
+function selectMode(mode) {
+  AI_LEVEL = MODE_MAP[mode] || 0;
+  AI_MODE = AI_LEVEL > 0;
+  document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active-mode'));
+  const btnId = {vs:'modeVsBtn',lv1:'modeLv1Btn',lv2:'modeLv2Btn',lv3:'modeLv3Btn',pro:'modeProBtn'}[mode];
+  if(btnId) document.getElementById(btnId).classList.add('active-mode');
+}
+// Default: 2P mode selected
+selectMode('vs');
+
+// ══════════════════════════════════════
+//  SETUP
+// ══════════════════════════════════════
+function showSizePicker() {
+  const gameAreaActive = document.getElementById('gameArea').classList.contains('game-active');
+  const overlayShowing = document.getElementById('overlay').classList.contains('show');
+  // 確認が必要なのは「ゲーム中（オーバーレイ非表示）かつターンが1以上」の場合のみ
+  if(gameAreaActive && turnCount > 0 && !overlayShowing){
+    const isEn = window.LANG === 'en';
+    showConfirmBanner(
+      isEn ? 'Abandon current game?' : '今のゲームを放棄しますか？',
+      isEn ? 'You will return to grid size selection. Progress will be lost.'
+           : 'グリッドサイズ選択に戻ります。現在の進行状況は失われます。',
+      isEn ? 'Abandon' : '放棄する',
+      isEn ? 'Cancel'  : 'キャンセル',
+      _doShowSizePicker
+    );
+    return;
+  }
+  _doShowSizePicker();
+}
+
+function _doShowSizePicker() {
+  document.getElementById('overlay').classList.remove('show');
+  document.getElementById('sizePicker').style.display = 'flex';
+  document.getElementById('gameArea').classList.remove('game-active');
+}
+
+function showConfirmBanner(title, body, okLabel, cancelLabel, onOk){
+  const banner = document.getElementById('confirmBanner');
+  document.getElementById('confirmTitle').textContent = title;
+  document.getElementById('confirmBody').textContent = body;
+  const okBtn = document.getElementById('confirmOkBtn');
+  const cancelBtn = document.getElementById('confirmCancelBtn');
+  okBtn.textContent = okLabel;
+  cancelBtn.textContent = cancelLabel;
+  okBtn.onclick = () => { banner.classList.remove('show'); onOk(); };
+  cancelBtn.onclick = () => { banner.classList.remove('show'); };
+  banner.classList.add('show');
+}
+
+function startGame(size) {
+  // Confirm if a game is already in progress (skip if the game-over overlay is showing)
+  const gameAreaActive = document.getElementById('gameArea').classList.contains('game-active');
+  const overlayShowing = document.getElementById('overlay').classList.contains('show');
+  if(gameAreaActive && turnCount > 0 && !overlayShowing){
+    const isEn = window.LANG === 'en';
+    showConfirmBanner(
+      isEn ? 'Abandon current game?' : 'ゲームを放棄しますか？',
+      isEn ? `Start a new ${size}×${size} game. Progress will be lost.`
+           : `${size}×${size} の新しいゲームを開始します。現在の進行状況は失われます。`,
+      isEn ? 'Abandon & Start' : '放棄して開始',
+      isEn ? 'Cancel' : 'キャンセル',
+      () => _doStartGame(size)
+    );
+    return;
+  }
+  _doStartGame(size);
+}
+
+function _doStartGame(size){
+
+  GRID_SIZE = size;
+  ROWS = size; COLS = size;
+  MAX_HAND = size <= 5 ? 5 : size <= 7 ? 6 : 7;
+  TOTAL_LINES = ROWS + COLS;
+
+  // Step1: reset CSS vars to base, show gameArea will happen below
+  document.documentElement.style.setProperty('--cell', '52px');
+  document.documentElement.style.setProperty('--card-w', '52px');
+  document.documentElement.style.setProperty('--card-h', '74px');
+
+  document.getElementById('sizePicker').style.display = 'none';
+  document.getElementById('gameArea').classList.add('game-active');
+
+  const aiLabel = AI_MODE ? `1P vs AI ${LEVEL_LABELS[AI_LEVEL]}` : '2-Player';
+  document.getElementById('tagline').textContent =
+    `${aiLabel} Strategy · ${size}×${size} Grid · ${TOTAL_LINES}ライン争奪`;
+  // Show/update AI level badge in game
+  const badge = document.getElementById('aiLevelBadge');
+  const lvClass = {1:'lv1',2:'lv2',3:'lv3',4:'pro'}[AI_LEVEL];
+  if(AI_MODE && lvClass){
+    badge.textContent = {1:'🤖 Lv.1',2:'🤖 Lv.2',3:'🤖 Lv.3',4:'💀 PRO'}[AI_LEVEL];
+    badge.className = `ai-level-badge ${lvClass}`;
+    badge.style.display = 'block';
+  } else {
+    badge.style.display = 'none';
+  }
+
+  initGame();
+
+  // Step2: after DOM renders, measure actual non-grid height and recalculate cell size
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      fitGridToScreen(size);
+      applyLang();
+    });
+  });
+}
+
+function fitGridToScreen(size) {
+  const measure = id => { const el=document.getElementById(id); return el?el.getBoundingClientRect().height:0; };
+  const measureQ = sel => { const el=document.querySelector(sel); return el?el.getBoundingClientRect().height:0; };
+  const measureW = sel => { const el=document.querySelector(sel); return el?el.getBoundingClientRect().width:0; };
+
+  const headerH   = measureQ('header');
+  const scoreBarH = measureQ('.score-bar');
+  const controlsH = measureQ('.controls');
+  const logH      = measure('log');
+  const colScoresH= measureQ('.col-scores') || 28;
+  const colLabelsH= measureQ('.col-labels') || 18;
+
+  // Vertical: full height minus header, scorebar, controls, log, col-labels, col-scores, gaps
+  const bodyGaps = 2 + 4 + 4 + 6 + 6; // body gap + various gaps
+  const totalNonGrid = headerH + scoreBarH + controlsH + logH + colScoresH + colLabelsH + bodyGaps + 16;
+  const vAvail = window.innerHeight - totalNonGrid;
+
+  // Horizontal: both hand columns (left + right) + grid labels
+  const handCols = document.querySelectorAll('.hand-column');
+  let totalHandW = 0;
+  handCols.forEach(hc => totalHandW += hc.getBoundingClientRect().width);
+  if (totalHandW === 0) totalHandW = 160; // fallback
+  const rowLabelsW = 32;
+  const rowScoresW = 72;
+  const gapW = 28; // main gaps + body padding
+  const hAvail = window.innerWidth - totalHandW - rowLabelsW - rowScoresW - gapW - (size-1)*2;
+
+  const maxFromH = Math.floor(vAvail / size);
+  const maxFromW = Math.floor(hAvail / size);
+  const cellPx = Math.max(Math.min(maxFromH, maxFromW), 22);
+
+  document.documentElement.style.setProperty('--cell', cellPx + 'px');
+
+  // Cards: scale with grid size
+  const cardScale = CARD_SCALE_BY_SIZE[size] || 0.80;
+  const cardW = Math.min(62, Math.max(40, Math.round(cellPx * cardScale)));
+  const cardH = Math.min(88, Math.max(56, Math.round(cardW * 1.45)));
+  document.documentElement.style.setProperty('--card-w', cardW + 'px');
+  document.documentElement.style.setProperty('--card-h', cardH + 'px');
+  // Auto-fit card type-tag font size to card width
+  const tagFontPx = Math.max(6, Math.min(10, Math.round(cardW / 6)));
+  document.documentElement.style.setProperty('--card-tag-fs', tagFontPx + 'px');
+
+  renderAll();
+}
+
+// ── PROBABILITY-BASED DRAW ──────────────────────────────
+// カテゴリ確率（通常時）: num:50%  スキル(+5/+10含む):50%
+//
+// スキルテーブル（+5/+10をアイテムカードとして統合管理）:
+//   plus5(20), plus10(10),
+//   double(14), lock(12), steal(12), swap(10),
+//   mirror(8), slash(8), bomb(5), hammer(4), takeover(3)
+//   total weight = 106
+//
+// 通常時の各スキル出現率 = weight/108 * 50%
+//   +5 ≈ 9.3%  +10 ≈ 4.6%  double ≈ 6.5% ... takeover ≈ 1.4%
+
+const NUM_PROB = (() => {
+  // weight for each value 1-9
+  const eq = (100 - 9) / 8; // ~11.375
+  const w = [0, eq,eq,eq,eq,eq,eq,eq,eq, 9]; // index 1-9
+  const total = w.slice(1).reduce((a,b)=>a+b,0);
+  return w.map(x => x / total); // normalized [0..1], index 0 unused
+})();
+
+// +5/+10をアイテムカードとしてSKILL_TABLEに統合
+const SKILL_TABLE = [
+  {type:'plus5',    w:20, value:5},
+  {type:'plus10',   w:10, value:10},
+  {type:'double',   w:14},
+  {type:'lock',     w:12},
+  {type:'steal',    w:12},
+  {type:'swap',     w:10},
+  {type:'mirror',   w:0},
+  {type:'slash',    w:8},
+  {type:'bomb',     w:1},
+  {type:'hammer',   w:4},
+  {type:'takeover', w:1},
+  {type:'drain',    w:6},
+];
+const SKILL_TOTAL = SKILL_TABLE.reduce((a,b)=>a+b.w, 0);
+
+// Late-game strong skill types (bonus weight for last ~30% of game)
+const LATE_SKILL_BONUS = {
+  takeover: 5, slash: 4, steal: 3, bomb: 3, plus10: 2
+};
+
+function getGameProgress() {
+  // Returns 0.0 (start) to 1.0 (end) based on filled cells
+  if (!G || !ROWS || !COLS) return 0;
+  let filled = 0, total = 0;
+  for (let r=0;r<ROWS;r++) for (let c=0;c<COLS;c++) {
+    if (!G[r][c].blocked) { total++; if (G[r][c].owner) filled++; }
+  }
+  return total > 0 ? filled / total : 0;
+}
+
+function getScoreGap(forPlayer) {
+  // Returns line count lead for forPlayer vs opponent
+  if (!G || !ROWS || !COLS) return 0;
+  let p1Dom=0, p2Dom=0;
+  for(let r=0;r<ROWS;r++){let s1=0,s2=0;for(let c=0;c<COLS;c++){const cell=G[r][c];if(!cell.blocked){const v=cellDisplayValue(cell);if(cell.owner===1)s1+=v;else if(cell.owner===2)s2+=v;}}if(s1>s2)p1Dom++;else if(s2>s1)p2Dom++;}
+  for(let c=0;c<COLS;c++){let s1=0,s2=0;for(let r=0;r<ROWS;r++){const cell=G[r][c];if(!cell.blocked){const v=cellDisplayValue(cell);if(cell.owner===1)s1+=v;else if(cell.owner===2)s2+=v;}}if(s1>s2)p1Dom++;else if(s2>s1)p2Dom++;}
+  if (forPlayer === 1) return p1Dom - p2Dom;
+  return p2Dom - p1Dom;
+}
+
+function drawOneCard(forceNum=false, forPlayer=0, forceSkill=false) {
+  const progress = getGameProgress();
+  const lateBonus = progress > 0.70 ? (progress - 0.70) / 0.30 : 0;
+
+  let comebackBonus = 0;
+  if (forPlayer > 0) {
+    const gap = getScoreGap(forPlayer);
+    if (gap < -1) comebackBonus = Math.min(0.08, Math.abs(gap) * 0.02);
+  }
+
+  // ── カテゴリ確率 ──────────────────────────────────────
+  // num:50%  スキル(+5/+10含む):50%  後半・追い上げ時はスキル増加
+  const skillChance = Math.min(0.65, 0.50 + lateBonus * 0.10 + comebackBonus);
+
+  const roll = Math.random();
+
+  if (!forceNum && (forceSkill ? Math.random() < 0.80 : roll < skillChance)) {
+    // スキルテーブルから抽選（+5/+10も同テーブル内）
+    const table = SKILL_TABLE.map(s => {
+      let w = s.w;
+      if (lateBonus > 0 && LATE_SKILL_BONUS[s.type]) w += LATE_SKILL_BONUS[s.type] * lateBonus;
+      if (comebackBonus > 0 && LATE_SKILL_BONUS[s.type]) w += LATE_SKILL_BONUS[s.type] * comebackBonus * 2;
+      return {type: s.type, w, value: s.value};
+    });
+    const total = table.reduce((a,b)=>a+b.w, 0);
+    let r = Math.random() * total;
+    for (const s of table) {
+      r -= s.w;
+      if (r <= 0) return {type: s.type, value: s.value ?? 0};
+    }
+    return {type:'double', value:0};
+  } else {
+    // 通常数字カード（1-9）
+    let r = Math.random();
+    const numWeights = NUM_PROB.map((p, v) => {
+      if (v < 1) return p;
+      if (v >= 6 && lateBonus > 0) return p * (1 + lateBonus * (v - 5) * 0.3);
+      return p;
+    });
+    const numTotal = numWeights.slice(1).reduce((a,b)=>a+b,0);
+    r *= numTotal;
+    for (let v=1; v<=9; v++) { r -= numWeights[v]; if (r <= 0) return {type:'num',value:v}; }
+    return {type:'num',value:8};
+  }
+}
+
+// Count occurrences of a card type/value in hand
+function handCount(hand, card) {
+  if (card.type === 'num') {
+    return hand.filter(c => c.type === 'num' && c.value === card.value).length;
+  }
+  return hand.filter(c => c.type === card.type).length;
+}
+
+// Max allowed copies: nums→3, plus5→2, skills→1
+function maxCopies(card) {
+  if (card.type === 'num') return 3;
+  if (card.type === 'plus5') return 2;
+  return 1;
+}
+
+// 数字カード or +加算カード（配置対象マスが必要な数値系）
+function isNumLike(card) {
+  return card.type === 'num';
+}
+
+// Draw one card respecting duplicate limits; tries up to 12 times then relaxes
+function drawOneCardFiltered(hand, forPlayer=0, forceNum=false) {
+  const hasSkill = hand.some(c => !isNumLike(c));
+  // If hand has zero skill cards, force a skill draw (ignoring forceNum)
+  const forceSkill = !forceNum && !hasSkill;
+
+  for (let attempt = 0; attempt < 12; attempt++) {
+    const card = drawOneCard(forceNum, forPlayer, forceSkill);
+    if (handCount(hand, card) < maxCopies(card)) return card;
+  }
+  // Fallback: draw ignoring limits (avoid infinite loop)
+  return drawOneCard(forceNum, forPlayer, false);
+}
+
+function drawCards(hand, deck, n, forPlayer=0) {
+  // deck is ignored (infinite prob-based pool); fill hand to n
+  while (hand.length < n) {
+    hand.push(drawOneCardFiltered(hand, forPlayer));
+  }
+  // Guarantee at least 2 number cards in hand
+  ensureNumCard(hand, forPlayer);
+}
+
+function ensureNumCard(hand, forPlayer=0) {
+  const numCount = hand.filter(c => isNumLike(c)).length;
+  // Force at least 2 num cards by replacing non-num cards from the end
+  let replaced = 0;
+  for (let i = hand.length - 1; i >= 0 && numCount + replaced < 2; i--) {
+    if (!isNumLike(hand[i])) {
+      hand[i] = drawOneCard(true, forPlayer);
+      replaced++;
+    }
+  }
+}
+
+function initGame() {
+  document.getElementById('overlay').classList.remove('show');
+  G = Array.from({length:ROWS},()=>
+    Array.from({length:COLS},()=>
+      ({owner:0,value:0,blocked:false,locked:false,doubled:false,quadrupled:false,shielded:false})
+    )
+  );
+  p1Deck = []; p2Deck = [];
+  p1Hand=[]; p2Hand=[];
+  drawCards(p1Hand,[],MAX_HAND,1); drawCards(p2Hand,[],MAX_HAND,2);
+  turn=1; selectedCard=null; pendingCells=[]; phase='select-card';
+  takeoverPending=false; slashCard=null; stealPending=null; lastPlaced={1:null,2:null};
+  turnCount=0; roundCount=0; lastFeverRound=-99; feverCell=null; feverPendingForP1=false;
+
+  // update grid CSS
+  document.getElementById('grid').style.gridTemplateColumns = `repeat(${COLS},var(--cell))`;
+  document.getElementById('grid').style.gridTemplateRows = `repeat(${ROWS},var(--cell))`;
+
+  renderAll();
+  setLog(window.LANG==='en'
+    ? (AI_MODE ? 'Your turn (P1). Select a card and place it.' : 'Select a card then click a grid cell to place it.')
+    : (AI_MODE ? 'あなた（P1）のターン。カードを選んで配置してください' : 'カードを選んでグリッドのマスをクリックして配置してください'));
+}
+
+// ══════════════════════════════════════
+//  RENDER
+// ══════════════════════════════════════
+function renderAll() {
+  renderHand('hand1',p1Hand,1);
+  renderHand('hand2',p2Hand,2);
+  renderGrid();
+  renderScores();
+  renderTurnBadge();
+  updateButtons();
+  updateRerollButtons();
+  updateFeverNotice();
+  requestAnimationFrame(fitCardTypeTags);
+}
+
+// カードのタイプタグを横幅に収まるよう自動スケール
+function fitCardTypeTags() {
+  const cardW = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--card-w')) || 52;
+  const maxW = cardW - 8; // padding分を引いた使える幅
+  document.querySelectorAll('.card-type-tag').forEach(el => {
+    el.style.transform = ''; // リセット
+    const w = el.getBoundingClientRect().width;
+    if (w > maxW && w > 0) {
+      const scale = maxW / w;
+      el.style.transform = `scaleX(${scale.toFixed(3)})`;
+    }
+  });
+}
+
+function updateFeverNotice(){
+  const el=document.getElementById('feverNotice');
+  if(feverCell){
+    el.style.display='block';
+    el.textContent=`🔥 フィーバーゾーン発動中！[R${feverCell.r+1},C${feverCell.c+1}] に置くと得点×3！`;
+  } else {
+    el.style.display='none';
+  }
+}
+
+function renderHand(elId, hand, pnum) {
+  const el = document.getElementById(elId);
+  el.innerHTML = '';
+  // If AI mode and this is P2's hand, always show as disabled (AI controls it)
+  const isAIHand = AI_MODE && pnum === 2;
+  const isCurrentTurn = turn === pnum && !isAIHand;
+  const isRerolling = phase==='reroll' && turn===pnum;
+  const isSlashing = phase==='slash-pick-num' && turn===pnum;
+
+  hand.forEach((card, idx) => {
+    const div = document.createElement('div');
+    const typeClass = `type-${card.type}`;
+    const isSel = selectedCard && selectedCard.pnum===pnum && selectedCard.idx===idx;
+    let disabled = !isCurrentTurn || ['place-cell','select-second-cell','steal-pick-card'].includes(phase);
+    if (isRerolling || isSlashing) disabled = false;
+
+    div.className = `card ${typeClass}${disabled?' disabled':''}${isSel?` selected-p${pnum}`:''}`;
+    if (isRerolling) div.classList.add('reroll-target');
+    if (isSlashing && card.type==='num') div.classList.remove('disabled');
+    if (isSlashing && card.type!=='num') { div.classList.add('disabled'); }
+    // Keyboard accessibility
+    if (!disabled) {
+      div.setAttribute('tabindex', '0');
+      div.setAttribute('role', 'button');
+    }
+
+    const tipJp = (card.type==='num') ? `このマスに${card.value}を配置`
+      : card.type==='plus5' ? '自分のマスに+5を加算'
+      : card.type==='plus10' ? '自分のマスに+10を加算'
+      : {double:'自分のマスを2倍（重ねて×4）',steal:'相手の手札のカードを選んで奪う',swap:'任意の2マスの中身を入れ替える',lock:'ロックしたマスは相手のアイテムによる攻撃をすべて無効化',mirror:'相手の直前の値を空きマスに複製',slash:'手札数字で相手マスに100%上書き',takeover:'相手の任意の1マスを選んで自分のものにする',bomb:'周囲最大4マスをランダムに空白化',hammer:'ロックマスは解除、数値マスは破壊して空きに戻す',drain:'好きなマスの値の半分を吸い取り、自分のマスに加算'}[card.type] || '';
+    const tipEn = (card.type==='num') ? `Place ${card.value} on an empty cell`
+      : card.type==='plus5' ? 'Add +5 to one of your own cells'
+      : card.type==='plus10' ? 'Add +10 to one of your own cells'
+      : {double:'Double your cell value (stack for ×4)',steal:'Pick a card from opponent\'s hand and take it',swap:'Swap contents of any two cells',lock:'Lock your cell (theft/swap proof)',mirror:'Copy opponent\'s last placed value',slash:'Overwrite an opponent cell — 100% guaranteed',takeover:'Take any single opponent cell as your own',bomb:'Erase up to 4 adjacent cells randomly',hammer:'Unlock enemy lock, or destroy a numbered cell (clears it)',drain:'Drain half the value from any cell and add it to your own cell'}[card.type] || '';
+    const tooltipText = window.LANG==='en' ? tipEn : tipJp;
+    const isSkill = !isNumLike(card);
+    const isTextCard = card.type === 'double' || card.type === 'plus5' || card.type === 'plus10';
+    const isImgCard  = card.type === 'lock' || card.type === 'hammer' || card.type === 'steal' || card.type === 'swap' || card.type === 'slash';
+    const imgSrc     = card.type === 'hammer' ? 'Bleak.png' : card.type === 'steal' ? 'Steal.png' : card.type === 'swap' ? 'Swap.png' : card.type === 'slash' ? 'Slash.png' : 'Lock.png';
+    const imgAlt     = card.type === 'hammer' ? 'Bleak' : card.type === 'steal' ? 'Steal' : card.type === 'swap' ? 'Swap' : card.type === 'slash' ? 'Slash' : 'Lock';
+    const textCardValue = card.type === 'double' ? '×2' : card.type === 'plus5' ? '+5' : card.type === 'plus10' ? '+10' : '';
+    const cardInner = isTextCard
+      ? `<div class="shimmer-layer"></div>
+         <div class="card-value">${textCardValue}</div>
+         <div class="card-type-tag">${cardLabel(card.type)}</div>
+         <div class="card-tooltip">${tooltipText}</div>`
+      : isImgCard
+      ? `<div class="shimmer-layer"></div>
+         <img src="${imgSrc}" class="card-img-icon" alt="${imgAlt}">
+         <div class="card-type-tag">${cardLabel(card.type)}</div>
+         <div class="card-tooltip">${tooltipText}</div>`
+      : isSkill
+      ? `<div class="shimmer-layer"></div>
+         ${buildCardVisual(card.type)}
+         <div class="card-type-tag">${cardLabel(card.type)}</div>
+         <div class="card-tooltip">${tooltipText}</div>`
+      : `<div class="shimmer-layer"></div>
+         <div class="card-value">${card.value}</div>
+         <div class="card-type-tag">${cardLabel(card.type)}</div>
+         <div class="card-tooltip">${tooltipText}</div>`;
+    div.innerHTML = cardInner;
+
+    // Steal phase: opponent's hand cards become clickable targets
+    const isStealTarget = phase==='steal-pick-card' && pnum===(3-turn);
+    if(isStealTarget) {
+      div.classList.remove('disabled');
+      div.classList.add('target-highlight');
+      div.onclick = () => executeStealCard(idx);
+    } else if (isRerolling) {
+      div.onclick = () => doReroll(pnum, idx);
+    } else if (isSlashing && card.type==='num') {
+      div.onclick = () => doSlashNum(pnum, idx);
+    } else if (isCurrentTurn && phase==='select-card') {
+      div.onclick = () => onSelectCard(pnum, idx, card);
+    }
+    // Keyboard: Enter/Space triggers the same action as click
+    if (div.onclick) {
+      const clickHandler = div.onclick;
+      div.addEventListener('keydown', e => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); clickHandler.call(div, e); }
+      });
+    }
+    const wrap = document.createElement('div');
+    wrap.className = 'card-wrap';
+    wrap.appendChild(div);
+    el.appendChild(wrap);
+  });
+}
+
+function renderGrid() {
+  const el = document.getElementById('grid');
+  el.innerHTML = '';
+  if (['place-cell','select-second-cell'].includes(phase)) {
+    el.classList.add('placing');
+  } else {
+    el.classList.remove('placing');
+  }
+  for (let r=0;r<ROWS;r++) {
+    for (let c=0;c<COLS;c++) {
+      const cell = G[r][c];
+      const div = document.createElement('div');
+      let cls = 'cell';
+      if (cell.blocked) cls += ' blocked';
+      else if (cell.owner===1) cls += ' p1-cell';
+      else if (cell.owner===2) cls += ' p2-cell';
+      if (cell.locked && !cell.blocked) cls += ' locked';
+      if (cell.quadrupled) cls += ' quadrupled';
+      else if (cell.doubled) cls += ' doubled';
+      if (cell.shielded) cls += ' shielded';
+      if (feverCell && feverCell.r===r && feverCell.c===c && !cell.blocked && !cell.owner) cls += ' fever';
+      if (pendingCells.some(p=>p[0]===r&&p[1]===c)) cls += ' selected-p'+turn;
+      const isPlacing = ['place-cell','select-second-cell'].includes(phase);
+      const isTarget = isPlacing && isValidTarget(r,c);
+      if (isPlacing && isTarget) cls += ' target-highlight';
+
+      div.className = cls;
+
+      // Dimming: done via inline style to avoid all CSS specificity issues
+      if (isPlacing && !isTarget) {
+        div.style.opacity = '0.32';
+        div.style.filter = 'grayscale(0.4)';
+        div.style.pointerEvents = 'none';
+      } else if (isTarget) {
+        div.style.opacity = '1';
+        div.style.filter = 'none';
+        div.style.pointerEvents = 'auto';
+      }
+      // Inject scan-line layer for selectable cells
+      if (isTarget) {
+        const scan = document.createElement('div');
+        scan.className = 'cell-scan';
+        div.appendChild(scan);
+      }
+      if (cell.blocked) div.textContent = '🚫';
+      else if (cell.owner>0) {
+        // Show the effective (multiplied) value directly
+        const val = cellDisplayValue(cell);
+        div.textContent = val;
+        // Scale font down for multi-digit numbers to keep padding
+        const digits = String(val).length;
+        const cellPx = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--cell')) || 52;
+        // Base ratio 0.38, reduce for more digits, with a minimum
+        const ratio = digits <= 1 ? 0.43 : digits === 2 ? 0.37 : 0.29;
+        div.style.fontSize = Math.max(10, Math.floor(cellPx * ratio)) + 'px';
+      }
+      div.onclick = () => onCellClick(r, c);
+      el.appendChild(div);
+    }
+  }
+
+  const rl = document.getElementById('rowLabels');
+  rl.innerHTML='';
+  for (let r=0;r<ROWS;r++){
+    const d=document.createElement('div');
+    d.className='row-label';
+    d.textContent=`R${r+1}`;
+    rl.appendChild(d);
+  }
+
+  const cl = document.getElementById('colLabels');
+  cl.innerHTML='';
+  for (let c=0;c<COLS;c++){
+    const d=document.createElement('div');
+    d.className='col-label';
+    d.textContent=`C${c+1}`;
+    cl.appendChild(d);
+  }
+}
+
+function cellDisplayValue(cell) {
+  if (!cell.owner||cell.blocked) return 0;
+  return cell.value;
+}
+
+function renderScores() {
+  const rowEl = document.getElementById('rowScores');
+  rowEl.innerHTML='';
+  for (let r=0;r<ROWS;r++){
+    let s1=0,s2=0;
+    for(let c=0;c<COLS;c++){const cell=G[r][c];if(!cell.blocked){const v=cellDisplayValue(cell);if(cell.owner===1)s1+=v;else if(cell.owner===2)s2+=v;}}
+    const d=document.createElement('div');
+    d.className='row-score '+(s1>s2?'p1-wins':s2>s1?'p2-wins':'tied');
+    if(s1>s2)      d.innerHTML=`<span class="rs-who">P1</span><span class="rs-val">${s1}<span class="rs-sep">–</span>${s2}</span>`;
+    else if(s2>s1) d.innerHTML=`<span class="rs-who">P2</span><span class="rs-val">${s2}<span class="rs-sep">–</span>${s1}</span>`;
+    else           d.innerHTML=`<span class="rs-val">${s1}<span class="rs-sep">–</span>${s2}</span>`;
+    rowEl.appendChild(d);
+  }
+  const colEl = document.getElementById('colScores');
+  colEl.innerHTML='';
+  for(let c=0;c<COLS;c++){
+    let s1=0,s2=0;
+    for(let r=0;r<ROWS;r++){const cell=G[r][c];if(!cell.blocked){const v=cellDisplayValue(cell);if(cell.owner===1)s1+=v;else if(cell.owner===2)s2+=v;}}
+    const d=document.createElement('div');
+    d.className='col-score '+(s1>s2?'p1-wins':s2>s1?'p2-wins':'tied');
+    if(s1>s2)      d.innerHTML=`<span class="rs-who">P1</span><span class="rs-val">${s1}<span class="rs-sep">–</span>${s2}</span>`;
+    else if(s2>s1) d.innerHTML=`<span class="rs-who">P2</span><span class="rs-val">${s2}<span class="rs-sep">–</span>${s1}</span>`;
+    else           d.innerHTML=`<span class="rs-val">${s1}<span class="rs-sep">–</span>${s2}</span>`;
+    colEl.appendChild(d);
+  }
+
+  let p1Dom=0,p2Dom=0;
+  for(let r=0;r<ROWS;r++){let s1=0,s2=0;for(let c=0;c<COLS;c++){const cell=G[r][c];if(!cell.blocked){const v=cellDisplayValue(cell);if(cell.owner===1)s1+=v;else if(cell.owner===2)s2+=v;}}if(s1>s2)p1Dom++;else if(s2>s1)p2Dom++;}
+  for(let c=0;c<COLS;c++){let s1=0,s2=0;for(let r=0;r<ROWS;r++){const cell=G[r][c];if(!cell.blocked){const v=cellDisplayValue(cell);if(cell.owner===1)s1+=v;else if(cell.owner===2)s2+=v;}}if(s1>s2)p1Dom++;else if(s2>s1)p2Dom++;}
+
+  document.getElementById('p1DomCount').textContent=p1Dom;
+  document.getElementById('p2DomCount').textContent=p2Dom;
+  document.getElementById('scoreMid').textContent=`${p1Dom}–${p2Dom}`;
+  const total=p1Dom+p2Dom;
+  document.getElementById('scoreBarP1').style.width = total===0?'50%':(p1Dom/TOTAL_LINES*100)+'%';
+  document.getElementById('scoreBarP2').style.width = total===0?'50%':(p2Dom/TOTAL_LINES*100)+'%';
+}
+
+function renderTurnBadge(){
+  const el=document.getElementById('turnBadge');
+  const phaseLabels=t('phaseLabels');
+  const pName = (turn===2 && AI_MODE) ? (window.LANG==='en'?'AI':'AI') : `P${turn}`;
+  const suffix = phaseLabels[phase] || (window.LANG==='en'?"'s Turn":'のターン');
+  el.textContent=`${pName}${suffix}`;
+  el.className=`turn-badge turn-p${turn}`;
+  // Update P2 label
+  const p2l = document.getElementById('p2label');
+  if(p2l) p2l.textContent = t('p2hand', AI_MODE);
+  // Hide reroll button for AI
+  const rb2 = document.getElementById('rerollBtn2');
+  if(rb2) rb2.style.display = AI_MODE ? 'none' : '';
+}
+
+function updateButtons(){
+  const cancel=document.getElementById('cancelBtn');
+  cancel.disabled=!selectedCard&&!['reroll','takeover-pick','slash-pick-num'].includes(phase);
+}
+
+function updateRerollButtons(){
+  const b1=document.getElementById('rerollBtn1');
+  const b2=document.getElementById('rerollBtn2');
+  b1.disabled=!(turn===1&&phase==='select-card');
+  b1.textContent=t('reroll');
+  b1.classList.remove('used');
+  if(AI_MODE){
+    b2.style.display='none'; b2.disabled=true;
+  } else {
+    b2.style.display='';
+    b2.disabled=!(turn===2&&phase==='select-card');
+    b2.textContent=t('reroll');
+    b2.classList.remove('used');
+  }
+}
+
+function setLog(html){ document.getElementById('log').innerHTML=html; }
+
+// ══════════════════════════════════════
+//  REROLL
+// ══════════════════════════════════════
+function startReroll(pnum){
+  if(AI_MODE && pnum===2) return;
+  if(turn!==pnum || phase!=='select-card') return;
+
+  const handEl = document.getElementById(pnum===1?'hand1':'hand2');
+  const cards = Array.from(handEl.querySelectorAll('.card'));
+
+  // Determine fly-to corner: p1→top-left, p2→top-right
+  // And deal-from corner: p1→bottom-left, p2→bottom-right
+  const isP1 = pnum === 1;
+  const exitAnim  = isP1 ? 'reroll-exit-p1' : 'reroll-exit-p2';
+  const enterAnim = isP1 ? 'reroll-enter-p1' : 'reroll-enter-p2';
+
+  // Compute fly direction vector (from card center to target corner)
+  cards.forEach((card, i) => {
+    const rect = card.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top  + rect.height / 2;
+    // P1: fly to top-left (0,0), P2: fly to top-right (vw,0)
+    const tx = isP1 ? 0 : window.innerWidth;
+    const ty = 0;
+    const fx = tx - cx;
+    const fy = ty - cy;
+    card.style.setProperty('--fly-x', fx + 'px');
+    card.style.setProperty('--fly-y', fy + 'px');
+    card.style.animationDelay = (i * 30) + 'ms';
+    card.classList.add(exitAnim);
+  });
+
+  const exitDuration = 280 + cards.length * 30;
+
+  setTimeout(() => {
+    const hand = pnum===1 ? p1Hand : p2Hand;
+    hand.splice(0, hand.length);
+    drawCards(hand, [], MAX_HAND, pnum);
+    setLog(window.LANG==='en' ? `P${pnum} rerolled their hand — turn ends` : `P${pnum} が手札を全交換 — ターン終了`);
+    renderAll();
+
+    // Two rAF frames: first paints DOM, second lets browser register initial state
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        const dealKF = isP1 ? 'reroll-deal-p1' : 'reroll-deal-p2';
+        const newCards = Array.from(document.getElementById(pnum===1?'hand1':'hand2').querySelectorAll('.card'));
+        newCards.forEach((card, i) => {
+          const rect = card.getBoundingClientRect();
+          const cx = rect.left + rect.width / 2;
+          const cy = rect.top  + rect.height / 2;
+          const sx = isP1 ? 0 : window.innerWidth;
+          const sy = window.innerHeight;
+          card.style.setProperty('--deal-x', (sx - cx) + 'px');
+          card.style.setProperty('--deal-y', (sy - cy) + 'px');
+          card.style.animation = `${dealKF} 0.38s ${i * 45}ms cubic-bezier(.22,1,.36,1) both`;
+          card.addEventListener('animationend', () => { card.style.animation = ''; }, {once: true});
+        });
+        const enterDuration = 380 + Math.max(0, newCards.length - 1) * 45;
+        setTimeout(() => endTurn(), enterDuration);
+      });
+    });
+  }, exitDuration);
+}
+function doReroll(pnum,idx){ startReroll(pnum); }
+
+// ══════════════════════════════════════
+//  OVERLOAD
+// ══════════════════════════════════════
+//  SLASH
+// ══════════════════════════════════════
+function startSlash(pnum, cardIdx){
+  const hand = pnum===1?p1Hand:p2Hand;
+  const numCards = hand.filter(c=>isNumLike(c));
+  if(numCards.length===0){
+    setLog(window.LANG==='en' ? '⚔ No number card in hand' : '⚔ 手札に数字カードがありません');
+    selectedCard=null; phase='select-card'; renderAll(); return;
+  }
+  slashCard={slashHandIdx:cardIdx, committed:false};
+  selectedCard={pnum,idx:cardIdx,card:hand[cardIdx]};
+  phase='slash-pick-num';
+  setLog(window.LANG==='en' ? '🔄 <b>REPLACE</b> — Pick a number card to attack with (100% overwrite)' : '🔄 <b>リプレイス</b> — 使う数字カードを選んでください（相手マスを100%上書き）');
+  renderAll();
+}
+
+function doSlashNum(pnum, numIdx){
+  if(phase!=='slash-pick-num'||turn!==pnum) return;
+  const hand=pnum===1?p1Hand:p2Hand;
+  const numCard=hand[numIdx];
+  const origVal=numCard.value;
+  const opp=3-pnum;
+
+  let hasOpp=false;
+  for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++)
+    if(!G[r][c].blocked&&!G[r][c].locked&&G[r][c].owner===opp) hasOpp=true;
+  if(!hasOpp){
+    setLog(window.LANG==='en' ? '⚔ No opponent cells to attack' : '⚔ 相手のマスがありません');
+    phase='select-card'; selectedCard=null; slashCard=null; renderAll(); return;
+  }
+
+  // Now commit: remove slash card from hand
+  const slashIdx=slashCard.slashHandIdx;
+  hand.splice(slashIdx,1);
+  const adjustedNumIdx = slashIdx < numIdx ? numIdx-1 : numIdx;
+  slashCard={numHandIdx:adjustedNumIdx, origVal, newVal:origVal, committed:true};
+
+  selectedCard={pnum, idx:adjustedNumIdx, card:{type:'slash', value:origVal}, isSlashPlacement:true};
+  phase='place-cell';
+  const deck=pnum===1?p1Deck:p2Deck;
+  drawCards(hand,deck,effectiveMaxHand(pnum),pnum);
+  setLog(window.LANG==='en' ? `⚔ <b>${origVal}</b> — pick an opponent cell to attack` : `⚔ <b>${origVal}</b> で上書きするマスを選んでください（自分より低い値は確定、同値以上は50%）`);
+  renderAll();
+}
+
+// ══════════════════════════════════════
+//  TAKEOVER
+// ══════════════════════════════════════
+function startTakeover(pnum, cardIdx){
+  selectedCard={pnum,idx:cardIdx,card:{type:'takeover',value:0}};
+  phase='place-cell';
+  takeoverPending=true;
+  document.body.classList.remove('takeover-p2');
+  const logLang = window.LANG==='en';
+  setLog(`<span class="lp${pnum}">👑 ${logLang?'TAKEOVER':'テイクオーバー'}</span> — ${logLang?'Click any opponent cell to take it':'相手の任意の1マスをクリックして奪う'}`);
+  renderAll();
+}
+
+function executeTakeover(r, c){
+  if(!selectedCard||phase!=='place-cell') return;
+  const pnum=turn, opp=3-pnum;
+  const cell=G[r][c];
+  if(cell.blocked||cell.locked||cell.shielded||cell.owner!==opp) return;
+  cell.owner=pnum;
+  setLog(`P${pnum} が👑テイクオーバー：[R${r+1},C${c+1}] を奪取！`);
+  const hand=pnum===1?p1Hand:p2Hand, deck=pnum===1?p1Deck:p2Deck;
+  hand.splice(selectedCard.idx,1);
+  drawCards(hand,deck,effectiveMaxHand(pnum),pnum);
+  lastPlaced[pnum]={type:'takeover'};
+  selectedCard=null; pendingCells=[]; phase='select-card'; takeoverPending=false;
+  endTurn();
+}
+
+// ══════════════════════════════════════
+//  INTERACTION
+// ══════════════════════════════════════
+function onSelectCard(pnum, idx, card){
+  if(turn!==pnum) return;
+  if(card.type==='mirror'){
+    const opp=3-pnum;
+    if(!lastPlaced[opp]||lastPlaced[opp].type!=='num'){
+      setLog('🪞 相手がまだ数字カードを置いていません');return;
+    }
+  }
+  if(card.type==='slash'){
+    startSlash(pnum, idx); return;
+  }
+  if(card.type==='takeover'){
+    startTakeover(pnum, idx); return;
+  }
+  if(card.type==='steal'){
+    startSteal(pnum, idx); return;
+  }
+  if(card.type==='drain'){
+    startDrain(pnum, idx); return;
+  }
+  if(card.type==='bomb'){
+    startBomb(pnum, idx); return;
+  }
+  if(card.type==='hammer'){
+    let hasTarget=false;
+    const opp=3-pnum;
+    for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++)
+      if((G[r][c].locked && G[r][c].owner===opp) || (G[r][c].owner===opp && G[r][c].value>0 && !G[r][c].blocked)) hasTarget=true;
+    if(!hasTarget){setLog(window.LANG==='en'?'🔨 No valid opponent cell to target':'🔨 対象となる相手マスがありません');selectedCard=null;phase='select-card';renderAll();return;}
+    selectedCard={pnum,idx,card}; pendingCells=[]; phase='place-cell';
+    setLog(window.LANG==='en'?'🔨 <b>HAMMER</b> — Pick an opponent locked cell (unlock) or numbered cell (destroy)':'🔨 <b>ハンマー</b> — 相手のロックマス（解除）か数値マス（破壊）を選んでください');
+    renderAll(); return;
+  }
+  selectedCard={pnum,idx,card}; pendingCells=[]; phase='place-cell';
+  const lp=lastPlaced[3-pnum];
+  const isEn = window.LANG==='en';
+  const labels= isEn ? {
+    num:    `Pick an <b>empty cell</b> to place <b>${card.value}</b>`,
+    plus5:  `Pick <span class="lp${pnum}">your own</span> cell to add <b>+5</b>`,
+    plus10: `Pick <span class="lp${pnum}">your own</span> cell to add <b>+10</b>`,
+    double: `Pick <span class="lp${pnum}">your</span> cell to double (×2 / stack ×4 / locked OK)`,
+    steal:  `Pick an <b>opponent cell</b> to capture`,
+    swap:   `Pick the <b>first cell</b> to swap`,
+    lock:   `Pick <span class="lp${pnum}">your</span> cell to lock (×2 still allowed)`,
+    mirror: `🪞 Pick an empty cell to place <b>${lp?lp.value:'?'}</b>`,
+  } : {
+    num:    `<b>${card.value}</b>を置く<b>空きマス</b>を選んでください`,
+    plus5:  `<b>+5</b>を加算する<span class="lp${pnum}">自分のマス</span>を選んでください`,
+    plus10: `<b>+10</b>を加算する<span class="lp${pnum}">自分のマス</span>を選んでください`,
+    double: `<span class="lp${pnum}">自分</span>のマスを選んでください（×2 / 重ねて×4 / ロック済みでも可）`,
+    steal:  `<b>相手のカード</b>があるマスを選んでください`,
+    swap:   `<b>1枚目</b>のマスを選んでください`,
+    lock:   `<span class="lp${pnum}">自分</span>のマスを選んでください（ロック後も×2可）`,
+    mirror: `🪞 相手の <b>${lp?lp.value:'?'}</b> を置く空きマスを選んでください`,
+  };
+  setLog(labels[card.type]||(isEn?'Pick a cell':'マスを選んでください'));
+  renderAll();
+}
+
+function isValidTarget(r,c){
+  if(!selectedCard) return false;
+  const cell=G[r][c], t=selectedCard.card.type;
+  if(t==='num') return !cell.blocked&&!cell.locked&&cell.owner===0;
+  if(t==='plus5'||t==='plus10') return !cell.blocked&&cell.owner===turn;
+  if(t==='double') return !cell.blocked&&cell.owner===turn; // ← locked OK, stackable
+  if(t==='steal')  return false; // steal now targets opponent hand cards, not cells
+  if(t==='lock')   return !cell.blocked&&!cell.locked&&cell.owner===turn;
+  if(t==='mirror') return !cell.blocked&&!cell.locked&&cell.owner===0;
+  if(t==='slash')  return !cell.blocked&&!cell.locked&&cell.owner===(3-turn);
+  if(t==='drain'){
+    if(pendingCells.length===0) return !cell.blocked && cell.owner!==0 && cell.value>0 && !cell.locked; // any cell with value (either player)
+    if(pendingCells.length===1) return !cell.blocked && cell.owner===turn; // own cell to receive
+  }
+  if(t==='bomb')   return !cell.blocked && cell.owner===0; // only empty (unblocked, unowned) cells
+  if(t==='takeover') return !cell.blocked&&!cell.locked&&!cell.shielded&&cell.owner===(3-turn);
+  if(t==='hammer') return !cell.blocked && cell.owner===(3-turn) && (cell.locked || cell.value>0); // enemy locked or enemy numbered cells
+  if(t==='swap'){
+    if(pendingCells.length===0) return !cell.blocked&&!cell.locked;
+    if(pendingCells.length===1){const[pr,pc]=pendingCells[0];return !cell.blocked&&!cell.locked&&!(r===pr&&c===pc);}
+  }
+  return false;
+}
+
+function onCellClick(r,c){
+  if(!selectedCard) return;
+  if(phase==='slash-pick-num') return; // must pick hand card first
+  if(!isValidTarget(r,c)) return;
+  const card=selectedCard.card;
+  if(card.type==='swap'){
+    pendingCells.push([r,c]);
+    if(pendingCells.length===1){
+      setLog(window.LANG==='en'?`Pick the <b>second cell</b> to swap`:`<b>2枚目</b>のマスを選んでください`);
+      phase='select-second-cell'; renderAll(); updateButtons(); return;
+    } else { executeSwap(pendingCells[0],pendingCells[1]); return; } // auto-execute on 2nd click
+  }
+  if(card.type==='bomb'){ executeBomb(r,c); return; }
+  if(card.type==='takeover'){ executeTakeover(r,c); return; }
+  if(card.type==='hammer'){ executeHammer(r,c); return; }
+  if(card.type==='drain'){
+    pendingCells.push([r,c]);
+    if(pendingCells.length===1){
+      setLog(window.LANG==='en'?`💧 Drained! Now pick <span class="lp${turn}">your own cell</span> to receive +5`:`💧 吸収！次に<span class="lp${turn}">自分のマス</span>を選んで+5を受け取る`);
+      phase='select-second-cell'; renderAll(); updateButtons(); return;
+    } else { executeDrain(pendingCells[0],pendingCells[1]); return; }
+  }
+  executeCard(r,c);
+}
+
+function executeCard(r,c){
+  const card=selectedCard.card;
+  const hand=turn===1?p1Hand:p2Hand;
+  let logMsg='';
+  const opp=3-turn;
+
+  if(card.type==='num'){
+    const isFever = feverCell && feverCell.r===r && feverCell.c===c;
+    const feverMult = isFever ? 3 : 1;
+    const placedVal = card.value * feverMult;
+    G[r][c]={owner:turn,value:placedVal,blocked:false,locked:false,doubled:false,quadrupled:false,shielded:false};
+    lastPlaced[turn]={type:'num',value:placedVal,r,c};
+    if(isFever){ feverCell=null; logMsg=window.LANG==='en'?`P${turn} 🔥 FEVER! [R${r+1},C${c+1}] placed <b>${card.value}×3=${placedVal}</b>!`:`P${turn} が 🔥フィーバー！[R${r+1},C${c+1}] に <b>${card.value}×3=${placedVal}</b> を配置！`; }
+    else logMsg=window.LANG==='en'?`P${turn} placed <b>${card.value}</b> at [R${r+1},C${c+1}]`:`P${turn} が [R${r+1},C${c+1}] に <b>${card.value}</b> を配置`;
+  } else if(card.type==='plus5'||card.type==='plus10'){
+    const addVal = card.value;
+    G[r][c].value += addVal;
+    lastPlaced[turn]={type:'num',value:G[r][c].value,r,c};
+    logMsg=window.LANG==='en'?`P${turn} added <b>+${addVal}</b> to [R${r+1},C${c+1}] → <b>${cellDisplayValue(G[r][c])}</b>`:`P${turn} が [R${r+1},C${c+1}] に <b>+${addVal}</b> を加算！→ <b>${cellDisplayValue(G[r][c])}</b>`;
+
+  } else if(card.type==='double'){
+    const cell=G[r][c];
+    const before=cell.value;
+    cell.value=cell.value*2;
+    cell.doubled=false; cell.quadrupled=false;
+    logMsg=window.LANG==='en'?`P${turn} doubled [R${r+1},C${c+1}] \u2192 <b>${before} \u2192 ${cell.value}</b>`:`P${turn} \u304c [R${r+1},C${c+1}] \u3092<b>\xd72</b>\u306b\uff01(${before} \u2192 ${cell.value})`;
+    lastPlaced[turn]={type:'double',r,c};
+
+  } else if(card.type==='steal'){
+    G[r][c].owner=turn;
+    lastPlaced[turn]={type:'steal',r,c};
+    logMsg=window.LANG==='en'?`P${turn} captured [R${r+1},C${c+1}] (value <b>${G[r][c].value}</b>)!`:`P${turn} が [R${r+1},C${c+1}] の <b>${G[r][c].value}</b> を奪取！`;
+
+  } else if(card.type==='lock'){
+    G[r][c].locked=true;
+    lastPlaced[turn]={type:'lock',r,c};
+    logMsg=window.LANG==='en'?`P${turn} locked [R${r+1},C${c+1}]! (×2 still allowed)`:`P${turn} が [R${r+1},C${c+1}] を<b>ロック</b>！（×2は引き続き可）`;
+
+  } else if(card.type==='mirror'){
+    const mv=lastPlaced[opp].value;
+    G[r][c]={owner:turn,value:mv,blocked:false,locked:false,doubled:false,quadrupled:false,shielded:false};
+    lastPlaced[turn]={type:'num',value:mv,r,c};
+    logMsg=`P${turn} が🪞ミラーで [R${r+1},C${c+1}] に <b>${mv}</b> を配置！`;
+
+  } else if(card.type==='slash'){
+    const slashVal = slashCard.origVal;
+    const target = G[r][c];
+    const targetDisplayVal = cellDisplayValue(target);
+    G[r][c]={owner:turn,value:slashVal,blocked:false,locked:false,doubled:false,quadrupled:false,shielded:false};
+    logMsg=`P${turn} が🔄リプレイス！[R${r+1},C${c+1}] の <b>${targetDisplayVal}</b> に <b>${slashVal}</b> で確定上書き！`;
+    lastPlaced[turn]={type:'num',value:slashVal,r,c};
+    // Remove the num card
+    hand.splice(slashCard.numHandIdx,1);
+    const deckS=turn===1?p1Deck:p2Deck;
+    drawCards(hand,deckS,effectiveMaxHand(turn),turn);
+    slashCard=null;
+    setLog(logMsg);
+    selectedCard=null; pendingCells=[]; phase='select-card';
+    endTurn(); return;
+  }
+
+  setLog(logMsg);
+  hand.splice(selectedCard.idx,1);
+  const deck=turn===1?p1Deck:p2Deck;
+  drawCards(hand,deck,effectiveMaxHand(turn),turn);
+
+  selectedCard=null; pendingCells=[]; phase='select-card';
+  endTurn();
+}
+
+// ══════════════════════════════════════
+//  STEAL (hand-targeting)
+// ══════════════════════════════════════
+let stealPending = null; // {pnum, cardIdx}
+
+function startSteal(pnum, cardIdx) {
+  const opp = 3 - pnum;
+  const oppHand = opp === 1 ? p1Hand : p2Hand;
+  if(oppHand.length === 0){
+    setLog(window.LANG==='en'?'↗ Opponent has no cards to steal':'↗ 相手の手札がありません');
+    selectedCard=null; phase='select-card'; renderAll(); return;
+  }
+  stealPending = {pnum, cardIdx};
+  selectedCard = {pnum, idx:cardIdx, card:{type:'steal', value:0}};
+  phase = 'steal-pick-card';
+  setLog(window.LANG==='en'?'↗ <b>STEAL</b> — Click a card in the opponent\'s hand to take it':'↗ <b>スティール</b> — 相手の手札のカードをクリックして奪ってください');
+  renderAll();
+}
+
+function executeStealCard(oppCardIdx) {
+  if(!stealPending) return;
+  const {pnum, cardIdx} = stealPending;
+  const opp = 3 - pnum;
+  const myHand = pnum === 1 ? p1Hand : p2Hand;
+  const oppHand = opp === 1 ? p1Hand : p2Hand;
+  const stolenCard = oppHand[oppCardIdx];
+  oppHand.splice(oppCardIdx, 1);
+  // Remove the steal card from my hand first
+  myHand.splice(cardIdx, 1);
+  // Add stolen card to my hand
+  myHand.push(stolenCard);
+  // Refill opponent's hand
+  const oppDeck = opp === 1 ? p1Deck : p2Deck;
+  drawCards(oppHand, oppDeck, effectiveMaxHand(opp), opp);
+  const myDeck = pnum === 1 ? p1Deck : p2Deck;
+  drawCards(myHand, myDeck, effectiveMaxHand(pnum), pnum);
+  const cardName = window.LANG==='en' ? (CARD_TYPES[stolenCard.type]?.label_en || stolenCard.type) : (CARD_TYPES[stolenCard.type]?.label_jp || stolenCard.type);
+  setLog(`P${pnum} が↗スティール！相手の手札から <b>${stolenCard.type==='num'?stolenCard.value:cardName}</b> を奪取！`);
+  lastPlaced[pnum] = {type:'steal'};
+  stealPending = null; selectedCard = null; pendingCells = []; phase = 'select-card';
+  endTurn();
+}
+
+// ══════════════════════════════════════
+//  DRAIN
+// ══════════════════════════════════════
+function startDrain(pnum, cardIdx) {
+  // Check if there are any cells with value to drain from
+  let hasTarget = false;
+  for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++)
+    if(!G[r][c].blocked && G[r][c].owner!==0 && G[r][c].value>0 && !G[r][c].locked) hasTarget=true;
+  if(!hasTarget){
+    setLog(window.LANG==='en'?'💧 No cells to drain':'💧 吸収できるマスがありません');
+    selectedCard=null; phase='select-card'; renderAll(); return;
+  }
+  let hasOwn = false;
+  for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++)
+    if(!G[r][c].blocked && G[r][c].owner===pnum) hasOwn=true;
+  if(!hasOwn){
+    setLog(window.LANG==='en'?'💧 No own cells to receive drain':'💧 自分のマスがありません');
+    selectedCard=null; phase='select-card'; renderAll(); return;
+  }
+  selectedCard={pnum, idx:cardIdx, card:{type:'drain', value:0}};
+  phase='place-cell';
+  pendingCells=[];
+  setLog(window.LANG==='en'?'💧 <b>DRAIN</b> — Pick any cell to drain half its value from (locked cells immune)':'💧 <b>ドレイン</b> — 吸収するマスを選んでください（値の半分を吸収・ロック済み不可）');
+  renderAll();
+}
+
+function executeDrain([r1,c1],[r2,c2]) {
+  const drainAmt = Math.max(1, Math.ceil(G[r1][c1].value / 2));
+  G[r1][c1].value -= drainAmt;
+  if(G[r1][c1].value <= 0 && G[r1][c1].owner !== turn) {
+    G[r1][c1] = {owner:0,value:0,blocked:false,locked:false,doubled:false,quadrupled:false,shielded:false};
+  }
+  G[r2][c2].value += drainAmt;
+  lastPlaced[turn] = {type:'drain'};
+  setLog(`P${turn} が💧ドレイン！[R${r1+1},C${c1+1}] から <b>-${drainAmt}</b> を吸収→ [R${r2+1},C${c2+1}] に <b>+${drainAmt}</b>！`);
+  const hand = turn===1?p1Hand:p2Hand, deck=turn===1?p1Deck:p2Deck;
+  hand.splice(selectedCard.idx,1);
+  drawCards(hand,deck,effectiveMaxHand(turn),turn);
+  selectedCard=null; pendingCells=[]; phase='select-card';
+  endTurn();
+}
+
+function executeSwap([r1,c1],[r2,c2]){
+  const tmp={...G[r1][c1]};
+  G[r1][c1]={...G[r2][c2]};
+  G[r2][c2]=tmp;
+  lastPlaced[turn]={type:'swap'};
+  setLog(`P${turn} が [R${r1+1},C${c1+1}]⇄[R${r2+1},C${c2+1}] をスワップ！`);
+  const hand=turn===1?p1Hand:p2Hand;
+  hand.splice(selectedCard.idx,1);
+  const deck=turn===1?p1Deck:p2Deck;
+  drawCards(hand,deck,effectiveMaxHand(turn),turn);
+  selectedCard=null; pendingCells=[]; phase='select-card';
+  endTurn();
+}
+
+// ══════════════════════════════════════
+//  BOMB
+// ══════════════════════════════════════
+function startBomb(pnum, cardIdx){
+  selectedCard={pnum,idx:cardIdx,card:{type:'bomb',value:0}};
+  phase='place-cell';
+  setLog(window.LANG==='en'?'💣 <b>BOMB</b> — Pick a center cell (up to 4 adjacent cells will be erased randomly)':'💣 <b>ボム</b> — 中心にするマスを選んでください（周囲最大4マスをランダムに空白化）');
+  renderAll();
+}
+
+function executeBomb(r, c){
+  // Collect all 8 neighbours that are not blocked
+  const neighbours=[];
+  for(let dr=-1;dr<=1;dr++) for(let dc=-1;dc<=1;dc++){
+    if(dr===0&&dc===0) continue;
+    const nr=r+dr, nc=c+dc;
+    if(nr>=0&&nr<ROWS&&nc>=0&&nc<COLS&&!G[nr][nc].blocked&&!G[nr][nc].locked) neighbours.push([nr,nc]);
+  }
+  // Shuffle and pick up to 4
+  for(let i=neighbours.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[neighbours[i],neighbours[j]]=[neighbours[j],neighbours[i]];}
+  const targets=neighbours.slice(0,4);
+  targets.forEach(([nr,nc])=>{
+    G[nr][nc]={owner:0,value:0,blocked:false,locked:false,doubled:false,quadrupled:false,shielded:false};
+  });
+  // Also clear feverCell if it was bombed
+  if(feverCell && targets.some(([nr,nc])=>nr===feverCell.r&&nc===feverCell.c)) feverCell=null;
+  const hand=turn===1?p1Hand:p2Hand, deck=turn===1?p1Deck:p2Deck;
+  hand.splice(selectedCard.idx,1);
+  drawCards(hand,deck,effectiveMaxHand(turn),turn);
+  lastPlaced[turn]={type:'bomb',r,c};
+  setLog(`P${turn} が💣ボム！[R${r+1},C${c+1}]周囲の${targets.length}マスを空白化！`);
+  selectedCard=null; pendingCells=[]; phase='select-card';
+  endTurn();
+}
+
+function executeHammer(r, c){
+  const cell = G[r][c];
+  const hand=turn===1?p1Hand:p2Hand, deck=turn===1?p1Deck:p2Deck;
+  hand.splice(selectedCard.idx,1);
+  drawCards(hand,deck,effectiveMaxHand(turn),turn);
+  selectedCard=null; pendingCells=[]; phase='select-card';
+
+  // Case: attacking a LOCKED enemy cell — unlock only, turn ends
+  if(cell.locked){
+    cell.locked = false;
+    lastPlaced[turn]={type:'hammer',r,c};
+    setLog(`P${turn} が🔨ハンマー！[R${r+1},C${c+1}] のロックを解除！— ターン終了`);
+    renderAll();
+    endTurn();
+    return;
+  }
+
+  // Case: destroying an enemy numbered cell — clear it, turn ends
+  G[r][c]={owner:0,value:0,blocked:false,locked:false,doubled:false,quadrupled:false,shielded:false};
+  lastPlaced[turn]={type:'hammer',r,c};
+  setLog(`P${turn} が🔨ハンマー！[R${r+1},C${c+1}] の相手マスを破壊！空きマスに戻した — ターン終了`);
+  renderAll();
+  endTurn();
+}
+
+function tickFever(){
+  turnCount++;
+  // After P2's turn, a full round is complete → increment roundCount
+  if(turn === 2) roundCount++;
+
+  // Clear expired fever cell if it was filled or blocked
+  if(feverCell && (G[feverCell.r][feverCell.c].owner!==0 || G[feverCell.r][feverCell.c].blocked)){
+    feverCell=null;
+  }
+  // Spawn new fever zone every FEVER_INTERVAL rounds (not turns)
+  // Trigger on a random player's turn (50/50 P1 or P2 each round)
+  if(turn === 2) {
+    // Decide this round's fever-turn randomly: 1=P1's turn next round triggers, 2=P2's turn just ended
+    if(!feverCell && roundCount >= FEVER_INTERVAL && (roundCount - lastFeverRound) >= FEVER_INTERVAL){
+      // 50% chance: spawn right now (after P2's turn), 50%: spawn after P1's upcoming turn
+      if(Math.random() < 0.5){
+        const empties=[];
+        for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++)
+          if(!G[r][c].blocked&&!G[r][c].owner) empties.push({r,c});
+        if(empties.length>0){
+          feverCell=empties[Math.floor(Math.random()*empties.length)];
+          lastFeverRound=roundCount;
+        }
+      } else {
+        lastFeverRound = roundCount; // mark as triggered so P1's side spawns it
+        feverPendingForP1 = true;
+      }
+    }
+  } else if(turn === 1 && feverPendingForP1) {
+    // Spawn fever at start of P1's turn
+    feverPendingForP1 = false;
+    const empties=[];
+    for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++)
+      if(!G[r][c].blocked&&!G[r][c].owner) empties.push({r,c});
+    if(empties.length>0){
+      feverCell=empties[Math.floor(Math.random()*empties.length)];
+    }
+  }
+}
+
+function effectiveMaxHand(pnum){
+  return MAX_HAND;
+}
+
+function endTurn(){
+  tickFever();
+  turn=3-turn;
+  renderAll();
+  checkWin();
+  if(AI_MODE && turn===2 && !document.getElementById('overlay').classList.contains('show')){
+    setTimeout(aiTakeTurn, 600);
+  }
+}
+
+// ══════════════════════════════════════
+//  AI LOGIC
+// ══════════════════════════════════════
+
+function aiShowThinking(show){
+  const el = document.getElementById('aiThinking');
+  if(show) el.textContent = AI_LEVEL === 4 ? t('proThinking') : t('aiThinking', AI_LEVEL);
+  el.classList.toggle('show', show);
+}
+
+// Score a line (row or col) from AI perspective: positive = AI winning
+function aiScoreLine(vals){
+  let s1=0,s2=0;
+  for(const {owner,val} of vals){
+    if(owner===1)s1+=val;
+    else if(owner===2)s2+=val;
+  }
+  return s2-s1; // positive = AI(P2) winning
+}
+
+// Get all empty (non-blocked) cells
+function aiGetEmpties(){
+  const e=[];
+  for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++)
+    if(!G[r][c].blocked&&G[r][c].owner===0) e.push({r,c});
+  return e;
+}
+
+// Evaluate placing value v at (r,c) for P2 — returns delta line score
+function aiEvalPlace(r,c,v){
+  let score=0;
+
+  // ── helper: count empty (non-blocked, unowned) cells in a line ──
+  function emptyInRow(row){
+    let n=0;
+    for(let cc=0;cc<COLS;cc++){const cl=G[row][cc];if(!cl.blocked&&cl.owner===0&&cc!==c)n++;}
+    return n;
+  }
+  function emptyInCol(col){
+    let n=0;
+    for(let rr=0;rr<ROWS;rr++){const cl=G[rr][col];if(!cl.blocked&&cl.owner===0&&rr!==r)n++;}
+    return n;
+  }
+
+  // ── helper: score one line (row or col) ──
+  // Returns score contribution from placing v in this line
+  function evalLine(existS1, existS2, empties){
+    const newS2=existS2+v;
+    const gap=newS2-existS1; // positive = AI leads after placement
+    let s=0;
+
+    if(existS2>existS1){
+      // Already winning this line — modest bonus for extending the lead
+      s+=3+gap*0.15;
+    } else if(existS1>existS2){
+      // Currently losing — bigger bonus for recovering
+      if(newS2>existS1){
+        // Full flip: now winning
+        const urgency = empties===0 ? 20 : empties<=1 ? 14 : 10;
+        s+=urgency+gap*0.4;
+      } else if(newS2===existS1){
+        // Tie — partial recovery
+        s+=4;
+      } else {
+        // Still behind but closing gap
+        const closingBonus=(existS1-existS2)-(existS1-newS2); // how much gap shrank
+        s+=closingBonus*0.3+(empties===0?4:1);
+      }
+    } else {
+      // Currently tied — slight bonus for taking the lead
+      s+=5+gap*0.2;
+    }
+
+    // Pressure multiplier: fewer empty cells = each point matters more
+    if(empties===0) s*=1.5;   // last chance to affect this line
+    else if(empties===1) s*=1.2;
+
+    return s;
+  }
+
+  // ── Row ──
+  {
+    let rowS1=0,rowS2=0;
+    for(let cc=0;cc<COLS;cc++){
+      const cell=G[r][cc];if(cell.blocked||cc===c)continue;
+      const cv=cellDisplayValue(cell);
+      if(cell.owner===1)rowS1+=cv;
+      else if(cell.owner===2)rowS2+=cv;
+    }
+    score+=evalLine(rowS1,rowS2,emptyInRow(r));
+  }
+
+  // ── Col ──
+  {
+    let colS1=0,colS2=0;
+    for(let rr=0;rr<ROWS;rr++){
+      const cell=G[rr][c];if(cell.blocked||rr===r)continue;
+      const cv=cellDisplayValue(cell);
+      if(cell.owner===1)colS1+=cv;
+      else if(cell.owner===2)colS2+=cv;
+    }
+    score+=evalLine(colS1,colS2,emptyInCol(c));
+  }
+
+  // Fever bonus
+  if(feverCell&&feverCell.r===r&&feverCell.c===c)score+=8;
+
+  // Raw value contribution (small weight — position matters more)
+  score+=v*0.35;
+  return score;
+}
+
+// Find best (r,c) for placing a given value
+function aiBestPlaceForVal(v, mustOwnOrEmpty=false){
+  const empties=aiGetEmpties();
+  if(empties.length===0)return null;
+  let best=null,bestScore=-Infinity;
+  for(const {r,c} of empties){
+    const s=aiEvalPlace(r,c,v);
+    if(s>bestScore){bestScore=s;best={r,c};}
+  }
+  return best;
+}
+
+// Best num card index in hand — picks the card+placement combo with highest eval score
+function aiBestNumCard(hand){
+  let best=null,bestScore=-Infinity;
+  hand.forEach((card,idx)=>{
+    if(card.type!=='num')return;
+    const target=aiBestPlaceForVal(card.value);
+    if(!target)return;
+    const s=aiEvalPlace(target.r,target.c,card.value);
+    if(s>bestScore){bestScore=s;best={idx,card,target};}
+  });
+  return best;
+}
+
+// Best opponent cell to steal (highest value, not locked/shielded)
+function aiBestStealTarget(){
+  let best=null,bestScore=-Infinity;
+  for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++){
+    const cell=G[r][c];
+    if(cell.owner!==1||cell.blocked||cell.locked||cell.shielded)continue;
+    const v=cellDisplayValue(cell);
+    // Prefer cells in lines where P1 is winning
+    let ls=0;
+    {let s1=0,s2=0;for(let cc=0;cc<COLS;cc++){const cl=G[r][cc];if(!cl.blocked){const cv=cellDisplayValue(cl);if(cl.owner===1)s1+=cv;else if(cl.owner===2)s2+=cv;}}ls+=s1-s2;}
+    {let s1=0,s2=0;for(let rr=0;rr<ROWS;rr++){const cl=G[rr][c];if(!cl.blocked){const cv=cellDisplayValue(cl);if(cl.owner===1)s1+=cv;else if(cl.owner===2)s2+=cv;}}ls+=s1-s2;}
+    const score=v+ls*0.3;
+    if(score>bestScore){bestScore=score;best={r,c};}
+  }
+  return best;
+}
+
+// Best own cell to double
+function aiBestDoubleTarget(){
+  let best=null,bestScore=-Infinity;
+  for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++){
+    const cell=G[r][c];
+    if(cell.owner!==2||cell.blocked)continue;
+    const v=cellDisplayValue(cell);
+    if(best===null||v>bestScore){bestScore=v;best={r,c};}
+  }
+  return best;
+}
+
+// Best block target: block a cell that would give P1 a winning line
+// Best swap: find pair where swapping benefits AI
+function aiBestSwap(){
+  let best=null,bestScore=-Infinity;
+  // Look for: swap a high P1 cell with a low/empty-owned cell, or swap our low cell into good position
+  for(let r1=0;r1<ROWS;r1++) for(let c1=0;c1<COLS;c1++){
+    for(let r2=0;r2<COLS;r2++) for(let c2=0;c2<COLS;c2++){
+      if(r1===r2&&c1===c2)continue;
+      const a=G[r1][c1],b=G[r2][c2];
+      if(a.blocked||b.blocked)continue;
+      if(a.locked||b.locked)continue;
+      // Must involve at least one P1 cell and one P2/empty cell
+      if(!((a.owner===1&&b.owner===2)||(a.owner===2&&b.owner===1)))continue;
+      // Quick score: if P2 cell moves to better line position
+      const p2r=a.owner===2?r1:r2,p2c=a.owner===2?c1:c2;
+      const p2v=a.owner===2?cellDisplayValue(a):cellDisplayValue(b);
+      const score=aiEvalPlace(a.owner===1?r1:r2,a.owner===1?c1:c2,p2v);
+      if(score>bestScore){bestScore=score;best=[[r1,c1],[r2,c2]];}
+    }
+  }
+  return best;
+}
+
+// Best takeover: pick single highest-value opponent cell
+function aiBestTakeover(){
+  let best=null,bestVal=-Infinity;
+  for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++){
+    const cell=G[r][c];
+    if(!cell.blocked&&!cell.locked&&!cell.shielded&&cell.owner===1&&cell.value>0){
+      const v=cellDisplayValue(cell);
+      if(v>bestVal){bestVal=v;best={r,c,score:v};}
+    }
+  }
+  return best;
+}
+
+// ── Level-aware card evaluator ─────────────────────────────────────
+// Returns {score, action} or null for each card
+function aiEvalCard(card, idx, hand, level){
+  const empties = aiGetEmpties();
+  let score = -1, action = null;
+
+  if(card.type === 'num'){
+    const target = aiBestPlaceForVal(card.value);
+    if(target && empties.length > 0){
+      score = aiEvalPlace(target.r, target.c, card.value);
+      action = {type:'num', idx, target};
+    }
+  } else if(card.type === 'plus5' || card.type === 'plus10'){
+    // Find best own cell (owner===2) to boost — isValidTarget requires cell.owner===turn
+    let bestTarget = null, bestScore2 = -Infinity;
+    for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++){
+      const cell = G[r][c];
+      if(cell.blocked || cell.owner !== 2) continue;
+      const s2 = aiEvalPlace(r, c, cellDisplayValue(cell) + card.value) + 8;
+      if(s2 > bestScore2){ bestScore2=s2; bestTarget={r,c}; }
+    }
+    if(bestTarget){
+      score = bestScore2 + 5;
+      action = {type: card.type, idx, target: bestTarget};
+    }
+  } else if(card.type === 'steal'){
+    if(level < 2){ return null; } // Lv1: never uses steal
+    // New steal: pick best card from opponent's hand (P1 hand)
+    const oppHand = p1Hand;
+    if(oppHand.length > 0){
+      // Pick the most valuable card from opponent's hand
+      let bestOppIdx = 0, bestOppVal = -1;
+      oppHand.forEach((c, i) => {
+        const v = c.type==='num' ? c.value : c.type==='plus10' ? 10 : c.type==='plus5' ? 5 : 6;
+        if(v > bestOppVal){ bestOppVal=v; bestOppIdx=i; }
+      });
+      score = bestOppVal * (level >= 4 ? 3.0 : level >= 3 ? 2.5 : 2.0);
+      action = {type:'steal', idx, oppCardIdx: bestOppIdx};
+    }
+  } else if(card.type === 'double'){
+    if(level < 2){ return null; }
+    const t = aiBestDoubleTarget();
+    if(t){
+      const raw = cellDisplayValue(G[t.r][t.c]);
+      score = raw * (level >= 3 ? 2.2 : 1.6) + (level >= 3 ? 8 : 4);
+      action = {type:'double', idx, target:t};
+    }
+  } else if(card.type === 'takeover'){
+    if(level < 3){ return null; }
+    const t = aiBestTakeover();
+    if(t){
+      score = t.score * (level >= 4 ? 2.0 : 1.4);
+      action = {type:'takeover', idx, tkTarget:t};
+    }
+  } else if(card.type === 'swap'){
+    if(level < 3){ return null; }
+    const t = aiBestSwap();
+    if(t){
+      score = level >= 4 ? 14 : 9;
+      action = {type:'swap', idx, swapCells:t};
+    }
+  } else if(card.type === 'slash'){
+    if(level < 2){ return null; }
+    const num = aiBestNumCard(hand);
+    if(num){
+      const slashVal = num.card.value; // no +3
+      let best = null, bestS = -Infinity;
+      for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++){
+        const cell = G[r][c];
+        if(cell.owner !== 1 || cell.blocked || cell.locked) continue;
+        const tv = cellDisplayValue(cell);
+        // Certain win if lower, 50% if not
+        const winChance = slashVal > tv ? 1.0 : 0.5;
+        const s = tv * winChance * (level >= 4 ? 2.8 : 2.0);
+        if(s > bestS){ bestS = s; best = {r,c}; }
+      }
+      if(best){
+        score = bestS + (level >= 3 ? 7 : 4);
+        action = {type:'slash', idx, numIdx:num.idx, target:best};
+      }
+    }
+  } else if(card.type === 'mirror'){
+    if(level < 2){ return null; }
+    if(lastPlaced[1] && lastPlaced[1].type === 'num'){
+      const mv = lastPlaced[1].value;
+      const target = aiBestPlaceForVal(mv);
+      if(target){
+        score = aiEvalPlace(target.r, target.c, mv) + (level >= 3 ? 4 : 2);
+        action = {type:'mirror', idx, target};
+      }
+    }
+  } else if(card.type === 'lock'){
+    if(level < 2){ return null; }
+    let best = null, bestV = -1;
+    for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++){
+      const cell = G[r][c];
+      if(cell.owner === 2 && !cell.locked && !cell.blocked){
+        const v = cellDisplayValue(cell);
+        if(v > bestV){ bestV = v; best = {r,c}; }
+      }
+    }
+    if(best){
+      // Pro/Lv3: lock is valuable for protecting big cells
+      const threshold = level >= 4 ? 4 : level >= 3 ? 5 : 7;
+      if(bestV >= threshold){
+        score = bestV * (level >= 4 ? 1.4 : 1.1);
+        action = {type:'lock', idx, target:best};
+      }
+    }
+  } else if(card.type === 'bomb'){
+    if(level < 2){ return null; }
+    let best = null, bestS = -Infinity;
+    for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++){
+      if(G[r][c].blocked) continue;
+      let s = 0;
+      for(let dr=-1;dr<=1;dr++) for(let dc=-1;dc<=1;dc++){
+        if(dr===0&&dc===0) continue;
+        const nr=r+dr,nc=c+dc;
+        if(nr>=0&&nr<ROWS&&nc>=0&&nc<COLS){
+          const cell = G[nr][nc];
+          if(!cell.blocked&&!cell.locked&&cell.owner===1) s += cellDisplayValue(cell);
+        }
+      }
+      if(s > bestS){ bestS = s; best = {r,c}; }
+    }
+    const bombThreshold = level >= 4 ? 3 : level >= 3 ? 5 : 8;
+    if(best && bestS > bombThreshold){
+      score = bestS * (level >= 4 ? 1.1 : 0.8);
+      action = {type:'bomb', idx, target:best};
+    }
+  } else if(card.type === 'drain'){
+    if(level < 2){ return null; }
+    // Find highest-value enemy cell to drain from, and best own cell to add to
+    let bestSrc = null, bestSrcVal = -1;
+    for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++){
+      const cell = G[r][c];
+      if(cell.blocked || cell.owner===0 || cell.locked || cell.value<=0) continue;
+      const v = cellDisplayValue(cell);
+      if(v > bestSrcVal){ bestSrcVal=v; bestSrc={r,c}; }
+    }
+    let bestDst = null, bestDstScore = -Infinity;
+    for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++){
+      const cell = G[r][c];
+      if(cell.blocked || cell.owner!==2) continue;
+      const s = aiEvalPlace(r,c,cellDisplayValue(cell)+5);
+      if(s > bestDstScore){ bestDstScore=s; bestDst={r,c}; }
+    }
+    if(bestSrc && bestDst){
+      score = bestSrcVal * 0.5 + bestDstScore * 0.8;
+      action = {type:'drain', idx, srcCell:bestSrc, dstCell:bestDst};
+    }
+  } else if(card.type === 'hammer'){
+    if(level < 2){ return null; }
+    // Target: enemy locked cells (unlock) or enemy numbered cells (destroy)
+    let best = null, bestS = -Infinity;
+    for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++){
+      const cell = G[r][c];
+      if(cell.blocked || cell.owner !== 1) continue;
+      if(!cell.locked && cell.value <= 0) continue;
+      const v = cellDisplayValue(cell);
+      const s = cell.locked ? v * 1.5 : v; // prefer unlocking locked high-value cells
+      if(s > bestS){ bestS = s; best = {r,c}; }
+    }
+    if(best && bestS > (level >= 4 ? 2 : 4)){
+      score = bestS * 0.9 + (level >= 3 ? 5 : 3);
+      action = {type:'hammer', idx, target:best};
+    }
+  }
+
+  return action ? {score, action} : null;
+}
+
+// ── Pro level: estimate P1's best next move score (threat assessment) ──
+function aiProThreatScore(){
+  // Simulate P1 placing their best card and return the resulting board swing
+  // We approximate: find the empty cell where P1 placing a 9 would most flip a line
+  let maxThreat = 0;
+  for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++){
+    const cell = G[r][c];
+    if(cell.blocked || cell.owner !== 0) continue;
+    // How much does placing a 9 here help P1?
+    let rowS1=0,rowS2=0;
+    for(let cc=0;cc<COLS;cc++){const cl=G[r][cc];if(cl.blocked||cc===c)continue;const v=cellDisplayValue(cl);if(cl.owner===1)rowS1+=v;else if(cl.owner===2)rowS2+=v;}
+    rowS1+=9;
+    let colS1=0,colS2=0;
+    for(let rr=0;rr<ROWS;rr++){const cl=G[rr][c];if(cl.blocked||rr===r)continue;const v=cellDisplayValue(cl);if(cl.owner===1)colS1+=v;else if(cl.owner===2)colS2+=v;}
+    colS1+=9;
+    let threat=0;
+    if(rowS1>rowS2) threat+=rowS1-rowS2;
+    if(colS1>colS2) threat+=colS1-colS2;
+    if(feverCell&&feverCell.r===r&&feverCell.c===c) threat+=12; // fever threat
+    if(threat>maxThreat) maxThreat=threat;
+  }
+  return maxThreat;
+}
+
+async function aiTakeTurn(){
+  if(turn !== 2 || !AI_MODE) return;
+  aiShowThinking(true);
+
+  // Thinking delay: longer = feels smarter
+  const delay = AI_DELAY_MS[AI_LEVEL] || 400;
+  const jitter = AI_JITTER_MS[AI_LEVEL] || 300;
+  await new Promise(r => setTimeout(r, delay + Math.random()*jitter));
+
+  const hand = p2Hand;
+  const empties = aiGetEmpties();
+
+  let bestAction = null, bestActionScore = -Infinity;
+
+  hand.forEach((card, idx) => {
+    const result = aiEvalCard(card, idx, hand, AI_LEVEL);
+    if(result && result.score > bestActionScore){
+      bestActionScore = result.score;
+      bestAction = result.action;
+    }
+  });
+
+  // ── Lv1: add heavy randomness (40% chance to pick random valid card) ──
+  if(AI_LEVEL === 1 && Math.random() < 0.40){
+    // Play a random num-like card on a random empty cell
+    const numCards = hand.map((c,i)=>({c,i})).filter(x=>isNumLike(x.c));
+    if(numCards.length > 0 && empties.length > 0){
+      const pick = numCards[Math.floor(Math.random()*numCards.length)];
+      const cell = empties[Math.floor(Math.random()*empties.length)];
+      bestAction = {type: pick.c.type === 'num' ? 'num' : pick.c.type, idx:pick.i, target:cell};
+    }
+  }
+
+  // Fallbacks
+  if(!bestAction){
+    const num = aiBestNumCard(hand);
+    if(num && num.target){
+      bestAction = {type:'num', idx:num.idx, target:num.target};
+    }
+  }
+  if(!bestAction){
+    for(let i=0;i<hand.length;i++){
+      if(isNumLike(hand[i]) && empties.length > 0){
+        bestAction = {type: hand[i].type === 'num' ? 'num' : hand[i].type, idx:i, target:empties[0]}; break;
+      }
+    }
+  }
+
+  aiShowThinking(false);
+  if(!bestAction){ endTurn(); return; }
+  await aiExecuteAction(bestAction);
+}
+
+async function aiExecuteAction(action){
+  const hand=p2Hand,deck=p2Deck;
+  const card=hand[action.idx];
+
+  const wait = (ms=AI_ACTION_MS) => new Promise(r=>setTimeout(r,ms));
+
+  if(action.type==='num'){
+    selectedCard={pnum:2,idx:action.idx,card};
+    phase='place-cell';renderAll();
+    await wait();
+    onCellClick(action.target.r,action.target.c);
+  } else if(action.type==='plus5'||action.type==='plus10'){
+    onSelectCard(2,action.idx,card);
+    await wait();
+    onCellClick(action.target.r,action.target.c);
+  } else if(action.type==='steal'){
+    // AI steal: pick from P1's hand
+    startSteal(2, action.idx);
+    await wait();
+    executeStealCard(action.oppCardIdx !== undefined ? action.oppCardIdx : 0);
+    return;
+
+  } else if(action.type==='drain'){
+    onSelectCard(2,action.idx,card);
+    await wait();
+    onCellClick(action.srcCell.r, action.srcCell.c);
+    await wait();
+    onCellClick(action.dstCell.r, action.dstCell.c);
+    return;
+
+  } else if(action.type==='double'){
+    onSelectCard(2,action.idx,card);
+    await wait();
+    onCellClick(action.target.r,action.target.c);
+
+  } else if(action.type==='lock'){
+    onSelectCard(2,action.idx,card);
+    await wait();
+    onCellClick(action.target.r,action.target.c);
+
+  } else if(action.type==='mirror'){
+    onSelectCard(2,action.idx,card);
+    await wait();
+    onCellClick(action.target.r,action.target.c);
+
+  } else if(action.type==='swap'){
+    onSelectCard(2,action.idx,card);
+    await wait();
+    onCellClick(action.swapCells[0][0],action.swapCells[0][1]);
+    await wait();
+    onCellClick(action.swapCells[1][0],action.swapCells[1][1]);
+    await wait();
+    executeSwap(action.swapCells[0],action.swapCells[1]);
+
+  } else if(action.type==='bomb'){
+    startBomb(2,action.idx);
+    await wait();
+    executeBomb(action.target.r,action.target.c);
+
+  } else if(action.type==='hammer'){
+    onSelectCard(2,action.idx,card);
+    await wait();
+    onCellClick(action.target.r,action.target.c);
+
+  } else if(action.type==='takeover'){
+    onSelectCard(2,action.idx,card);
+    await wait();
+    onCellClick(action.tkTarget.r, action.tkTarget.c);
+
+  } else if(action.type==='slash'){
+    startSlash(2,action.idx);
+    await wait();
+    const olIdx=action.idx;
+    const adjustedNum=olIdx<action.numIdx?action.numIdx-1:action.numIdx;
+    doSlashNum(2,adjustedNum);
+    await wait();
+    onCellClick(action.target.r,action.target.c);
+  }
+}
+
+function onCancel(){
+  if(phase==='slash-pick-num' && slashCard && !slashCard.committed){
+    slashCard=null; selectedCard=null; phase='select-card';
+    setLog(window.LANG==='en'?'Selection cancelled':'選択を解除しました'); renderAll(); return;
+  }
+  selectedCard=null; pendingCells=[]; phase='select-card'; takeoverPending=false; slashCard=null; stealPending=null;
+  document.body.classList.remove('takeover-p2');
+  setLog(window.LANG==='en'?'Selection cancelled':'選択を解除しました'); renderAll();
+}
+
+function checkWin(){
+  let emptyCells=0;
+  for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++)
+    if(!G[r][c].blocked&&!G[r][c].owner) emptyCells++;
+  if(emptyCells===0){
+    let p1=0,p2=0;
+    for(let r=0;r<ROWS;r++){let s1=0,s2=0;for(let c=0;c<COLS;c++){const cell=G[r][c];if(!cell.blocked){const v=cellDisplayValue(cell);if(cell.owner===1)s1+=v;else if(cell.owner===2)s2+=v;}}if(s1>s2)p1++;else if(s2>s1)p2++;}
+    for(let c=0;c<COLS;c++){let s1=0,s2=0;for(let r=0;r<ROWS;r++){const cell=G[r][c];if(!cell.blocked){const v=cellDisplayValue(cell);if(cell.owner===1)s1+=v;else if(cell.owner===2)s2+=v;}}if(s1>s2)p1++;else if(s2>s1)p2++;}
+    showWin(p1,p2);
+  }
+}
+
+function showWin(p1,p2){
+  const ov=document.getElementById('overlay');
+  ov.classList.add('show');
+  if(p1===p2){
+    document.getElementById('overlayIcon').textContent='🤝';
+    document.getElementById('overlayTitle').textContent=t('drawTitle');
+    document.getElementById('overlayBody').textContent=t('drawBody',p1,p2);
+  } else {
+    const w=p1>p2?1:2;
+    document.getElementById('overlayIcon').textContent='🏆';
+    document.getElementById('overlayTitle').textContent=t('winTitle',w);
+    document.getElementById('overlayBody').textContent=t('winBody',p1>p2?p1:p2,p1>p2?p2:p1,TOTAL_LINES);
+  }
+  // Move focus into the banner so keyboard users can immediately interact
+  requestAnimationFrame(() => {
+    const btn = document.getElementById('playAgainBtn');
+    if (btn) btn.focus();
+  });
+}
+
+function toggleSettings(){
+  document.getElementById('settingsModal').classList.toggle('show');
+}
+
+function toggleTooltip(on){
+  document.body.classList.toggle('show-tooltip', on);
+  try { localStorage.setItem('gridlock-tooltip', on ? '1' : '0'); } catch(e){}
+}
+
+function toggleTheme(){
+  const isLight = document.documentElement.classList.toggle('light');
+  document.getElementById('themeBtn').textContent = isLight ? '🌕' : '🌙';
+  // persist preference
+  try { localStorage.setItem('gridlock-theme', isLight ? 'light' : 'dark'); } catch(e){}
+}
+
+// Apply language on load
+document.addEventListener('DOMContentLoaded', () => { applyLang(); });
+
+// Restore saved theme
+(function(){
+  try {
+    if(localStorage.getItem('gridlock-tooltip') === '1'){
+      document.body.classList.add('show-tooltip');
+      document.addEventListener('DOMContentLoaded', () => {
+        const cb = document.getElementById('tooltipToggle');
+        if(cb) cb.checked = true;
+      });
+    }
+  } catch(e){}
+})();
+
+(function(){
+  try {
+    if(localStorage.getItem('gridlock-theme') === 'light'){
+      document.documentElement.classList.add('light');
+      document.addEventListener('DOMContentLoaded', () => {
+        const btn = document.getElementById('themeBtn');
+        if(btn) btn.textContent = '🌕';
+      });
+    }
+  } catch(e){}
+})();
+
+// confirmBtn removed — swap auto-executes on 2nd cell click
+document.getElementById('cancelBtn').addEventListener('click', onCancel);
+document.getElementById('resetBtn').addEventListener('click', showSizePicker);
+
+// ── 3D CARD TILT on mousemove — only the card under cursor ──────────────────────────
+let _tiltFrame = null;
+let _tiltedCard = null; // module-scoped, not stored on document
+document.addEventListener('mousemove', e => {
+  if (_tiltFrame) return; // throttle to rAF
+  _tiltFrame = requestAnimationFrame(() => {
+    _tiltFrame = null;
+    // Use elementFromPoint to avoid walking every card every frame
+    const el = document.elementFromPoint(e.clientX, e.clientY);
+    const card = el && el.closest('.card:not(.disabled)');
+    // Reset previously tilted card
+    if (_tiltedCard && _tiltedCard !== card) {
+      _tiltedCard.style.transform = '';
+      _tiltedCard.style.boxShadow = '';
+      _tiltedCard = null;
+    }
+    if (card) {
+      const rect = card.getBoundingClientRect();
+      const dx = (e.clientX - rect.left - rect.width/2) / (rect.width/2);
+      const dy = (e.clientY - rect.top - rect.height/2) / (rect.height/2);
+      const rx = -dy * 8;
+      const ry = dx * 8;
+      card.style.transform = `rotateX(${rx}deg) rotateY(${ry}deg) translateY(-5px)`;
+      card.style.boxShadow = `0 10px 24px rgba(0,0,0,.5)`;
+      _tiltedCard = card;
+    }
+  });
+});
+
+// reset on mouse leave
+document.addEventListener('mouseleave', () => {
+  document.querySelectorAll('.card').forEach(c => { c.style.transform=''; c.style.boxShadow=''; });
+  _tiltedCard = null;
+});
+</script>
+</body>
+</html>
