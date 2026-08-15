@@ -165,6 +165,26 @@
             text-shadow: 0 0 10px #ff6600;
             opacity: 0; white-space: nowrap;
         }
+
+        /* ===== オンライン対戦 UI ===== */
+        .online-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(12,12,16,0.96); display: none; align-items: center; justify-content: center; z-index: 1200; color: #fff; pointer-events: auto; }
+        .online-overlay.show { display: flex; }
+        .online-card { background: #16181d; border: 2px solid #4aa3ff; border-radius: 12px; padding: 24px 28px; width: 390px; max-width: 92vw; max-height: 92vh; overflow-y: auto; box-shadow: 0 8px 32px rgba(0,0,0,0.75); text-align: center; }
+        .online-card h2 { margin: 0 0 12px 0; font-size: 22px; color: #4aa3ff; }
+        .online-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; font-size: 13px; }
+        .online-row label { width: 84px; text-align: left; color: #aaa; }
+        .online-row input { flex: 1; padding: 8px; border-radius: 6px; border: 1px solid #555; background: #0d0f12; color: #fff; font-size: 14px; }
+        .online-btn { font-size: 16px; padding: 11px 10px; width: 100%; margin: 8px 0; }
+        .online-btn.secondary { background: #2a2a2a; border-color: #555; }
+        #online-count-text { color: #7bd389; font-size: 13px; font-weight: bold; margin-bottom: 12px; }
+        #online-login-status { font-size: 12px; color: #4aa3ff; font-weight: bold; margin-top: 2px; }
+        #online-login-error { font-size: 12px; color: #ff5252; font-weight: bold; min-height: 16px; }
+        #online-matching-status { display: none; color: #FFC107; font-weight: bold; font-size: 14px; margin-top: 4px; }
+        .online-note { color: #888; font-size: 11px; line-height: 1.6; margin-top: 12px; border-top: 1px solid #333; padding-top: 10px; text-align: left; }
+        #online-banner { position: absolute; top: 70px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.85); border: 1px solid #4aa3ff; color: #4aa3ff; padding: 8px 18px; border-radius: 8px; font-size: 14px; font-weight: bold; display: none; z-index: 60; white-space: nowrap; }
+        #online-turn-badge { position: absolute; top: 20px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.8); border: 1px solid #555; padding: 6px 16px; border-radius: 6px; font-size: 14px; font-weight: bold; display: none; z-index: 55; white-space: nowrap; }
+        #online-lobby-btn { position: absolute; bottom: 30px; left: 50%; transform: translateX(-50%); display: none; pointer-events: auto; background: #1b3a5c; border: 2px solid #4aa3ff; color: #fff; font-size: 17px; font-weight: bold; padding: 12px 30px; border-radius: 8px; cursor: pointer; z-index: 60; }
+        #online-lobby-btn:hover { background: #2a5c8f; }
     </style>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 </head>
@@ -283,10 +303,52 @@
 
     <button class="menu-btn" onclick="startGame('9BALL')">9-Ball</button>
     <button class="menu-btn" onclick="startGame('8BALL')">8-Ball</button>
+    <button class="menu-btn" onclick="openOnlineMenu()" style="background:#1b3a5c; border-color:#4aa3ff;">🌐 オンライン対戦</button>
 </div>
 
     <!-- スタート画面の歯車ボタン -->
     <div style="position:absolute; top:16px; right:16px; width:38px; height:38px; background:rgba(255,255,255,0.1); border:1px solid #555; border-radius:8px; color:#ccc; font-size:22px; display:flex; align-items:center; justify-content:center; cursor:pointer; transition:background 0.2s;" onclick="openSettings()" onmouseover="this.style.background='rgba(255,255,255,0.2)'" onmouseout="this.style.background='rgba(255,255,255,0.1)'" title="設定">⚙️</div>
+</div>
+
+<!-- ===== オンライン対戦：メニュー ===== -->
+<div id="online-menu-overlay" class="online-overlay">
+    <div class="online-card">
+        <h2>🌐 オンライン対戦</h2>
+        <div id="online-count-text">🌐 オンライン: -人</div>
+        <div class="online-row">
+            <label for="online-name">ユーザー名</label>
+            <input type="text" id="online-name" placeholder="Name" maxlength="16" autocomplete="off">
+        </div>
+        <div class="online-row">
+            <label for="online-code">固有コード</label>
+            <input type="text" id="online-code" placeholder="Code" maxlength="16" autocomplete="off">
+        </div>
+        <button class="menu-btn online-btn" id="online-login-btn">ログイン / 新規登録</button>
+        <div id="online-login-status">未ログイン</div>
+        <div id="online-login-error"></div>
+        <button class="menu-btn online-btn" id="online-random-btn" style="background:#1b5c33; border-color:#7bd389;">ランダムマッチ</button>
+        <div id="online-matching-status">🔍 検索中...</div>
+        <button class="menu-btn online-btn secondary" id="online-back-btn">戻る</button>
+        <div class="online-note">
+            ※オンライン対戦は「通常テーブルの 9-Ball / 8-Ball」のみ対応です。<br>
+            💣ボム・🎯スキル・🔷変則テーブルは自動的にOFFになります。<br>
+            ※自分の手番のときだけ操作できます（相手の手番は観戦モード）。
+        </div>
+    </div>
+</div>
+
+<!-- ===== オンライン対戦：マッチロビー ===== -->
+<div id="online-lobby-overlay" class="online-overlay">
+    <div class="online-card">
+        <h2 id="online-vs-text">対戦相手が見つかりました！</h2>
+        <div id="online-host-select" style="display:none;">
+            <p style="color:#ccc; font-size:13px;">あなたがホストです。ゲームモードを選んでください。</p>
+            <button class="menu-btn online-btn" onclick="onlineHostChooseMode('9BALL')">9-Ball</button>
+            <button class="menu-btn online-btn" onclick="onlineHostChooseMode('8BALL')">8-Ball</button>
+        </div>
+        <div id="online-guest-wait" style="display:none; color:#FFC107; font-weight:bold; font-size:15px; padding:16px 0;">ホストがモードを選択中…</div>
+        <div id="online-host-wait" style="display:none; color:#FFC107; font-weight:bold; font-size:15px; padding:16px 0;">相手の準備を待っています…</div>
+    </div>
 </div>
 
 <!-- 設定モーダル -->
@@ -362,6 +424,11 @@
     </div>
 
     <div id="minimal-turn-indicator">Player 1</div>
+
+    <!-- オンライン対戦用の表示 -->
+    <div id="online-turn-badge"></div>
+    <div id="online-banner"></div>
+    <button id="online-lobby-btn" onclick="onlineReturnToLobby()">🏠 ロビーに戻る</button>
 
     <div id="pocket-call-panel">
         <h3>8番指定ポケット (必須)</h3>
@@ -477,6 +544,7 @@
     <div id="explosion-sub"></div>
 </div>
 
+<script src="/socket.io/socket.io.js"></script>
 <script>
 const TABLE_W = 30;
 const TABLE_L = 60;
@@ -525,8 +593,28 @@ let uiTimeoutId = null;
 let targetBallAtShotStart = null;
 
 // 8ボールルール状態
-let playerGroup = { 1: null, 2: null }; 
-let calledPocket = 0; 
+let playerGroup = { 1: null, 2: null };
+let calledPocket = 0;
+
+// ===== オンライン対戦（2人対戦）状態 =====
+// isOnlineMode が false の間は、既存のローカル/ホットシート動作は一切変わらない
+let isOnlineMode = false;
+let onlineMatchId = null;
+let onlineMyPlayerNum = null;   // 1（ホスト）または 2（ゲスト）
+let onlineOpponentName = '';
+let onlineGameOverReported = false;
+let lastGameOverWinner = null;      // GAMEOVER時の勝者（1 or 2）
+let lastGameMessageText = '';       // 直近の setGameMessage の本文
+let lastGameMessageWasFoul = false; // 直近の setGameMessage の isFoul フラグ
+let lastBallSyncEmitTs = 0;         // ショット中のボール位置送信スロットル用
+let onlineMyCode = '';
+let onlineOpponentCode = '';
+let onlineIAmHost = false;
+let onlineChosenMode = null;        // ホストが選んだ '9BALL' / '8BALL'
+let onlineLoggedIn = false;
+
+// オンライン時、自分の手番かどうか（ローカルプレイでは常に true）
+function isMyTurn() { return !isOnlineMode || currentPlayer === onlineMyPlayerNum; }
 
 // ボム・プール設定
 let bombModeEnabled = false;
@@ -1111,7 +1199,8 @@ function init() {
         if (e.code === 'KeyS' || e.key === 's' || e.key === 'S') keys['S_KEY'] = true;
 
         if (e.code === 'Space') {
-            if (!areBallsStopped()) {
+            // オンライン：相手の手番中はローカル物理を動かさない（観戦は完全にネットワーク駆動）
+            if (!(isOnlineMode && !isMyTurn()) && !areBallsStopped()) {
                 fastForwardPhysics();
             }
         }
@@ -1133,7 +1222,9 @@ function init() {
             document.getElementById('minimal-turn-indicator').style.right = '20px';
             document.getElementById('minimal-turn-indicator').style.left = 'auto';
         }
-        if (e.key === 'ArrowDown' && areBallsStopped()) { 
+        if (e.key === 'ArrowDown' && areBallsStopped()) {
+            // オンライン：相手の手番中はエイム視点に入れない（↑キーの俯瞰は自由）
+            if (isOnlineMode && !isMyTurn()) return;
             if (cloneSkill.active && cloneSkill.shotsTaken <= cloneSkill.totalRequired) {
                 openCloneShotPanel();
                 return;
@@ -2332,6 +2423,7 @@ function finalizeWallPlacement() {
 }
 
 function updateGameUI() {
+    updateOnlineTurnBadge();
     if (gameState === 'GAMEOVER') return;
     updateSkillUiVisibility();
 
@@ -2397,6 +2489,11 @@ function triggerUiTimer() {
 }
 
 function setGameMessage(msg, isFoul = false) {
+    // オンライン同期用に直近のメッセージ内容を保持しておく。
+    // （スコアボードが自動非表示になっていると innerText が空文字を返してしまうため、
+    //   DOMから読み戻すのではなく、ここで確実に控えておく）
+    lastGameMessageText = msg == null ? '' : String(msg);
+    lastGameMessageWasFoul = !!isFoul;
     const el = document.getElementById('game-message');
     el.innerText = msg;
     el.style.color = isFoul ? '#FF5252' : '#FFF';
@@ -2423,6 +2520,7 @@ function isAnyPanelOpen() {
 }
 
 function onMouseDown(e) {
+    if (isOnlineMode && !isMyTurn()) return; // オンライン：相手の手番中は操作不可（観戦のみ）
     if (!areBallsStopped() || gameState !== 'PLAYING') return;
     if (isAnyPanelOpen()) return;
 
@@ -2495,9 +2593,11 @@ function onMouseDown(e) {
                 cueBall.mesh.position.set(targetX, BALL_R, targetZ);
                 cueBall.isFalling = false;
                 cueBall.mesh.position.y = BALL_R;
-                cueBall.setLabelText(); 
+                cueBall.setLabelText();
                 setGameMessage("手球の位置を調整しました。↓キーで視点を切り替えて狙ってください。");
                 triggerUiTimer();
+                // オンライン：フリーボールの再配置は相手画面にも即座に反映する
+                if (isOnlineMode && isMyTurn()) broadcastBallSnapshot(true);
             } else {
                 setGameMessage("他の球と重なる位置には置けません！", true);
                 triggerUiTimer();
@@ -2528,6 +2628,7 @@ function onMouseDown(e) {
 }
 
 function onMouseMove(e) {
+    if (isOnlineMode && !isMyTurn()) return; // オンライン：相手の手番中は操作不可
     if (wallPlacementPending) {
         mouse.x = (e.clientX / window.innerWidth) * 2 - 1; mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
         raycaster.setFromCamera(mouse, camera);
@@ -2562,6 +2663,7 @@ function updateSpinFromHit(hitPoint) {
 }
 
 function onMouseUp() {
+    if (isOnlineMode && !isMyTurn()) return; // オンライン：相手の手番中は操作不可
     if (!isCharging) return;
     isCharging = false; hitMarker.visible = false;
     document.getElementById('power-container').style.display = 'none';
@@ -2762,6 +2864,7 @@ function evaluate9Ball(isTurnSwitchOn) {
     } else {
         if (nineBallPocketed) {
             gameState = 'GAMEOVER';
+            lastGameOverWinner = currentPlayer; // この時点の currentPlayer が勝者
             soundVictory();
             setGameMessage(`🎉 Player ${currentPlayer} の勝利！！！ (9番のボールイン) 🎉`, false);
             return;
@@ -2803,9 +2906,11 @@ function evaluate8Ball(isTurnSwitchOn) {
         let hasGroupBalls = g ? balls.some(b => b.active && !b.isCue && !b.isBomb && b.num !== 8 && ((g === 'LOW' && b.num <= 7) || (g === 'HIGH' && b.num >= 9))) : true;
         gameState = 'GAMEOVER';
         if (hasGroupBalls || isFoul || eightBallPocketed.pocketIdx !== calledPocket) {
+            lastGameOverWinner = (currentPlayer === 1 ? 2 : 1); // 打った本人の負け
             let detail = eightBallPocketed.pocketIdx !== calledPocket ? "（指定外のポケットに入ったため）" : "（グループ完遂前またはファウル発生のため）";
             setGameMessage(`❌ Player ${currentPlayer} の負け！ ${detail} ❌`, true);
         } else {
+            lastGameOverWinner = currentPlayer;
             soundVictory();
             setGameMessage(`🎉🎉 Player ${currentPlayer} の勝利！！！ (8番のボール コールショット成功) 🎉🎉`, false);
         }
@@ -3870,6 +3975,392 @@ function soundCushionThrottled(speed) {
 }
 
 // ===== サウンドシステム END =====
+// =====================================================================
+// ===== オンライン対戦（Socket.IO による2人対戦）=====
+//
+// 【アーキテクチャ】ビリヤードは「1つのテーブルを2人で共有する」ゲームなので、
+// テトリス等のような「2つの独立した盤面 + 攻撃イベントのみ同期」方式は使えない。
+// （2つのクライアントで浮動小数点物理をビット単位で一致させるのは不可能）
+//
+// そこで「ショットを打つ側が権威（shooter-authoritative）」方式を採用する：
+//   ・自分の手番のクライアントだけが物理演算・操作を行う
+//   ・相手の手番のクライアントは完全な観戦者（ローカル物理を回さず、受信位置を描画するだけ）
+//   ・ショットが止まったら、打った側が既存の evaluateShot() の結果
+//     （ボール配置・手番・ゲーム状態・メッセージ・勝敗）をそのまま相手へ送信する
+// この方式なら、ファウル判定・8ボールのグループ確定・9ボールの勝利条件など
+// 既存のシングルプレイ用ロジックを一切書き換えずにオンライン対戦へ流用できる。
+//
+// オンライン対戦の対応範囲は「通常テーブルの 9-Ball / 8-Ball」のみ。
+// ボム／スキル／変則テーブルは Math.random() で盤面を生成するため両者の盤面が
+// 一致しなくなる。よってオンライン時は強制OFFにする（ローカルプレイは従来通り）。
+// =====================================================================
+
+const ONLINE_LS_NAME = 'billiards_online_name';
+const ONLINE_LS_CODE = 'billiards_online_code';
+
+function $on(id) { return document.getElementById(id); }
+
+function showOnlineBanner(text, color) {
+    const el = $on('online-banner');
+    if (!el) return;
+    if (!text) { el.style.display = 'none'; return; }
+    el.textContent = text;
+    el.style.color = color || '#4aa3ff';
+    el.style.borderColor = color || '#4aa3ff';
+    el.style.display = 'block';
+}
+
+function updateOnlineTurnBadge() {
+    const el = $on('online-turn-badge');
+    if (!el) return;
+    if (!isOnlineMode || gameState === 'GAMEOVER') { el.style.display = 'none'; return; }
+    const mine = isMyTurn();
+    el.textContent = mine ? '🎱 あなたのターン' : `👀 ${onlineOpponentName || '相手'} のターン（観戦中）`;
+    el.style.color = mine ? '#7bd389' : '#FFC107';
+    el.style.borderColor = mine ? '#7bd389' : '#FFC107';
+    el.style.display = 'block';
+}
+
+// ===== オンラインメニューを開く（ここで初めてソケットを生成する）=====
+function openOnlineMenu() {
+    if (typeof io === 'undefined') {
+        alert('サーバーに接続できません。\n`node server.js` を起動し、http://localhost:3000/ 経由で開いてください。');
+        return;
+    }
+    initOnlineSocket();
+    $on('online-menu-overlay').classList.add('show');
+}
+
+function closeOnlineMenu() {
+    $on('online-menu-overlay').classList.remove('show');
+}
+
+function initOnlineSocket() {
+    if (window.socket) return;
+    window.socket = io();
+    const socket = window.socket;
+
+    $on('online-name').value = localStorage.getItem(ONLINE_LS_NAME) || '';
+    $on('online-code').value = localStorage.getItem(ONLINE_LS_CODE) || '';
+
+    // ログイン処理本体（ボタン押下・自動再ログインの両方から呼ぶ）
+    function doLogin(name, code, silent) {
+        if (!name || !code) return;
+        socket.emit('login', { code, name }, (res) => {
+            if (res && res.success) {
+                onlineLoggedIn = true;
+                onlineMyCode = code;
+                localStorage.setItem(ONLINE_LS_NAME, name);
+                localStorage.setItem(ONLINE_LS_CODE, code);
+                $on('online-login-status').textContent = 'ログイン済み: ' + name;
+                $on('online-login-error').textContent = '';
+            } else if (!silent) {
+                $on('online-login-error').textContent = res ? res.message : '接続に失敗しました';
+            }
+        });
+    }
+
+    // 一瞬の切断から復帰した場合に備え、保存済み情報があれば自動で再ログインする
+    socket.on('connect', () => {
+        const savedName = localStorage.getItem(ONLINE_LS_NAME);
+        const savedCode = localStorage.getItem(ONLINE_LS_CODE);
+        if (savedName && savedCode) doLogin(savedName, savedCode, true);
+    });
+
+    socket.on('online_count', (n) => {
+        $on('online-count-text').textContent = `🌐 オンライン: ${n}人`;
+    });
+
+    $on('online-login-btn').onclick = () => {
+        const name = $on('online-name').value.trim();
+        const code = $on('online-code').value.trim();
+        if (!name || !code) { $on('online-login-error').textContent = '名前とコードを入力してください'; return; }
+        doLogin(name, code, false);
+    };
+
+    $on('online-random-btn').onclick = () => {
+        if (!onlineLoggedIn) { $on('online-login-error').textContent = '先にログインしてください'; return; }
+        socket.emit('join_random_match');
+        $on('online-matching-status').style.display = 'block';
+        $on('online-random-btn').disabled = true;
+        $on('online-random-btn').style.opacity = '0.5';
+    };
+
+    $on('online-back-btn').onclick = () => closeOnlineMenu();
+
+    // ===== マッチング成立 =====
+    socket.on('match_found', (data) => {
+        window.currentMatchId = data.matchId;
+        onlineOpponentName = data.opponentName || '相手';
+        onlineOpponentCode = data.opponentCode || '';
+        // ホストの決定は「コードの文字列比較」。両クライアントで同じ結果になり、
+        // サーバー内部の p1/p2 とは無関係に対称・決定的に決まる。
+        onlineIAmHost = String(onlineMyCode) < String(onlineOpponentCode);
+        onlineChosenMode = null;
+
+        $on('online-matching-status').style.display = 'none';
+        $on('online-random-btn').disabled = false;
+        $on('online-random-btn').style.opacity = '1';
+
+        closeOnlineMenu();
+        $on('online-lobby-overlay').classList.add('show');
+        $on('online-vs-text').textContent = `VS ${onlineOpponentName}`;
+        $on('online-host-select').style.display = onlineIAmHost ? 'block' : 'none';
+        $on('online-guest-wait').style.display = onlineIAmHost ? 'none' : 'block';
+        $on('online-host-wait').style.display = 'none';
+
+        // ゲストはモード選択をしないので、すぐに準備完了を送ってサーバー側の同期を待たせない
+        if (!onlineIAmHost) {
+            socket.emit('match_ready', { matchId: window.currentMatchId, gameType: 'guest_waiting' });
+        }
+    });
+
+    // ===== 両者準備完了 → ゲーム開始 =====
+    socket.on('start_countdown', (data) => {
+        // ホストは自分が選んだモード、ゲストは相手（ホスト）が送ったモードを使う
+        let mode = onlineIAmHost ? onlineChosenMode : (data && data.opponentType);
+        if (mode !== '9BALL' && mode !== '8BALL') mode = '9BALL';
+        $on('online-lobby-overlay').classList.remove('show');
+        beginOnlineGame(mode, onlineIAmHost);
+    });
+
+    // ===== 相手からのアクション受信 =====
+    socket.on('opponent_action', (data) => {
+        if (!isOnlineMode || !data) return;
+        if (data.action === 'ball_sync') {
+            if (isMyTurn()) return; // 自分の手番中の受信は無視（権威は自分側）
+            applyOnlineBallSnapshot(data.payload.b);
+        } else if (data.action === 'turn_result') {
+            applyOnlineTurnResult(data.payload);
+        }
+    });
+
+    // ===== 対戦結果（サーバー側の記録完了通知）=====
+    socket.on('game_result', (data) => {
+        if (!isOnlineMode || !data) return;
+        console.log('[online] game_result:', data.result, data.reason);
+        if (data.reason === 'opponent_left' || data.reason === 'disconnect') {
+            // 相手の離脱・切断による決着。盤面上の勝敗表示だけ追随させる
+            if (gameState !== 'GAMEOVER') {
+                gameState = 'GAMEOVER';
+                onlineGameOverReported = true;
+                lastGameOverWinner = onlineMyPlayerNum;
+                setGameMessage('🎉 相手が退出／切断したため、あなたの勝利です。', false);
+                applyUiVisibility();
+            }
+            showOnlineBanner('相手が退出しました', '#FFC107');
+            $on('online-lobby-btn').style.display = 'block';
+        }
+    });
+
+    socket.on('opponent_connection_wait', () => {
+        showOnlineBanner('⚠️ 相手の接続待ち…（再接続を待っています）', '#FFC107');
+    });
+    socket.on('opponent_reconnected', () => {
+        showOnlineBanner('✅ 相手が再接続しました', '#7bd389');
+        setTimeout(() => showOnlineBanner(null), 2500);
+    });
+}
+
+// ホストがモードを選択したときに呼ばれる
+function onlineHostChooseMode(mode) {
+    if (!window.socket || !window.currentMatchId) return;
+    onlineChosenMode = mode;
+    $on('online-host-select').style.display = 'none';
+    $on('online-host-wait').style.display = 'block';
+    window.socket.emit('match_ready', { matchId: window.currentMatchId, gameType: mode });
+}
+
+// ===== オンライン対戦を開始する =====
+function beginOnlineGame(mode, iAmHost) {
+    isOnlineMode = true;
+    onlineMatchId = window.currentMatchId;
+    onlineMyPlayerNum = iAmHost ? 1 : 2;
+    onlineGameOverReported = false;
+    lastGameOverWinner = null;
+    lastBallSyncEmitTs = 0;
+
+    // ===== オンライン非対応モードを強制OFF =====
+    // （いずれも Math.random() で盤面を生成するため、両者の盤面が一致しなくなる）
+    const bombToggle = $on('bomb-mode-toggle');
+    if (bombToggle) bombToggle.checked = false;
+    bombModeEnabled = false;
+    const skillToggle = $on('skill-mode-toggle');
+    if (skillToggle) skillToggle.checked = false;
+    skillModeEnabled = false;
+    const variantToggle = $on('variant-mode-toggle');
+    if (variantToggle) { variantToggle.checked = false; onVariantToggleChange(); }
+    variantModeEnabled = false;
+    ACTIVE_VARIANT_SHAPE = null;
+
+    // ポケットサイズも両者で必ず一致させる（テーブル形状が変わってしまうため）
+    const pocketSlider = $on('pocket-size-slider-ingame');
+    if (pocketSlider) {
+        pocketSlider.value = '1.0';
+        const lbl = $on('pocket-size-val-ingame');
+        if (lbl) lbl.textContent = '100%';
+    }
+
+    // オンラインでは必ず手番が交代する必要があるため、ユーザー交代はON固定
+    const turnSwitch = $on('turn-switch');
+    if (turnSwitch) { turnSwitch.checked = true; turnSwitch.disabled = true; }
+    const turnStatus = $on('turn-switch-status');
+    if (turnStatus) { turnStatus.innerText = 'ON (オンライン固定)'; }
+
+    closeOnlineMenu();
+    $on('online-lobby-overlay').classList.remove('show');
+    showOnlineBanner(null);
+    $on('online-lobby-btn').style.display = 'none';
+
+    // 既存の起動パイプライン（startGame → init → createBalls3D → animate）をそのまま使う。
+    // createBalls3D() は完全に決定的なので、同じ mode かつ特殊モードOFFであれば
+    // 両クライアントの初期配置は同一になり、初期同期は一切不要。
+    startGame(mode);
+
+    setGameMessage(`オンライン対戦開始！ あなたは Player ${onlineMyPlayerNum} です（VS ${onlineOpponentName}）。`, false);
+    updateOnlineTurnBadge();
+    triggerUiTimer();
+}
+
+// ===== ショット中のボール位置ストリーミング（スロットル送信）=====
+function broadcastBallSnapshot(force) {
+    if (!isOnlineMode || !window.socket || !onlineMatchId) return;
+    const now = performance.now();
+    if (!force && now - lastBallSyncEmitTs < 70) return;
+    lastBallSyncEmitTs = now;
+    window.socket.emit('game_action', {
+        matchId: onlineMatchId,
+        action: 'ball_sync',
+        payload: { b: serializeBalls() },
+        gameType: 'billiards'
+    });
+}
+
+function serializeBalls() {
+    return balls.map(b => [
+        b.active ? 1 : 0,
+        +b.mesh.position.x.toFixed(3),
+        +b.mesh.position.y.toFixed(3),
+        +b.mesh.position.z.toFixed(3)
+    ]);
+}
+
+// 受信したボール配置をそのまま盤面へ反映する（観戦側）
+function applyOnlineBallSnapshot(rows) {
+    if (!rows) return;
+    rows.forEach((row, i) => {
+        const ball = balls[i];
+        if (!ball) return;
+        const activeFlag = row[0], x = row[1], y = row[2], z = row[3];
+        if (activeFlag && !ball.active) {
+            ball.active = true;
+            ball.isFalling = false;
+            scene.add(ball.mesh);
+            if (ball.labelEl) ball.labelEl.style.display = '';
+        }
+        if (!activeFlag && ball.active) {
+            ball.active = false;
+            scene.remove(ball.mesh);
+            if (ball.labelEl) ball.labelEl.style.display = 'none';
+        }
+        ball.mesh.position.set(x, y, z);
+        // 観戦側はローカル物理を回さないので速度は常に0に保つ
+        ball.vx = 0; ball.vz = 0; ball.spinX = 0; ball.spinY = 0; ball.isMoving = false;
+    });
+}
+
+// ===== ショット確定時：権威データの送信（打った側）=====
+function broadcastTurnEndState() {
+    if (!isOnlineMode || !window.socket || !onlineMatchId) return;
+    const payload = {
+        b: serializeBalls(),
+        currentPlayer: currentPlayer,
+        gameState: gameState,
+        playerGroup: { 1: playerGroup[1], 2: playerGroup[2] },
+        calledPocket: calledPocket,
+        isFreeBallMode: isFreeBallMode,
+        message: { text: lastGameMessageText, isFoul: lastGameMessageWasFoul },
+        winner: gameState === 'GAMEOVER' ? lastGameOverWinner : null
+    };
+    window.socket.emit('game_action', {
+        matchId: onlineMatchId,
+        action: 'turn_result',
+        payload: payload,
+        gameType: 'billiards'
+    });
+    checkAndReportGameOver();
+}
+
+// ===== ショット確定時：権威データの適用（観戦していた側）=====
+function applyOnlineTurnResult(p) {
+    if (!p) return;
+    applyOnlineBallSnapshot(p.b);
+
+    currentPlayer = p.currentPlayer;
+    gameState = p.gameState;
+    playerGroup = { 1: p.playerGroup[1], 2: p.playerGroup[2] };
+    calledPocket = p.calledPocket;
+    lastGameOverWinner = p.winner;
+
+    // フリーボール状態も引き継ぐ（次に打つ側が手球を再配置できるようにするため）
+    isFreeBallMode = !!p.isFreeBallMode;
+    if (cueBall && cueBall.labelEl) {
+        if (isFreeBallMode) {
+            cueBall.active = true;
+            cueBall.isFalling = false;
+            scene.add(cueBall.mesh);
+            cueBall.labelEl.style.display = '';
+            cueBall.labelEl.classList.add('freeball');
+        } else {
+            cueBall.labelEl.classList.remove('freeball');
+        }
+    }
+
+    // 受信側は必ず俯瞰へ戻す（エイム視点のまま盤面が入れ替わるのを防ぐ）
+    viewMode = 'OVERVIEW';
+    isCharging = false; shotPower = 0;
+    if (hitMarker) hitMarker.visible = false;
+    $on('power-container').style.display = 'none';
+    $on('spin-indicator').style.display = 'none';
+    $on('pocket-call-panel').style.display = 'none';
+    $on('status').innerText = isFreeBallMode ? "視点: 俯瞰 (FREE BALL)" : "視点: 俯瞰 (OVERVIEW)";
+
+    balls.forEach(b => { if (b.active && !b.isBomb) b.setLabelText(); });
+    if (gameState !== 'GAMEOVER') updateGameUI();
+    setGameMessage(p.message ? p.message.text : '', p.message ? p.message.isFoul : false);
+    applyUiVisibility();
+    triggerUiTimer();
+    updateOnlineTurnBadge();
+
+    if (gameState === 'GAMEOVER' && lastGameOverWinner === onlineMyPlayerNum) soundVictory();
+    checkAndReportGameOver();
+}
+
+// ===== ゲームオーバーのサーバー報告 =====
+// サーバーの契約は「game_over を送ったクライアント＝負け」。
+// 両クライアントが同じ lastGameOverWinner / onlineMyPlayerNum から独立に判定するため、
+// 必ず敗者側1人だけが game_over を送ることになる。
+function checkAndReportGameOver() {
+    if (!isOnlineMode || gameState !== 'GAMEOVER' || onlineGameOverReported) return;
+    onlineGameOverReported = true;
+
+    if (lastGameOverWinner !== onlineMyPlayerNum && window.socket && onlineMatchId) {
+        window.socket.emit('game_over', { matchId: onlineMatchId });
+    }
+
+    showOnlineBanner(lastGameOverWinner === onlineMyPlayerNum ? '🎉 WIN! あなたの勝ちです' : '💀 LOSE... あなたの負けです',
+                     lastGameOverWinner === onlineMyPlayerNum ? '#7bd389' : '#ff5252');
+    $on('online-turn-badge').style.display = 'none';
+    $on('online-lobby-btn').style.display = 'block';
+}
+
+// ロビーに戻る＝ページをリロードする。
+// このファイルは大量のグローバル状態を持つため、リロードが最も確実なリセット手段。
+function onlineReturnToLobby() {
+    if (window.socket) window.socket.emit('return_to_lobby');
+    setTimeout(() => location.reload(), 120);
+}
+
 function animate() {
     requestAnimationFrame(animate);
     
@@ -3901,18 +4392,27 @@ function animate() {
         document.getElementById('power-bar').style.width = (shotPower / maxPower * 100) + '%';
     }
 
-    let maxSpeed = 0;
-    balls.forEach(b => { if(b.active) maxSpeed = Math.max(maxSpeed, Math.hypot(b.vx, b.vz)); });
-    
-    if (maxSpeed > 0 && maxSpeed < STOP_THRESHOLD) {
-        fastForwardPhysics();
-    } else {
-        updatePhysics(false);
-    }
+    // オンライン対戦中、相手の手番のクライアントは物理を一切回さない。
+    // （盤面はネットワークから受信したボール位置をそのまま描画する＝観戦モード）
+    if (!isOnlineMode || isMyTurn()) {
+        let maxSpeed = 0;
+        balls.forEach(b => { if(b.active) maxSpeed = Math.max(maxSpeed, Math.hypot(b.vx, b.vz)); });
 
-    if (shotInProgress && areBallsStopped()) {
-        shotInProgress = false;
-        evaluateShot();
+        if (maxSpeed > 0 && maxSpeed < STOP_THRESHOLD) {
+            fastForwardPhysics();
+        } else {
+            updatePhysics(false);
+        }
+
+        // ショット中は相手画面へボール位置をストリーミング（内部でスロットル判定）
+        if (isOnlineMode && shotInProgress) broadcastBallSnapshot();
+
+        if (shotInProgress && areBallsStopped()) {
+            shotInProgress = false;
+            evaluateShot();
+            // ショット確定後の権威データを相手へ送信（既存ロジックの結果をそのまま転送）
+            if (isOnlineMode) broadcastTurnEndState();
+        }
     }
 
     // スキル関連UI（ボタンの表示/非表示・残り回数表示）は毎フレーム同期し、
