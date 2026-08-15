@@ -155,11 +155,20 @@ const VRM_MODEL_LIST = [
      motion: ['./motion.vmd', './lipsync.vmd'] のように配列でも指定できます
    ・サブフォルダに入れた場合は path/motion を './models/xxx.pmx' のように
      直してください（テクスチャ参照は .pmx ファイル内の相対パスに従います）
+   ・PMXモデルは制作ソフトによって縮尺(1ユニットが何mか)がバラバラなため、
+     何も指定しなければ下のMMD_AUTO_FIT_HEIGHTの身長になるよう自動調整します。
+     手動でスケールを指定したい場合は scale: 0.08 のように追加してください
+     （指定した場合は自動調整より優先されます）。
    ==================================================================== */
 const MMD_MODEL_LIST = [
    { name: '風間いろは', path: './KazamaIroha/KazamaIroha.pmx', motion: './KazamaIroha/Waking.vmd' },
   // { name: 'ポーズのみ', path: './model.pmd' },
+  // { name: '手動スケール指定の例', path: './model2.pmx', scale: 0.08 },
 ];
+
+// MMDモデルの身長をこの高さ(m)に自動でそろえる（entryにscale指定が無い場合のみ）。
+// VRM側のカメラ・地面のスケール(だいたい人物の身長1.5m前後を想定)に合わせてある。
+const MMD_AUTO_FIT_HEIGHT = 1.55;
 
 // Ammo.js(物理演算)を読み込んでMMDのスカート/髪などの揺れものを再現するかどうか。
 // falseにすると物理演算なし(ボーン+IKのみ)で軽量に動作します。
@@ -613,6 +622,31 @@ function ensureAmmoReady() {
   return ammoReadyPromise;
 }
 
+// entry.scaleが指定されていればそれを使い、無指定ならバウンディングボックスの
+// 高さからMMD_AUTO_FIT_HEIGHTにそろうスケールを自動計算して適用する。
+// あわせて、モデルによって原点位置(足元/腰など)がバラバラなことがあるため、
+// スケール適用後のバウンディングボックスの最下点をY=0(床)に合わせる。
+// ※物理演算(Ammo)が読み取る初期姿勢はscene追加後の実際のワールド行列なので、
+//   必ずmmdHelper.add()より前・scene.add()より後に呼び出すこと。
+function fitMMDModelToScene(mesh, entry) {
+  if (typeof entry.scale === 'number') {
+    mesh.scale.setScalar(entry.scale);
+  } else {
+    mesh.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(mesh);
+    const height = box.max.y - box.min.y;
+    if (height > 0 && Number.isFinite(height)) {
+      mesh.scale.setScalar(MMD_AUTO_FIT_HEIGHT / height);
+    }
+  }
+
+  mesh.position.y = 0;
+  mesh.updateMatrixWorld(true);
+  const groundedBox = new THREE.Box3().setFromObject(mesh);
+  mesh.position.y -= groundedBox.min.y;
+  mesh.updateMatrixWorld(true);
+}
+
 // 指定したMMDモデル(+モーション)を読み込んで表示する。VRMと同様、
 // 既にモデルが表示されていれば先にdisposeCurrentModel()で破棄する。
 function loadMMDModel(entry) {
@@ -625,6 +659,7 @@ function loadMMDModel(entry) {
     mesh.position.set(0, 0, 0);
     scene.add(mesh);
     currentMMDMesh = mesh;
+    fitMMDModelToScene(mesh, entry);
 
     if (!mmdHelper) mmdHelper = new MMDAnimationHelper();
 
