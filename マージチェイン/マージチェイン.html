@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>チェインコネクト</title>
+<title>マージチェイン</title>
 <style>
   :root{
     --bg1:#0f172a; --bg2:#1e1b4b;
@@ -96,7 +96,6 @@
   .help b{color:var(--text);}
   .key{display:inline-block; background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.15); border-radius:5px; padding:1px 7px; font-family:monospace; font-weight:700; color:var(--text); margin:0 1px;}
 
-  /* game header */
   .game-header{display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; flex-wrap:wrap; gap:8px;}
   .mode-badge{font-size:.72rem; padding:4px 10px; border-radius:999px; background:rgba(255,255,255,.06); color:var(--sub); border:1px solid var(--panel-border);}
   .mode-badge.luck{color:var(--gold); border-color:rgba(251,191,36,.4);}
@@ -127,15 +126,20 @@
   @keyframes boardShake{ 0%,100%{transform:translateX(0);} 20%{transform:translateX(-4px);} 40%{transform:translateX(4px);} 60%{transform:translateX(-3px);} 80%{transform:translateX(3px);} }
 
   .blk{
-    position:absolute; border-radius:50%;
-    box-shadow: inset -3px -3px 6px rgba(0,0,0,.28), inset 3px 3px 5px rgba(255,255,255,.3), 0 2px 5px rgba(0,0,0,.35);
-    transition: top .15s ease, left .12s ease, opacity .18s ease, transform .18s ease;
+    position:absolute; border-radius:10px;
+    display:flex; align-items:center; justify-content:center;
+    font-weight:800; color:#0b1220; font-size:.85em;
+    box-shadow: inset -3px -3px 6px rgba(0,0,0,.22), inset 3px 3px 5px rgba(255,255,255,.3), 0 2px 5px rgba(0,0,0,.35);
+    transition: top .15s ease, left .12s ease, opacity .18s ease, transform .18s ease, background-color .15s ease;
   }
-  .blk.garbage{ border-radius:12px; background:#475569 !important; box-shadow: inset -3px -3px 6px rgba(0,0,0,.3), inset 2px 2px 4px rgba(255,255,255,.08); }
-  .blk.bomb{ display:flex; align-items:center; justify-content:center; color:#fff; font-size:.8em; text-shadow:0 0 4px rgba(0,0,0,.7); }
-  .blk.rainbow{ background:conic-gradient(from 0deg,#38bdf8,#f472b6,#4ade80,#fbbf24,#c084fc,#38bdf8) !important; }
-  .blk.popping{ animation: popOut .25s ease forwards; }
-  @keyframes popOut{ 0%{transform:scale(1); opacity:1;} 55%{transform:scale(1.35); opacity:.85;} 100%{transform:scale(0); opacity:0;} }
+  .blk.garbage{ color:transparent; background:#475569 !important; box-shadow: inset -3px -3px 6px rgba(0,0,0,.3), inset 2px 2px 4px rgba(255,255,255,.08); }
+  .blk.wild{ background:conic-gradient(from 0deg,#38bdf8,#f472b6,#4ade80,#fbbf24,#c084fc,#38bdf8) !important; color:#fff; text-shadow:0 0 3px rgba(0,0,0,.6); }
+  .blk.bonus{ box-shadow: inset -3px -3px 6px rgba(0,0,0,.22), inset 3px 3px 5px rgba(255,255,255,.3), 0 0 10px rgba(251,191,36,.8); }
+  .blk.bonus::after{ content:'★'; position:absolute; top:-2px; right:-2px; font-size:.5em; color:var(--gold); text-shadow:0 0 3px rgba(0,0,0,.8); }
+  .blk.merged{ animation: mergePulse .3s ease; }
+  @keyframes mergePulse{ 0%{transform:scale(1);} 40%{transform:scale(1.25);} 100%{transform:scale(1);} }
+  .blk.popping{ animation: popOut .28s ease forwards; }
+  @keyframes popOut{ 0%{transform:scale(1); opacity:1;} 55%{transform:scale(1.4); opacity:.85;} 100%{transform:scale(0); opacity:0;} }
 
   .chain-popup{
     position:absolute; left:50%; top:38%; transform:translate(-50%,-50%);
@@ -157,7 +161,7 @@
   .side-panel{width:64px; display:flex; flex-direction:column; align-items:center; gap:10px;}
   .next-box{width:100%; aspect-ratio:1/1.7; background:rgba(0,0,0,.25); border:1px solid var(--panel-border); border-radius:10px; position:relative;}
   .next-label{font-size:.62rem; color:var(--sub); text-align:center; letter-spacing:.05em;}
-  .next-blk{ position:absolute; left:15%; width:70%; height:33%; border-radius:50%; box-shadow: inset -2px -2px 4px rgba(0,0,0,.28), inset 2px 2px 4px rgba(255,255,255,.3); }
+  .next-blk{ position:absolute; left:15%; width:70%; height:33%; border-radius:9px; display:flex; align-items:center; justify-content:center; font-weight:800; color:#0b1220; font-size:.85rem; box-shadow: inset -2px -2px 4px rgba(0,0,0,.28), inset 2px 2px 4px rgba(255,255,255,.3); }
 
   .garbage-indicator{width:100%; text-align:center; font-size:.72rem; font-weight:800; color:var(--red); min-height:1.4em; opacity:0; transition:opacity .2s;}
   .garbage-indicator.show{opacity:1;}
@@ -193,8 +197,8 @@
 <body>
 
 <div class="wrap">
-  <h1 class="title">チェインコネクト</h1>
-  <p class="subtitle">同じ色を4つつなげて連鎖を組む、実力型パズル。運の要素はお好みで。</p>
+  <h1 class="title">マージチェイン</h1>
+  <p class="subtitle">同じ数字をぶつけて育てる、独自ルールの合体パズル。運の要素はお好みで。</p>
 
   <!-- ===== MENU ===== -->
   <div class="screen active" id="screen-menu">
@@ -205,7 +209,7 @@
 
     <div class="btn primary" id="btn-go-solo">
       <div>
-        <div>ソロモード：連鎖スコアアタック</div>
+        <div>ソロモード：合体スコアアタック</div>
         <div style="font-size:.72rem; color:var(--sub); font-weight:400; margin-top:3px;">積み上げて自己ベストに挑戦</div>
       </div>
       <span class="arrow">→</span>
@@ -225,13 +229,13 @@
     </div>
 
     <div class="panel help">
-      <b>遊び方</b><br>
-      2個組のブロックを操作して積み、縦横に同じ色を<b>4つ以上</b>つなげると消える。連続で消えるほど「連鎖」となり得点が跳ね上がる。連鎖の組み立て方が実力の見せどころ。<br><br>
+      <b>遊び方（このゲーム独自ルール）</b><br>
+      落ちてくる数字ブロックのペアを操作して積む。<b>同じ数字が縦か横に隣り合うと自動で合体</b>し、数字が1つ育つ（例：3と3がぶつかると4になる）。色を並べて消すのではなく、<b>数字を育てて最大値（7）に到達させると、その場で弾けて大きな得点</b>になる。育てば育つほど連鎖のスケールが変わるのが実力の見せどころ。<br><br>
       <b>ソロ</b>：積みすぎて画面上端に達するまで挑戦し、スコア・最大連鎖を記録。<br>
-      <b>対戦</b>：1台のキーボードを共有。大きな連鎖を作ると相手の盤面に「おじゃまブロック」を送り込める。自分も連鎖を返せば相殺可能。先に積みあがった方が負け。<br><br>
+      <b>対戦</b>：1台のキーボードを共有。大きな連鎖で弾けさせると相手の盤面に「おじゃまブロック」を送り込める。自分も連鎖を返せば相殺可能。先に積みあがった方が負け。<br><br>
       操作　プレイヤー1：<span class="key">A</span><span class="key">D</span>移動　<span class="key">S</span>ソフトドロップ　<span class="key">W</span>回転　<span class="key">Q</span>ハードドロップ<br>
       　　　プレイヤー2：<span class="key">←</span><span class="key">→</span>移動　<span class="key">↓</span>ソフトドロップ　<span class="key">↑</span>回転　<span class="key">Shift</span>ハードドロップ<br><br>
-      設定で「運ゲーモード」をONにすると、どの色にもつながる<b>虹色ブロック</b>、周囲を巻き込んで消せる<b>ボムブロック</b>、ランダムに降る<b>おじゃまシャワー</b>が出現。OFFなら完全に実力勝負。
+      設定で「運ゲーモード」をONにすると、どの数字にも合体できる<b>ワイルドブロック</b>、合体時に得点が伸びる<b>ボーナスブロック</b>、ランダムに降る<b>おじゃまシャワー</b>が出現。OFFなら完全に実力勝負。
     </div>
   </div>
 
@@ -249,7 +253,7 @@
       <div class="toggle-row">
         <div>
           <div style="font-weight:700;">ランダム要素を追加する</div>
-          <div class="desc">虹色ブロック／ボムブロック／おじゃまシャワーが出現し、実力＋運のバランスに変化します。</div>
+          <div class="desc">ワイルドブロック／ボーナスブロック／おじゃまシャワーが出現し、実力＋運のバランスに変化します。</div>
         </div>
         <label class="switch">
           <input type="checkbox" id="toggle-luck">
@@ -266,7 +270,7 @@
   <!-- ===== SOLO GAME ===== -->
   <div class="screen" id="screen-solo">
     <div class="game-header">
-      <span class="mode-badge" id="solo-mode-badge">連鎖スコアアタック</span>
+      <span class="mode-badge" id="solo-mode-badge">合体スコアアタック</span>
       <span class="mode-badge">ベスト <span id="solo-best-inline">0</span></span>
     </div>
     <div class="arena">
@@ -359,7 +363,7 @@
     </div>
   </div>
 
-  <footer>CHAIN CONNECT — 実力メイン、運は選択制。</footer>
+  <footer>MERGE CHAIN — 実力メイン、運は選択制。</footer>
 </div>
 
 <div class="countdown-overlay" id="countdown-overlay">
@@ -373,39 +377,34 @@
 
   /* ============ constants ============ */
   var COLS = 6, ROWS = 13;          // keep in sync with .board CSS (aspect-ratio & background-size)
-  var POP_THRESHOLD = 4;
+  var MAX_NUMBER = 7;               // reaching this value pops the block instead of resting on the board
   var LOCK_DELAY = 350;             // ms
   var POP_ANIM_MS = 260;
   var GRAVITY_ANIM_MS = 190;
   var SPAWN_DELAY = 140;
   var SOFT_INTERVAL = 40;           // ms per row while soft-dropping
   var DAS_DELAY = 160, DAS_REPEAT = 48;
-  var GARBAGE_DIVISOR = 68;
-  var CHAIN_POWER = [0,1,8,16,32,64,96,128,160,192,224,256,288,320,352,384,416,448,480,512,544];
+  var GARBAGE_DIVISOR = 60;
+  var CHAIN_POWER = [0,1,6,12,22,36,54,76,102,132,166,204,246];
   var GARBAGE_SHOWER_CHANCE = 0.05;     // per spawn cycle, luck mode only
   var GARBAGE_SHOWER_MIN_GAP = 14000;
-  var RAINBOW_CHANCE = 0.07;
-  var BOMB_CHANCE = 0.05;
+  var WILD_CHANCE = 0.06;
+  var BONUS_CHANCE = 0.07;
 
-  var COLOR_DEFS = [
-    {k:'c', css:'#38bdf8'},
-    {k:'p', css:'#f472b6'},
-    {k:'g', css:'#4ade80'},
-    {k:'y', css:'#fbbf24'},
-    {k:'v', css:'#c084fc'}
-  ];
+  var NUMBER_COLORS = ['#38bdf8','#4ade80','#a3e635','#fbbf24','#fb923c','#f472b6','#f87171','#facc15'];
+  function colorForNumber(n){ return NUMBER_COLORS[Math.min(n-1, NUMBER_COLORS.length-1)]; }
 
   var DIFF = {
-    easy:   { gravity:780, colors:3 },
-    normal: { gravity:560, colors:4 },
-    hard:   { gravity:380, colors:5 }
+    easy:   { gravity:780, spawnMax:2 },
+    normal: { gravity:560, spawnMax:3 },
+    hard:   { gravity:380, spawnMax:4 }
   };
 
   var ORIENT = [ {dx:0,dy:-1}, {dx:1,dy:0}, {dx:0,dy:1}, {dx:-1,dy:0} ]; // up, right, down, left
 
   /* ============ persistence ============ */
-  var SETTINGS_KEY = 'chainConnect_settings_v1';
-  var RECORDS_KEY = 'chainConnect_records_v1';
+  var SETTINGS_KEY = 'mergeChain_settings_v1';
+  var RECORDS_KEY = 'mergeChain_records_v1';
 
   function loadSettings(){
     try{ var s = JSON.parse(localStorage.getItem(SETTINGS_KEY)); if(s && s.difficulty) return s; }catch(e){}
@@ -436,7 +435,8 @@
     g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
     o.start(now); o.stop(now + dur);
   }
-  function sfxPop(chain){ beep(420 + Math.min(chain,10)*60, .1, 'square', .05); }
+  function sfxMerge(level){ beep(300 + level*70, .08, 'triangle', .05); }
+  function sfxPop(chain){ beep(420 + Math.min(chain,10)*60, .12, 'square', .06); }
   function sfxLock(){ beep(180, .06, 'square', .03); }
   function sfxGarbage(){ beep(120, .2, 'sawtooth', .06); }
   function sfxGameOver(){ beep(200,.3,'sawtooth',.08); setTimeout(function(){beep(140,.35,'sawtooth',.08);},150); }
@@ -446,7 +446,6 @@
 
   /* ============ toast ============ */
   var toastEl = document.getElementById('toast');
-  var toastTimer = null;
   function showToast(text){
     toastEl.textContent = text;
     toastEl.classList.remove('show');
@@ -465,7 +464,7 @@
     this.chainPopupEl = chainPopupEl;
     this.blocks = [];
     this.piece = null;
-    this.nextColors = null;
+    this.nextNumbers = null;
     this.state = 'idle';
     this.fallAccum = 0;
     this.lockTimer = 0;
@@ -480,19 +479,20 @@
     this.dasTimer = 0;
     this.dasFirstDone = false;
     this.pendingRemoveIds = null;
+    this.pendingMergeUpdates = null;
     this.onResolved = null;
     this.onGameOver = null;
     this.lastShowerAt = 0;
   }
 
-  Board.prototype.colorCount = function(){ return DIFF[settings.difficulty].colors; };
+  Board.prototype.spawnMax = function(){ return DIFF[settings.difficulty].spawnMax; };
   Board.prototype.gravityInterval = function(){ return DIFF[settings.difficulty].gravity; };
 
   Board.prototype.reset = function(){
     this.boardEl.querySelectorAll('.blk').forEach(function(el){ el.remove(); });
     this.blocks = [];
     this.piece = null;
-    this.nextColors = null;
+    this.nextNumbers = null;
     this.score = 0;
     this.maxChain = 0;
     this.chainCount = 0;
@@ -508,44 +508,38 @@
 
   Board.prototype.start = function(){
     this.reset();
-    this.nextColors = this.randomPieceColors();
+    this.nextNumbers = this.randomPiece();
     this.renderNext();
     this.state = 'spawning';
-    this.resolveTimerSpawn = SPAWN_DELAY;
     this.spawnTimer = SPAWN_DELAY;
   };
 
-  Board.prototype.randomColor = function(){
-    var n = this.colorCount();
-    return COLOR_DEFS[Math.floor(Math.random()*n)].k;
+  Board.prototype.randomNumber = function(){
+    return 1 + Math.floor(Math.random()*this.spawnMax());
   };
 
-  Board.prototype.randomPieceColors = function(){
-    var c1 = this.randomColor(), c2 = this.randomColor();
-    var t1 = 'normal', t2 = 'normal';
+  Board.prototype.randomPiece = function(){
+    var d1 = { number:this.randomNumber(), type:'normal', bonus:false };
+    var d2 = { number:this.randomNumber(), type:'normal', bonus:false };
     if(settings.luck){
-      var r1 = Math.random();
-      if(r1 < RAINBOW_CHANCE) t1 = 'rainbow';
-      else if(r1 < RAINBOW_CHANCE + BOMB_CHANCE) t1 = 'bomb';
-      var r2 = Math.random();
-      if(r2 < RAINBOW_CHANCE) t2 = 'rainbow';
-      else if(r2 < RAINBOW_CHANCE + BOMB_CHANCE) t2 = 'bomb';
+      [d1,d2].forEach(function(d){
+        var r = Math.random();
+        if(r < WILD_CHANCE) d.type = 'wild';
+        else if(r < WILD_CHANCE + BONUS_CHANCE) d.bonus = true;
+      });
     }
-    return [{color:c1, type:t1}, {color:c2, type:t2}];
+    return [d1,d2];
   };
-
-  function colorCss(k){ for(var i=0;i<COLOR_DEFS.length;i++) if(COLOR_DEFS[i].k===k) return COLOR_DEFS[i].css; return '#94a3b8'; }
 
   Board.prototype.renderNext = function(){
     this.nextEl.innerHTML = '';
-    var pair = this.nextColors;
+    var pair = this.nextNumbers;
     for(var i=0;i<2;i++){
       var d = pair[i];
       var el = document.createElement('div');
-      el.className = 'next-blk' + (d.type==='garbage'?' garbage':'') + (d.type==='rainbow'?' rainbow':'') + (d.type==='bomb'?' bomb':'');
-      if(d.type==='normal' || d.type==='bomb') el.style.background = colorCss(d.color);
+      el.className = 'next-blk' + (d.type==='wild'?' wild':'') + (d.bonus?' bonus':'');
+      if(d.type==='normal'){ el.style.background = colorForNumber(d.number); el.textContent = d.number; }
       el.style.top = (8 + i*38) + '%';
-      if(d.type==='bomb') el.textContent = '✷';
       this.nextEl.appendChild(el);
     }
   };
@@ -564,18 +558,11 @@
     return !grid[row][col];
   };
 
-  Board.prototype.canPlacePiece = function(pivotCol, pivotRow, orientation){
-    var grid = this.buildGrid();
-    var o = ORIENT[orientation];
-    var subCol = pivotCol + o.dx, subRow = pivotRow + o.dy;
-    return this.cellFree(grid, pivotRow, pivotCol) && this.cellFree(grid, subRow, subCol);
-  };
-
   /* ---- DOM block element helpers ---- */
-  Board.prototype.makeEl = function(type){
+  Board.prototype.makeEl = function(d){
     var el = document.createElement('div');
-    el.className = 'blk' + (type==='garbage'?' garbage':'') + (type==='rainbow'?' rainbow':'') + (type==='bomb'?' bomb':'');
-    if(type==='bomb') el.textContent = '✷';
+    el.className = 'blk' + (d.type==='garbage'?' garbage':'') + (d.type==='wild'?' wild':'') + (d.bonus?' bonus':'');
+    if(d.type==='normal'){ el.style.background = colorForNumber(d.number); el.textContent = d.number; }
     this.boardEl.appendChild(el);
     return el;
   };
@@ -596,16 +583,12 @@
       this.triggerGameOver();
       return;
     }
-    var colors = this.nextColors;
-    this.nextColors = this.randomPieceColors();
+    var pair = this.nextNumbers;
+    this.nextNumbers = this.randomPiece();
     this.renderNext();
 
-    var pivot = { id: nextUid(), row: pivotRow, col: pivotCol, color: colors[0].color, type: colors[0].type, el: this.makeEl(colors[0].type) };
-    var sub =   { id: nextUid(), row: subRow,   col: subCol,   color: colors[1].color, type: colors[1].type, el: this.makeEl(colors[1].type) };
-    if(pivot.type==='normal') pivot.el.style.background = colorCss(pivot.color);
-    if(pivot.type==='bomb') pivot.el.style.background = colorCss(pivot.color);
-    if(sub.type==='normal') sub.el.style.background = colorCss(sub.color);
-    if(sub.type==='bomb') sub.el.style.background = colorCss(sub.color);
+    var pivot = { id: nextUid(), row: pivotRow, col: pivotCol, number: pair[0].number, type: pair[0].type, bonus: pair[0].bonus, el: this.makeEl(pair[0]) };
+    var sub =   { id: nextUid(), row: subRow,   col: subCol,   number: pair[1].number, type: pair[1].type, bonus: pair[1].bonus, el: this.makeEl(pair[1]) };
     this.positionEl(pivot.el, pivot.row, pivot.col);
     this.positionEl(sub.el, sub.row, sub.col);
 
@@ -632,9 +615,8 @@
 
   Board.prototype.canFallOneMore = function(){
     var p = this.piece; if(!p) return false;
-    var o = ORIENT[p.orientation];
     var grid = this.buildGrid();
-    return this.cellFree(grid, p.pivot.row+1, p.pivot.col) && this.cellFree(grid, p.sub.row+1, p.sub.col+  (0)) && this.cellFree(grid, p.sub.row+1, p.sub.col);
+    return this.cellFree(grid, p.pivot.row+1, p.pivot.col) && this.cellFree(grid, p.sub.row+1, p.sub.col);
   };
 
   Board.prototype.rotatePiece = function(){
@@ -699,7 +681,7 @@
     this.state = 'resolving';
   };
 
-  /* ---- pop / chain resolution ---- */
+  /* ---- merge / chain resolution ---- */
   Board.prototype.neighborsOf = function(b, grid){
     var out = [];
     var dirs = [[0,-1],[0,1],[-1,0],[1,0]];
@@ -710,75 +692,87 @@
     return out;
   };
 
-  Board.prototype.findPoppingGroups = function(){
+  Board.prototype.canMerge = function(a,b){
+    if(a.type==='garbage' || b.type==='garbage') return false;
+    if(a.type==='wild' || b.type==='wild') return true;
+    return a.number === b.number;
+  };
+
+  // Greedily find multiple non-overlapping mergeable pairs in one scan pass.
+  Board.prototype.findMergePairs = function(){
     var grid = this.buildGrid();
-    var visited = {};
-    var groups = [];
-    var self = this;
+    var used = {};
+    var pairs = [];
     for(var r=0;r<ROWS;r++){
       for(var c=0;c<COLS;c++){
         var b = grid[r][c];
-        if(!b || b.type==='garbage' || visited[b.id]) continue;
-        var comp = [];
-        var queue = [b]; visited[b.id] = true;
-        while(queue.length){
-          var cur = queue.shift();
-          comp.push(cur);
-          var neighbors = self.neighborsOf(cur, grid);
-          for(var i=0;i<neighbors.length;i++){
-            var nb = neighbors[i];
-            if(visited[nb.id] || nb.type==='garbage') continue;
-            var matches = nb.type==='rainbow' || cur.type==='rainbow' || nb.color===cur.color;
-            if(matches){ visited[nb.id]=true; queue.push(nb); }
-          }
+        if(!b || used[b.id]) continue;
+        var right = (c+1<COLS) ? grid[r][c+1] : null;
+        var down = (r+1<ROWS) ? grid[r+1][c] : null;
+        if(right && !used[right.id] && this.canMerge(b,right)){
+          pairs.push([b,right]); used[b.id]=true; used[right.id]=true; continue;
         }
-        if(comp.length >= POP_THRESHOLD) groups.push(comp);
+        if(down && !used[down.id] && this.canMerge(b,down)){
+          pairs.push([b,down]); used[b.id]=true; used[down.id]=true; continue;
+        }
       }
     }
-    return groups;
+    return pairs;
   };
 
   Board.prototype.stepResolve = function(){
     if(this.resolvePhase === 'check'){
-      var groups = this.findPoppingGroups();
-      if(groups.length === 0){
+      var pairs = this.findMergePairs();
+      if(pairs.length === 0){
         this.finishResolution();
         return;
       }
       this.chainCount++;
-      var grid = this.buildGrid();
       var removeSet = {};
+      var mergeUpdates = [];
+      var scoreDelta = 0;
+      var grid = this.buildGrid();
       var self = this;
-      groups.forEach(function(g){
-        g.forEach(function(b){
-          removeSet[b.id] = b;
-          if(b.type==='bomb'){
-            for(var dr=-1; dr<=1; dr++){
-              for(var dc=-1; dc<=1; dc++){
-                var r=b.row+dr, c=b.col+dc;
-                if(r>=0&&r<ROWS&&c>=0&&c<COLS&&grid[r][c]) removeSet[grid[r][c].id] = grid[r][c];
-              }
-            }
-          }
-        });
-      });
-      // garbage adjacent to any about-to-pop cell also clears
-      var initialIds = Object.keys(removeSet);
-      initialIds.forEach(function(idStr){
-        var b = removeSet[idStr];
-        var neighbors = self.neighborsOf(b, grid);
-        neighbors.forEach(function(nb){
-          if(nb.type==='garbage') removeSet[nb.id] = nb;
-        });
+      var power = CHAIN_POWER[Math.min(this.chainCount, CHAIN_POWER.length-1)];
+
+      pairs.forEach(function(pair){
+        var a = pair[0], b = pair[1];
+        var baseNumber = a.type==='wild' ? b.number : a.number;
+        var newNumber = baseNumber + 1;
+        var bonusHit = a.bonus || b.bonus;
+        // survivor = the lower/right cell for a natural downward feel
+        var survivor = (b.row>a.row || (b.row===a.row && b.col>a.col)) ? b : a;
+        var loser = survivor===a ? b : a;
+        removeSet[loser.id] = loser;
+
+        if(newNumber >= MAX_NUMBER){
+          removeSet[survivor.id] = survivor;
+          scoreDelta += MAX_NUMBER * 40 * power * (bonusHit?2:1);
+          self.neighborsOf(survivor, grid).forEach(function(nb){ if(nb.type==='garbage') removeSet[nb.id]=nb; });
+          self.neighborsOf(loser, grid).forEach(function(nb){ if(nb.type==='garbage') removeSet[nb.id]=nb; });
+        } else {
+          mergeUpdates.push({ gem: survivor, newNumber: newNumber });
+          scoreDelta += newNumber * 6 * power + (bonusHit ? 80 : 0);
+        }
       });
 
-      var cells = Object.keys(removeSet).map(function(k){ return removeSet[k]; });
-      var scoreDelta = cells.length * 10 * CHAIN_POWER[Math.min(this.chainCount, CHAIN_POWER.length-1)];
       this.pendingChainScore += scoreDelta;
       this.maxChain = Math.max(this.maxChain, this.chainCount);
 
-      cells.forEach(function(b){ b.el.classList.add('popping'); });
-      sfxPop(this.chainCount);
+      mergeUpdates.forEach(function(u){
+        u.gem.number = u.newNumber;
+        u.gem.type = 'normal';
+        u.gem.bonus = false;
+        u.gem.el.classList.remove('wild','bonus');
+        u.gem.el.style.background = colorForNumber(u.newNumber);
+        u.gem.el.textContent = u.newNumber;
+        u.gem.el.classList.add('merged');
+        setTimeout((function(el){ return function(){ el.classList.remove('merged'); }; })(u.gem.el), 320);
+      });
+      Object.keys(removeSet).forEach(function(idStr){ removeSet[idStr].el.classList.add('popping'); });
+
+      if(mergeUpdates.length) sfxMerge(this.chainCount);
+      if(Object.keys(removeSet).length) sfxPop(this.chainCount);
       if(this.chainCount >= 2) this.showChainText(this.chainCount);
 
       this.pendingRemoveIds = removeSet;
@@ -854,13 +848,12 @@
     var order = [];
     for(var i=0;i<COLS;i++) order.push(i);
     var band = 0, idx = 0;
-    var self = this;
     while(n>0){
       if(idx===0){
         order.sort(function(){ return Math.random()-0.5; });
       }
       var col = order[idx];
-      var b = { id: nextUid(), row: -1-band, col: col, color:null, type:'garbage', el: this.makeEl('garbage') };
+      var b = { id: nextUid(), row: -1-band, col: col, number:null, type:'garbage', bonus:false, el: this.makeEl({type:'garbage'}) };
       this.positionEl(b.el, b.row, b.col);
       this.blocks.push(b);
       idx++;
@@ -924,7 +917,6 @@
           this.dasFirstDone = true;
         }
       }
-      if(settings.luck) this.showerAccum = (this.showerAccum||0) + dt;
     } else if(this.state==='locking'){
       this.lockTimer -= dt;
       if(this.dasDir !== 0){
@@ -1001,7 +993,6 @@
   }
   requestAnimationFrame(gameLoop);
 
-  /* extra listener: accept ShiftLeft as P2 hard-drop too */
   document.addEventListener('keydown', function(e){
     if(e.code === P2_KEYS_ALT_DROP){
       activeBoards.forEach(function(entry){
@@ -1043,7 +1034,7 @@
   function updateSoloBadge(){
     var badge = document.getElementById('solo-mode-badge');
     var names = {easy:'かんたん', normal:'ふつう', hard:'むずかしい'};
-    badge.textContent = '連鎖スコアアタック・' + names[settings.difficulty] + (settings.luck ? '・運ゲー' : '');
+    badge.textContent = '合体スコアアタック・' + names[settings.difficulty] + (settings.luck ? '・運ゲー' : '');
     badge.className = 'mode-badge' + (settings.luck ? ' luck' : '');
     var best = records.solo[recordKey()];
     document.getElementById('solo-best-inline').textContent = best ? best.score : 0;
