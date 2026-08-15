@@ -629,16 +629,32 @@ function ensureAmmoReady() {
 // ※物理演算(Ammo)が読み取る初期姿勢はscene追加後の実際のワールド行列なので、
 //   必ずmmdHelper.add()より前・scene.add()より後に呼び出すこと。
 function fitMMDModelToScene(mesh, entry) {
+  let scaleFactor = 1;
   if (typeof entry.scale === 'number') {
-    mesh.scale.setScalar(entry.scale);
+    scaleFactor = entry.scale;
   } else {
     mesh.updateMatrixWorld(true);
     const box = new THREE.Box3().setFromObject(mesh);
     const height = box.max.y - box.min.y;
     if (height > 0 && Number.isFinite(height)) {
-      mesh.scale.setScalar(MMD_AUTO_FIT_HEIGHT / height);
+      scaleFactor = MMD_AUTO_FIT_HEIGHT / height;
     }
   }
+  mesh.scale.setScalar(scaleFactor);
+
+  // OutlineEffectの輪郭線の太さ(PMXのedge_size由来、material.userData.outlineParameters)は
+  // スクリーン空間基準で計算されるため、モデルだけ縮小すると輪郭が相対的に太く見えてしまう。
+  // モデルに掛けたスケール分だけ輪郭の太さも一緒に縮小しておく。
+  mesh.traverse((obj) => {
+    if (!obj.material) return;
+    const materials = Array.isArray(obj.material) ? obj.material : [obj.material];
+    materials.forEach((mat) => {
+      const outlineParams = mat.userData && mat.userData.outlineParameters;
+      if (outlineParams && typeof outlineParams.thickness === 'number') {
+        outlineParams.thickness *= scaleFactor;
+      }
+    });
+  });
 
   mesh.position.y = 0;
   mesh.updateMatrixWorld(true);
