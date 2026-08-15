@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>VRM Viewer</title>
+<title>VRM / MMD Viewer</title>
 <style>
   html, body {
     margin: 0;
@@ -44,6 +44,7 @@
     font-size: 12px;
   }
   #expressions h2 { margin: 0 0 8px; font-size: 13px; }
+  #modeHint { margin-top: 6px; opacity: .85; }
   .expr-btn {
     display: block;
     width: 100%;
@@ -67,7 +68,7 @@
 <div id="canvas-container"></div>
 
 <div id="ui">
-  <h1>VRM Viewer</h1>
+  <h1>VRM / MMD Viewer</h1>
   <div id="status">読み込み中...</div>
   <div style="margin: 6px 0; pointer-events: auto;">
     <label for="vrmModelSelect" style="display:block; margin-bottom:2px;">3Dモデル切り替え：</label>
@@ -76,11 +77,12 @@
   <div>ドラッグ：視点回転 / ホイール：ズーム</div>
   <div>↑：早歩き　↓：ゆっくり</div>
   <div>←→：その場で向きを変える</div>
+  <div id="modeHint"></div>
 </div>
 
 <div id="expressions">
-  <h2>表情一覧（VRMから自動検出）</h2>
-  <div id="exprList">VRM読み込み後に表示されます</div>
+  <h2>表情/モーフ一覧（自動検出）</h2>
+  <div id="exprList">モデル読み込み後に表示されます</div>
 </div>
 
 <!--
@@ -105,6 +107,9 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
 import { VRMLoaderPlugin, VRMUtils } from '@pixiv/three-vrm';
+import { MMDLoader } from 'three/addons/loaders/MMDLoader.js';
+import { MMDAnimationHelper } from 'three/addons/animation/MMDAnimationHelper.js';
+import { OutlineEffect } from 'three/addons/effects/OutlineEffect.js';
 
 /* ====================================================================
    ① ファイル名はここで指定します
@@ -128,6 +133,32 @@ const VRM_MODEL_LIST = [
   // { name: '好きな名前', path: './another_model.vrm' },
   // { name: 'もう1体', path: './models/another_model2.vrm' },
 ];
+
+/* ====================================================================
+   ①-2【拡張】MMD(PMX/PMD)モデルはここに追加します
+   ------------------------------------------------------------------
+   index.html と「同じフォルダ」に .pmx または .pmd ファイル（と、必要なら
+   テクスチャ一式・.vmd モーションファイル）を置いた上で、下の
+   MMD_MODEL_LIST 配列に1行追加するだけで、VRMモデルと同じプルダウンから
+   選べるようになります。
+
+   書式: { name: '画面に表示する名前', path: './モデル.pmx', motion: './モーション.vmd' }
+   ・motion は省略可能（省略時は静止ポーズで表示されます）
+   ・表情(リップシンク)モーションを別ファイルで持っている場合は
+     motion: ['./motion.vmd', './lipsync.vmd'] のように配列でも指定できます
+   ・サブフォルダに入れた場合は path/motion を './models/xxx.pmx' のように
+     直してください（テクスチャ参照は .pmx ファイル内の相対パスに従います）
+   ==================================================================== */
+const MMD_MODEL_LIST = [
+  // { name: '初音ミク', path: './miku.pmx', motion: './dance.vmd' },
+  // { name: 'ポーズのみ', path: './model.pmd' },
+];
+
+// Ammo.js(物理演算)を読み込んでMMDのスカート/髪などの揺れものを再現するかどうか。
+// falseにすると物理演算なし(ボーン+IKのみ)で軽量に動作します。
+// 読み込みに失敗した場合も自動でfalse相当(物理演算なし)にフォールバックします。
+const MMD_PHYSICS_ENABLED = true;
+const AMMO_JS_URL = 'https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/libs/ammo.wasm.js';
 
 const WALK_ANIMATION_PATH = './Walking.fbx';  // ← ミクサモ(Mixamo)の歩行アニメーション(FBX)
 
@@ -373,6 +404,10 @@ renderer.setPixelRatio(window.devicePixelRatio);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 document.getElementById('canvas-container').appendChild(renderer.domElement);
 
+// 【拡張】MMDのトゥーン輪郭線(アウトライン)を描画するため、通常のrenderer.render()の
+// 代わりにOutlineEffect経由で描画する。VRM(MToon)側の見た目には影響しない。
+const effect = new OutlineEffect(renderer);
+
 // マウス/タッチで自由にいろんな角度から見られるようにする
 // 【拡張】targetを毎フレーム、キャラクターの位置へ追従させることで
 // 「3Dオーバーワールド風」の三人称追従カメラにする(ドラッグでの自由視点回転はそのまま可能)
@@ -410,13 +445,21 @@ let walkAction = null;
 let characterAnimator = null;
 let characterController = null;
 
+// 【拡張】MMD(PMX/PMD)用のグローバル参照
+let currentMMDMesh = null;
+let mmdHelper = null; // IK・物理演算・モーフ・VMDアニメーションをまとめて管理する
+
 const statusEl = document.getElementById('status');
+const modeHintEl = document.getElementById('modeHint');
 
 /* ====================================================================
    ④ VRMの読み込み（モデル切り替え対応）
    ==================================================================== */
 const gltfLoader = new GLTFLoader();
 gltfLoader.register((parser) => new VRMLoaderPlugin(parser));
+
+// 【拡張】MMD(PMX/PMD)モデル・VMDモーションの読み込み用
+const mmdLoader = new MMDLoader();
 
 // シーン上のジオメトリ/マテリアル/テクスチャをまとめて解放するための小さなヘルパー
 // (モデルを切り替えるたびに古いモデルのメモリが残り続けないようにする)
@@ -435,10 +478,10 @@ function disposeObject3D(root) {
   });
 }
 
-// 現在表示中のVRM・アニメーション・拡張コントローラーをすべて破棄する
+// 現在表示中のVRM/MMDモデル・アニメーション・拡張コントローラーをすべて破棄する
 // (モデル切り替え時に、古いモデルのキー入力リスナーやアニメーションが
 //  残って二重に動いてしまうのを防ぐ)
-function disposeCurrentVRM() {
+function disposeCurrentModel() {
   if (characterController) {
     characterController.dispose();
     characterController = null;
@@ -456,17 +499,25 @@ function disposeCurrentVRM() {
     disposeObject3D(currentVrm.scene);
     currentVrm = null;
   }
+
+  if (currentMMDMesh) {
+    if (mmdHelper) mmdHelper.remove(currentMMDMesh);
+    scene.remove(currentMMDMesh);
+    disposeObject3D(currentMMDMesh);
+    currentMMDMesh = null;
+  }
 }
 
 // 指定したパスのVRMを読み込んで表示する。既にモデルが表示されていれば
 // 先に破棄してから読み込む(=プルダウンでの切り替えにも使える共通関数)。
 function loadVRMModel(path) {
   statusEl.textContent = `VRM読み込み中... (${path})`;
+  if (modeHintEl) modeHintEl.textContent = '';
 
   gltfLoader.load(
     path,
     async (gltf) => {
-      disposeCurrentVRM();
+      disposeCurrentModel();
 
       const vrm = gltf.userData.vrm;
 
@@ -481,6 +532,7 @@ function loadVRMModel(path) {
       scene.add(vrm.scene);
       currentVrm = vrm;
       statusEl.textContent = 'VRM読み込み完了。アニメーション読込中...';
+      if (modeHintEl) modeHintEl.textContent = 'WASD/矢印キー/ドラッグで操作できます';
 
       // VRMに入っている表情(Expression)の一覧をUIとコンソールに表示
       setupExpressionUI(vrm);
@@ -516,24 +568,150 @@ function loadVRMModel(path) {
   );
 }
 
-// 画面右上（UIパネル内）のプルダウンに VRM_MODEL_LIST の内容を反映し、
-// 選択が変わったら loadVRMModel() でモデルを切り替える
-(function setupVRMModelSelectUI() {
+/* ====================================================================
+   ④-2【拡張】MMD(PMX/PMD)モデルの読み込み
+   ------------------------------------------------------------------
+   MMDLoaderでモデル(+指定があればVMDモーション)を読み込み、
+   MMDAnimationHelperにまとめて渡すことでIK・物理演算・モーフを
+   自動的に処理させる(three.js公式のMMDビューアと同じ仕組み)。
+   ==================================================================== */
+
+// Ammo.js(物理演算エンジン)はESM配布されていないため、<script>タグとして
+// 動的に読み込みグローバルのAmmo()を初期化する。一度読み込めたら使い回す。
+let ammoReadyPromise = null;
+function ensureAmmoReady() {
+  if (!MMD_PHYSICS_ENABLED) return Promise.resolve(false);
+  if (ammoReadyPromise) return ammoReadyPromise;
+
+  ammoReadyPromise = new Promise((resolve) => {
+    if (window.Ammo) {
+      resolve(true);
+      return;
+    }
+    const script = document.createElement('script');
+    script.src = AMMO_JS_URL;
+    script.onload = () => resolve(true);
+    script.onerror = () => {
+      console.warn('[MMD] Ammo.js(物理演算)の読み込みに失敗しました。物理演算なしで表示します。');
+      resolve(false);
+    };
+    document.head.appendChild(script);
+  }).then((loaded) => {
+    if (!loaded || !window.Ammo) return false;
+    // AmmoはWASM初期化が非同期(Promiseを返す)なので、それも待つ
+    return window.Ammo().then(() => true).catch(() => false);
+  });
+
+  return ammoReadyPromise;
+}
+
+// 指定したMMDモデル(+モーション)を読み込んで表示する。VRMと同様、
+// 既にモデルが表示されていれば先にdisposeCurrentModel()で破棄する。
+function loadMMDModel(entry) {
+  statusEl.textContent = `MMD読み込み中... (${entry.path})`;
+  if (modeHintEl) modeHintEl.textContent = '';
+
+  const onModelLoaded = async (mesh, animation) => {
+    disposeCurrentModel();
+
+    mesh.position.set(0, 0, 0);
+    scene.add(mesh);
+    currentMMDMesh = mesh;
+
+    if (!mmdHelper) mmdHelper = new MMDAnimationHelper();
+
+    statusEl.textContent = 'MMDモデル読み込み完了。物理演算を準備中...';
+    const physicsReady = await ensureAmmoReady().catch(() => false);
+
+    mmdHelper.add(mesh, {
+      animation: animation || undefined,
+      physics: physicsReady,
+    });
+
+    // このMMDモデルが持つ表情モーフの一覧をUIとコンソールに表示
+    setupMMDMorphUI(mesh);
+
+    if (modeHintEl) {
+      const physicsLabel = physicsReady ? '（物理演算あり）' : '（物理演算なし）';
+      modeHintEl.textContent = entry.motion
+        ? `MMDモーションを再生中${physicsLabel}。WASD等の移動操作はVRM専用です`
+        : `静止ポーズで表示中${physicsLabel}。WASD等の移動操作はVRM専用です`;
+    }
+    statusEl.textContent = '準備完了！';
+  };
+
+  const onProgress = (progress) => {
+    if (progress.total) {
+      statusEl.textContent = `MMD読み込み中... ${Math.round((progress.loaded / progress.total) * 100)}%`;
+    }
+  };
+  const onError = (error) => {
+    console.error(error);
+    statusEl.textContent = 'MMDモデルの読み込みに失敗しました。ファイル名/パスを確認してください。';
+  };
+
+  if (entry.motion) {
+    mmdLoader.loadWithAnimation(
+      entry.path,
+      entry.motion,
+      ({ mesh, animation }) => onModelLoaded(mesh, animation),
+      onProgress,
+      onError,
+    );
+  } else {
+    mmdLoader.load(
+      entry.path,
+      (mesh) => onModelLoaded(mesh, null),
+      onProgress,
+      onError,
+    );
+  }
+}
+
+// 【拡張】VRM_MODEL_LISTとMMD_MODEL_LISTを1本のリストにまとめる。
+// typeで「読み込み方法が違うだけ」を吸収し、プルダウン側は意識しなくてよいようにする。
+const MODEL_ENTRIES = [
+  ...VRM_MODEL_LIST.map((m) => ({ ...m, type: 'vrm' })),
+  ...MMD_MODEL_LIST.map((m) => ({ ...m, type: 'mmd' })),
+];
+
+// entryのtypeに応じてVRM/MMDどちらの読み込み処理を呼ぶかを振り分ける
+function loadModelEntry(entry) {
+  if (!entry) return;
+  if (entry.type === 'mmd') {
+    loadMMDModel(entry);
+  } else {
+    loadVRMModel(entry.path);
+  }
+}
+
+// 画面右上（UIパネル内）のプルダウンに MODEL_ENTRIES の内容を反映し、
+// 選択が変わったら loadModelEntry() でモデルを切り替える
+(function setupModelSelectUI() {
   const selectEl = document.getElementById('vrmModelSelect');
-  VRM_MODEL_LIST.forEach((model, index) => {
+
+  const vrmGroup = document.createElement('optgroup');
+  vrmGroup.label = 'VRM';
+  const mmdGroup = document.createElement('optgroup');
+  mmdGroup.label = 'MMD';
+
+  MODEL_ENTRIES.forEach((model, index) => {
     const option = document.createElement('option');
     option.value = String(index);
     option.textContent = model.name;
-    selectEl.appendChild(option);
+    (model.type === 'mmd' ? mmdGroup : vrmGroup).appendChild(option);
   });
+
+  if (vrmGroup.children.length) selectEl.appendChild(vrmGroup);
+  if (mmdGroup.children.length) selectEl.appendChild(mmdGroup);
+
   selectEl.addEventListener('change', () => {
-    const selected = VRM_MODEL_LIST[Number(selectEl.value)];
-    if (selected) loadVRMModel(selected.path);
+    loadModelEntry(MODEL_ENTRIES[Number(selectEl.value)]);
   });
 })();
 
 // 起動時は一覧の先頭のモデルを読み込む
-loadVRMModel(VRM_MODEL_LIST[0].path);
+loadModelEntry(MODEL_ENTRIES[0]);
 
 /* ====================================================================
    ⑤ 表情(Expression) UI
@@ -573,6 +751,55 @@ function setupExpressionUI(vrm) {
   resetBtn.textContent = 'リセット（neutral）';
   resetBtn.onclick = () => {
     names.forEach((n) => vrm.expressionManager.setValue(n, 0));
+    document.querySelectorAll('.expr-btn').forEach((b) => b.classList.remove('active'));
+  };
+  listEl.appendChild(resetBtn);
+}
+
+/* ====================================================================
+   ⑤-2【拡張】MMDモデルの表情モーフ UI
+   ------------------------------------------------------------------
+   PMX/PMDが持つ表情モーフ(morphTargetDictionary)を自動検出し、
+   ⑤のVRM用パネル(#exprList)を再利用してボタンを生成します。
+   VMDモーションに表情(リップシンク等)のトラックが含まれる場合、
+   再生中はそちらの値が毎フレーム上書きするため、ボタン操作と
+   モーション再生を同時に行うと表情が競合する点に注意してください。
+   ==================================================================== */
+function setupMMDMorphUI(mesh) {
+  const listEl = document.getElementById('exprList');
+  listEl.innerHTML = '';
+
+  const dict = mesh.morphTargetDictionary;
+  const influences = mesh.morphTargetInfluences;
+  if (!dict || !influences || Object.keys(dict).length === 0) {
+    listEl.textContent = 'このMMDモデルには表情モーフが見つかりませんでした';
+    return;
+  }
+
+  // このMMDモデルが持つ全モーフ名
+  const names = Object.keys(dict);
+  console.log('このMMDモデルが持つモーフ一覧:', names);
+
+  names.forEach((name) => {
+    const btn = document.createElement('button');
+    btn.className = 'expr-btn';
+    btn.textContent = name;
+    btn.onclick = () => {
+      // 一旦すべて0にしてから、押したモーフだけ1.0にする
+      names.forEach((n) => { influences[dict[n]] = 0; });
+      influences[dict[name]] = 1.0;
+      document.querySelectorAll('.expr-btn').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+    };
+    listEl.appendChild(btn);
+  });
+
+  const resetBtn = document.createElement('button');
+  resetBtn.className = 'expr-btn';
+  resetBtn.id = 'resetExpr';
+  resetBtn.textContent = 'リセット';
+  resetBtn.onclick = () => {
+    names.forEach((n) => { influences[dict[n]] = 0; });
     document.querySelectorAll('.expr-btn').forEach((b) => b.classList.remove('active'));
   };
   listEl.appendChild(resetBtn);
@@ -1169,6 +1396,7 @@ window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
+  effect.setSize(window.innerWidth, window.innerHeight);
 });
 
 /* ====================================================================
@@ -1186,6 +1414,9 @@ function animate() {
   if (mixer) mixer.update(delta);
   if (currentVrm) currentVrm.update(delta); // 表情・ボーン・LookAt・スプリングボーン等を一括更新
 
+  // 【拡張】MMDモデルのIK・物理演算・VMDモーション・モーフをまとめて更新
+  if (mmdHelper) mmdHelper.update(delta);
+
   // 【拡張】オーバーワールド風の追従カメラ：
   // target をキャラクターの胸あたりへ毎フレーム更新するだけで、
   // マウスドラッグでの自由な視点回転・ホイールでのズームは
@@ -1197,10 +1428,18 @@ function animate() {
       currentVrm.scene.position.y + 1.0,
       currentVrm.scene.position.z,
     );
+  } else if (currentMMDMesh) {
+    controls.target.set(
+      currentMMDMesh.position.x,
+      currentMMDMesh.position.y + 1.0,
+      currentMMDMesh.position.z,
+    );
   }
 
   controls.update();
-  renderer.render(scene, camera);
+  // 【拡張】OutlineEffect経由で描画することでMMDトゥーン素材の輪郭線を表示する
+  // (VRM(MToon)の見た目は従来どおりで、renderer.render()と同じ結果になる)
+  effect.render(scene, camera);
 }
 animate();
 </script>

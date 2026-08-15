@@ -3,7 +3,8 @@
 
 <head>
     <meta charset="UTF-8">
-    <title>3D Cat Shooter - Optimized Perfect Version</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>3D ねこシューティング</title>
     <style>
         body {
             margin: 0;
@@ -11,7 +12,7 @@
             background: #000;
         }
 
-        #startScreen {
+        .overlay {
             position: absolute;
             top: 0;
             left: 0;
@@ -24,17 +25,35 @@
             align-items: center;
             justify-content: center;
             font-family: sans-serif;
+            text-align: center;
+            padding: 0 16px;
+            box-sizing: border-box;
             z-index: 20;
             cursor: pointer;
         }
 
-        #startScreen h1 {
+        .overlay h1 {
             font-size: 3rem;
             margin-bottom: 20px;
         }
 
-        #startScreen p {
+        .overlay p {
             font-size: 1.5rem;
+        }
+
+        #pauseScreen,
+        #loadError {
+            display: none;
+        }
+
+        #loadError {
+            cursor: default;
+            z-index: 30;
+        }
+
+        #loadError p {
+            font-size: 1.1rem;
+            line-height: 1.7;
         }
 
         #ui {
@@ -44,10 +63,24 @@
             color: white;
             font-family: sans-serif;
             font-size: 0.9rem;
+            line-height: 1.6;
             text-shadow: 1px 1px 2px black;
             z-index: 10;
             pointer-events: none;
             display: none;
+        }
+
+        #stats {
+            font-variant-numeric: tabular-nums;
+            margin-bottom: 8px;
+        }
+
+        #stats .player {
+            color: #7fb0ff;
+        }
+
+        #stats .enemy {
+            color: #ff9a6b;
         }
 
         #hudMessage {
@@ -59,6 +92,7 @@
             font-family: sans-serif;
             font-size: 2.5rem;
             font-weight: bold;
+            text-align: center;
             text-shadow: 2px 2px 4px black;
             z-index: 15;
             pointer-events: none;
@@ -73,7 +107,7 @@
             border: 2px solid rgba(255, 255, 255, 0.9);
             border-radius: 50%;
             pointer-events: none;
-            display: flex;
+            display: none;
             align-items: center;
             justify-content: center;
             z-index: 5;
@@ -90,46 +124,102 @@
 </head>
 
 <body>
-    <div id="startScreen">
+    <div id="startScreen" class="overlay">
         <h1>3D ねこシューティング</h1>
         <p>画面をクリックしてスタート</p>
     </div>
+    <div id="pauseScreen" class="overlay">
+        <h1>PAUSE</h1>
+        <p>画面をクリックで再開</p>
+    </div>
+    <div id="loadError" class="overlay">
+        <h1>読み込みエラー</h1>
+        <p>
+            three.js（unpkg.com）の取得に失敗しました。<br>
+            ネットワーク接続を確認してページを再読み込みしてください。
+        </p>
+    </div>
     <div id="reticle"></div>
     <div id="ui">
-        <p>WASD: 移動 | SHIFT: 潜伏 | SPACE: ジャンプ | 左クリック: 射撃 | Eキー: 敵ON/OFF | マウス: 視点</p>
+        <div id="stats"></div>
+        <div id="help">WASD: 移動 | SHIFT: 潜伏 | SPACE: ジャンプ | 左クリック: 射撃 | Eキー: 敵ON/OFF | ESC: ポーズ | マウス: 視点</div>
     </div>
     <div id="hudMessage"></div>
 
+    <!-- CDN 取得に失敗してもユーザーが白画面で放置されないようにする -->
+    <script>
+        window.__gameBooted = false;
+        setTimeout(function () {
+            if (!window.__gameBooted) {
+                document.getElementById('loadError').style.display = 'flex';
+            }
+        }, 8000);
+    </script>
+
     <script type="importmap">
-        { 
-            "imports": { 
-                "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
-                "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
-            } 
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.160.0/build/three.module.js"
+            }
         }
     </script>
 
     <script type="module">
         import * as THREE from 'three';
-        import * as BufferGeometryUtils from 'three/addons/utils/BufferGeometryUtils.js';
+
+        window.__gameBooted = true;
+
+        // --- 共通定数 ---
+        const BASE_FPS = 60;          // 既存のチューニング値はすべて「60fpsの1フレーム分」を基準にしている
+        const MAX_DELTA = 1 / 20;     // タブ復帰などで巨大なdtが入るのを抑制
+        const ACTOR_RADIUS = 0.4;
+        const ACTOR_HEIGHT = 2;
+        const STEP_HEIGHT = 0.51;     // 自動で登れる段差の高さ
+        const PITCH_MIN = -1.2;       // マウスとゲームパッドで共通の視点上下限
+        const PITCH_MAX = 0.5;
+        const BULLET_SPEED = 0.85;    // 60fps基準の1フレーム移動量
+        const MAX_WALL_INKS = 400;    // 壁インクの上限（超えた分は破棄してメモリリークを防ぐ）
+        const FLOOR_INK_MAX_Y = 0.35; // この高さより上にいる時は「地面のインク」を踏んでいない扱いにする
+        const MAX_HP = 100;
+        const DAMAGE_PER_HIT = 34;   // プレイヤーの弾：3発で撃破
+        const ENEMY_DAMAGE = 18;     // 敵の弾：6発で撃破（3体に囲まれても反応する余地を残す）
+        const ENEMY_SHOOT_INTERVAL = 600;
+        const RESPAWN_TIME = 2500;
+        const HIT_RADIUS = 0.65;
+        const INK_PER_SHOT = 4;
+        // 空気抵抗込みの実際の最大射程は約19.2。これを超える距離では撃っても届かない
+        const ATTACK_RANGE = 18;
 
         // --- シーン設定 ---
         const scene = new THREE.Scene();
         scene.background = new THREE.Color(0x87ceeb);
         const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
         const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
         renderer.setSize(window.innerWidth, window.innerHeight);
         renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
         renderer.localClippingEnabled = true;
         document.body.appendChild(renderer.domElement);
+
+        const stageWorldSize = 70;
 
         const light = new THREE.DirectionalLight(0xffffff, 1);
         light.position.set(10, 20, 10);
         light.castShadow = true;
+        // デフォルトのシャドウカメラは ±5 しかカバーしないため、ステージ全体を収まるように広げる
+        const shadowExtent = stageWorldSize / 2 + 5;
+        light.shadow.camera.left = -shadowExtent;
+        light.shadow.camera.right = shadowExtent;
+        light.shadow.camera.top = shadowExtent;
+        light.shadow.camera.bottom = -shadowExtent;
+        light.shadow.camera.near = 1;
+        light.shadow.camera.far = 120;
+        light.shadow.mapSize.set(2048, 2048);
+        light.shadow.bias = -0.0005;
+        light.shadow.camera.updateProjectionMatrix();
         scene.add(light);
         scene.add(new THREE.AmbientLight(0x606060));
-
-        const stageWorldSize = 70;
 
         // 床の設定
         const floor = new THREE.Mesh(
@@ -176,44 +266,66 @@
             return [gx, gz];
         }
 
-        function updateInkGrid(wx, wz, radius, type) {
+        // 描画される形（回転した楕円）とまったく同じ範囲を衝突グリッドにも反映させる
+        function updateInkGridEllipse(wx, wz, radiusA, radiusB, angle, type) {
             const [gx, gz] = worldToGrid(wx, wz);
-            const gr = (radius / stageWorldSize) * COLLISION_GRID_SIZE;
+            const ga = Math.max(0.5, (radiusA / stageWorldSize) * COLLISION_GRID_SIZE);
+            const gb = Math.max(0.5, (radiusB / stageWorldSize) * COLLISION_GRID_SIZE);
             const typeVal = type === 'player' ? 1 : 2;
 
-            const startX = Math.max(0, Math.floor(gx - gr));
-            const endX = Math.min(COLLISION_GRID_SIZE - 1, Math.ceil(gx + gr));
-            const startZ = Math.max(0, Math.floor(gz - gr));
-            const endZ = Math.min(COLLISION_GRID_SIZE - 1, Math.ceil(gz + gr));
+            const ext = Math.max(ga, gb);
+            const startX = Math.max(0, Math.floor(gx - ext));
+            const endX = Math.min(COLLISION_GRID_SIZE - 1, Math.ceil(gx + ext));
+            const startZ = Math.max(0, Math.floor(gz - ext));
+            const endZ = Math.min(COLLISION_GRID_SIZE - 1, Math.ceil(gz + ext));
+
+            const cos = Math.cos(-angle);
+            const sin = Math.sin(-angle);
 
             for (let z = startZ; z <= endZ; z++) {
                 for (let x = startX; x <= endX; x++) {
                     const dx = x - gx;
                     const dz = z - gz;
-                    if (dx * dx + dz * dz <= gr * gr) {
+                    const lx = dx * cos - dz * sin;
+                    const lz = dx * sin + dz * cos;
+                    if ((lx * lx) / (ga * ga) + (lz * lz) / (gb * gb) <= 1) {
                         inkGrid[z * COLLISION_GRID_SIZE + x] = typeVal;
                     }
                 }
             }
         }
 
+        function updateInkGrid(wx, wz, radius, type) {
+            updateInkGridEllipse(wx, wz, radius, radius, 0, type);
+        }
+
         // キャンバスにインクを描画（スタンプ）
         function drawInkStamp(position, scaleMultiplier, direction, type) {
+            // 高台の下に潜り込んだ床インクは、見えないのに判定だけ生む原因になるので描かない
+            if (isCoveredByObstacle(position.x, position.z)) return;
+
             const [cx, cz] = worldToCanvas(position.x, position.z);
-            const r = (0.8 * scaleMultiplier / stageWorldSize) * INK_CANVAS_SIZE;
+            const baseRadius = 0.8 * scaleMultiplier;
+            const r = (baseRadius / stageWorldSize) * INK_CANVAS_SIZE;
             const color = type === 'player' ? 'rgba(0,68,255,0.92)' : 'rgba(255,68,0,0.92)';
             inkCtx.fillStyle = color;
 
-            // グリッド更新（衝突判定用）
-            updateInkGrid(position.x, position.z, 0.8 * scaleMultiplier, type);
+            const angle = direction ? Math.atan2(direction.z, direction.x) : 0;
+
+            // グリッド更新（衝突判定用）。描画側の scale(1.5, 0.85) と同じ楕円にする
+            if (direction) {
+                updateInkGridEllipse(position.x, position.z, baseRadius * 1.5, baseRadius * 0.85, angle, type);
+            } else {
+                updateInkGrid(position.x, position.z, baseRadius, type);
+            }
 
             function fillIrregularCircle(x, y, radius, points = 8, noise = 0.2) {
                 inkCtx.beginPath();
                 for (let i = 0; i <= points; i++) {
-                    const angle = (i / points) * Math.PI * 2;
+                    const a = (i / points) * Math.PI * 2;
                     const off = 1 + (Math.random() - 0.5) * noise;
-                    const px = Math.cos(angle) * radius * off;
-                    const py = Math.sin(angle) * radius * off;
+                    const px = Math.cos(a) * radius * off;
+                    const py = Math.sin(a) * radius * off;
                     if (i === 0) inkCtx.moveTo(x + px, y + py);
                     else inkCtx.lineTo(x + px, y + py);
                 }
@@ -226,7 +338,6 @@
             inkCtx.translate(cx, cz);
             if (direction) {
                 // Canvasの座標系に合わせて回転（ZがY、XがX。CanvasはY下向きなので注意）
-                const angle = Math.atan2(direction.z, direction.x);
                 inkCtx.rotate(angle);
                 inkCtx.scale(1.5, 0.85); // 進行方向に伸ばす
             }
@@ -235,13 +346,12 @@
 
             // 飛沫 4〜7個（少し多めに、かつ不規則に）
             const dropletCount = 4 + Math.floor(Math.random() * 4);
-            const baseAngle = direction ? Math.atan2(direction.z, direction.x) : 0;
             for (let i = 0; i < dropletCount; i++) {
                 const dR = r * (0.1 + Math.random() * 0.3);
                 let ddx, ddy;
                 if (direction) {
                     const spread = 0.8;
-                    const sa = baseAngle + (Math.random() - 0.5) * spread;
+                    const sa = angle + (Math.random() - 0.5) * spread;
                     const dist = r * (1.2 + Math.random() * 1.2);
                     ddx = Math.cos(sa) * dist;
                     ddy = Math.sin(sa) * dist;
@@ -251,20 +361,22 @@
                     ddx = Math.cos(a) * dist;
                     ddy = Math.sin(a) * dist;
                 }
-                fillIrregularCircle(cx + ddx, cz + ddy, dR, 6, 0.4);
 
-                // 飛沫もグリッドに反映
-                const worldDropletPos = {
-                    x: position.x + (ddx / INK_CANVAS_SIZE) * stageWorldSize,
-                    z: position.z + (ddy / INK_CANVAS_SIZE) * stageWorldSize
-                };
-                updateInkGrid(worldDropletPos.x, worldDropletPos.z, (dR / INK_CANVAS_SIZE) * stageWorldSize, type);
+                const dropletX = position.x + (ddx / INK_CANVAS_SIZE) * stageWorldSize;
+                const dropletZ = position.z + (ddy / INK_CANVAS_SIZE) * stageWorldSize;
+                if (isCoveredByObstacle(dropletX, dropletZ)) continue;
+
+                fillIrregularCircle(cx + ddx, cz + ddy, dR, 6, 0.4);
+                updateInkGrid(dropletX, dropletZ, (dR / INK_CANVAS_SIZE) * stageWorldSize, type);
             }
             inkDirty = true;
         }
 
-        // キャンバスピクセルでインク判定（O(1)・超高速）
+        // 床インク判定（グリッド参照でO(1)）
         function checkFloorInk(pos, type) {
+            // 高台の上にいる時は真下の地面のインクを拾わない（床インクは y=0 の地面にしか存在しない）
+            if (pos.y > FLOOR_INK_MAX_Y) return false;
+
             const [gx, gz] = worldToGrid(pos.x, pos.z);
             if (gx < 0 || gx >= COLLISION_GRID_SIZE || gz < 0 || gz >= COLLISION_GRID_SIZE) return false;
 
@@ -275,16 +387,26 @@
 
         // --- 障害物の設定 ---
         const obstacles = [];
-        const wallMaterial = new THREE.MeshStandardMaterial({ color: 0x888888 });
+        const obstacleMeshes = []; // レイキャスト用。静的なので毎フレーム組み直さない
+        const boxMaterialCache = new Map(); // 同じ色のマテリアルは使い回してドローコールを減らす
+
+        function getBoxMaterial(color) {
+            let mat = boxMaterialCache.get(color);
+            if (!mat) {
+                mat = new THREE.MeshStandardMaterial({ color: color });
+                boxMaterialCache.set(color, mat);
+            }
+            return mat;
+        }
 
         function createBox(x, y, z, w, h, d, color = 0x888888) {
             const geo = new THREE.BoxGeometry(w, h, d);
-            const mat = new THREE.MeshStandardMaterial({ color: color });
-            const mesh = new THREE.Mesh(geo, mat);
+            const mesh = new THREE.Mesh(geo, getBoxMaterial(color));
             mesh.position.set(x, y, z);
             mesh.receiveShadow = true;
             mesh.castShadow = true;
             scene.add(mesh);
+            obstacleMeshes.push(mesh);
 
             obstacles.push({
                 mesh: mesh,
@@ -292,6 +414,24 @@
                 minY: y - h / 2, maxY: y + h / 2,
                 minZ: z - d / 2, maxZ: z + d / 2
             });
+        }
+
+        // 指定XZが箱に覆われているか（床インクの描画抑止に使う）
+        function isCoveredByObstacle(x, z) {
+            for (let i = 0; i < obstacles.length; i++) {
+                const b = obstacles[i];
+                if (b.maxY > 0.05 && x >= b.minX && x <= b.maxX && z >= b.minZ && z <= b.maxZ) return true;
+            }
+            return false;
+        }
+
+        // 点が箱の内部にあるか（着弾予測用の簡易判定）
+        function pointInObstacle(p) {
+            for (let i = 0; i < obstacles.length; i++) {
+                const b = obstacles[i];
+                if (p.x >= b.minX && p.x <= b.maxX && p.y >= b.minY && p.y <= b.maxY && p.z >= b.minZ && p.z <= b.maxZ) return true;
+            }
+            return false;
         }
 
         // 180度回転対称（点対称）にオブジェクトを配置するヘルパー
@@ -302,13 +442,15 @@
             }
         }
 
-        function addSymSlope(startX, startY, startZ, width, height, depth, steps, color = 0x888888) {
-            const stepH = height / steps;
+        // 階段状のスロープ。各段は地面からの柱にして段の下に隙間ができないようにする。
+        // descending=true で「startZ側が最も高い」向きになる（中央に向かって登るスロープ用）
+        function addSymSlope(startX, baseY, startZ, width, height, depth, steps, color = 0x888888, descending = false) {
             const stepD = depth / steps;
             for (let i = 0; i < steps; i++) {
-                const sy = startY + stepH * i + stepH / 2;
-                const sz = startZ + stepD * i + stepD / 2;
-                addSymBox(startX, sy, sz, width, stepH, stepD, color);
+                const t = descending ? (steps - i) / steps : (i + 1) / steps;
+                const h = height * t;
+                const cz = startZ + stepD * i + stepD / 2;
+                addSymBox(startX, baseY + h / 2, cz, width, h, stepD, color);
             }
         }
 
@@ -347,23 +489,23 @@
         const C_DECK = 0x778899;
         const C_CRATE = 0xAA8866;
 
-        // 中央広場：大型の足場
+        // 中央広場：大型の足場（z: -5〜5、上面 y=3）
         addSymBox(0, 1.5, 0, 10, 3, 10, C_BASE);
         addSymBox(0, 3.5, 0, 4, 1, 4, C_BASE); // 中央の塔
 
-        // 中央へのメインアプローチ（スロープ）
-        addSymSlope(0, 0, 10, 6, 1.5, 6, 15, C_BASE); 
+        // 中央へのメインアプローチ：z=5〜11 を上面3→0で繋ぐ（中央側が高い）。1段0.25なので歩いて登れる
+        addSymSlope(0, 0, 5, 6, 3, 6, 12, C_BASE, true);
 
         // サイドエリア：一段高いデッキ
         addSymBox(18, 1, 0, 10, 2, 16, C_DECK);
-        addSymBox(18, 2.5, 4, 6, 1, 6, C_DECK); 
+        addSymBox(18, 2.5, 4, 6, 1, 6, C_DECK);
 
         // 市場の屋台・木箱（点対称に配置）
         addSymBox(14, 1, 14, 4, 2, 4, C_STALL);
         addSymBox(18, 2, 14, 3, 4, 3, C_STALL); // 高い屋台
         addSymBox(24, 0.5, 4, 2, 1, 2, C_CRATE); // 小さな箱
         addSymBox(24, 0.5, 6, 2, 1, 2, C_CRATE);
-        
+
         addSymBox(8, 0.5, 20, 3, 1, 3, C_CRATE);
         addSymBox(20, 0.5, -12, 4, 1, 4, C_CRATE);
 
@@ -417,51 +559,65 @@
 
         scene.add(playerGroup);
         // スポーン地点をステージ端に設定
-        playerGroup.position.set(28, 0, 28);
-        playerGroup.rotation.y = Math.PI * 1.25; // 中央を向くように回転
+        const PLAYER_SPAWN = new THREE.Vector3(28, 0, 28);
+        const PLAYER_SPAWN_ROT = Math.PI * 1.25; // 中央を向くように回転
+        playerGroup.position.copy(PLAYER_SPAWN);
+        playerGroup.rotation.y = PLAYER_SPAWN_ROT;
 
         // --- パラメータ ---
         let inkAmount = 100;
         const playerVelocity = new THREE.Vector3();
         let isGrounded = true;
+        let wasGrounded = true;
         let isClimbing = false;
-        let climbNormal = new THREE.Vector3(); // 登っている面の法線を記録
+        const climbNormal = new THREE.Vector3(); // 登っている面の法線を記録
         let isSquid = false;
         let isInInk = false;
         let pitch = 0;
+        let playerHp = MAX_HP;
+        let playerRespawnTimer = 0;
+        let playerSplatCount = 0;
+        let enemySplatCount = 0;
 
         const bullets = [];
         const decoParticles = [];
 
         // 壁インク（3Dメッシュ、量が少ないため従来方式を維持）
         const wallInks = [];
+        const wallInkMeshes = []; // レイキャスト対象。wallInks と常に同じ順序で同期する
         let globalInkIndex = 0;
 
-        // 壁インク用レイキャスター
+        // インク判定用レイキャスターと、使い回す定数ベクトル（毎フレームのnewを避ける）
         const _rcHoriz = new THREE.Raycaster();
+        const _rcDown = new THREE.Raycaster();
+        const _inkRayOrigin = new THREE.Vector3();
+        const HORIZ_DIRS = [
+            new THREE.Vector3(1, 0, 0), new THREE.Vector3(-1, 0, 0),
+            new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 0, -1)
+        ];
+        const DOWN_DIR = new THREE.Vector3(0, -1, 0);
+        const AXIS_X = new THREE.Vector3(1, 0, 0);
 
         function checkInInk(pos, type = 'player') {
-            // 床インク判定: キャンバスピクセル読み取り（超高速O(1)）
+            // 床インク判定: グリッド参照（O(1)）
             if (checkFloorInk(pos, type)) return true;
 
-            // 壁インク判定: 3Dレイキャスト（壁のみ）
-            if (wallInks.length > 0) {
-                const wallMeshes = [];
-                for (let i = 0; i < wallInks.length; i++) {
-                    if (wallInks[i].children.length > 0) wallMeshes.push(wallInks[i].children[0]);
-                }
-                const origin = new THREE.Vector3(pos.x, pos.y + 0.5, pos.z);
-                const dirs = [new THREE.Vector3(1, 0, 0), new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 0, -1)];
-                for (const dir of dirs) {
-                    _rcHoriz.set(origin, dir);
-                    _rcHoriz.far = 0.6;
-                    const hits = _rcHoriz.intersectObjects(wallMeshes, false);
-                    if (hits.length > 0) {
-                        const p = hits[0].object.parent;
-                        const hitType = (p && p.userData && p.userData.type === 'enemy') ? 'enemy' : 'player';
-                        if (hitType === type) return true;
-                    }
-                }
+            if (wallInkMeshes.length === 0) return false;
+
+            // 足元に貼られたインク（箱の上面など）: 下向きレイ
+            _inkRayOrigin.set(pos.x, pos.y + 0.4, pos.z);
+            _rcDown.set(_inkRayOrigin, DOWN_DIR);
+            _rcDown.far = 0.6;
+            const downHits = _rcDown.intersectObjects(wallInkMeshes, false);
+            if (downHits.length > 0 && downHits[0].object.userData.inkType === type) return true;
+
+            // 壁インク判定: 水平4方向
+            _inkRayOrigin.set(pos.x, pos.y + 0.5, pos.z);
+            for (let i = 0; i < HORIZ_DIRS.length; i++) {
+                _rcHoriz.set(_inkRayOrigin, HORIZ_DIRS[i]);
+                _rcHoriz.far = 0.6;
+                const hits = _rcHoriz.intersectObjects(wallInkMeshes, false);
+                if (hits.length > 0 && hits[0].object.userData.inkType === type) return true;
             }
             return false;
         }
@@ -522,22 +678,28 @@
                 body: body,
                 head: head,
                 squidModel: squidModel,
+                spawn: new THREE.Vector3(x, 0, z),
                 inkAmount: 100,
+                hp: MAX_HP,
+                respawnTimer: 0,
                 state: 'patrol', // patrol, shoot, hide
                 stateTimer: 0,
                 targetPos: new THREE.Vector3(x, 0, z),
                 velocity: new THREE.Vector3(),
+                velY: 0,
+                grounded: true,
+                inInk: false,
                 isSquid: false,
                 lastShootTime: 0
             });
         }
 
         createEnemy(-28, -28); // プレイヤーと対角線上の端
-        createEnemy(-25, -15); 
+        createEnemy(-25, -15);
         createEnemy(-15, -25);
 
-
         const keys = {};
+        let mouseHeld = false;
         let isShooting = false;
         let shootCount = 0;
         let lastShootTime = 0;
@@ -556,49 +718,127 @@
         }
 
         const reticleEl = document.getElementById('reticle');
+        const statsEl = document.getElementById('stats');
 
-        function updateReticle() {
-            let simPos = new THREE.Vector3().copy(playerGroup.position);
-            simPos.y += 1.3;
+        // --- 弾道（レティクルと実弾で完全に共有する） ---
+        function bulletGravity(life) {
+            if (life <= 8) return 0.002;
+            // life-15 が負の間も二乗で効いてしまわないよう 0 で打ち止めにする
+            const t = Math.max(0, life - 15) * 0.05;
+            return 0.012 + t * t;
+        }
 
-            const direction = new THREE.Vector3(0, 0, -1);
-            const shotPitch = pitch - 0.05;
-            direction.applyAxisAngle(new THREE.Vector3(1, 0, 0), shotPitch);
-            direction.applyQuaternion(playerGroup.quaternion);
+        // キャラの正面はローカル -Z。Object3D.lookAt はカメラ以外だとローカル +Z を対象に向けてしまい
+        // 弾の発射方向(-Z)と真逆になるため、ヨーを直接指定する。
+        function faceDirection(group, dx, dz) {
+            if (dx * dx + dz * dz < 1e-8) return;
+            group.rotation.set(0, Math.atan2(-dx, -dz), 0);
+        }
 
-            let simVel = direction.multiplyScalar(0.85);
+        // 正のピッチが上向き（(0,0,-1) をX軸まわりに回すと y = sin(shotPitch)）
+        function getShotDirection(group, pitchVal, target) {
+            target.set(0, 0, -1);
+            target.applyAxisAngle(AXIS_X, pitchVal - 0.05);
+            target.applyQuaternion(group.quaternion);
+            return target;
+        }
 
-            const stepBeforeDrop = 8;
-            for (let i = 0; i < stepBeforeDrop; i++) {
-                simVel.y -= 0.002;
-                simPos.add(simVel);
-                if (simPos.y <= 0) {
-                    simPos.y = 0;
-                    break;
+        // 水平距離 horizDist に到達した時点の弾の高さ（発射点からの相対値）。
+        // 水平方向の減衰は x/z 一様なので2Dで実弾と完全に一致する
+        function shotHeightAtDistance(pitchVal, horizDist) {
+            const sp = pitchVal - 0.05;
+            let vx = BULLET_SPEED * Math.cos(sp);
+            let vy = BULLET_SPEED * Math.sin(sp);
+            let x = 0, y = 0;
+            for (let life = 1; life <= 150; life++) {
+                vy -= bulletGravity(life);
+                if (life > 15) vx *= 0.96;
+                const prevX = x, prevY = y;
+                x += vx;
+                y += vy;
+                if (x >= horizDist) {
+                    const t = (horizDist - prevX) / Math.max(x - prevX, 1e-6);
+                    return prevY + (y - prevY) * t;
                 }
             }
+            return null; // 射程外
+        }
 
-            const vector = simPos.project(camera);
-            if (vector.z > 1) {
+        // 目標に当たるピッチを求める。
+        // 空気抵抗があるため「ピッチを上げるほど遠くに飛ぶ」わけではなく（射程のピークは約0.38）、
+        // 二分探索は使えない。走査して誤差最小のピッチを採り、届かなければ null を返す。
+        function solveShotPitch(horizDist, targetHeight) {
+            let best = null;
+            let bestErr = Infinity;
+            for (let p = -0.6; p <= 0.9; p += 0.01) {
+                const h = shotHeightAtDistance(p, horizDist);
+                if (h === null) continue;
+                const err = Math.abs(h - targetHeight);
+                if (err < bestErr) {
+                    bestErr = err;
+                    best = p;
+                }
+            }
+            // 誤差が当たり判定より大きい＝実質射程外
+            return (best !== null && bestErr < HIT_RADIUS) ? best : null;
+        }
+
+        const _simPos = new THREE.Vector3();
+        const _simVel = new THREE.Vector3();
+        const _shotDir = new THREE.Vector3();
+
+        // 実弾とまったく同じ重力・空気抵抗・障害物判定で着弾点を求める
+        function predictImpact(group, pitchVal, out) {
+            _simPos.copy(group.position);
+            _simPos.y += 1.3;
+            getShotDirection(group, pitchVal, _simVel).multiplyScalar(BULLET_SPEED);
+
+            for (let life = 1; life <= 150; life++) {
+                _simVel.y -= bulletGravity(life);
+                if (life > 15) {
+                    _simVel.x *= 0.96;
+                    _simVel.z *= 0.96;
+                }
+                _simPos.add(_simVel);
+                if (_simPos.y <= 0) {
+                    _simPos.y = 0;
+                    break;
+                }
+                if (pointInObstacle(_simPos)) break;
+            }
+            return out.copy(_simPos);
+        }
+
+        const _reticleWorld = new THREE.Vector3();
+        function updateReticle() {
+            if (playerRespawnTimer > 0) {
+                reticleEl.style.display = 'none';
+                return;
+            }
+
+            predictImpact(playerGroup, pitch, _reticleWorld).project(camera);
+
+            if (_reticleWorld.z > 1) {
                 reticleEl.style.display = 'none';
                 return;
             }
 
             reticleEl.style.display = 'flex';
-            const x = (vector.x * 0.5 + 0.5) * window.innerWidth;
-            const y = (-vector.y * 0.5 + 0.5) * window.innerHeight;
-
+            const x = (_reticleWorld.x * 0.5 + 0.5) * window.innerWidth;
+            const y = (-_reticleWorld.y * 0.5 + 0.5) * window.innerHeight;
             reticleEl.style.left = `${x}px`;
             reticleEl.style.top = `${y}px`;
             reticleEl.style.transform = `translate(-50%, -50%)`;
         }
+
+        const _normalMatrix = new THREE.Matrix3();
 
         function createInkSplash(position, scaleMultiplier = 1.0, direction = null, normal = null, hitObject = null, type = 'player') {
             const limit = stageWorldSize / 2;
             if (Math.abs(position.x) > limit || Math.abs(position.z) > limit) return;
 
             if (normal) {
-                // --- 壁インク: 従来の3Dメッシュ方式 ---
+                // --- 壁インク: 3Dメッシュ方式 ---
                 const size = 0.8 * scaleMultiplier;
                 const baseMat = type === 'player' ? inkMaterial : enemyInkMaterial;
                 const matKey = 'inkMaterial_' + type;
@@ -623,6 +863,7 @@
                 const splashGroup = new THREE.Group();
                 splashGroup.userData.type = type;
                 const mainSplatter = new THREE.Mesh(new THREE.CircleGeometry(size, 8), wallMat);
+                mainSplatter.userData.inkType = type; // レイキャスト時に親を辿らずに済ませる
                 mainSplatter.renderOrder = globalInkIndex;
                 mainSplatter.updateMatrix(); mainSplatter.matrixAutoUpdate = false;
                 splashGroup.add(mainSplatter);
@@ -631,13 +872,20 @@
                 splashGroup.updateMatrixWorld(true);
                 scene.add(splashGroup);
                 wallInks.push(splashGroup);
+                wallInkMeshes.push(mainSplatter);
+
+                // 上限を超えた古いインクは破棄する（放置するとメモリもレイキャスト負荷も無限に増える）
+                while (wallInks.length > MAX_WALL_INKS) {
+                    const old = wallInks.shift();
+                    wallInkMeshes.shift();
+                    scene.remove(old);
+                    old.children[0].geometry.dispose();
+                }
             } else {
                 // --- 床インク: Canvasスタンプ方式（ドローコール0） ---
                 drawInkStamp(position, scaleMultiplier, direction, type);
             }
         }
-
-        // マージ処理はいったん削除
 
         function fireBullet(shooterGroup, pitchVal, type = 'player') {
             if (type === 'player') {
@@ -655,30 +903,26 @@
             const mat = type === 'player' ? inkMaterial : enemyInkMaterial;
             const bullet = new THREE.Mesh(bulletGeometry, mat);
 
-            bullet.position.copy(shooterGroup.position).y += 1.3;
+            bullet.position.copy(shooterGroup.position);
+            bullet.position.y += 1.3;
 
-            const direction = new THREE.Vector3(0, 0, -1);
-            const shotPitch = pitchVal - 0.05;
-            direction.applyAxisAngle(new THREE.Vector3(1, 0, 0), shotPitch);
-            direction.applyQuaternion(shooterGroup.quaternion);
+            const direction = getShotDirection(shooterGroup, pitchVal, new THREE.Vector3());
 
             if (type === 'enemy') {
-                const spread = 0.02; // エイム精度を上げてしっかり狙ってくるように
+                const spread = 0.05; // わずかにブレさせて完全な確定命中にはしない
                 direction.x += (Math.random() - 0.5) * spread;
                 direction.y += (Math.random() - 0.5) * spread;
                 direction.z += (Math.random() - 0.5) * spread;
                 direction.normalize();
             }
 
-            const bulletSpeed = 0.85;
-            const velocity = direction.clone().multiplyScalar(bulletSpeed);
+            const velocity = direction.clone().multiplyScalar(BULLET_SPEED);
 
             bullet.lookAt(bullet.position.clone().add(velocity));
             bullet.scale.set(0.7, 0.7, 1.8);
 
             bullet.userData = {
                 velocity: velocity,
-                lastTrailTime: performance.now(),
                 lastParticleTime: performance.now(),
                 dirVec: new THREE.Vector3(direction.x, 0, direction.z).normalize(),
                 life: 0,
@@ -688,81 +932,349 @@
             bullets.push(bullet);
         }
 
+        // --- 被弾処理 ---
+        // 線分と点の最短距離。1フレームの移動量が当たり判定より大きい時のすり抜けを防ぐ
+        const _segTmp = new THREE.Vector3();
+        function segmentPointDistance(a, b, p) {
+            _segTmp.subVectors(b, a);
+            const lenSq = _segTmp.lengthSq();
+            if (lenSq < 1e-8) return a.distanceTo(p);
+            let t = ((p.x - a.x) * _segTmp.x + (p.y - a.y) * _segTmp.y + (p.z - a.z) * _segTmp.z) / lenSq;
+            t = Math.max(0, Math.min(1, t));
+            return Math.hypot(a.x + _segTmp.x * t - p.x, a.y + _segTmp.y * t - p.y, a.z + _segTmp.z * t - p.z);
+        }
+
+        const _actorCenter = new THREE.Vector3();
+
+        function respawnPlayer() {
+            playerGroup.position.copy(PLAYER_SPAWN);
+            playerGroup.rotation.y = PLAYER_SPAWN_ROT;
+            playerVelocity.set(0, 0, 0);
+            pitch = 0;
+            playerHp = MAX_HP;
+            inkAmount = 100;
+            isClimbing = false;
+            isGrounded = true;
+        }
+
+        function respawnEnemy(enemy) {
+            enemy.group.position.copy(enemy.spawn);
+            enemy.velocity.set(0, 0, 0);
+            enemy.velY = 0;
+            enemy.hp = MAX_HP;
+            enemy.inkAmount = 100;
+            enemy.state = 'patrol';
+            enemy.stateTimer = 2000;
+            enemy.targetPos.copy(enemy.spawn);
+        }
+
+        function damagePlayer(amount) {
+            if (playerRespawnTimer > 0) return;
+            playerHp -= amount;
+            if (playerHp <= 0) {
+                playerHp = 0;
+                playerRespawnTimer = RESPAWN_TIME;
+                playerSplatCount++;
+                createInkSplash(new THREE.Vector3(playerGroup.position.x, 0, playerGroup.position.z), 3.0, null, null, null, 'enemy');
+                showHUDMessage('やられた！');
+            }
+        }
+
+        function damageEnemy(enemy, amount) {
+            if (enemy.respawnTimer > 0) return;
+            enemy.hp -= amount;
+            if (enemy.hp <= 0) {
+                enemy.hp = 0;
+                enemy.respawnTimer = RESPAWN_TIME;
+                enemySplatCount++;
+                enemy.group.visible = false;
+                createInkSplash(new THREE.Vector3(enemy.group.position.x, 0, enemy.group.position.z), 3.0, null, null, null, 'player');
+                showHUDMessage('たおした！');
+            }
+        }
+
         // --- 入力系 ---
-        window.onkeydown = (e) => {
+        function resetKeys() {
+            for (const k in keys) keys[k] = false;
+            mouseHeld = false;
+            isShooting = false;
+        }
+
+        window.addEventListener('keydown', (e) => {
+            // ゲーム中はスペース/矢印によるスクロールを止める
+            if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
             keys[e.code] = true;
-            if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') isSquid = true;
-            if (e.code === 'KeyE') {
+            // オートリピートで連続トグルしないように e.repeat を除外する
+            if (e.code === 'KeyE' && !e.repeat) {
                 enemiesEnabled = !enemiesEnabled;
                 showHUDMessage("敵: " + (enemiesEnabled ? "ON" : "OFF"));
             }
-        };
-        window.onkeyup = (e) => {
+        });
+        window.addEventListener('keyup', (e) => {
             keys[e.code] = false;
-            if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') isSquid = false;
-        };
-        window.onmousedown = () => isShooting = true;
-        window.onmouseup = () => isShooting = false;
+        });
+        window.addEventListener('blur', resetKeys);
+
+        window.addEventListener('mousedown', (e) => {
+            if (e.button === 0) mouseHeld = true;
+        });
+        window.addEventListener('mouseup', (e) => {
+            if (e.button === 0) mouseHeld = false;
+        });
+        // 右クリックでメニューが出て操作が途切れるのを防ぐ
+        renderer.domElement.addEventListener('contextmenu', (e) => e.preventDefault());
 
         document.addEventListener('mousemove', (e) => {
             if (document.pointerLockElement) {
                 playerGroup.rotation.y -= e.movementX * 0.003;
                 pitch -= e.movementY * 0.003;
-                pitch = Math.max(-1.2, Math.min(0.2, pitch));
+                pitch = Math.max(PITCH_MIN, Math.min(PITCH_MAX, pitch));
             }
         });
+
         let gameStarted = false;
+        let paused = false;
         const startScreen = document.getElementById('startScreen');
+        const pauseScreen = document.getElementById('pauseScreen');
         const uiEl = document.getElementById('ui');
+
+        function requestLock() {
+            const p = renderer.domElement.requestPointerLock();
+            // Escape直後などはブラウザにより拒否される。未処理のPromise拒否にしない
+            if (p && typeof p.catch === 'function') p.catch(() => { });
+        }
+
         startScreen.addEventListener('click', () => {
             startScreen.style.display = 'none';
             uiEl.style.display = 'block';
             gameStarted = true;
-            renderer.domElement.requestPointerLock();
+            paused = false;
+            requestLock();
         });
 
-        renderer.domElement.onclick = () => {
-            if (gameStarted) renderer.domElement.requestPointerLock();
-        };
+        pauseScreen.addEventListener('click', () => {
+            requestLock();
+        });
+
+        renderer.domElement.addEventListener('click', () => {
+            if (gameStarted && !paused) requestLock();
+        });
+
+        // ポインターロックが外れたら止める（裏で走り続けないように）
+        document.addEventListener('pointerlockchange', () => {
+            if (!gameStarted) return;
+            if (document.pointerLockElement === renderer.domElement) {
+                paused = false;
+                pauseScreen.style.display = 'none';
+            } else {
+                paused = true;
+                pauseScreen.style.display = 'flex';
+                resetKeys();
+            }
+        });
 
         const DEADZONE = 0.2;
         function getGamepadInput() {
+            if (!navigator.getGamepads) return null;
             const gamepads = navigator.getGamepads();
-            return gamepads[0];
+            return gamepads && gamepads[0] ? gamepads[0] : null;
+        }
+
+        // ボタン数・軸数はコントローラによって異なるので必ず存在チェックする
+        function padButton(gp, index) {
+            if (!gp || !gp.buttons) return false;
+            const b = gp.buttons[index];
+            return b ? !!b.pressed : false;
+        }
+
+        function padAxis(gp, index) {
+            if (!gp || !gp.axes) return 0;
+            const v = gp.axes[index];
+            if (typeof v !== 'number' || !isFinite(v)) return 0;
+            return Math.abs(v) > DEADZONE ? v : 0;
+        }
+
+        // --- 箱との衝突解決（プレイヤーと敵で共有） ---
+        // state: { nextY, velY, grounded, climbing }
+        function collideWithBoxes(pos, state, radius, height, groundedLastFrame, climbOpts) {
+            for (let i = 0; i < obstacles.length; i++) {
+                const box = obstacles[i];
+
+                // 境界線上の接触も許容する
+                const inX = pos.x + radius >= box.minX && pos.x - radius <= box.maxX;
+                const inZ = pos.z + radius >= box.minZ && pos.z - radius <= box.maxZ;
+                if (!inX || !inZ) continue;
+
+                // 上に乗る（落下時のみ判定）
+                if (pos.y >= box.maxY - 0.2 && state.nextY <= box.maxY && state.velY <= 0) {
+                    state.nextY = box.maxY;
+                    state.velY = 0;
+                    state.grounded = true;
+                    continue;
+                }
+
+                // 頭上を通過・足下を通過なら干渉しない
+                if (state.nextY >= box.maxY || state.nextY + height <= box.minY) continue;
+
+                // ステップアップ：接地して歩いている時だけ許可（空中で段差に吸着するのを防ぐ）
+                const stepUp = box.maxY - pos.y;
+                if (groundedLastFrame && !state.climbing && stepUp > 0 && stepUp <= STEP_HEIGHT) {
+                    state.nextY = box.maxY;
+                    state.velY = 0;
+                    state.grounded = true;
+                    continue;
+                }
+
+                const dx1 = Math.abs(pos.x + radius - box.minX);
+                const dx2 = Math.abs(pos.x - radius - box.maxX);
+                const dz1 = Math.abs(pos.z + radius - box.minZ);
+                const dz2 = Math.abs(pos.z - radius - box.maxZ);
+                const min = Math.min(dx1, dx2, dz1, dz2);
+
+                // 壁登り処理（プレイヤーのイカ状態のみ）
+                if (climbOpts) {
+                    const dists = [dx1, dx2, dz1, dz2];
+                    const minIdx = dists.indexOf(min);
+                    if (minIdx === 0) climbNormal.set(-1, 0, 0);       // minX側
+                    else if (minIdx === 1) climbNormal.set(1, 0, 0);   // maxX側
+                    else if (minIdx === 2) climbNormal.set(0, 0, -1);  // minZ側
+                    else climbNormal.set(0, 0, 1);                     // maxZ側
+
+                    const climbStep = climbOpts.speed * 0.5 * climbOpts.ds;
+                    if (climbOpts.forward < 0) {        // 前入力で登る
+                        state.nextY += climbStep;
+                        state.velY = 0;
+                        state.climbing = true;
+                    } else if (climbOpts.forward > 0) { // 後ろ入力で降りる
+                        state.nextY -= climbStep;
+                        state.velY = 0;
+                        state.climbing = true;
+                    } else {                            // 入力なし時はゆっくりずり落ちる
+                        state.velY = -0.005;
+                        state.nextY = pos.y + state.velY * climbOpts.ds;
+                        state.climbing = true;
+                    }
+
+                    // 登り切った時の押し出し判定
+                    if (state.nextY > box.maxY - 0.05) {
+                        state.nextY = box.maxY;
+                        const pushIn = 0.8;
+                        pos.x -= climbNormal.x * pushIn;
+                        pos.z -= climbNormal.z * pushIn;
+                        state.velY = 0.05; // 登りきった時に少し前方に勢いをつける
+                        state.grounded = true;
+                        state.climbing = false;
+                        continue;
+                    }
+                }
+
+                // めり込み防止の押し出し
+                if (state.nextY < box.maxY) {
+                    const margin = state.climbing ? 0.01 : 0;
+                    if (min === dx1) pos.x = box.minX - radius + margin;
+                    else if (min === dx2) pos.x = box.maxX + radius - margin;
+                    else if (min === dz1) pos.z = box.minZ - radius + margin;
+                    else if (min === dz2) pos.z = box.maxZ + radius - margin;
+                }
+            }
+        }
+
+        // --- 塗り面積の集計（毎フレームだと重いので間引く） ---
+        let turfPlayer = 0;
+        let turfEnemy = 0;
+        let lastTurfTime = -1e9;
+        const TURF_TOTAL = COLLISION_GRID_SIZE * COLLISION_GRID_SIZE;
+        function updateTurfCoverage() {
+            let p = 0, e = 0;
+            for (let i = 0; i < TURF_TOTAL; i++) {
+                const v = inkGrid[i];
+                if (v === 1) p++;
+                else if (v === 2) e++;
+            }
+            turfPlayer = (p / TURF_TOTAL) * 100;
+            turfEnemy = (e / TURF_TOTAL) * 100;
+        }
+
+        let lastStatsTime = -1e9;
+        function updateStats() {
+            statsEl.innerHTML =
+                `INK ${Math.round(inkAmount)}%　HP ${Math.round(playerHp)}<br>` +
+                `<span class="player">自分 ${turfPlayer.toFixed(1)}%</span>　` +
+                `<span class="enemy">敵 ${turfEnemy.toFixed(1)}%</span><br>` +
+                `たおした ${enemySplatCount}　やられた ${playerSplatCount}`;
         }
 
         // --- メインループ ---
+        const _tmpVec = new THREE.Vector3();
+        const _prevBulletPos = new THREE.Vector3();
+        const _moveStep = new THREE.Vector3();
+        const _moveDir = new THREE.Vector3();
+        const _rcBullet = new THREE.Raycaster();
+        const _cameraOffset = new THREE.Vector3();
+        let lastFrameTime = 0;
+
         function animate(time) {
             requestAnimationFrame(animate);
-            if (!gameStarted) return;
+
+            const rawDt = (time - lastFrameTime) / 1000;
+            lastFrameTime = time;
+            if (!gameStarted || paused) return;
+
+            const dt = Math.min(Math.max(rawDt, 0), MAX_DELTA);
+            const ds = dt * BASE_FPS; // 60fps基準の「何フレーム分か」。既存の調整値をそのまま活かす
 
             const gp = getGamepadInput();
 
-            const zlPressed = gp ? gp.buttons[6].pressed : false;
-            isSquid = keys['ShiftLeft'] || keys['ShiftRight'] || zlPressed;
+            // --- リスポーン待ち ---
+            if (playerRespawnTimer > 0) {
+                playerRespawnTimer -= dt * 1000;
+                if (playerRespawnTimer <= 0) {
+                    playerRespawnTimer = 0;
+                    respawnPlayer();
+                }
+            }
+            const playerAlive = playerRespawnTimer === 0;
+            playerGroup.visible = playerAlive;
 
-            // 3D化された強力なインク判定
-            isInInk = checkInInk(playerGroup.position, 'player');
+            isSquid = playerAlive && (keys['ShiftLeft'] || keys['ShiftRight'] || padButton(gp, 6));
+
+            // インク判定
+            isInInk = playerAlive && checkInInk(playerGroup.position, 'player');
 
             // --- 敵AIの更新 ---
-            enemies.forEach(enemy => {
+            for (let ei = 0; ei < enemies.length; ei++) {
+                const enemy = enemies[ei];
+
                 if (!enemiesEnabled) {
                     enemy.group.visible = false;
-                    return;
+                    continue;
+                }
+
+                if (enemy.respawnTimer > 0) {
+                    enemy.respawnTimer -= dt * 1000;
+                    if (enemy.respawnTimer <= 0) {
+                        enemy.respawnTimer = 0;
+                        respawnEnemy(enemy);
+                    } else {
+                        enemy.group.visible = false;
+                        continue;
+                    }
                 }
                 enemy.group.visible = true;
 
-                enemy.stateTimer -= 16;
+                enemy.stateTimer -= dt * 1000;
 
-                const distToPlayer = enemy.group.position.distanceTo(playerGroup.position);
-                const attackRange = 25; // 射程圏内を広げて遠くからでも狙ってくるようにする
-                const canSeePlayer = distToPlayer < attackRange;
+                // インク判定は1フレームに1回だけ（レイキャストが高いので使い回す）
+                enemy.inInk = checkInInk(enemy.group.position, 'enemy');
+
+                const distToPlayer = playerAlive ? enemy.group.position.distanceTo(playerGroup.position) : Infinity;
+                const canSeePlayer = distToPlayer < ATTACK_RANGE;
 
                 enemy.isSquid = false;
-                let currentSpeed = 0.08;
+                const enemySpeed = 0.08;
 
                 if (enemy.state === 'patrol') {
-                    const dir = enemy.targetPos.clone().sub(enemy.group.position);
+                    const dir = _tmpVec.copy(enemy.targetPos).sub(enemy.group.position);
                     dir.y = 0;
                     if (dir.length() < 1 || enemy.stateTimer <= 0) {
                         enemy.targetPos.set(
@@ -770,78 +1282,108 @@
                             0,
                             enemy.group.position.z + (Math.random() - 0.5) * 15
                         );
-                        enemy.targetPos.x = Math.max(-stageWorldSize / 2, Math.min(stageWorldSize / 2, enemy.targetPos.x));
-                        enemy.targetPos.z = Math.max(-stageWorldSize / 2, Math.min(stageWorldSize / 2, enemy.targetPos.z));
+                        const tLimit = stageWorldSize / 2 - 1;
+                        enemy.targetPos.x = Math.max(-tLimit, Math.min(tLimit, enemy.targetPos.x));
+                        enemy.targetPos.z = Math.max(-tLimit, Math.min(tLimit, enemy.targetPos.z));
                         enemy.stateTimer = 2000 + Math.random() * 2000;
                     } else {
                         dir.normalize();
-                        enemy.group.position.add(dir.multiplyScalar(currentSpeed));
-                        const lookTarget = enemy.group.position.clone().add(dir);
-                        enemy.group.lookAt(lookTarget);
+                        enemy.group.position.x += dir.x * enemySpeed * ds;
+                        enemy.group.position.z += dir.z * enemySpeed * ds;
+                        faceDirection(enemy.group, dir.x, dir.z);
 
-                        enemy.inkAmount -= 0.5;
-                        if (time - enemy.lastShootTime > 400 && enemy.inkAmount > 10) {
-                            fireBullet(enemy.group, 0.1, 'enemy');
+                        // インクは1発ごとに消費する（フレーム毎に減らすとfps依存になるため）
+                        if (time - enemy.lastShootTime > ENEMY_SHOOT_INTERVAL && enemy.inkAmount > INK_PER_SHOT * 3) {
+                            fireBullet(enemy.group, 0.2, 'enemy'); // 前方を塗り進む角度
+                            enemy.inkAmount -= INK_PER_SHOT;
                             enemy.lastShootTime = time;
                         }
                     }
 
-                    if (enemy.inkAmount <= 10) {
+                    if (enemy.inkAmount <= 20) {
                         enemy.state = 'hide';
                         // 隠れる前に足元を塗る
                         createInkSplash(new THREE.Vector3(enemy.group.position.x, 0, enemy.group.position.z), 1.5, null, null, null, 'enemy');
-                        enemy.stateTimer = 3000;
+                        enemy.stateTimer = 6000;
                     } else if (canSeePlayer) {
                         enemy.state = 'shoot';
                         enemy.stateTimer = 5000; // 射撃状態を長く維持して好戦的にする
                     }
                 } else if (enemy.state === 'hide') {
                     enemy.isSquid = true;
-                    if (checkInInk(enemy.group.position, 'enemy')) {
-                        enemy.inkAmount += 2.0; // インクの上なら高速回復
-                    } else {
-                        // 少しだけ回復しやすく（光線判定緩和と合わせて回復力アップ）
-                        enemy.inkAmount += 0.5;
-                    }
-                    if (enemy.inkAmount >= 100) {
+                    enemy.inkAmount += (enemy.inInk ? 2.0 : 0.5) * ds;
+                    // インク外で回復できないまま固まらないよう、タイムアウトでも復帰する
+                    if (enemy.inkAmount >= 80 || enemy.stateTimer <= 0) {
                         enemy.state = 'patrol';
-                        enemy.inkAmount = 100;
+                        enemy.inkAmount = Math.max(enemy.inkAmount, 50);
                         enemy.stateTimer = 2000;
                     }
                 } else if (enemy.state === 'shoot') {
-                    const dirToPlayer = playerGroup.position.clone().sub(enemy.group.position);
+                    const dirToPlayer = _tmpVec.copy(playerGroup.position).sub(enemy.group.position);
+                    const dy = dirToPlayer.y;
                     dirToPlayer.y = 0;
-                    if (dirToPlayer.length() > 0.1) {
-                        const lookTarget = enemy.group.position.clone().add(dirToPlayer);
-                        enemy.group.lookAt(lookTarget);
+                    const distXZ = dirToPlayer.length();
+                    if (distXZ > 0.1) {
+                        faceDirection(enemy.group, dirToPlayer.x, dirToPlayer.z);
                     }
 
-                    enemy.inkAmount -= 1.0;
-                    if (time - enemy.lastShootTime > 400 && enemy.inkAmount > 10) {
-                        const dirToPlayerFull = playerGroup.position.clone().sub(enemy.group.position);
-                        const distXZ = Math.sqrt(dirToPlayerFull.x ** 2 + dirToPlayerFull.z ** 2);
-                        // 正確にプレイヤーを狙う。飛距離を出すためにほんの少しだけ上を向く
-                        const enemyPitch = Math.atan2(dirToPlayerFull.y, distXZ) - 0.02;
-                        fireBullet(enemy.group, -enemyPitch, 'enemy');
+                    // 銃口(自分+1.3)から狙点(相手+1.0)までの相対高さ。落下分は弾道シミュで補正する
+                    const targetHeight = dy + 1.0 - 1.3;
+                    const shotPitch = playerAlive ? solveShotPitch(Math.max(distXZ, 0.001), targetHeight) : null;
+
+                    if (shotPitch === null) {
+                        // 弾が届かない位置なら撃たずに距離を詰める
+                        if (distXZ > 0.1) {
+                            enemy.group.position.x += (dirToPlayer.x / distXZ) * enemySpeed * ds;
+                            enemy.group.position.z += (dirToPlayer.z / distXZ) * enemySpeed * ds;
+                        }
+                    } else if (time - enemy.lastShootTime > ENEMY_SHOOT_INTERVAL && enemy.inkAmount > INK_PER_SHOT * 3) {
+                        fireBullet(enemy.group, shotPitch, 'enemy');
+                        enemy.inkAmount -= INK_PER_SHOT;
                         enemy.lastShootTime = time;
                     }
 
-                    if (enemy.inkAmount <= 10 || enemy.stateTimer <= 0 || !canSeePlayer) {
-                        enemy.state = enemy.inkAmount <= 10 ? 'hide' : 'patrol';
-                        enemy.stateTimer = 2000;
+                    if (enemy.inkAmount <= 20 || enemy.stateTimer <= 0 || !canSeePlayer) {
+                        enemy.state = enemy.inkAmount <= 20 ? 'hide' : 'patrol';
+                        enemy.stateTimer = enemy.state === 'hide' ? 6000 : 2000;
                     }
                 }
 
+                enemy.inkAmount = Math.max(0, Math.min(100, enemy.inkAmount));
+
+                // 敵にも重力と障害物判定を適用する（壁抜け・空中歩行の防止）
+                const enemyWasGrounded = enemy.grounded;
+                if (!enemy.grounded) enemy.velY -= 0.012 * ds;
+                const enemyState = {
+                    nextY: enemy.group.position.y + enemy.velY * ds,
+                    velY: enemy.velY,
+                    grounded: false,
+                    climbing: false
+                };
+                if (enemyState.nextY <= 0) {
+                    enemyState.nextY = 0;
+                    enemyState.velY = 0;
+                    enemyState.grounded = true;
+                }
+                collideWithBoxes(enemy.group.position, enemyState, ACTOR_RADIUS, ACTOR_HEIGHT, enemyWasGrounded, null);
+                enemy.group.position.y = enemyState.nextY;
+                enemy.velY = enemyState.velY;
+                enemy.grounded = enemyState.grounded;
+
+                const eLimit = stageWorldSize / 2 - 0.5;
+                enemy.group.position.x = Math.max(-eLimit, Math.min(eLimit, enemy.group.position.x));
+                enemy.group.position.z = Math.max(-eLimit, Math.min(eLimit, enemy.group.position.z));
+
                 if (enemy.isSquid) {
                     enemy.body.visible = enemy.head.visible = false;
-                    enemy.squidModel.visible = !checkInInk(enemy.group.position, 'enemy');
+                    enemy.squidModel.visible = !enemy.inInk;
                 } else {
                     enemy.body.visible = enemy.head.visible = true;
                     enemy.squidModel.visible = false;
                 }
-            });
+            }
 
-            let baseSpeed = 0.13;
+            const baseSpeed = 0.13;
             let currentSpeed = baseSpeed;
 
             if (isSquid) {
@@ -850,177 +1392,103 @@
                 tankGroup.position.y = 0.3;
                 if (isInInk) {
                     currentSpeed = baseSpeed * 1.8;
-                    inkAmount = Math.min(100, inkAmount + 0.8);
+                    inkAmount = Math.min(100, inkAmount + 0.8 * ds);
                 } else {
                     currentSpeed = baseSpeed * 0.6;
-                    inkAmount = Math.min(100, inkAmount + 0.1);
+                    inkAmount = Math.min(100, inkAmount + 0.1 * ds);
                 }
             } else {
                 body.visible = head.visible = true;
                 squidModel.visible = false;
                 tankGroup.position.y = 1.0;
-                inkAmount = Math.min(100, inkAmount + 0.05);
+                inkAmount = Math.min(100, inkAmount + 0.05 * ds);
             }
 
-            const moveVec = new THREE.Vector3();
-            let lx = gp ? (Math.abs(gp.axes[0]) > DEADZONE ? gp.axes[0] : 0) : 0;
-            let lz = gp ? (Math.abs(gp.axes[1]) > DEADZONE ? gp.axes[1] : 0) : 0;
+            let lx = padAxis(gp, 0);
+            let lz = padAxis(gp, 1);
 
-            if (keys['KeyW'] || keys['ArrowUp']) lz = -1;
-            if (keys['KeyS'] || keys['ArrowDown']) lz = 1;
-            if (keys['KeyA'] || keys['ArrowLeft']) lx = -1;
-            if (keys['KeyD'] || keys['ArrowRight']) lx = 1;
+            if (playerAlive) {
+                if (keys['KeyW'] || keys['ArrowUp']) lz = -1;
+                if (keys['KeyS'] || keys['ArrowDown']) lz = 1;
+                if (keys['KeyA'] || keys['ArrowLeft']) lx = -1;
+                if (keys['KeyD'] || keys['ArrowRight']) lx = 1;
+            } else {
+                lx = 0; lz = 0;
+            }
 
-            moveVec.set(lx, 0, lz);
+            const moveVec = _tmpVec.set(lx, 0, lz);
             if (moveVec.length() > 0) {
-                moveVec.normalize().multiplyScalar(currentSpeed);
+                moveVec.normalize().multiplyScalar(currentSpeed * ds);
                 playerGroup.translateX(moveVec.x);
                 playerGroup.translateZ(moveVec.z);
             }
 
             // --- 重力とジャンプの計算 ---
-            const bPressed = gp ? gp.buttons[0].pressed : false;
-            const jumpRequested = keys['Space'] || bPressed;
+            const jumpRequested = playerAlive && (keys['Space'] || padButton(gp, 0));
 
             if (jumpRequested && (isGrounded || isClimbing)) {
                 playerVelocity.y = 0.22; // 少し高めに調整
                 isGrounded = false;
                 isClimbing = false;
             } else if (!isGrounded && !isClimbing) {
-                playerVelocity.y -= 0.012; // 重力
+                playerVelocity.y -= 0.012 * ds; // 重力
             }
 
-            let nextY = playerGroup.position.y + playerVelocity.y;
+            const groundedLastFrame = wasGrounded;
+            const state = {
+                nextY: playerGroup.position.y + playerVelocity.y * ds,
+                velY: playerVelocity.y,
+                grounded: false,
+                climbing: false
+            };
 
-            isGrounded = false;
-            isClimbing = false; // 毎フレームリセット
-
-            if (nextY <= 0) {
-                nextY = 0;
-                playerVelocity.y = 0;
-                isGrounded = true;
+            if (state.nextY <= 0) {
+                state.nextY = 0;
+                state.velY = 0;
+                state.grounded = true;
             }
 
             // --- 障害物との衝突判定 ---
-            obstacles.forEach(box => {
-                const p = playerGroup.position;
-                const r = 0.4;
-
-                // 境界線上の接触も許容する
-                const inX = p.x + r >= box.minX && p.x - r <= box.maxX;
-                const inZ = p.z + r >= box.minZ && p.z - r <= box.maxZ;
-
-                if (inX && inZ) {
-                    // 上に乗る（落下時のみ判定）
-                    if (p.y >= box.maxY - 0.2 && nextY <= box.maxY && playerVelocity.y <= 0) {
-                        nextY = box.maxY;
-                        playerVelocity.y = 0;
-                        isGrounded = true;
-                    }
-                    // 側面にぶつかる
-                    else if (nextY < box.maxY && nextY + 2 > box.minY) {
-                        // ステップアップ（0.51以下の段差なら自動で歩いて登れる）
-                        if (!isClimbing && box.maxY - playerGroup.position.y <= 0.51) {
-                            nextY = box.maxY;
-                            isGrounded = true;
-                            playerVelocity.y = 0;
-                        } else {
-                            const dx1 = Math.abs(p.x + r - box.minX);
-                            const dx2 = Math.abs(p.x - r - box.maxX);
-                            const dz1 = Math.abs(p.z + r - box.minZ);
-                            const dz2 = Math.abs(p.z - r - box.maxZ);
-                            const min = Math.min(dx1, dx2, dz1, dz2);
-
-                            // 壁登り処理
-                            if (isSquid && isInInk) {
-                                // 衝突面を正確に特定
-                                const dists = [dx1, dx2, dz1, dz2];
-                                const minIdx = dists.indexOf(min);
-                                
-                                // 法線方向の決定
-                                if (minIdx === 0) climbNormal.set(-1, 0, 0);      // minX側
-                                else if (minIdx === 1) climbNormal.set(1, 0, 0);   // maxX側
-                                else if (minIdx === 2) climbNormal.set(0, 0, -1);  // minZ側
-                                else if (minIdx === 3) climbNormal.set(0, 0, 1);   // maxZ側
-
-                                if (lz < 0) { // 前入力で登る
-                                    nextY += currentSpeed * 0.5;
-                                    playerVelocity.y = 0;
-                                    isClimbing = true;
-                                } else if (lz > 0) { // 後ろ入力で降りる
-                                    nextY -= currentSpeed * 0.5;
-                                    playerVelocity.y = 0;
-                                    isClimbing = true;
-                                } else {
-                                    // 入力なし時はゆっくりずり落ちる
-                                    playerVelocity.y = -0.005;
-                                    nextY = playerGroup.position.y + playerVelocity.y;
-                                    isClimbing = true;
-                                }
-
-                                // 登り切った時の押し出し判定（さらにスムーズに）
-                                if (nextY > box.maxY - 0.05) {
-                                    nextY = box.maxY;
-                                    const pushIn = 0.8; 
-                                    p.x -= climbNormal.x * pushIn;
-                                    p.z -= climbNormal.z * pushIn;
-                                    
-                                    // 登りきった時に少し前方に勢いをつける
-                                    playerVelocity.y = 0.05; 
-                                    isGrounded = true;
-                                    isClimbing = false;
-                                }
-                            }
-
-                            // めり込み防止の押し出し
-                            if (nextY < box.maxY) {
-                                const margin = isClimbing ? 0.01 : 0;
-                                if (min === dx1) p.x = box.minX - r + margin;
-                                else if (min === dx2) p.x = box.maxX + r - margin;
-                                else if (min === dz1) p.z = box.minZ - r + margin;
-                                else if (min === dz2) p.z = box.maxZ + r - margin;
-                            }
-                        }
-                    }
-                }
-            });
+            const climbOpts = (isSquid && isInInk) ? { forward: lz, speed: currentSpeed, ds: ds } : null;
+            collideWithBoxes(playerGroup.position, state, ACTOR_RADIUS, ACTOR_HEIGHT, groundedLastFrame, climbOpts);
 
             // --- 金網との衝突判定 ---
-            grates.forEach(grate => {
-                const p = playerGroup.position;
-                const r = 0.4;
-                const inX = p.x + r >= grate.minX && p.x - r <= grate.maxX;
-                const inZ = p.z + r >= grate.minZ && p.z - r <= grate.maxZ;
+            if (!isSquid) {
+                for (let i = 0; i < grates.length; i++) {
+                    const grate = grates[i];
+                    const p = playerGroup.position;
+                    const inX = p.x + ACTOR_RADIUS >= grate.minX && p.x - ACTOR_RADIUS <= grate.maxX;
+                    const inZ = p.z + ACTOR_RADIUS >= grate.minZ && p.z - ACTOR_RADIUS <= grate.maxZ;
 
-                if (!isSquid && inX && inZ) {
                     // 上に乗る（落下時のみ判定）
-                    if (p.y >= grate.maxY - 0.2 && nextY <= grate.maxY && playerVelocity.y <= 0) {
-                        nextY = grate.maxY;
-                        playerVelocity.y = 0;
-                        isGrounded = true;
+                    if (inX && inZ && p.y >= grate.maxY - 0.2 && state.nextY <= grate.maxY && state.velY <= 0) {
+                        state.nextY = grate.maxY;
+                        state.velY = 0;
+                        state.grounded = true;
                     }
                 }
-            });
+            }
 
             // 最終的なY座標の適用
-            playerGroup.position.y = nextY;
+            playerGroup.position.y = state.nextY;
+            playerVelocity.y = state.velY;
+            isGrounded = state.grounded;
+            isClimbing = state.climbing;
+            wasGrounded = isGrounded;
 
             // 場外制限
             const limit = stageWorldSize / 2 - 0.5;
             playerGroup.position.x = Math.max(-limit, Math.min(limit, playerGroup.position.x));
             playerGroup.position.z = Math.max(-limit, Math.min(limit, playerGroup.position.z));
 
-            if (gp) {
-                const rx = Math.abs(gp.axes[2]) > DEADZONE ? gp.axes[2] : 0;
-                const ry = Math.abs(gp.axes[3]) > DEADZONE ? gp.axes[3] : 0;
-                playerGroup.rotation.y -= rx * 0.05;
-                pitch -= ry * 0.04;
-                pitch = Math.max(-1.5, Math.min(0.6, pitch));
+            if (gp && playerAlive) {
+                playerGroup.rotation.y -= padAxis(gp, 2) * 0.05 * ds;
+                pitch -= padAxis(gp, 3) * 0.04 * ds;
+                pitch = Math.max(PITCH_MIN, Math.min(PITCH_MAX, pitch));
             }
 
-
-            const zrPressed = gp ? gp.buttons[7].pressed : false;
-            isShooting = (gp && zrPressed) || (!gp && isShooting);
+            // マウスとゲームパッドのどちらでも撃てるようにする（片方が他方を打ち消さない）
+            isShooting = playerAlive && (mouseHeld || padButton(gp, 7));
 
             if (isShooting && time - lastShootTime > shootInterval) {
                 fireBullet(playerGroup, pitch, 'player');
@@ -1030,52 +1498,95 @@
             // 弾丸の更新
             for (let i = bullets.length - 1; i >= 0; i--) {
                 const b = bullets[i];
-                b.userData.life++;
+                const ud = b.userData;
+                ud.life += ds;
 
-                if (!b.userData.lastTrailPos) {
-                    b.userData.lastTrailPos = b.position.clone();
-                    b.userData.nextTrailDist = 0.05 + Math.random() * 0.10;
+                if (!ud.lastTrailPos) {
+                    ud.lastTrailPos = b.position.clone();
+                    ud.nextTrailDist = 0.05 + Math.random() * 0.10;
                 }
 
-                let gravity = 0.002;
-                if (b.userData.life > 8) {
-                    gravity = 0.012 + Math.pow((b.userData.life - 15) * 0.05, 2);
-                }
-                b.userData.velocity.y -= gravity;
-                if (b.userData.life > 15) {
-                    b.userData.velocity.x *= 0.96;
-                    b.userData.velocity.z *= 0.96;
+                ud.velocity.y -= bulletGravity(ud.life) * ds;
+                if (ud.life > 15) {
+                    const damp = Math.pow(0.96, ds);
+                    ud.velocity.x *= damp;
+                    ud.velocity.z *= damp;
                 }
 
-                const moveDistance = b.userData.velocity.length();
-                const moveDir = b.userData.velocity.clone().normalize();
-                const raycaster = new THREE.Raycaster(b.position, moveDir);
+                _prevBulletPos.copy(b.position);
+                _moveStep.copy(ud.velocity).multiplyScalar(ds);
+                const moveDistance = _moveStep.length();
 
-                const obstacleMeshes = obstacles.map(obs => obs.mesh);
-                const intersects = raycaster.intersectObjects(obstacleMeshes);
+                let removed = false;
+
+                // キャラクターへの被弾判定（線分で判定してすり抜けを防ぐ）
+                _tmpVec.copy(_prevBulletPos).add(_moveStep);
+                if (ud.type === 'player') {
+                    for (let ei = 0; ei < enemies.length; ei++) {
+                        const enemy = enemies[ei];
+                        if (!enemiesEnabled || enemy.respawnTimer > 0) continue;
+                        _actorCenter.copy(enemy.group.position);
+                        _actorCenter.y += 1.0;
+                        if (segmentPointDistance(_prevBulletPos, _tmpVec, _actorCenter) < HIT_RADIUS) {
+                            damageEnemy(enemy, DAMAGE_PER_HIT);
+                            createInkSplash(new THREE.Vector3(enemy.group.position.x, 0, enemy.group.position.z), 1.2, null, null, null, 'player');
+                            scene.remove(b);
+                            b.geometry.dispose();
+                            bullets.splice(i, 1);
+                            removed = true;
+                            break;
+                        }
+                    }
+                } else if (playerAlive) {
+                    _actorCenter.copy(playerGroup.position);
+                    _actorCenter.y += 1.0;
+                    if (segmentPointDistance(_prevBulletPos, _tmpVec, _actorCenter) < HIT_RADIUS) {
+                        damagePlayer(ENEMY_DAMAGE);
+                        scene.remove(b);
+                        b.geometry.dispose();
+                        bullets.splice(i, 1);
+                        removed = true;
+                    }
+                }
+                if (removed) continue;
 
                 // 壁との衝突判定
-                if (intersects.length > 0 && intersects[0].distance <= moveDistance) {
-                    const hit = intersects[0];
-                    createInkSplash(hit.point, 1.4, null, hit.normal, hit.object, b.userData.type);
+                if (moveDistance > 1e-6) {
+                    _moveDir.copy(_moveStep).divideScalar(moveDistance);
+                    _rcBullet.set(b.position, _moveDir);
+                    _rcBullet.near = 0;
+                    _rcBullet.far = moveDistance;
+                    const intersects = _rcBullet.intersectObjects(obstacleMeshes, false);
 
-                    scene.remove(b);
-                    b.geometry.dispose();
-                    bullets.splice(i, 1);
-                    continue;
+                    if (intersects.length > 0) {
+                        const hit = intersects[0];
+                        // face.normal はローカル空間なので法線行列でワールドへ変換する
+                        let hitNormal;
+                        if (hit.face) {
+                            _normalMatrix.getNormalMatrix(hit.object.matrixWorld);
+                            hitNormal = hit.face.normal.clone().applyMatrix3(_normalMatrix).normalize();
+                        } else {
+                            hitNormal = hit.normal ? hit.normal.clone().normalize() : new THREE.Vector3(0, 1, 0);
+                        }
+                        createInkSplash(hit.point, 1.4, null, hitNormal, hit.object, ud.type);
+
+                        scene.remove(b);
+                        b.geometry.dispose();
+                        bullets.splice(i, 1);
+                        continue;
+                    }
                 }
 
-                b.position.add(b.userData.velocity);
+                b.position.add(_moveStep);
 
                 const now = performance.now();
-                if (b.userData.type === 'player' && now - b.userData.lastParticleTime > 20) {
+                if (ud.type === 'player' && now - ud.lastParticleTime > 20) {
                     const pSize = 0.05 + Math.random() * 0.1;
                     const pGeo = new THREE.BoxGeometry(pSize, pSize, pSize * 5);
-                    const pMat = b.userData.type === 'player' ? inkMaterial : enemyInkMaterial;
-                    const pMesh = new THREE.Mesh(pGeo, pMat);
+                    const pMesh = new THREE.Mesh(pGeo, inkMaterial);
 
                     pMesh.position.copy(b.position);
-                    pMesh.lookAt(b.position.clone().add(b.userData.velocity));
+                    pMesh.lookAt(b.position.clone().add(ud.velocity));
 
                     pMesh.userData = {
                         velocity: new THREE.Vector3((Math.random() - 0.5) * 0.05, (Math.random() - 0.5) * 0.05, (Math.random() - 0.5) * 0.05),
@@ -1083,21 +1594,21 @@
                     };
                     scene.add(pMesh);
                     decoParticles.push(pMesh);
-                    b.userData.lastParticleTime = now;
+                    ud.lastParticleTime = now;
                 }
 
-                const distFromLast = b.position.distanceTo(b.userData.lastTrailPos);
-                if (distFromLast > b.userData.nextTrailDist && b.position.y > 0) {
+                const distFromLast = b.position.distanceTo(ud.lastTrailPos);
+                if (distFromLast > ud.nextTrailDist && b.position.y > 0) {
                     const trailPos = new THREE.Vector3(b.position.x, 0, b.position.z);
-                    createInkSplash(trailPos, 0.7, b.userData.dirVec, null, null, b.userData.type);
+                    createInkSplash(trailPos, 0.7, ud.dirVec, null, null, ud.type);
 
-                    b.userData.lastTrailPos.copy(b.position);
-                    b.userData.nextTrailDist = 0.5 + Math.random() * 0.8; // 間隔を短くして連続性を出す
+                    ud.lastTrailPos.copy(b.position);
+                    ud.nextTrailDist = 0.5 + Math.random() * 0.8; // 間隔を短くして連続性を出す
                 }
 
                 if (b.position.y <= 0) {
                     b.position.y = 0;
-                    createInkSplash(b.position, 1.6, b.userData.dirVec, null, null, b.userData.type);
+                    createInkSplash(b.position, 1.6, ud.dirVec, null, null, ud.type);
                     scene.remove(b);
                     b.geometry.dispose();
                     bullets.splice(i, 1);
@@ -1106,11 +1617,11 @@
 
             for (let i = decoParticles.length - 1; i >= 0; i--) {
                 const p = decoParticles[i];
-                p.position.add(p.userData.velocity);
-                p.userData.velocity.y -= 0.005;
-                p.userData.life -= 0.05;
+                p.position.addScaledVector(p.userData.velocity, ds);
+                p.userData.velocity.y -= 0.005 * ds;
+                p.userData.life -= 0.05 * ds;
 
-                p.scale.setScalar(p.userData.life);
+                p.scale.setScalar(Math.max(p.userData.life, 0.001));
 
                 if (p.userData.life <= 0) {
                     scene.remove(p);
@@ -1119,19 +1630,31 @@
                 }
             }
 
-            tankLiquid.scale.y = inkAmount / 100;
+            tankLiquid.scale.y = Math.max(inkAmount / 100, 0.001);
             tankLiquid.position.y = (inkAmount / 100 - 1) * 0.375;
 
             // イカ状態時はカメラを少し下げる演出
             const targetCameraY = isSquid ? 1.8 : 3.0;
-            const relativeCameraOffset = new THREE.Vector3(0, targetCameraY, 6);
-            relativeCameraOffset.applyAxisAngle(new THREE.Vector3(1, 0, 0), pitch * 0.5);
-            const cameraOffset = relativeCameraOffset.applyMatrix4(playerGroup.matrixWorld);
+            playerGroup.updateMatrixWorld(); // 描画前に使うので今フレームの姿勢に更新しておく
+            _cameraOffset.set(0, targetCameraY, 6);
+            _cameraOffset.applyAxisAngle(AXIS_X, pitch * 0.5);
+            _cameraOffset.applyMatrix4(playerGroup.matrixWorld);
 
-            camera.position.lerp(cameraOffset, 0.15);
+            // フレームレートに依存しない補間係数
+            camera.position.lerp(_cameraOffset, 1 - Math.pow(1 - 0.15, ds));
             camera.lookAt(playerGroup.position.x, playerGroup.position.y + (isSquid ? 0.5 : 1.0), playerGroup.position.z);
 
             updateReticle();
+
+            // 塗り面積の集計とHUD更新は間引く
+            if (time - lastTurfTime > 500) {
+                updateTurfCoverage();
+                lastTurfTime = time;
+            }
+            if (time - lastStatsTime > 150) {
+                updateStats();
+                lastStatsTime = time;
+            }
 
             // インクが更新された時のみテクスチャをGPUへ転送（毎フレーム転送しない）
             if (inkDirty) { inkTexture.needsUpdate = true; inkDirty = false; }
@@ -1139,12 +1662,15 @@
             renderer.render(scene, camera);
         }
 
-        animate(0);
-        window.onresize = () => {
+        updateStats();
+        requestAnimationFrame(animate);
+
+        window.addEventListener('resize', () => {
             camera.aspect = window.innerWidth / window.innerHeight;
             camera.updateProjectionMatrix();
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
             renderer.setSize(window.innerWidth, window.innerHeight);
-        };
+        });
     </script>
 </body>
 
