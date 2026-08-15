@@ -427,6 +427,15 @@ io.on('connection', (socket) => {
         if (!matchmakingQueue.includes(socket.id)) matchmakingQueue.push(socket.id);
     });
 
+    // ランダムマッチの検索を中断する（相手が見つからず待たされ続けるのを防ぐ）
+    socket.on('cancel_random_match', () => {
+        const user = onlineUsers[socket.id];
+        if (!user) return;
+        matchmakingQueue = matchmakingQueue.filter(id => id !== socket.id);
+        if (user.status === 'matching') user.status = 'idle';
+        io.emit('friends_data_update');
+    });
+
     socket.on('match_ready', (data) => {
         const { matchId, gameType } = data;
         const match = activeMatches[matchId];

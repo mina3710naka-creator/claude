@@ -170,6 +170,7 @@
         .online-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(12,12,16,0.96); display: none; align-items: center; justify-content: center; z-index: 1200; color: #fff; pointer-events: auto; }
         .online-overlay.show { display: flex; }
         .online-card { background: #16181d; border: 2px solid #4aa3ff; border-radius: 12px; padding: 24px 28px; width: 390px; max-width: 92vw; max-height: 92vh; overflow-y: auto; box-shadow: 0 8px 32px rgba(0,0,0,0.75); text-align: center; }
+        .online-card.wide { width: 440px; }
         .online-card h2 { margin: 0 0 12px 0; font-size: 22px; color: #4aa3ff; }
         .online-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; font-size: 13px; }
         .online-row label { width: 84px; text-align: left; color: #aaa; }
@@ -181,6 +182,28 @@
         #online-login-error { font-size: 12px; color: #ff5252; font-weight: bold; min-height: 16px; }
         #online-matching-status { display: none; color: #FFC107; font-weight: bold; font-size: 14px; margin-top: 4px; }
         .online-note { color: #888; font-size: 11px; line-height: 1.6; margin-top: 12px; border-top: 1px solid #333; padding-top: 10px; text-align: left; }
+        .online-section-title { color: #4aa3ff; font-weight: bold; font-size: 13px; text-align: left; margin: 14px 0 8px; border-top: 1px solid #333; padding-top: 12px; }
+        .friend-add-row { display: flex; gap: 8px; margin-bottom: 8px; }
+        .friend-add-row input { flex: 1; padding: 8px; border-radius: 6px; border: 1px solid #555; background: #0d0f12; color: #fff; font-size: 13px; }
+        .friend-add-row button { width: auto; margin: 0; padding: 0 14px; font-size: 13px; }
+        .friend-list-box { max-height: 190px; overflow-y: auto; background: #0d0f12; border-radius: 8px; padding: 6px; margin-bottom: 4px; text-align: left; }
+        .friend-list-empty { color: #666; font-size: 12px; padding: 10px; text-align: center; }
+        .friend-item { display: flex; justify-content: space-between; align-items: center; padding: 7px 8px; border-bottom: 1px solid #262626; font-size: 13px; gap: 6px; }
+        .friend-item:last-child { border-bottom: none; }
+        .friend-name { display: flex; align-items: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .friend-status-dot { height: 8px; width: 8px; border-radius: 50%; display: inline-block; margin-right: 6px; flex-shrink: 0; }
+        .friend-status-dot.online { background: #7bd389; box-shadow: 0 0 6px #7bd389; }
+        .friend-status-dot.playing { background: #ff5252; box-shadow: 0 0 6px #ff5252; }
+        .friend-status-dot.offline { background: #555; }
+        .friend-fav-btn { background: none; border: none; color: gold; cursor: pointer; font-size: 15px; margin-right: 4px; padding: 0; flex-shrink: 0; }
+        .friend-actions { display: flex; align-items: center; flex-shrink: 0; }
+        .friend-mini-btn { padding: 5px 9px; font-size: 11px; border-radius: 5px; border: none; background: #2a2a2a; color: #fff; margin-left: 5px; cursor: pointer; font-weight: bold; white-space: nowrap; }
+        .friend-mini-btn:hover { background: #3a3a3a; }
+        .friend-mini-btn.accept { background: #1b5c33; }
+        .friend-mini-btn.reject { background: #5c1b1b; }
+        .friend-mini-btn.challenge { background: #1b5c33; }
+        .friend-request-item { background: rgba(255,255,0,0.08); padding: 6px 8px; border-radius: 6px; margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; font-size: 12px; }
+        #online-cancel-match-btn { background: #5c1b1b; border: none; color: #fff; font-size: 11px; padding: 4px 10px; border-radius: 5px; margin-left: 8px; cursor: pointer; font-weight: bold; }
         #online-banner { position: absolute; top: 70px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.85); border: 1px solid #4aa3ff; color: #4aa3ff; padding: 8px 18px; border-radius: 8px; font-size: 14px; font-weight: bold; display: none; z-index: 60; white-space: nowrap; }
         #online-turn-badge { position: absolute; top: 20px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.8); border: 1px solid #555; padding: 6px 16px; border-radius: 6px; font-size: 14px; font-weight: bold; display: none; z-index: 55; white-space: nowrap; }
         #online-lobby-btn { position: absolute; bottom: 30px; left: 50%; transform: translateX(-50%); display: none; pointer-events: auto; background: #1b3a5c; border: 2px solid #4aa3ff; color: #fff; font-size: 17px; font-weight: bold; padding: 12px 30px; border-radius: 8px; cursor: pointer; z-index: 60; }
@@ -312,7 +335,7 @@
 
 <!-- ===== オンライン対戦：メニュー ===== -->
 <div id="online-menu-overlay" class="online-overlay">
-    <div class="online-card">
+    <div class="online-card wide">
         <h2>🌐 オンライン対戦</h2>
         <div id="online-count-text">🌐 オンライン: -人</div>
         <div class="online-row">
@@ -326,14 +349,36 @@
         <button class="menu-btn online-btn" id="online-login-btn">ログイン / 新規登録</button>
         <div id="online-login-status">未ログイン</div>
         <div id="online-login-error"></div>
+
+        <div class="online-section-title">👥 フレンドと対戦</div>
+        <div class="friend-add-row">
+            <input type="text" id="friend-add-code" placeholder="フレンドの固有コードを入力" maxlength="16" autocomplete="off">
+            <button class="menu-btn online-btn" id="friend-add-btn">申請</button>
+        </div>
+        <div id="friend-requests-area"></div>
+        <div id="friend-list-area" class="friend-list-box"><div class="friend-list-empty">ログインするとフレンド一覧が表示されます</div></div>
+
+        <div class="online-section-title">🎲 ランダムマッチ</div>
         <button class="menu-btn online-btn" id="online-random-btn" style="background:#1b5c33; border-color:#7bd389;">ランダムマッチ</button>
-        <div id="online-matching-status">🔍 検索中...</div>
+        <div id="online-matching-status">🔍 検索中... <button id="online-cancel-match-btn">キャンセル</button></div>
+
         <button class="menu-btn online-btn secondary" id="online-back-btn">戻る</button>
         <div class="online-note">
             ※オンライン対戦は「通常テーブルの 9-Ball / 8-Ball」のみ対応です。<br>
             💣ボム・🎯スキル・🔷変則テーブルは自動的にOFFになります。<br>
-            ※自分の手番のときだけ操作できます（相手の手番は観戦モード）。
+            ※自分の手番のときだけ操作できます（相手の手番は観戦モード）。<br>
+            ※フレンドと対戦するには、お互いが同じサーバーURLにログインしている必要があります。
         </div>
+    </div>
+</div>
+
+<!-- ===== オンライン対戦：フレンドからの挑戦通知 ===== -->
+<div id="challenge-overlay" class="online-overlay">
+    <div class="online-card" style="width:360px;">
+        <h2>⚔️ 対戦を申し込まれました！</h2>
+        <p id="challenge-from-text" style="font-size:18px; font-weight:bold; margin:18px 0;"></p>
+        <button class="menu-btn online-btn" id="challenge-accept-btn" style="background:#1b5c33; border-color:#7bd389;">承認</button>
+        <button class="menu-btn online-btn secondary" id="challenge-reject-btn">拒否</button>
     </div>
 </div>
 
@@ -4054,6 +4099,11 @@ function initOnlineSocket() {
                 localStorage.setItem(ONLINE_LS_CODE, code);
                 $on('online-login-status').textContent = 'ログイン済み: ' + name;
                 $on('online-login-error').textContent = '';
+                socket.emit('get_friends');
+                // フレンドのオンライン状態・対戦中状態を追随させるため定期的に再取得する
+                if (!window.friendsPollInterval) {
+                    window.friendsPollInterval = setInterval(() => socket.emit('get_friends'), 10000);
+                }
             } else if (!silent) {
                 $on('online-login-error').textContent = res ? res.message : '接続に失敗しました';
             }
@@ -4078,6 +4128,12 @@ function initOnlineSocket() {
         doLogin(name, code, false);
     };
 
+    function resetRandomMatchUi() {
+        $on('online-matching-status').style.display = 'none';
+        $on('online-random-btn').disabled = false;
+        $on('online-random-btn').style.opacity = '1';
+    }
+
     $on('online-random-btn').onclick = () => {
         if (!onlineLoggedIn) { $on('online-login-error').textContent = '先にログインしてください'; return; }
         socket.emit('join_random_match');
@@ -4086,7 +4142,100 @@ function initOnlineSocket() {
         $on('online-random-btn').style.opacity = '0.5';
     };
 
-    $on('online-back-btn').onclick = () => closeOnlineMenu();
+    // マッチング検索を途中で中断する（相手が見つからない場合に無限に待たされないように）
+    $on('online-cancel-match-btn').onclick = () => {
+        socket.emit('cancel_random_match');
+        resetRandomMatchUi();
+    };
+
+    $on('online-back-btn').onclick = () => {
+        if ($('online-random-btn').disabled) {
+            socket.emit('cancel_random_match');
+            resetRandomMatchUi();
+        }
+        closeOnlineMenu();
+    };
+
+    // ===== フレンド機能 =====
+    $on('friend-add-btn').onclick = () => {
+        const target = $on('friend-add-code').value.trim();
+        if (!onlineLoggedIn) { $on('online-login-error').textContent = '先にログインしてください'; return; }
+        if (!target) return;
+        socket.emit('send_friend_request', target, (res) => {
+            alert(res ? res.message : '申請に失敗しました');
+            if (res && res.success) $on('friend-add-code').value = '';
+        });
+    };
+
+    function renderFriends(list) {
+        const reqArea = $on('friend-requests-area');
+        const listArea = $on('friend-list-area');
+        reqArea.innerHTML = '';
+        listArea.innerHTML = '';
+
+        const pending = list.filter(f => f.status === 'pending');
+        const accepted = list.filter(f => f.status !== 'pending')
+            .sort((a, b) => (b.is_favorite - a.is_favorite) || (b.isOnline - a.isOnline));
+
+        pending.forEach(f => {
+            const div = document.createElement('div');
+            div.className = 'friend-request-item';
+            div.innerHTML = `<span>${f.name} から申請</span><span><button class="friend-mini-btn accept">承認</button><button class="friend-mini-btn reject">拒否</button></span>`;
+            div.querySelector('.accept').onclick = () => socket.emit('respond_friend_request', { targetCode: f.code, accept: true });
+            div.querySelector('.reject').onclick = () => socket.emit('respond_friend_request', { targetCode: f.code, accept: false });
+            reqArea.appendChild(div);
+        });
+
+        if (accepted.length === 0) {
+            listArea.innerHTML = '<div class="friend-list-empty">フレンドがいません。固有コードで申請してみましょう。</div>';
+            return;
+        }
+
+        accepted.forEach(f => {
+            const dotClass = f.isOnline ? (f.currentActivity === 'idle' ? 'online' : 'playing') : 'offline';
+            const favIcon = f.is_favorite ? '★' : '☆';
+            const div = document.createElement('div');
+            div.className = 'friend-item';
+
+            let btnsHTML = '<button class="friend-mini-btn del">削除</button>';
+            if (f.isOnline && f.currentActivity === 'idle') {
+                btnsHTML = '<button class="friend-mini-btn challenge">対戦</button>' + btnsHTML;
+            } else if (f.isOnline) {
+                btnsHTML = '<span style="font-size:11px;color:#aaa;">対戦中</span>' + btnsHTML;
+            }
+
+            div.innerHTML = `
+                <span class="friend-name"><button class="friend-fav-btn">${favIcon}</button><span class="friend-status-dot ${dotClass}"></span>${f.name}</span>
+                <span class="friend-actions">${btnsHTML}</span>
+            `;
+            div.querySelector('.friend-fav-btn').onclick = () => socket.emit('toggle_favorite', f.code);
+            div.querySelector('.del').onclick = () => { if (confirm(`${f.name} をフレンドから削除しますか？`)) socket.emit('delete_friend', f.code); };
+            const challengeBtn = div.querySelector('.challenge');
+            if (challengeBtn) challengeBtn.onclick = () => socket.emit('challenge_friend', f.code);
+            listArea.appendChild(div);
+        });
+    }
+
+    socket.on('friends_data', (list) => renderFriends(list || []));
+    socket.on('friends_data_update', () => { if (onlineLoggedIn) socket.emit('get_friends'); });
+
+    // ===== フレンドからの対戦申し込み =====
+    socket.on('incoming_challenge', (data) => {
+        $on('challenge-from-text').textContent = `${data.name} さんから対戦を申し込まれました`;
+        $on('challenge-overlay').classList.add('show');
+        $on('challenge-accept-btn').onclick = () => {
+            $on('challenge-overlay').classList.remove('show');
+            socket.emit('respond_challenge', { targetCode: data.code, accept: true });
+        };
+        $on('challenge-reject-btn').onclick = () => {
+            $on('challenge-overlay').classList.remove('show');
+            socket.emit('respond_challenge', { targetCode: data.code, accept: false });
+        };
+    });
+
+    socket.on('challenge_rejected', (data) => {
+        alert(`${data.name} さんに対戦を拒否されました。`);
+    });
 
     // ===== マッチング成立 =====
     socket.on('match_found', (data) => {
@@ -4098,9 +4247,8 @@ function initOnlineSocket() {
         onlineIAmHost = String(onlineMyCode) < String(onlineOpponentCode);
         onlineChosenMode = null;
 
-        $on('online-matching-status').style.display = 'none';
-        $on('online-random-btn').disabled = false;
-        $on('online-random-btn').style.opacity = '1';
+        resetRandomMatchUi();
+        $on('challenge-overlay').classList.remove('show');
 
         closeOnlineMenu();
         $on('online-lobby-overlay').classList.add('show');
