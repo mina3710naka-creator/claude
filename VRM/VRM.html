@@ -157,7 +157,7 @@ const VRM_MODEL_LIST = [
      直してください（テクスチャ参照は .pmx ファイル内の相対パスに従います）
    ==================================================================== */
 const MMD_MODEL_LIST = [
-   { name: '風間いろは', path: './KazamaIroha/KazamaIroha.pmx', motion: './KazamaIroha/Waiking.vmd' },
+   { name: '風間いろは', path: './KazamaIroha/KazamaIroha.pmx', motion: './KazamaIroha/Waking.vmd' },
   // { name: 'ポーズのみ', path: './model.pmd' },
 ];
 
@@ -530,7 +530,8 @@ function loadVRMModel(path) {
 
       // 表示に不要なデータを削除して軽量化（任意・無くても動作します）
       VRMUtils.removeUnnecessaryVertices(gltf.scene);
-      VRMUtils.removeUnnecessaryJoints(gltf.scene);
+      // removeUnnecessaryJoints()は非推奨のため、後継のcombineSkeletons()を使用する
+      VRMUtils.combineSkeletons(gltf.scene);
 
       // VRM0.x のモデルは正面が後ろ(-Z)を向いているため、自動で前(+Z)向きに補正する
       // VRM1.0のモデルなら何もしない（バージョンを自動判定）
