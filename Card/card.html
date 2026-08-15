@@ -1187,6 +1187,80 @@ button:disabled{opacity:.25;cursor:not-allowed}
 .ai-level-badge.lv2{background:rgba(250,204,21,.12);color:#facc15;border:1px solid rgba(250,204,21,.35)}
 .ai-level-badge.lv3{background:rgba(249,115,22,.12);color:#f97316;border:1px solid rgba(249,115,22,.35)}
 .ai-level-badge.pro{background:rgba(232,121,249,.12);color:#e879f9;border:1px solid rgba(232,121,249,.4);box-shadow:0 0 10px rgba(232,121,249,.2)}
+
+/* ══ ONLINE MULTIPLAYER ══ */
+.online-modal{
+  display:none;position:fixed;inset:0;
+  background:rgba(8,9,13,.88);
+  backdrop-filter:blur(10px);
+  align-items:center;justify-content:center;z-index:300;
+}
+:root.light .online-modal{background:rgba(200,205,225,.82)}
+.online-modal.show{display:flex}
+.online-box{
+  background:var(--panel);border:1px solid var(--border);border-radius:10px;
+  padding:22px 26px;max-width:400px;width:92%;
+  box-shadow:0 16px 48px rgba(0,0,0,.55);
+  max-height:88vh;overflow-y:auto;text-align:center;
+}
+.online-box.wide{max-width:440px}
+.online-box h2{
+  font-size:.95rem;font-weight:700;font-family:var(--ff-mono);
+  margin-bottom:12px;letter-spacing:.08em;text-transform:uppercase;
+  color:var(--p1);text-shadow:none;
+}
+.online-row{display:flex;align-items:center;gap:8px;margin-bottom:9px;font-size:.72rem;text-align:left}
+.online-row label{width:64px;color:var(--mute);flex-shrink:0}
+.online-row input{
+  flex:1;padding:7px 9px;border-radius:6px;border:1px solid var(--border);
+  background:var(--surface);color:var(--ink);font-size:.78rem;font-family:var(--ff);
+}
+.online-count{color:#3ecf78;font-size:.68rem;font-weight:700;margin-bottom:10px;font-family:var(--ff-mono)}
+.online-status{font-size:.66rem;color:var(--p1);font-weight:700;margin-top:2px;min-height:14px}
+.online-error{font-size:.64rem;color:var(--p2);font-weight:700;min-height:14px}
+.online-matching{display:none;color:var(--fever);font-weight:700;font-size:.7rem;margin-top:6px}
+.online-note{color:var(--mute);font-size:.6rem;line-height:1.6;margin-top:12px;border-top:1px solid var(--border);padding-top:9px;text-align:left}
+.online-section{color:var(--p1);font-weight:700;font-size:.6rem;text-align:left;margin:13px 0 7px;
+  border-top:1px solid var(--border);padding-top:11px;font-family:var(--ff-mono);letter-spacing:.08em;text-transform:uppercase}
+.friend-add-row{display:flex;gap:6px;margin-bottom:8px}
+.friend-add-row input{flex:1;padding:7px 8px;border-radius:6px;border:1px solid var(--border);background:var(--surface);color:var(--ink);font-size:.7rem}
+.friend-add-row button{flex-shrink:0}
+.friend-box{max-height:170px;overflow-y:auto;background:var(--surface);border-radius:8px;padding:5px;margin-bottom:4px;text-align:left}
+.friend-empty{color:var(--mute);font-size:.64rem;padding:10px;text-align:center}
+.friend-row{display:flex;justify-content:space-between;align-items:center;padding:6px 7px;border-bottom:1px solid var(--border);font-size:.7rem;gap:6px}
+.friend-row:last-child{border-bottom:none}
+.friend-name{display:flex;align-items:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink)}
+.friend-dot{height:7px;width:7px;border-radius:50%;display:inline-block;margin-right:6px;flex-shrink:0}
+.friend-dot.online{background:#3ecf78;box-shadow:0 0 5px #3ecf78}
+.friend-dot.playing{background:var(--p2);box-shadow:0 0 5px var(--p2)}
+.friend-dot.offline{background:var(--mute)}
+.friend-fav{background:none;border:none;color:var(--fever);cursor:pointer;font-size:.8rem;margin-right:3px;padding:0;flex-shrink:0}
+.friend-mini{padding:4px 8px;font-size:.58rem;border-radius:5px;border:1px solid var(--border);background:var(--panel);color:var(--ink);margin-left:4px;cursor:pointer;font-weight:700;white-space:nowrap}
+.friend-mini:hover{background:var(--surface)}
+.friend-mini.accept{border-color:#3ecf78;color:#3ecf78}
+.friend-mini.reject{border-color:var(--p2);color:var(--p2)}
+.friend-mini.challenge{border-color:#3ecf78;color:#3ecf78}
+.friend-req{background:rgba(232,192,0,.08);padding:5px 7px;border-radius:6px;margin-bottom:5px;display:flex;justify-content:space-between;align-items:center;font-size:.62rem;color:var(--ink)}
+#onlineCancelBtn{border-color:var(--p2);color:var(--p2);font-size:.6rem;padding:3px 9px;margin-left:6px}
+
+#onlineTurnBadge{
+  position:fixed;top:12px;left:50%;transform:translateX(-50%);
+  background:var(--panel);border:1px solid var(--border);
+  padding:5px 14px;border-radius:var(--r);font-family:var(--ff-mono);
+  font-size:.68rem;font-weight:700;display:none;z-index:250;white-space:nowrap;
+  box-shadow:0 2px 12px rgba(0,0,0,.4);
+}
+#onlineBanner{
+  position:fixed;top:52px;left:50%;transform:translateX(-50%);
+  background:var(--panel);border:1px solid var(--p1);color:var(--p1);
+  padding:6px 16px;border-radius:var(--r);font-size:.7rem;font-weight:700;
+  display:none;z-index:250;white-space:nowrap;font-family:var(--ff-mono);
+  box-shadow:0 2px 12px rgba(0,0,0,.4);
+}
+#onlineLobbyBtn{
+  position:fixed;bottom:18px;left:50%;transform:translateX(-50%);
+  display:none;z-index:250;
+}
 </style>
 </head>
 <body>
@@ -1196,6 +1270,11 @@ button:disabled{opacity:.25;cursor:not-allowed}
 <button class="lang-btn" id="langBtn" onclick="toggleLang()" title="EN/JP">JP</button>
 <div class="ai-thinking" id="aiThinking">🤖 AI思考中...</div>
 <div class="ai-level-badge" id="aiLevelBadge" style="display:none"></div>
+
+<!-- ===== ONLINE: 対戦中インジケーター ===== -->
+<div id="onlineTurnBadge"></div>
+<div id="onlineBanner"></div>
+<button id="onlineLobbyBtn" class="primary" onclick="onlineReturnToLobby()">🏠 ロビーに戻る</button>
 
 <!-- SETTINGS MODAL -->
 <div class="settings-modal" id="settingsModal">
@@ -1293,6 +1372,70 @@ button:disabled{opacity:.25;cursor:not-allowed}
       <div class="size-sub">100マス</div>
       <div class="size-tag">Epic</div>
     </div>
+  </div>
+  <button class="primary" id="onlineEntryBtn" onclick="openOnlineMenu()">🌐 オンライン対戦</button>
+</div>
+
+<!-- ===== ONLINE: ログイン / フレンド / マッチング ===== -->
+<div id="onlineModal" class="online-modal">
+  <div class="online-box wide">
+    <h2>🌐 オンライン対戦</h2>
+    <div class="online-count" id="onlineCountText">🌐 オンライン: -人</div>
+    <div class="online-row">
+      <label for="onlineName">名前</label>
+      <input type="text" id="onlineName" placeholder="Name" maxlength="16" autocomplete="off">
+    </div>
+    <div class="online-row">
+      <label for="onlineCode">固有コード</label>
+      <input type="text" id="onlineCode" placeholder="Code" maxlength="16" autocomplete="off">
+    </div>
+    <button class="primary" id="onlineLoginBtn" style="width:100%">ログイン / 新規登録</button>
+    <div class="online-status" id="onlineLoginStatus">未ログイン</div>
+    <div class="online-error" id="onlineLoginError"></div>
+
+    <div class="online-section">👥 フレンドと対戦</div>
+    <div class="friend-add-row">
+      <input type="text" id="friendAddCode" placeholder="フレンドの固有コードを入力" maxlength="16" autocomplete="off">
+      <button id="friendAddBtn">申請</button>
+    </div>
+    <div id="friendRequestsArea"></div>
+    <div id="friendListArea" class="friend-box"><div class="friend-empty">ログインするとフレンド一覧が表示されます</div></div>
+
+    <div class="online-section">🎲 ランダムマッチ</div>
+    <button class="primary" id="onlineRandomBtn" style="width:100%">ランダムマッチを探す</button>
+    <div class="online-matching" id="onlineMatchingStatus">🔍 検索中… <button id="onlineCancelBtn">キャンセル</button></div>
+
+    <button id="onlineBackBtn" style="width:100%;margin-top:10px">戻る</button>
+    <div class="online-note">
+      ※オンライン対戦はグリッドサイズを合わせてプレイします（ホストが選択）。<br>
+      ※自分の手番のときだけ操作できます。相手の手番中は待機してください。<br>
+      ※フレンドと対戦するには、お互いが同じサーバーにログインしている必要があります。
+    </div>
+  </div>
+</div>
+
+<!-- ===== ONLINE: 対戦申し込み通知 ===== -->
+<div id="challengeModal" class="online-modal">
+  <div class="online-box" style="max-width:340px">
+    <h2>⚔️ 対戦を申し込まれました</h2>
+    <p id="challengeFromText" style="font-size:.85rem;font-weight:700;color:var(--ink);margin:16px 0"></p>
+    <button class="primary" id="challengeAcceptBtn" style="width:100%;margin-bottom:6px">承認</button>
+    <button id="challengeRejectBtn" style="width:100%">拒否</button>
+  </div>
+</div>
+
+<!-- ===== ONLINE: マッチロビー（グリッドサイズ選択） ===== -->
+<div id="onlineLobbyModal" class="online-modal">
+  <div class="online-box">
+    <h2 id="onlineVsText">対戦相手が見つかりました！</h2>
+    <div id="onlineHostSelect" style="display:none">
+      <p style="color:var(--mute);font-size:.66rem;margin-bottom:10px">あなたがホストです。グリッドサイズを選んでください。</p>
+      <button class="primary" style="width:100%;margin-bottom:6px" onclick="onlineHostChooseSize(5)">5×5（Quick）</button>
+      <button class="primary" style="width:100%;margin-bottom:6px" onclick="onlineHostChooseSize(7)">7×7（Standard）</button>
+      <button class="primary" style="width:100%" onclick="onlineHostChooseSize(10)">10×10（Epic）</button>
+    </div>
+    <div id="onlineGuestWait" style="display:none;color:var(--fever);font-weight:700;font-size:.72rem;padding:14px 0">ホストがサイズを選択中…</div>
+    <div id="onlineHostWait" style="display:none;color:var(--fever);font-weight:700;font-size:.72rem;padding:14px 0">相手の準備を待っています…</div>
   </div>
 </div>
 
@@ -1395,6 +1538,7 @@ button:disabled{opacity:.25;cursor:not-allowed}
   </div>
 </div>
 
+<script src="/socket.io/socket.io.js"></script>
 <script>
 // ══════════════════════════════════════
 //  LANGUAGE
@@ -1875,6 +2019,56 @@ const FEVER_INTERVAL = 5; // spawn fever every N rounds (not turns)
 let gameEpoch = 0;
 
 // ══════════════════════════════════════
+//  ONLINE MULTIPLAYER — 状態
+//  isOnlineMode が false の間は、既存のローカル/AI対戦の動作は一切変わらない。
+// ══════════════════════════════════════
+let isOnlineMode = false;          // true の間だけオンライン専用ロジックが有効になる
+let onlineMatchId = null;
+let onlineMyPlayerNum = null;      // このクライアントが担当するロール（1 or 2）
+let onlineOpponentName = '';
+let onlineOpponentCode = '';
+let onlineIAmHost = false;
+let onlineMyCode = '';
+let onlineLoggedIn = false;
+let onlineChosenSize = null;       // ホストが選んだグリッドサイズ（5/7/10）
+let onlineGameOverReported = false;
+// 相手から受信したアクションを再生している最中は true。
+// この間は「自分の手番かどうか」のガードを無視し、かつ再送信（エコー）もしない。
+let isApplyingRemoteAction = false;
+let onlineRngState = 1;            // matchId から決定的に種付けする共有RNGの内部状態
+
+// ── 決定的シードRNG ──────────────────────────────────────
+// オンライン対戦中は、盤面に影響する乱数（手札抽選・ボムの巻き添え選択・
+// フィーバーマス抽選）を Math.random() の代わりにこの RND() 経由にする。
+// 両クライアントが matchId から同じ種を作り、かつ同じ順序で同じ回数だけ
+// 呼び出す（＝相手の操作もこちらの操作再生関数を通して再現する）限り、
+// 両者のRNG状態は常に一致し続ける。これにより「初期手札」や「ボムでどの
+// マスが消えるか」といった乱数がらみの結果も、サーバーから送ってもらう
+// 必要なく両クライアントで独立に一致する。
+function seedOnlineRng(matchId) {
+  const str = String(matchId);
+  let h = 1779033703 ^ str.length;
+  for (let i = 0; i < str.length; i++) {
+    h = Math.imul(h ^ str.charCodeAt(i), 3432918353);
+    h = (h << 13) | (h >>> 19);
+  }
+  h = Math.imul(h ^ (h >>> 16), 2246822519);
+  h = Math.imul(h ^ (h >>> 13), 3266489917);
+  h ^= h >>> 16;
+  onlineRngState = (h >>> 0) || 1;
+}
+function onlineRandom() {
+  // xorshift32
+  let x = onlineRngState;
+  x ^= x << 13; x >>>= 0;
+  x ^= x >>> 17;
+  x ^= x << 5; x >>>= 0;
+  onlineRngState = x;
+  return x / 4294967296;
+}
+function RND() { return isOnlineMode ? onlineRandom() : Math.random(); }
+
+// ══════════════════════════════════════
 //  MODE SELECTION
 // ══════════════════════════════════════
 const MODE_MAP = {vs:0, lv1:1, lv2:2, lv3:3, pro:4};
@@ -2112,9 +2306,9 @@ function drawOneCard(forceNum=false, forPlayer=0, forceSkill=false) {
   // num:50%  スキル(+5/+10含む):50%  後半・追い上げ時はスキル増加
   const skillChance = Math.min(0.65, 0.50 + lateBonus * 0.10 + comebackBonus);
 
-  const roll = Math.random();
+  const roll = RND();
 
-  if (!forceNum && (forceSkill ? Math.random() < 0.80 : roll < skillChance)) {
+  if (!forceNum && (forceSkill ? RND() < 0.80 : roll < skillChance)) {
     // スキルテーブルから抽選（+5/+10も同テーブル内）
     const table = SKILL_TABLE.map(s => {
       let w = s.w;
@@ -2123,7 +2317,7 @@ function drawOneCard(forceNum=false, forPlayer=0, forceSkill=false) {
       return {type: s.type, w, value: s.value};
     });
     const total = table.reduce((a,b)=>a+b.w, 0);
-    let r = Math.random() * total;
+    let r = RND() * total;
     for (const s of table) {
       r -= s.w;
       if (r <= 0) return {type: s.type, value: s.value ?? 0};
@@ -2131,7 +2325,7 @@ function drawOneCard(forceNum=false, forPlayer=0, forceSkill=false) {
     return {type:'double', value:0};
   } else {
     // 通常数字カード（1-9）
-    let r = Math.random();
+    let r = RND();
     const numWeights = NUM_PROB.map((p, v) => {
       if (v < 1) return p;
       if (v >= 6 && lateBonus > 0) return p * (1 + lateBonus * (v - 5) * 0.3);
@@ -2273,8 +2467,10 @@ function renderHand(elId, hand, pnum) {
   el.innerHTML = '';
   // If AI mode and this is P2's hand, always show as disabled (AI controls it)
   const isAIHand = AI_MODE && pnum === 2;
-  const isCurrentTurn = turn === pnum && !isAIHand;
-  const isSlashing = phase==='slash-pick-num' && turn===pnum;
+  // オンライン対戦中は、自分のロール（onlineMyPlayerNum）に対応する手札列しか操作できない
+  const isOnlineOwn = !isOnlineMode || pnum === onlineMyPlayerNum;
+  const isCurrentTurn = turn === pnum && !isAIHand && isOnlineOwn;
+  const isSlashing = phase==='slash-pick-num' && turn===pnum && (!isOnlineMode || turn===onlineMyPlayerNum);
 
   hand.forEach((card, idx) => {
     const div = document.createElement('div');
@@ -2329,7 +2525,7 @@ function renderHand(elId, hand, pnum) {
     div.innerHTML = cardInner;
 
     // Steal phase: opponent's hand cards become clickable targets
-    const isStealTarget = phase==='steal-pick-card' && pnum===(3-turn);
+    const isStealTarget = phase==='steal-pick-card' && pnum===(3-turn) && (!isOnlineMode || turn===onlineMyPlayerNum);
     if(isStealTarget) {
       div.classList.remove('disabled');
       div.classList.add('target-highlight');
@@ -2375,7 +2571,7 @@ function renderGrid() {
       if (cell.shielded) cls += ' shielded';
       if (feverCell && feverCell.r===r && feverCell.c===c && !cell.blocked && !cell.owner) cls += ' fever';
       if (pendingCells.some(p=>p[0]===r&&p[1]===c)) cls += ' selected-p'+turn;
-      const isPlacing = ['place-cell','select-second-cell'].includes(phase);
+      const isPlacing = ['place-cell','select-second-cell'].includes(phase) && (!isOnlineMode || turn===onlineMyPlayerNum);
       const isTarget = isPlacing && isValidTarget(r,c);
       if (isPlacing && isTarget) cls += ' target-highlight';
 
@@ -2489,24 +2685,32 @@ function renderTurnBadge(){
   // Hide reroll button for AI
   const rb2 = document.getElementById('rerollBtn2');
   if(rb2) rb2.style.display = AI_MODE ? 'none' : '';
+
+  if(isOnlineMode){
+    const p1l = document.getElementById('p1label');
+    const meLabel = window.LANG==='en' ? 'You' : 'あなた';
+    if(p1l) p1l.textContent = onlineMyPlayerNum===1 ? `P1 (${meLabel})` : `P1 (${onlineOpponentName||'相手'})`;
+    if(p2l) p2l.textContent = onlineMyPlayerNum===2 ? `P2 (${meLabel})` : `P2 (${onlineOpponentName||'相手'})`;
+    updateOnlineTurnBadge();
+  }
 }
 
 function updateButtons(){
   const cancel=document.getElementById('cancelBtn');
-  cancel.disabled=!selectedCard&&phase!=='slash-pick-num';
+  cancel.disabled=(!selectedCard&&phase!=='slash-pick-num')||onlineInputBlocked();
 }
 
 function updateRerollButtons(){
   const b1=document.getElementById('rerollBtn1');
   const b2=document.getElementById('rerollBtn2');
-  b1.disabled=!(turn===1&&phase==='select-card');
+  b1.disabled=!(turn===1&&phase==='select-card')||(isOnlineMode&&onlineMyPlayerNum!==1);
   b1.textContent=t('reroll');
   b1.classList.remove('used');
   if(AI_MODE){
     b2.style.display='none'; b2.disabled=true;
   } else {
     b2.style.display='';
-    b2.disabled=!(turn===2&&phase==='select-card');
+    b2.disabled=!(turn===2&&phase==='select-card')||(isOnlineMode&&onlineMyPlayerNum!==2);
     b2.textContent=t('reroll');
     b2.classList.remove('used');
   }
@@ -2520,6 +2724,8 @@ function setLog(html){ document.getElementById('log').innerHTML=html; }
 function startReroll(pnum){
   if(AI_MODE && pnum===2) return;
   if(turn!==pnum || phase!=='select-card') return;
+  if(onlineInputBlocked()) return;
+  if(isOnlineMode && !isApplyingRemoteAction) emitOnlineAction('reroll', {pnum});
   const myEpoch = gameEpoch;
 
   const handEl = document.getElementById(pnum===1?'hand1':'hand2');
@@ -2602,6 +2808,8 @@ function startSlash(pnum, cardIdx){
 
 function doSlashNum(pnum, numIdx){
   if(phase!=='slash-pick-num'||turn!==pnum) return;
+  if(onlineInputBlocked()) return;
+  if(isOnlineMode && !isApplyingRemoteAction) emitOnlineAction('slashNum', {pnum, idx: numIdx});
   const hand=pnum===1?p1Hand:p2Hand;
   const numCard=hand[numIdx];
   const origVal=numCard.value;
@@ -2660,6 +2868,8 @@ function executeTakeover(r, c){
 // ══════════════════════════════════════
 function onSelectCard(pnum, idx, card){
   if(turn!==pnum) return;
+  if(onlineInputBlocked()) return;
+  if(isOnlineMode && !isApplyingRemoteAction) emitOnlineAction('selectCard', {pnum, idx});
   if(card.type==='mirror'){
     const opp=3-pnum;
     if(!lastPlaced[opp]||lastPlaced[opp].type!=='num'){
@@ -2742,9 +2952,11 @@ function isValidTarget(r,c){
 }
 
 function onCellClick(r,c){
+  if(onlineInputBlocked()) return;
   if(!selectedCard) return;
   if(phase==='slash-pick-num') return; // must pick hand card first
   if(!isValidTarget(r,c)) return;
+  if(isOnlineMode && !isApplyingRemoteAction) emitOnlineAction('cellClick', {r, c});
   const card=selectedCard.card;
   if(card.type==='swap'){
     pendingCells.push([r,c]);
@@ -2856,7 +3068,9 @@ function startSteal(pnum, cardIdx) {
 }
 
 function executeStealCard(oppCardIdx) {
+  if(onlineInputBlocked()) return;
   if(!stealPending) return;
+  if(isOnlineMode && !isApplyingRemoteAction) emitOnlineAction('stealCard', {idx: oppCardIdx});
   const {pnum, cardIdx} = stealPending;
   const opp = 3 - pnum;
   const myHand = pnum === 1 ? p1Hand : p2Hand;
@@ -2954,7 +3168,7 @@ function executeBomb(r, c){
     if(nr>=0&&nr<ROWS&&nc>=0&&nc<COLS&&!G[nr][nc].blocked&&!G[nr][nc].locked) neighbours.push([nr,nc]);
   }
   // Shuffle and pick up to 4
-  for(let i=neighbours.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[neighbours[i],neighbours[j]]=[neighbours[j],neighbours[i]];}
+  for(let i=neighbours.length-1;i>0;i--){const j=Math.floor(RND()*(i+1));[neighbours[i],neighbours[j]]=[neighbours[j],neighbours[i]];}
   const targets=neighbours.slice(0,4);
   targets.forEach(([nr,nc])=>{
     G[nr][nc]={owner:0,value:0,blocked:false,locked:false,doubled:false,quadrupled:false,shielded:false};
@@ -3010,7 +3224,7 @@ function tickFever(){
     // Decide this round's fever-turn randomly: 1=P1's upcoming turn triggers, 2=spawn now (P2 just ended)
     if(!feverCell && roundCount >= FEVER_INTERVAL && (roundCount - lastFeverRound) >= FEVER_INTERVAL){
       // 50% chance: spawn right now (visible on P1's upcoming turn), 50%: spawn for P1's upcoming turn via the pending flag below
-      if(Math.random() < 0.5){
+      if(RND() < 0.5){
         spawnFeverCell();
         lastFeverRound=roundCount;
       } else {
@@ -3026,7 +3240,7 @@ function spawnFeverCell(){
   for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++)
     if(!G[r][c].blocked&&!G[r][c].owner) empties.push({r,c});
   if(empties.length>0){
-    feverCell=empties[Math.floor(Math.random()*empties.length)];
+    feverCell=empties[Math.floor(RND()*empties.length)];
   }
 }
 
@@ -3586,6 +3800,8 @@ async function aiExecuteAction(action){
 }
 
 function onCancel(){
+  if(onlineInputBlocked()) return;
+  if(isOnlineMode && !isApplyingRemoteAction) emitOnlineAction('cancel', {});
   if(phase==='slash-pick-num' && slashCard && !slashCard.committed){
     slashCard=null; selectedCard=null; phase='select-card';
     setLog(window.LANG==='en'?'Selection cancelled':'選択を解除しました'); renderAll(); return;
@@ -3603,6 +3819,7 @@ function checkWin(){
     for(let r=0;r<ROWS;r++){let s1=0,s2=0;for(let c=0;c<COLS;c++){const cell=G[r][c];if(!cell.blocked){const v=cellDisplayValue(cell);if(cell.owner===1)s1+=v;else if(cell.owner===2)s2+=v;}}if(s1>s2)p1++;else if(s2>s1)p2++;}
     for(let c=0;c<COLS;c++){let s1=0,s2=0;for(let r=0;r<ROWS;r++){const cell=G[r][c];if(!cell.blocked){const v=cellDisplayValue(cell);if(cell.owner===1)s1+=v;else if(cell.owner===2)s2+=v;}}if(s1>s2)p1++;else if(s2>s1)p2++;}
     showWin(p1,p2);
+    if(isOnlineMode) reportOnlineGameResult(p1,p2);
   }
 }
 
@@ -3708,6 +3925,422 @@ document.addEventListener('mouseleave', () => {
   document.querySelectorAll('.card').forEach(c => { c.style.transform=''; c.style.boxShadow=''; });
   _tiltedCard = null;
 });
+
+// =====================================================================
+// ===== オンライン対戦（Socket.IO による2人対戦）=====
+//
+// 【アーキテクチャ】GRIDLOCKはターン制でクリック単位の離散的な操作しか
+// 存在しない（連続物理などは無い）ので、ビリヤードのような「打った側が
+// 権威で盤面全体を送る」方式ではなく、「入力イベントをそのまま相手へ
+// 中継し、相手側でも同じ入力ハンドラ関数を再生する」ロックステップ方式
+// を採用する。
+//
+//   ・盤面に影響する操作の入口は onSelectCard / onCellClick /
+//     executeStealCard / doSlashNum / startReroll / onCancel の6つだけ。
+//   ・自分の手番でこれらが実際にクリックから呼ばれた時だけ game_action
+//     で {fn, args} を送信し、相手側は同じ関数を同じ引数で呼び直す
+//     （isApplyingRemoteAction 中は再送信しない＝エコー防止）。
+//   ・手札抽選・ボムの巻き添え・フィーバー抽選など盤面に影響する乱数は
+//     Math.random() ではなく RND() 経由にしてあり、matchId から両者が
+//     同じ種で決定的に初期化する。両者が同じ入力を同じ順序で再生する
+//     限り、乱数の消費順序も一致し続けるため、初期手札や乱数の結果を
+//     サーバー経由でわざわざ送り合う必要が一切ない。
+//   ・この方式により、既存のシングルプレイ／ホットシート用ロジックを
+//     一切書き換えずにオンライン対戦へ流用できる（入口関数に薄いガード
+//     と送信/再生の配線を足しただけ）。
+// =====================================================================
+
+const ONLINE_LS_NAME = 'gridlock_online_name';
+const ONLINE_LS_CODE = 'gridlock_online_code';
+
+function $on(id) { return document.getElementById(id); }
+
+// 自分の手番でない時にゲーム入力を弾くガード。
+// isApplyingRemoteAction 中（＝相手の操作を再生している最中）は無視する。
+function onlineInputBlocked() {
+  return isOnlineMode && !isApplyingRemoteAction && turn !== onlineMyPlayerNum;
+}
+
+function showOnlineBanner(text, color) {
+  const el = $on('onlineBanner');
+  if (!el) return;
+  if (!text) { el.style.display = 'none'; return; }
+  el.textContent = text;
+  el.style.color = color || 'var(--p1)';
+  el.style.borderColor = color || 'var(--p1)';
+  el.style.display = 'block';
+}
+
+function updateOnlineTurnBadge() {
+  const el = $on('onlineTurnBadge');
+  if (!el) return;
+  if (!isOnlineMode || document.getElementById('overlay').classList.contains('show')) { el.style.display = 'none'; return; }
+  const mine = turn === onlineMyPlayerNum;
+  const isEn = window.LANG === 'en';
+  el.textContent = mine
+    ? (isEn ? '🎮 Your turn' : '🎮 あなたのターン')
+    : (isEn ? `⏳ ${onlineOpponentName || 'Opponent'}'s turn` : `⏳ ${onlineOpponentName || '相手'} のターン`);
+  el.style.color = mine ? '#3ecf78' : 'var(--fever)';
+  el.style.borderColor = mine ? '#3ecf78' : 'var(--fever)';
+  el.style.display = 'block';
+}
+
+// ===== オンラインメニューを開く（ここで初めてソケットを生成する）=====
+function openOnlineMenu() {
+  if (typeof io === 'undefined') {
+    alert('サーバーに接続できません。\n`node server.js` を起動し、サーバー経由でこのページを開いてください。');
+    return;
+  }
+  initOnlineSocket();
+  $on('onlineModal').classList.add('show');
+}
+
+function closeOnlineMenu() {
+  $on('onlineModal').classList.remove('show');
+}
+
+function initOnlineSocket() {
+  if (window.socket) return;
+  window.socket = io();
+  const socket = window.socket;
+
+  $on('onlineName').value = localStorage.getItem(ONLINE_LS_NAME) || '';
+  $on('onlineCode').value = localStorage.getItem(ONLINE_LS_CODE) || '';
+
+  function doLogin(name, code, silent) {
+    if (!name || !code) return;
+    socket.emit('login', { code, name }, (res) => {
+      if (res && res.success) {
+        onlineLoggedIn = true;
+        onlineMyCode = code;
+        localStorage.setItem(ONLINE_LS_NAME, name);
+        localStorage.setItem(ONLINE_LS_CODE, code);
+        $on('onlineLoginStatus').textContent = 'ログイン済み: ' + name;
+        $on('onlineLoginError').textContent = '';
+        socket.emit('get_friends');
+        if (!window.friendsPollInterval) {
+          window.friendsPollInterval = setInterval(() => socket.emit('get_friends'), 10000);
+        }
+      } else if (!silent) {
+        $on('onlineLoginError').textContent = res ? res.message : '接続に失敗しました';
+      }
+    });
+  }
+
+  // 一瞬の切断から復帰した場合に備え、保存済み情報があれば自動で再ログインする
+  socket.on('connect', () => {
+    const savedName = localStorage.getItem(ONLINE_LS_NAME);
+    const savedCode = localStorage.getItem(ONLINE_LS_CODE);
+    if (savedName && savedCode) doLogin(savedName, savedCode, true);
+  });
+
+  socket.on('online_count', (n) => {
+    $on('onlineCountText').textContent = `🌐 オンライン: ${n}人`;
+  });
+
+  $on('onlineLoginBtn').onclick = () => {
+    const name = $on('onlineName').value.trim();
+    const code = $on('onlineCode').value.trim();
+    if (!name || !code) { $on('onlineLoginError').textContent = '名前とコードを入力してください'; return; }
+    doLogin(name, code, false);
+  };
+
+  function resetRandomMatchUi() {
+    $on('onlineMatchingStatus').style.display = 'none';
+    $on('onlineRandomBtn').disabled = false;
+    $on('onlineRandomBtn').style.opacity = '1';
+  }
+
+  $on('onlineRandomBtn').onclick = () => {
+    if (!onlineLoggedIn) { $on('onlineLoginError').textContent = '先にログインしてください'; return; }
+    socket.emit('join_random_match');
+    $on('onlineMatchingStatus').style.display = 'block';
+    $on('onlineRandomBtn').disabled = true;
+    $on('onlineRandomBtn').style.opacity = '0.5';
+  };
+
+  // マッチング検索を途中で中断する（相手が見つからず待たされ続けるのを防ぐ）
+  $on('onlineCancelBtn').onclick = () => {
+    socket.emit('cancel_random_match');
+    resetRandomMatchUi();
+  };
+
+  $on('onlineBackBtn').onclick = () => {
+    if ($on('onlineRandomBtn').disabled) {
+      socket.emit('cancel_random_match');
+      resetRandomMatchUi();
+    }
+    closeOnlineMenu();
+  };
+
+  // ===== フレンド機能 =====
+  $on('friendAddBtn').onclick = () => {
+    const target = $on('friendAddCode').value.trim();
+    if (!onlineLoggedIn) { $on('onlineLoginError').textContent = '先にログインしてください'; return; }
+    if (!target) return;
+    socket.emit('send_friend_request', target, (res) => {
+      alert(res ? res.message : '申請に失敗しました');
+      if (res && res.success) $on('friendAddCode').value = '';
+    });
+  };
+
+  function renderFriends(list) {
+    const reqArea = $on('friendRequestsArea');
+    const listArea = $on('friendListArea');
+    reqArea.innerHTML = '';
+    listArea.innerHTML = '';
+
+    const pending = list.filter(f => f.status === 'pending');
+    const accepted = list.filter(f => f.status !== 'pending')
+      .sort((a, b) => (b.is_favorite - a.is_favorite) || (b.isOnline - a.isOnline));
+
+    pending.forEach(f => {
+      const div = document.createElement('div');
+      div.className = 'friend-req';
+      div.innerHTML = `<span>${f.name} から申請</span><span><button class="friend-mini accept">承認</button><button class="friend-mini reject">拒否</button></span>`;
+      div.querySelector('.accept').onclick = () => socket.emit('respond_friend_request', { targetCode: f.code, accept: true });
+      div.querySelector('.reject').onclick = () => socket.emit('respond_friend_request', { targetCode: f.code, accept: false });
+      reqArea.appendChild(div);
+    });
+
+    if (accepted.length === 0) {
+      listArea.innerHTML = '<div class="friend-empty">フレンドがいません。固有コードで申請してみましょう。</div>';
+      return;
+    }
+
+    accepted.forEach(f => {
+      const dotClass = f.isOnline ? (f.currentActivity === 'idle' ? 'online' : 'playing') : 'offline';
+      const favIcon = f.is_favorite ? '★' : '☆';
+      const div = document.createElement('div');
+      div.className = 'friend-row';
+
+      let btnsHTML = '<button class="friend-mini del">削除</button>';
+      if (f.isOnline && f.currentActivity === 'idle') {
+        btnsHTML = '<button class="friend-mini challenge">対戦</button>' + btnsHTML;
+      } else if (f.isOnline) {
+        btnsHTML = '<span style="font-size:.58rem;color:var(--mute);">対戦中</span>' + btnsHTML;
+      }
+
+      div.innerHTML = `
+        <span class="friend-name"><button class="friend-fav">${favIcon}</button><span class="friend-dot ${dotClass}"></span>${f.name}</span>
+        <span>${btnsHTML}</span>
+      `;
+      div.querySelector('.friend-fav').onclick = () => socket.emit('toggle_favorite', f.code);
+      div.querySelector('.del').onclick = () => { if (confirm(`${f.name} をフレンドから削除しますか？`)) socket.emit('delete_friend', f.code); };
+      const challengeBtn = div.querySelector('.challenge');
+      if (challengeBtn) challengeBtn.onclick = () => socket.emit('challenge_friend', f.code);
+      listArea.appendChild(div);
+    });
+  }
+
+  socket.on('friends_data', (list) => renderFriends(list || []));
+  socket.on('friends_data_update', () => { if (onlineLoggedIn) socket.emit('get_friends'); });
+
+  // ===== フレンドからの対戦申し込み =====
+  socket.on('incoming_challenge', (data) => {
+    $on('challengeFromText').textContent = `${data.name} さんから対戦を申し込まれました`;
+    $on('challengeModal').classList.add('show');
+    $on('challengeAcceptBtn').onclick = () => {
+      $on('challengeModal').classList.remove('show');
+      socket.emit('respond_challenge', { targetCode: data.code, accept: true });
+    };
+    $on('challengeRejectBtn').onclick = () => {
+      $on('challengeModal').classList.remove('show');
+      socket.emit('respond_challenge', { targetCode: data.code, accept: false });
+    };
+  });
+
+  socket.on('challenge_rejected', (data) => {
+    alert(`${data.name} さんに対戦を拒否されました。`);
+  });
+
+  // ===== マッチング成立 =====
+  socket.on('match_found', (data) => {
+    window.currentMatchId = data.matchId;
+    onlineOpponentName = data.opponentName || '相手';
+    onlineOpponentCode = data.opponentCode || '';
+    // ホストの決定は「コードの文字列比較」。両クライアントで同じ結果になり、
+    // サーバー内部の p1/p2 とは無関係に対称・決定的に決まる。
+    onlineIAmHost = String(onlineMyCode) < String(onlineOpponentCode);
+    onlineChosenSize = null;
+
+    resetRandomMatchUi();
+    $on('challengeModal').classList.remove('show');
+
+    closeOnlineMenu();
+    $on('onlineLobbyModal').classList.add('show');
+    $on('onlineVsText').textContent = `VS ${onlineOpponentName}`;
+    $on('onlineHostSelect').style.display = onlineIAmHost ? 'block' : 'none';
+    $on('onlineGuestWait').style.display = onlineIAmHost ? 'none' : 'block';
+    $on('onlineHostWait').style.display = 'none';
+
+    // ゲストはサイズ選択をしないので、すぐに準備完了を送ってサーバー側の同期を待たせない
+    if (!onlineIAmHost) {
+      socket.emit('match_ready', { matchId: window.currentMatchId, gameType: 'guest_waiting' });
+    }
+  });
+
+  // ===== 両者準備完了 → ゲーム開始 =====
+  socket.on('start_countdown', (data) => {
+    // ホストは自分が選んだサイズ、ゲストは相手（ホスト）が送ったサイズを使う
+    let size = onlineIAmHost ? onlineChosenSize : parseInt((data && data.opponentType || '').replace('gridlock', ''), 10);
+    if (size !== 5 && size !== 7 && size !== 10) size = 7;
+    $on('onlineLobbyModal').classList.remove('show');
+    beginOnlineGame(size, onlineIAmHost);
+  });
+
+  // ===== 相手からのアクション受信 =====
+  socket.on('opponent_action', (data) => {
+    if (!isOnlineMode || !data) return;
+    if (data.gameType && data.gameType !== 'gridlock') return;
+    if (data.action === 'input' && data.payload) {
+      applyRemoteInput(data.payload.fn, data.payload.args);
+    }
+  });
+
+  // ===== 対戦結果（サーバー側の記録完了通知）=====
+  socket.on('game_result', (data) => {
+    if (!isOnlineMode || !data) return;
+    console.log('[online] game_result:', data.result, data.reason);
+    if (data.reason === 'opponent_left' || data.reason === 'disconnect') {
+      // 相手の離脱・切断による決着。まだ決着していなければあなたの勝利として表示する
+      if (!onlineGameOverReported) {
+        onlineGameOverReported = true;
+        showOnlineBanner(window.LANG === 'en' ? '🎉 Opponent left — you win!' : '🎉 相手が退出／切断したため、あなたの勝利です。', '#3ecf78');
+        $on('onlineTurnBadge').style.display = 'none';
+      }
+      $on('onlineLobbyBtn').style.display = 'block';
+    }
+  });
+
+  socket.on('opponent_connection_wait', () => {
+    showOnlineBanner(window.LANG === 'en' ? '⚠️ Waiting for opponent to reconnect…' : '⚠️ 相手の接続待ち…（再接続を待っています）', 'var(--fever)');
+  });
+  socket.on('opponent_reconnected', () => {
+    showOnlineBanner(window.LANG === 'en' ? '✅ Opponent reconnected' : '✅ 相手が再接続しました', '#3ecf78');
+    setTimeout(() => showOnlineBanner(null), 2500);
+  });
+}
+
+// ホストがグリッドサイズを選択したときに呼ばれる
+function onlineHostChooseSize(size) {
+  if (!window.socket || !window.currentMatchId) return;
+  onlineChosenSize = size;
+  $on('onlineHostSelect').style.display = 'none';
+  $on('onlineHostWait').style.display = 'block';
+  window.socket.emit('match_ready', { matchId: window.currentMatchId, gameType: `gridlock${size}` });
+}
+
+// ===== オンライン対戦を開始する =====
+function beginOnlineGame(size, iAmHost) {
+  isOnlineMode = true;
+  onlineMatchId = window.currentMatchId;
+  onlineMyPlayerNum = iAmHost ? 1 : 2;
+  onlineGameOverReported = false;
+  isApplyingRemoteAction = false;
+
+  // 両クライアントの初期手札・以後の乱数消費を一致させるため、matchId から決定的に種付けする
+  seedOnlineRng(onlineMatchId);
+
+  // AIモードは無効化（オンラインはP1 vs P2固定）
+  AI_LEVEL = 0; AI_MODE = false;
+
+  $on('onlineLobbyModal').classList.remove('show');
+  closeOnlineMenu();
+  showOnlineBanner(null);
+  $on('onlineLobbyBtn').style.display = 'none';
+
+  // 既存の起動パイプライン（startGame → initGame → drawCards）をそのまま使う。
+  // RND() が両クライアントで同じ種・同じ呼び出し順になるため、初期手札は
+  // サーバーから送ってもらう必要なく両クライアントで独立に一致する。
+  startGame(size);
+
+  const isEn = window.LANG === 'en';
+  setLog(isEn
+    ? `Online match started! You are Player ${onlineMyPlayerNum} (VS ${onlineOpponentName}).`
+    : `オンライン対戦開始！ あなたは Player ${onlineMyPlayerNum} です（VS ${onlineOpponentName}）。`);
+  updateOnlineTurnBadge();
+}
+
+// ===== 入力イベントの送受信 =====
+function emitOnlineAction(fn, args) {
+  if (!isOnlineMode || !window.socket || !onlineMatchId) return;
+  window.socket.emit('game_action', {
+    matchId: onlineMatchId,
+    action: 'input',
+    payload: { fn, args },
+    gameType: 'gridlock'
+  });
+}
+
+// 相手から受信した入力を、こちらでも同じ入口関数を通して再生する。
+// isApplyingRemoteAction を立てることで、(1) onlineInputBlocked() の
+// 手番ガードをバイパスし、(2) 再生中に emitOnlineAction が再度呼ばれる
+// のを防ぐ（エコー防止）。
+function applyRemoteInput(fn, args) {
+  if (!args) return;
+  isApplyingRemoteAction = true;
+  try {
+    switch (fn) {
+      case 'selectCard': {
+        const hand = args.pnum === 1 ? p1Hand : p2Hand;
+        const card = hand[args.idx];
+        if (card) onSelectCard(args.pnum, args.idx, card);
+        break;
+      }
+      case 'cellClick': onCellClick(args.r, args.c); break;
+      case 'stealCard': executeStealCard(args.idx); break;
+      case 'slashNum': doSlashNum(args.pnum, args.idx); break;
+      case 'reroll': startReroll(args.pnum); break;
+      case 'cancel': onCancel(); break;
+    }
+  } finally {
+    isApplyingRemoteAction = false;
+  }
+}
+
+// ===== ゲームオーバーのサーバー報告 =====
+// サーバーの契約は「game_over を送ったクライアント＝負け」。
+// 両クライアントが同じ盤面から独立に p1/p2 のライン数を計算するため、
+// 必ず敗者側1人だけが game_over を送ることになる。引き分けはどちらも送らない
+// （ELO・勝敗記録には反映しない）。
+function reportOnlineGameResult(p1, p2) {
+  if (!isOnlineMode || onlineGameOverReported) return;
+  onlineGameOverReported = true;
+  const isEn = window.LANG === 'en';
+
+  // ローカルの再戦ボタンは相手側と状態がずれるため無効化し、ロビーへ戻るボタンのみ提示する
+  const playAgainBtn = $on('playAgainBtn');
+  const rematchBtn = $on('rematchBtn');
+  if (playAgainBtn) playAgainBtn.style.display = 'none';
+  if (rematchBtn) rematchBtn.style.display = 'none';
+
+  if (p1 === p2) {
+    showOnlineBanner(isEn ? '🤝 Draw!' : '🤝 引き分けです', 'var(--fever)');
+    $on('onlineTurnBadge').style.display = 'none';
+    $on('onlineLobbyBtn').style.display = 'block';
+    return;
+  }
+
+  const winner = p1 > p2 ? 1 : 2;
+  const amWinner = winner === onlineMyPlayerNum;
+  if (!amWinner && window.socket && onlineMatchId) {
+    window.socket.emit('game_over', { matchId: onlineMatchId });
+  }
+  showOnlineBanner(
+    amWinner ? (isEn ? '🎉 WIN! You won!' : '🎉 WIN! あなたの勝ちです') : (isEn ? '💀 LOSE... You lost.' : '💀 LOSE... あなたの負けです'),
+    amWinner ? '#3ecf78' : 'var(--p2)'
+  );
+  $on('onlineTurnBadge').style.display = 'none';
+  $on('onlineLobbyBtn').style.display = 'block';
+}
+
+// ロビーに戻る＝ページをリロードする。
+// このファイルは大量のグローバル状態を持つため、リロードが最も確実なリセット手段。
+function onlineReturnToLobby() {
+  if (window.socket) window.socket.emit('return_to_lobby');
+  setTimeout(() => location.reload(), 120);
+}
 </script>
 </body>
 </html>
