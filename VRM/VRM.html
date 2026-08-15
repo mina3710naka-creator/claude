@@ -89,6 +89,11 @@
   ====================================================================
   importmap: three.js / three-vrm / addons をCDN(jsdelivr)から読み込む設定。
   バージョンを変えたい場合はここの数字を変更してください。
+
+  【拡張】MMDLoader / MMDAnimationHelper は three.js 本体の examples から
+  削除されているため、コミュニティ管理の three-stdlib パッケージから読み込む。
+  内部で "three" を bare specifier で import しているが、それは上の
+  importmap がそのまま適用されるので three@0.180.0 と正しく結び付く。
   ====================================================================
 -->
 <script type="importmap">
@@ -96,7 +101,9 @@
   "imports": {
     "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
     "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/",
-    "@pixiv/three-vrm": "https://cdn.jsdelivr.net/npm/@pixiv/three-vrm@3/lib/three-vrm.module.min.js"
+    "@pixiv/three-vrm": "https://cdn.jsdelivr.net/npm/@pixiv/three-vrm@3/lib/three-vrm.module.min.js",
+    "three-stdlib/loaders/MMDLoader.js": "https://cdn.jsdelivr.net/npm/three-stdlib@2.36.1/loaders/MMDLoader.js",
+    "three-stdlib/animation/MMDAnimationHelper.js": "https://cdn.jsdelivr.net/npm/three-stdlib@2.36.1/animation/MMDAnimationHelper.js"
   }
 }
 </script>
@@ -107,8 +114,8 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
 import { VRMLoaderPlugin, VRMUtils } from '@pixiv/three-vrm';
-import { MMDLoader } from 'three/addons/loaders/MMDLoader.js';
-import { MMDAnimationHelper } from 'three/addons/animation/MMDAnimationHelper.js';
+import { MMDLoader } from 'three-stdlib/loaders/MMDLoader.js';
+import { MMDAnimationHelper } from 'three-stdlib/animation/MMDAnimationHelper.js';
 import { OutlineEffect } from 'three/addons/effects/OutlineEffect.js';
 
 /* ====================================================================
