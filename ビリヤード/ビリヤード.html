@@ -1,0 +1,3999 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <title>3D Billiards - Advanced Backspin Backtrack</title>
+    <style>
+        body { margin: 0; overflow: hidden; background: #111; font-family: sans-serif; user-select: none; }
+        #canvas-container { width: 100vw; height: 100vh; display: block; }
+        
+        #ui-layer { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 10; }
+        
+        /* 視点ステータス */
+        #status { position: absolute; top: 20px; left: 20px; color: #fff; font-size: 14px; background: rgba(0,0,0,0.7); padding: 8px 12px; border-radius: 5px; }
+        
+        /* 歯車ボタン */
+        #gear-btn { position: absolute; top: 75px; left: 20px; width: 38px; height: 38px; background: rgba(0,0,0,0.75); border: 1px solid #555; border-radius: 8px; color: #ccc; font-size: 22px; display: flex; align-items: center; justify-content: center; cursor: pointer; pointer-events: auto; transition: background 0.2s, color 0.2s; z-index: 20; user-select: none; }
+        #gear-btn:hover { background: rgba(60,60,60,0.95); color: #fff; }
+
+        /* 設定モーダル */
+        #settings-modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 1100; align-items: center; justify-content: center; }
+        #settings-backdrop { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.55); }
+        #settings-panel { position: relative; background: #1a1a1a; border: 1px solid #555; border-radius: 10px; padding: 20px 24px; color: white; font-size: 13px; display: flex; flex-direction: column; gap: 10px; min-width: 260px; box-shadow: 0 8px 32px rgba(0,0,0,0.7); }
+        #settings-panel h2 { margin: 0 0 6px 0; font-size: 15px; color: #ddd; border-bottom: 1px solid #444; padding-bottom: 8px; }
+        #settings-close { position: absolute; top: 12px; right: 14px; background: none; border: none; color: #aaa; font-size: 20px; cursor: pointer; line-height: 1; }
+        #settings-close:hover { color: #fff; }
+
+        /* コントロールパネル（モーダル内用） */
+        #control-panel { display: flex; flex-direction: column; gap: 8px; }
+        .toggle-container { display: flex; align-items: center; gap: 8px; }
+        .toggle-container label { cursor: pointer; }
+        
+        /* スコアボードUI */
+        #scoreboard { position: absolute; bottom: 30px; right: 20px; background: rgba(0,0,0,0.9); border: 2px solid #555; border-radius: 10px; padding: 15px; text-align: left; color: white; width: 230px; box-shadow: 0 4px 15px rgba(0,0,0,0.6); transition: opacity 0.3s ease, visibility 0.3s ease; opacity: 1; visibility: visible; }
+        #game-mode-title { font-size: 11px; color: #aaa; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 2px; }
+        #player-turn { font-size: 20px; font-weight: bold; margin-bottom: 5px; color: #4CAF50; }
+        #target-ball-info { font-size: 14px; color: #FFC107; margin-bottom: 6px; font-weight: bold; }
+        #game-message { font-size: 13px; min-height: 20px; color: #FF5252; font-weight: bold; line-height: 1.3; }
+
+        /* 右上の小さなプレイヤー名表示 */
+        #minimal-turn-indicator { position: absolute; top: 20px; right: 20px; background: rgba(0,0,0,0.75); border: 1px solid #555; border-radius: 4px; padding: 6px 12px; color: #4CAF50; font-size: 14px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.5px; transition: all 0.2s ease; opacity: 0; pointer-events: none; }
+
+        /* パワーメーター */
+        #power-container { position: absolute; bottom: 30px; left: 50%; transform: translateX(-50%); width: 300px; height: 20px; background: rgba(255,255,255,0.2); border: 2px solid #fff; border-radius: 10px; overflow: hidden; display: none; }
+        #power-bar { width: 0%; height: 100%; background: linear-gradient(to right, #5cb85c, #f0ad4e, #d9534f); }
+
+        /* スピン確認用インジケーター */
+        #spin-indicator { position: absolute; top: 165px; left: 20px; width: 80px; height: 80px; background: #fff; border-radius: 50%; border: 3px solid #555; display: none; box-shadow: 0 0 10px rgba(0,0,0,0.5); }
+        #spin-cross-h { position: absolute; top: 39px; left: 0; width: 80px; height: 2px; background: #ddd; }
+        #spin-cross-v { position: absolute; top: 0; left: 39px; width: 2px; height: 80px; background: #ddd; }
+        #spin-dot { position: absolute; top: 35px; left: 35px; width: 10px; height: 10px; background: red; border-radius: 50%; }
+
+        /* ポケット指定用UI */
+        #pocket-call-panel { position: absolute; bottom: 30px; left: 20px; background: rgba(0,0,0,0.9); border: 2px solid #FFC107; border-radius: 8px; padding: 12px; color: white; display: none; flex-direction: column; gap: 8px; pointer-events: auto; width: 240px; box-shadow: 0 4px 12px rgba(0,0,0,0.5); }
+        #pocket-call-panel h3 { display: block; font-size: 13px; font-weight: bold; color: #FFC107; text-align: center; margin: 0 0 4px 0; }
+        .pocket-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+        .pocket-btn { background: #222; border: 1px solid #555; color: white; padding: 7px; font-size: 11px; border-radius: 4px; cursor: pointer; text-align: center; transition: all 0.1s; }
+        .pocket-btn:hover { background: #333; border-color: #888; }
+        .pocket-btn.selected { background: #FFC107; border-color: #fff; color: #000; font-weight: bold; }
+
+        /* スキルモード用UI */
+        #skill-btn {
+            position: absolute; bottom: 60px; left: 50%; transform: translateX(-50%);
+            background: rgba(160,32,240,0.85); border: 2px solid #d191ff; border-radius: 20px;
+            padding: 8px 18px; color: white; font-weight: bold; font-size: 13px; cursor: pointer;
+            display: none; pointer-events: auto; box-shadow: 0 3px 10px rgba(0,0,0,0.5); white-space: nowrap;
+        }
+        #skill-btn:hover { background: rgba(180,50,255,0.95); }
+        #skill-panel {
+            position: absolute; bottom: 100px; left: 50%; transform: translateX(-50%);
+            background: rgba(10,0,20,0.95); border: 2px solid #a020f0; border-radius: 10px;
+            padding: 14px; color: white; display: none; flex-direction: column; gap: 8px;
+            pointer-events: auto; width: 280px; box-shadow: 0 4px 14px rgba(0,0,0,0.6); max-height: 70vh; overflow-y: auto;
+        }
+        #skill-panel h3 { margin: 0 0 4px 0; text-align: center; color: #d191ff; font-size: 14px; }
+        #skill-select-list { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+        .skill-option-btn { background: #2a1440; border: 1px solid #a020f0; color: white; padding: 9px 4px; border-radius: 6px; cursor: pointer; font-size: 12px; text-align: center; }
+        .skill-option-btn:hover { background: #451f6b; }
+        .skill-config { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid #4a1a66; padding-top: 8px; }
+        .skill-config-row { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+        .skill-config-row input[type=range] { flex: 1; accent-color: #a020f0; cursor: pointer; }
+        .skill-config-row span:first-child { width: 78px; color: #d191ff; }
+        .skill-confirm-btn { background: #a020f0; border: none; color: white; padding: 9px; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 13px; }
+        .skill-confirm-btn:hover { background: #b040ff; }
+
+        #clone-shot-panel {
+            position: absolute; bottom: 100px; left: 50%; transform: translateX(-50%);
+            background: rgba(10,0,20,0.95); border: 2px solid #a020f0; border-radius: 10px;
+            padding: 14px; color: white; display: none; flex-direction: column; gap: 8px;
+            pointer-events: auto; width: 260px; box-shadow: 0 4px 14px rgba(0,0,0,0.6);
+        }
+        #clone-shot-panel h3 { margin: 0 0 4px 0; text-align: center; color: #d191ff; font-size: 14px; }
+        #clone-shot-list { display: flex; flex-direction: column; gap: 6px; }
+        .clone-shot-item { background: #2a1440; border: 1px solid #a020f0; color: white; padding: 8px; border-radius: 6px; cursor: pointer; font-size: 12px; text-align: left; display:flex; justify-content:space-between; }
+        .clone-shot-item:hover { background: #451f6b; }
+        .clone-shot-item.done { background: #1a3a1a; border-color: #4CAF50; color: #9f9; cursor: default; }
+
+        /* 球頭上のラベル */
+        .ball-label { position: absolute; color: white; font-weight: bold; font-size: 12px; background: rgba(0,0,0,0.75); padding: 3px 6px; border-radius: 6px; border: 1px solid #777; transform: translate(-50%, -100%); pointer-events: none; text-shadow: 1px 1px 2px #000; white-space: nowrap; z-index: 5; }
+        .ball-label.cue { background: rgba(255,255,255,0.9); color: black; border-color: #333; }
+        .ball-label.freeball { background: #FF5252; color: white; animation: pulse 1s infinite; }
+        
+        .ball-label.low-group { border: 2px solid #ff3b30; box-shadow: 0 0 6px rgba(255,59,48,0.6); }   
+        .ball-label.high-group { border: 2px solid #007aff; box-shadow: 0 0 6px rgba(0,122,255,0.6); } 
+        .ball-label.my-target { border: 2px solid #FFD700; box-shadow: 0 0 10px #FFD700; } 
+
+        /* モード選択オーバーレイ */
+        #start-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15,15,15,0.95); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 1000; color: white; pointer-events: auto; }
+        .menu-btn { background: #333; border: 2px solid #666; color: white; font-size: 20px; padding: 15px 40px; margin: 10px; border-radius: 8px; cursor: pointer; transition: 0.2s; width: 200px; font-weight: bold; }
+        .menu-btn:hover { background: #555; border-color: #fff; transform: scale(1.05); }
+
+        /* 変則テーブル モード用スタイル */
+        .variant-shape-btn {
+            background: #1a2a3a; border: 1px solid #2196F3; color: #cfe8ff;
+            font-size: 12px; padding: 8px 4px; border-radius: 6px; cursor: pointer;
+            transition: all 0.15s; text-align: center;
+        }
+        .variant-shape-btn:hover { background: #234156; border-color: #64b5f6; }
+        .variant-shape-btn.selected { background: #2196F3; border-color: #fff; color: #fff; font-weight: bold; }
+
+        @keyframes pulse {
+            0% { transform: translate(-50%, -100%) scale(1); }
+            50% { transform: translate(-50%, -100%) scale(1.08); }
+            100% { transform: translate(-50%, -100%) scale(1); }
+        }
+
+        /* ボム・ボール専用スタイル */
+        .ball-label.bomb-ball {
+            background: rgba(180, 40, 0, 0.92);
+            border: 2px solid #ff6600;
+            color: #fff;
+            font-size: 13px;
+            box-shadow: 0 0 10px rgba(255, 80, 0, 0.8);
+            animation: bomb-pulse 0.9s infinite;
+        }
+        @keyframes bomb-pulse {
+            0%   { transform: translate(-50%, -100%) scale(1);    box-shadow: 0 0 8px rgba(255,80,0,0.8); }
+            50%  { transform: translate(-50%, -100%) scale(1.12); box-shadow: 0 0 18px rgba(255,160,0,1); }
+            100% { transform: translate(-50%, -100%) scale(1);    box-shadow: 0 0 8px rgba(255,80,0,0.8); }
+        }
+
+        /* 爆発演出オーバーレイ */
+        #explosion-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none; z-index: 500; display: none;
+        }
+        #explosion-canvas {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+        }
+        #explosion-flash {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: radial-gradient(circle at var(--ex) var(--ey),
+                rgba(255,255,200,1) 0%, rgba(255,180,0,0.95) 12%,
+                rgba(255,60,0,0.85) 28%, rgba(180,20,0,0.5) 50%, transparent 72%);
+            opacity: 0;
+        }
+        #explosion-msg {
+            position: absolute; top: 45%; left: 50%; transform: translate(-50%, -50%);
+            font-size: 56px; font-weight: 900; color: #fff;
+            text-shadow: 0 0 10px #fff, 0 0 30px #ffaa00, 0 0 60px #ff4400, 0 0 100px #ff0000;
+            opacity: 0; white-space: nowrap; letter-spacing: 3px;
+        }
+        #explosion-sub {
+            position: absolute; top: 58%; left: 50%; transform: translate(-50%, -50%);
+            font-size: 22px; font-weight: bold; color: #ffdd88;
+            text-shadow: 0 0 10px #ff6600;
+            opacity: 0; white-space: nowrap;
+        }
+    </style>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+</head>
+<body>
+
+<div id="start-overlay">
+<div id="start-content" style="display:flex; flex-direction:column; align-items:center; transform-origin: center center;">
+    <h1 style="font-size: 36px; margin-bottom: 5px; color: #4CAF50;">3D BILLIARDS</h1>
+    <p style="color: #aaa; margin-bottom: 20px;">ゲームモードを選択してください</p>
+
+    <!-- ボム・プール & 変則テーブル & スキルモード 設定（横並び） -->
+    <div style="display:flex; flex-direction:row; flex-wrap:wrap; gap:14px; align-items:flex-start; justify-content:center; margin-bottom:20px;">
+
+    <!-- スキルモード設定 -->
+    <div style="background: rgba(180,0,255,0.12); border: 2px solid #a020f0; border-radius: 10px; padding: 14px 24px; width: 240px; text-align:left;">
+        <div style="display:flex; align-items:center; gap:10px; margin-bottom:8px;">
+            <input type="checkbox" id="skill-mode-toggle" style="width:18px;height:18px;cursor:pointer; accent-color:#a020f0;" onchange="skillModeEnabled=this.checked;">
+            <label for="skill-mode-toggle" style="color:#d191ff; font-weight:bold; font-size:16px; cursor:pointer;">🎯 スキルモード</label>
+        </div>
+        <div style="color:#ccc; font-size:11px; line-height:1.6;">
+            マグナム・すり抜け・千里眼・増殖・障害物の5種類から、ショットのたびに好きなスキルを1つ選んで使えます。
+        </div>
+        <div style="margin-top:10px; display:flex; align-items:center; gap:6px; font-size:12px; border-top:1px solid #4a1a66; padding-top:8px;">
+            <span style="color:#d191ff; width:70px;">使用可能数</span>
+            <input type="range" id="skill-charges-slider" min="1" max="10" step="1" value="3"
+                style="flex:1; accent-color:#a020f0; cursor:pointer;"
+                oninput="document.getElementById('skill-charges-val').textContent=this.value; skillChargesSetting=parseInt(this.value);">
+            <span id="skill-charges-val" style="color:#fff; width:20px; text-align:right;">3</span>
+        </div>
+    </div>
+
+    <!-- ボム・プール設定 -->
+    <div style="background: rgba(255,80,0,0.15); border: 2px solid #ff6600; border-radius: 10px; padding: 14px 24px; width: 240px; text-align:left;">
+        <div style="display:flex; align-items:center; gap:10px; margin-bottom:8px;">
+            <input type="checkbox" id="bomb-mode-toggle" style="width:18px;height:18px;cursor:pointer; accent-color:#ff6600;">
+            <label for="bomb-mode-toggle" style="color:#ff9933; font-weight:bold; font-size:16px; cursor:pointer;">💣 ボム・プール モード</label>
+        </div>
+        <div style="color:#ccc; font-size:11px; line-height:1.6;">
+            盤面にボム・ボールが登場！（個数は下のスライダーで変更）<br>
+            ・手玉が最初にボムに当たる → <span style="color:#FF5252;">自爆ファウル</span><br>
+            ・的球を経由してボムに当たる → <span style="color:#4CAF50;">戦略的誘爆</span><br>
+            ・的球がボムに直接当たる → <span style="color:#4CAF50;">戦略的誘爆</span><br>
+            爆発後、ボムはランダム再配置されます。
+        </div>
+        <!-- スタート画面スライダー -->
+        <div style="margin-top:10px; display:flex; flex-direction:column; gap:6px; border-top:1px solid #664400; padding-top:8px;">
+            <div style="display:flex; align-items:center; gap:6px; font-size:12px;">
+                <span style="color:#ffaa44; width:42px;">💣 個数</span>
+                <input type="range" id="start-slider-count" min="1" max="10" step="1" value="1"
+                    style="flex:1; accent-color:#ff6600; cursor:pointer;"
+                    oninput="document.getElementById('start-val-count').textContent=this.value; var ig=document.getElementById('slider-count'); if(ig){ig.value=this.value; document.getElementById('val-count').textContent=this.value;} BOMB_COUNT=parseInt(this.value);">
+                <span id="start-val-count" style="color:#fff; width:28px; text-align:right;">1</span>
+            </div>
+            <div style="display:flex; align-items:center; gap:6px; font-size:12px;">
+                <span style="color:#ffaa44; width:42px;">💥 威力</span>
+                <input type="range" id="start-slider-force" min="0.2" max="3" step="0.1" value="1.5"
+                    style="flex:1; accent-color:#ff6600; cursor:pointer;"
+                    oninput="document.getElementById('start-val-force').textContent=this.value; document.getElementById('slider-force').value=this.value; document.getElementById('val-force').textContent=this.value; BOMB_FORCE=parseFloat(this.value);">
+                <span id="start-val-force" style="color:#fff; width:28px; text-align:right;">1.5</span>
+            </div>
+            <div style="display:flex; align-items:center; gap:6px; font-size:12px;">
+                <span style="color:#ffaa44; width:42px;">🔴 範囲</span>
+                <input type="range" id="start-slider-radius" min="1" max="25" step="1" value="8"
+                    style="flex:1; accent-color:#ff6600; cursor:pointer;"
+                    oninput="document.getElementById('start-val-radius').textContent=this.value; document.getElementById('slider-radius').value=this.value; document.getElementById('val-radius').textContent=this.value; BOMB_RADIUS=parseFloat(this.value);">
+                <span id="start-val-radius" style="color:#fff; width:28px; text-align:right;">8</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- 変則テーブル設定 -->
+    <div style="background: rgba(33,150,243,0.12); border: 2px solid #2196F3; border-radius: 10px; padding: 14px 24px; width: 240px; text-align:left;">
+        <div style="display:flex; align-items:center; gap:10px; margin-bottom:8px;">
+            <input type="checkbox" id="variant-mode-toggle" style="width:18px;height:18px;cursor:pointer; accent-color:#2196F3;" onchange="onVariantToggleChange()">
+            <label for="variant-mode-toggle" style="color:#64b5f6; font-weight:bold; font-size:16px; cursor:pointer;">🔷 変則テーブル モード</label>
+        </div>
+        <div id="variant-shape-select" style="display:none; flex-direction:column; gap:6px;">
+            <div style="color:#ccc; font-size:11px; margin-bottom:4px;">テーブル形状を選択:</div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:5px;">
+                <button type="button" class="variant-shape-btn selected" data-shape="L_SHAPE" onclick="selectVariantShape('L_SHAPE')">L字型</button>
+                <button type="button" class="variant-shape-btn" data-shape="T_SHAPE" onclick="selectVariantShape('T_SHAPE')">T字型</button>
+                <button type="button" class="variant-shape-btn" data-shape="CROSS" onclick="selectVariantShape('CROSS')">十字型</button>
+                <button type="button" class="variant-shape-btn" data-shape="HEXAGON" onclick="selectVariantShape('HEXAGON')">六角形</button>
+                <button type="button" class="variant-shape-btn" data-shape="OCTAGON" onclick="selectVariantShape('OCTAGON')">八角形</button>
+                <button type="button" class="variant-shape-btn" data-shape="STAR" onclick="selectVariantShape('STAR')">星形</button>
+            </div>
+            <button type="button" class="variant-shape-btn" data-shape="NONE" onclick="selectVariantShape('NONE')" style="margin-top:2px;">形状なし（通常テーブル・障害物のみ）</button>
+            <div style="color:#ccc; font-size:11px; line-height:1.5; margin-top:6px; border-top:1px solid #1e3a52; padding-top:6px;">
+                障害物（山・バンパー・壁）をスライダーで追加できます。
+            </div>
+            <div style="display:flex; align-items:center; gap:6px; font-size:12px;">
+                <span style="color:#64b5f6; width:58px;">⛰️ 山</span>
+                <input type="range" id="obstacle-mountain" min="0" max="5" step="1" value="0"
+                    style="flex:1; accent-color:#2196F3; cursor:pointer;"
+                    oninput="document.getElementById('val-mountain').textContent=this.value;">
+                <span id="val-mountain" style="color:#fff; width:20px; text-align:right;">0</span>
+            </div>
+            <div style="display:flex; align-items:center; gap:6px; font-size:12px;">
+                <span style="color:#64b5f6; width:58px;">🔵 バンパー</span>
+                <input type="range" id="obstacle-bumper" min="0" max="5" step="1" value="0"
+                    style="flex:1; accent-color:#2196F3; cursor:pointer;"
+                    oninput="document.getElementById('val-bumper').textContent=this.value;">
+                <span id="val-bumper" style="color:#fff; width:20px; text-align:right;">0</span>
+            </div>
+            <div style="display:flex; align-items:center; gap:6px; font-size:12px;">
+                <span style="color:#64b5f6; width:58px;">🧱 壁</span>
+                <input type="range" id="obstacle-wall" min="0" max="5" step="1" value="0"
+                    style="flex:1; accent-color:#2196F3; cursor:pointer;"
+                    oninput="document.getElementById('val-wall').textContent=this.value;">
+                <span id="val-wall" style="color:#fff; width:20px; text-align:right;">0</span>
+            </div>
+        </div>
+    </div>
+
+    </div>
+
+    <button class="menu-btn" onclick="startGame('9BALL')">9-Ball</button>
+    <button class="menu-btn" onclick="startGame('8BALL')">8-Ball</button>
+</div>
+
+    <!-- スタート画面の歯車ボタン -->
+    <div style="position:absolute; top:16px; right:16px; width:38px; height:38px; background:rgba(255,255,255,0.1); border:1px solid #555; border-radius:8px; color:#ccc; font-size:22px; display:flex; align-items:center; justify-content:center; cursor:pointer; transition:background 0.2s;" onclick="openSettings()" onmouseover="this.style.background='rgba(255,255,255,0.2)'" onmouseout="this.style.background='rgba(255,255,255,0.1)'" title="設定">⚙️</div>
+</div>
+
+<!-- 設定モーダル -->
+<div id="settings-modal">
+    <div id="settings-backdrop" onclick="closeSettings()"></div>
+    <div id="settings-panel">
+        <h2>⚙️ 設定</h2>
+        <button id="settings-close" onclick="closeSettings()">✕</button>
+        <div id="control-panel">
+            <div style="display:flex; align-items:center; gap:8px; font-size:13px;">
+                <span>🔊 音量</span>
+                <input type="range" id="volume-slider" min="0" max="1" step="0.05" value="0.7"
+                    style="flex:1; accent-color:#4CAF50; cursor:pointer;"
+                    oninput="masterVolume=parseFloat(this.value); document.getElementById('volume-val').textContent=Math.round(this.value*100)+'%';">
+                <span id="volume-val" style="color:#fff; width:36px; text-align:right;">70%</span>
+            </div>
+            <div style="display:flex; align-items:center; gap:8px; font-size:13px;">
+                <span style="white-space:nowrap;">🕳️ ポケットの大きさ</span>
+                <input type="range" id="pocket-size-slider-ingame" min="0.6" max="1.6" step="0.05" value="1.0"
+                    style="flex:1; accent-color:#aaa; cursor:pointer;"
+                    oninput="document.getElementById('pocket-size-val-ingame').textContent=Math.round(this.value*100)+'%';">
+                <span id="pocket-size-val-ingame" style="color:#fff; width:38px; text-align:right;">100%</span>
+            </div>
+            <div style="color:#999; font-size:11px; margin-top:-6px;">※ポケットの大きさは次のゲーム開始時から反映されます</div>
+            <div class="toggle-container">
+                <input type="checkbox" id="turn-switch" checked style="cursor:pointer;">
+                <label for="turn-switch">ユーザー交代: <span id="turn-switch-status" style="font-weight:bold; color:#4CAF50;">ON</span></label>
+            </div>
+            <div class="toggle-container">
+                <input type="checkbox" id="ui-display-switch" checked style="cursor:pointer;">
+                <label for="ui-display-switch">情報UIを表示する</label>
+            </div>
+            <div class="toggle-container" id="bomb-toggle-row" style="display:none;">
+                <input type="checkbox" id="bomb-mode-ingame" style="cursor:pointer; accent-color:#ff6600;">
+                <label for="bomb-mode-ingame" style="color:#ff9933;">💣 ボム・プール: <span id="bomb-switch-status" style="font-weight:bold; color:#FF5252;">OFF</span></label>
+            </div>
+            <div id="bomb-sliders" style="display:none; flex-direction:column; gap:6px; padding-top:4px; border-top:1px solid #444;">
+                <div style="display:flex; align-items:center; gap:6px; font-size:12px;">
+                    <span style="color:#ffaa44; width:42px;">💣 個数</span>
+                    <input type="range" id="slider-count" min="1" max="10" step="1" value="1"
+                        style="flex:1; accent-color:#ff6600; cursor:pointer;"
+                        oninput="document.getElementById('val-count').textContent=this.value; var s=document.getElementById('start-slider-count'); if(s){s.value=this.value; document.getElementById('start-val-count').textContent=this.value;} BOMB_COUNT=parseInt(this.value); syncBombCount();">
+                    <span id="val-count" style="color:#fff; width:28px; text-align:right;">1</span>
+                </div>
+                <div style="display:flex; align-items:center; gap:6px; font-size:12px;">
+                    <span style="color:#ffaa44; width:42px;">💥 威力</span>
+                    <input type="range" id="slider-force" min="0.2" max="3" step="0.1" value="1.5"
+                        style="flex:1; accent-color:#ff6600; cursor:pointer;"
+                        oninput="document.getElementById('val-force').textContent=this.value; var s=document.getElementById('start-slider-force'); if(s){s.value=this.value; document.getElementById('start-val-force').textContent=this.value;} BOMB_FORCE=parseFloat(this.value);">
+                    <span id="val-force" style="color:#fff; width:28px; text-align:right;">1.5</span>
+                </div>
+                <div style="display:flex; align-items:center; gap:6px; font-size:12px;">
+                    <span style="color:#ffaa44; width:42px;">🔴 範囲</span>
+                    <input type="range" id="slider-radius" min="1" max="25" step="1" value="8"
+                        style="flex:1; accent-color:#ff6600; cursor:pointer;"
+                        oninput="document.getElementById('val-radius').textContent=this.value; var s=document.getElementById('start-slider-radius'); if(s){s.value=this.value; document.getElementById('start-val-radius').textContent=this.value;} BOMB_RADIUS=parseFloat(this.value);">
+                    <span id="val-radius" style="color:#fff; width:28px; text-align:right;">8</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="ui-layer">
+    <div id="status">視点: 俯瞰 (OVERVIEW)</div>
+    <!-- 歯車ボタン -->
+    <div id="gear-btn" onclick="openSettings()" title="設定">⚙️</div>
+    <div id="scoreboard">
+        <div id="game-mode-title">9-BALL</div>
+        <div id="player-turn">Player 1 のターン</div>
+        <div id="target-ball-info">ターゲット: 1番</div>
+        <div id="game-message">ゲーム開始！ ブレイクショットを打ってください。</div>
+    </div>
+
+    <div id="minimal-turn-indicator">Player 1</div>
+
+    <div id="pocket-call-panel">
+        <h3>8番指定ポケット (必須)</h3>
+        <div class="pocket-grid">
+            <button class="pocket-btn" id="p-btn-0" onclick="selectCalledPocket(0)">左上 (コーナー)</button>
+            <button class="pocket-btn" id="p-btn-1" onclick="selectCalledPocket(1)">右上 (コーナー)</button>
+            <button class="pocket-btn" id="p-btn-2" onclick="selectCalledPocket(2)">左中 (サイド)</button>
+            <button class="pocket-btn" id="p-btn-3" onclick="selectCalledPocket(3)">右中 (サイド)</button>
+            <button class="pocket-btn" id="p-btn-4" onclick="selectCalledPocket(4)">左下 (コーナー)</button>
+            <button class="pocket-btn" id="p-btn-5" onclick="selectCalledPocket(5)">右下 (コーナー)</button>
+        </div>
+    </div>
+
+    <div id="spin-indicator">
+        <div id="spin-cross-h"></div>
+        <div id="spin-cross-v"></div>
+        <div id="spin-dot"></div>
+    </div>
+
+    <div id="power-container"><div id="power-bar"></div></div>
+
+    <!-- スキルモード：使用ボタン -->
+    <div id="skill-btn" onclick="openSkillPanel()">🎯 スキル使用 (残り<span id="skill-charges-left">0</span>)</div>
+
+    <!-- スキルモード：選択パネル -->
+    <div id="skill-panel">
+        <h3>スキルを選択</h3>
+        <div id="skill-select-list">
+            <button class="skill-option-btn" onclick="selectSkillOption('MAGNUM')">🧲 マグナム</button>
+            <button class="skill-option-btn" onclick="selectSkillOption('PHASE')">👻 すり抜け</button>
+            <button class="skill-option-btn" onclick="selectSkillOption('FORESIGHT')">🔮 千里眼</button>
+            <button class="skill-option-btn" onclick="selectSkillOption('CLONE')">🫧 増殖</button>
+            <button class="skill-option-btn" onclick="selectSkillOption('OBSTACLE')">🧱 障害物</button>
+        </div>
+
+        <!-- マグナム設定 -->
+        <div id="skill-config-magnum" class="skill-config" style="display:none;">
+            <div class="skill-config-row">
+                <span>質量倍率</span>
+                <input type="range" id="magnum-multiplier" min="10" max="50" step="1" value="20"
+                    oninput="document.getElementById('magnum-multiplier-val').textContent=this.value+'倍';">
+                <span id="magnum-multiplier-val">20倍</span>
+            </div>
+            <div class="skill-config-row">
+                <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
+                    <input type="checkbox" id="magnum-explode"> 止まる直前に爆発させる
+                </label>
+            </div>
+            <button class="skill-confirm-btn" onclick="confirmMagnum()">このスキルをセットする</button>
+        </div>
+
+        <!-- すり抜け設定 -->
+        <div id="skill-config-phase" class="skill-config" style="display:none;">
+            <div class="skill-config-row">
+                <span>すり抜ける球数</span>
+                <input type="range" id="phase-count" min="1" max="5" step="1" value="2"
+                    oninput="document.getElementById('phase-count-val').textContent=this.value+'個';">
+                <span id="phase-count-val">2個</span>
+            </div>
+            <button class="skill-confirm-btn" onclick="confirmPhase()">このスキルをセットする</button>
+        </div>
+
+        <!-- 千里眼設定 -->
+        <div id="skill-config-foresight" class="skill-config" style="display:none;">
+            <p style="color:#ccc; font-size:12px; line-height:1.6;">
+                8バウンド先までの予測軌道を赤い線で表示します（球に当たった場合はそこで止まり、的球の進む方向も黄色い線で表示）。<br>
+                エイム方向を変えると、赤い線もその方向へリアルタイムで追従します。
+            </p>
+            <button class="skill-confirm-btn" onclick="confirmForesight()">このスキルを使用する</button>
+        </div>
+
+        <!-- 増殖設定 -->
+        <div id="skill-config-clone" class="skill-config" style="display:none;">
+            <div class="skill-config-row">
+                <span>分身の数</span>
+                <input type="range" id="clone-count" min="2" max="5" step="1" value="3"
+                    oninput="document.getElementById('clone-count-val').textContent=this.value+'個';">
+                <span id="clone-count-val">3個</span>
+            </div>
+            <button class="skill-confirm-btn" onclick="confirmClone()">分身を配置する</button>
+        </div>
+
+        <!-- 障害物設定 -->
+        <div id="skill-config-obstacle" class="skill-config" style="display:none;">
+            <p style="color:#ccc; font-size:12px; line-height:1.6;">
+                自分のターン：今すぐ自由な場所に壁を2個設置できます。<br>
+                相手のターン：相手がショットを打ち終わった直後に、手球から2個分以上離れた場所に壁を1個設置できます。<br>
+                設置は2ステップ：1回目のクリックで場所を決め、マウスを動かして向きを調整し、2回目のクリックで確定します。
+            </p>
+            <button class="skill-confirm-btn" onclick="confirmObstacleSkill('OWN')">✅ 自分のターン（今すぐ2個）</button>
+            <button class="skill-confirm-btn" onclick="confirmObstacleSkill('OPPONENT')" style="margin-top:6px;">⏳ 相手のターン（後で1個）</button>
+        </div>
+
+        <button class="skill-confirm-btn" style="background:#555; margin-top:10px;" onclick="closeSkillPanel()">キャンセル</button>
+    </div>
+
+    <!-- スキルモード：増殖ショット選択パネル -->
+    <div id="clone-shot-panel">
+        <h3>どの球を打ちますか？</h3>
+        <div id="clone-shot-list"></div>
+        <button class="skill-confirm-btn" id="clone-ok-btn" style="display:none;" onclick="confirmAllCloneShots()">✅ 全て打ち終わった（OK）</button>
+        <button class="skill-confirm-btn" style="background:#555; margin-top:6px;" onclick="closeCloneShotPanel()">閉じる</button>
+    </div>
+</div>
+<div id="labels-container" style="position: absolute; top:0; left:0; width:100%; height:100%; pointer-events:none; overflow:hidden;"></div>
+<div id="canvas-container"></div>
+
+<!-- 爆発演出 -->
+<div id="explosion-overlay">
+    <canvas id="explosion-canvas"></canvas>
+    <div id="explosion-flash"></div>
+    <div id="explosion-msg"></div>
+    <div id="explosion-sub"></div>
+</div>
+
+<script>
+const TABLE_W = 30;
+const TABLE_L = 60;
+const BALL_R = 0.7;
+
+// 物理挙動の調整
+const SPIN_FRICTION_X = 0.95;  
+const SPIN_FRICTION_Y = 0.996; 
+const RESTITUTION = 0.975;     
+const MOUNTAIN_CLIMB_SPEED = 0.55; // この速度以上でぶつかると山を登り切れる
+const MOUNTAIN_HEIGHT = 1.1;       // 山の高さ（フォールバック値）。登っている間ボールを盛り上げる
+const POCKET_RADIUS_BASE = 1.95;
+let POCKET_RADIUS = 1.95;   
+const STOP_THRESHOLD = 0.005; 
+
+// 空気抵抗係数
+const AIR_DRAG_COEF = 0.015; 
+
+let scene, camera, overviewCamera, renderer, cueBall, hitMarker, tableCloth;
+let balls = [];
+let viewMode = 'OVERVIEW';
+let aimAngle = 0;
+let aimElevation = 0.05; 
+let isCharging = false;
+let shotPower = 0;
+
+let maxPower = 48;            
+let powerDirection = 1;
+let chargeSpeed = 0.45; 
+
+let spinOffset = new THREE.Vector2();
+const raycaster = new THREE.Raycaster();
+const mouse = new THREE.Vector2();
+const keys = {};
+
+// ゲームルール状態
+let gameMode = '9BALL'; 
+let currentPlayer = 1;
+let gameState = 'PLAYING'; 
+let shotInProgress = false;
+let firstHitBall = null;
+let pocketedBallsThisTurn = [];
+let cueBallPocketed = false;
+let isFreeBallMode = false;
+let uiTimeoutId = null;
+let targetBallAtShotStart = null;
+
+// 8ボールルール状態
+let playerGroup = { 1: null, 2: null }; 
+let calledPocket = 0; 
+
+// ボム・プール設定
+let bombModeEnabled = false;
+let BOMB_RADIUS = 8;        // 爆発範囲（スライダーで変更可）
+let BOMB_FORCE  = 1.5;      // 爆風の基本速度（スライダーで変更可）
+let BOMB_COUNT  = 1;        // ボム個数（スライダーで変更可）
+let bombBalls = [];            // ボム・ボールの参照リスト（複数対応）
+let bombBall = null;           // 爆発処理用：現在爆発中のボム
+// isFirstContact は廃止。firstHitBall === null で代替判定
+let bombExploding = false;     // 爆発アニメーション中フラグ
+let pendingFoulAfterBomb = false; // 爆発後ファウル確定フラグ
+
+let pockets = [
+    { x: -TABLE_W/2, z: -TABLE_L/2, name: "左上 (コーナー)" }, 
+    { x:  TABLE_W/2, z: -TABLE_L/2, name: "右上 (コーナー)" },
+    { x: -TABLE_W/2, z: 0,           name: "左中 (サイド)" },   
+    { x:  TABLE_W/2, z: 0,           name: "右中 (サイド)" },
+    { x: -TABLE_W/2, z:  TABLE_L/2, name: "左下 (コーナー)" }, 
+    { x:  TABLE_W/2, z:  TABLE_L/2, name: "右下 (コーナー)" }
+];
+
+const BOUNDS_X = TABLE_W / 2 - BALL_R;
+const BOUNDS_Z = TABLE_L / 2 - BALL_R;
+
+let tableWalls = [];
+let visualFramerails = [];
+
+// ===== 変則テーブル モード =====
+let variantModeEnabled = false;   // スタート画面のチェックボックス状態
+
+// ===== スキルモード =====
+let skillModeEnabled = false;
+let skillChargesSetting = 3;              // スタート画面スライダー(1-10)
+let playerSkillCharges = { 1: 0, 2: 0 };  // 各プレイヤーの残り使用回数
+let activeShotSkill = null;               // 次のショットに適用されるスキル: 'MAGNUM' | 'PHASE'
+let magnumSettings = { multiplier: 20, explode: false };
+let magnumExplodePending = false;
+let magnumExplodeDone = false;
+let phaseThroughRemaining = 0;
+let phasedThroughBalls = new Set();
+let foresightActive = false;
+let foresightLine = null;
+let foresightTargetLine = null;
+let cloneSkill = { active: false, count: 0, totalRequired: 0, clones: [], shotsTaken: 0, currentShooter: null };
+let obstacleSkillArmedTiming = null;      // 'OWN' | 'OPPONENT'（設置待ちの障害物スキル）
+let obstaclePlacementRemaining = 0;       // 設置モード中に残っている設置回数
+let obstaclePlacementMinDist = null;      // 設置時の手球からの最低距離制限（相手ターン後は制限あり）
+let obstaclePlacingPlayer = null;
+let pendingOpponentWallFor = null;        // { forPlayer, watchPlayer } 相手ターン後に壁を置く権利
+const SKILL_INFO = {
+    MAGNUM:   { icon: '🧲', name: 'マグナム' },
+    PHASE:    { icon: '👻', name: 'すり抜け' },
+    FORESIGHT:{ icon: '🔮', name: '千里眼' },
+    CLONE:    { icon: '🫧', name: '増殖' },
+    OBSTACLE: { icon: '🧱', name: '障害物' }
+};
+let variantShapeKey = 'L_SHAPE';  // 選択中の形状キー
+let ACTIVE_VARIANT_SHAPE = null;  // ゲーム開始時に確定する形状（nullなら通常テーブル）
+let OBSTACLE_COUNTS = { mountain: 0, bumper: 0, wall: 0 };
+let obstacles = [];                // 現在の障害物リスト {type, x, z, radius} or {type, x1,z1,x2,z2}
+let obstacleMeshes = [];
+let skillWalls = [];               // スキルで設置した壁（1ターンで消える）{mesh, obstacle}
+let currentTablePolygon = null;   // 変則テーブルの外周ポリゴン（当たり判定・配置判定用）
+let currentTablePolygonExpanded = null; // 安全装置（テーブル外に出た球の強制ポケット処理）用の拡張ポリゴン
+
+// 変則テーブルの形状定義（単位:1unit = 15）
+// 各ポリゴンは時計回り/反時計回りいずれでも可。凸頂点に自動でポケットが配置される。
+const VARIANT_SHAPES = {
+    L_SHAPE: {
+        label: 'L字型',
+        polygon: [
+            {x:-22,z:-22}, {x:0,z:-22}, {x:0,z:0}, {x:22,z:0}, {x:22,z:22}, {x:-22,z:22}
+        ],
+        rack: { x: -11, apexZ: -10, cueZ: 12 }
+    },
+    T_SHAPE: {
+        label: 'T字型',
+        polygon: [
+            {x:-33,z:-22}, {x:33,z:-22}, {x:33,z:0}, {x:11,z:0},
+            {x:11,z:22}, {x:-11,z:22}, {x:-11,z:0}, {x:-33,z:0}
+        ],
+        rack: { x: 0, apexZ: -10, cueZ: 12 }
+    },
+    CROSS: {
+        label: '十字型',
+        polygon: [
+            {x:-11,z:-33}, {x:11,z:-33}, {x:11,z:-11}, {x:33,z:-11},
+            {x:33,z:11}, {x:11,z:11}, {x:11,z:33}, {x:-11,z:33},
+            {x:-11,z:11}, {x:-33,z:11}, {x:-33,z:-11}, {x:-11,z:-11}
+        ],
+        rack: { x: 0, apexZ: -15, cueZ: 15 }
+    },
+    HEXAGON: {
+        label: '六角形',
+        polygon: (() => {
+            const R = 26, pts = [];
+            for (let k = 0; k < 6; k++) {
+                const a = (-90 + 60 * k) * Math.PI / 180;
+                pts.push({ x: R * Math.cos(a), z: R * Math.sin(a) });
+            }
+            return pts;
+        })(),
+        rack: { x: 0, apexZ: -15, cueZ: 15 }
+    },
+    OCTAGON: {
+        label: '八角形',
+        polygon: (() => {
+            const R = 28, pts = [];
+            for (let k = 0; k < 8; k++) {
+                const a = (-90 + 45 * k) * Math.PI / 180;
+                pts.push({ x: R * Math.cos(a), z: R * Math.sin(a) });
+            }
+            return pts;
+        })(),
+        rack: { x: 0, apexZ: -16, cueZ: 16 }
+    },
+    STAR: {
+        label: '星形',
+        polygon: (() => {
+            const Ro = 30, Ri = 17, pts = [];
+            for (let i = 0; i < 12; i++) {
+                const a = (-90 + 30 * i) * Math.PI / 180;
+                const r = (i % 2 === 0) ? Ro : Ri;
+                pts.push({ x: r * Math.cos(a), z: r * Math.sin(a) });
+            }
+            return pts;
+        })(),
+        rack: { x: 0, apexZ: -14, cueZ: 14 }
+    }
+};
+
+function onVariantToggleChange() {
+    variantModeEnabled = document.getElementById('variant-mode-toggle').checked;
+    document.getElementById('variant-shape-select').style.display = variantModeEnabled ? 'flex' : 'none';
+    fitStartScreen();
+}
+function selectVariantShape(key) {
+    variantShapeKey = key;
+    document.querySelectorAll('.variant-shape-btn').forEach(btn => {
+        btn.classList.toggle('selected', btn.dataset.shape === key);
+    });
+}
+
+// スタート画面の内容を画面サイズに収まるよう自動的に拡大縮小する
+function fitStartScreen() {
+    const el = document.getElementById('start-content');
+    if (!el) return;
+    const availW = window.innerWidth * 0.96;
+    const availH = window.innerHeight * 0.96;
+    const natW = el.offsetWidth;
+    const natH = el.offsetHeight;
+    if (!natW || !natH) return;
+    const scale = Math.min(1, availW / natW, availH / natH);
+    el.style.transform = `scale(${scale})`;
+}
+window.addEventListener('resize', fitStartScreen);
+window.addEventListener('DOMContentLoaded', fitStartScreen);
+if (typeof ResizeObserver !== 'undefined') {
+    const __startContentEl = document.getElementById('start-content');
+    if (__startContentEl) new ResizeObserver(fitStartScreen).observe(__startContentEl);
+}
+fitStartScreen(); // このscriptはbody末尾にあるためDOMは既に読み込み済み。ここで即時実行する
+
+// 設定モーダル開閉
+function openSettings() {
+    const modal = document.getElementById('settings-modal');
+    modal.style.display = 'flex';
+}
+function closeSettings() {
+    const modal = document.getElementById('settings-modal');
+    modal.style.display = 'none';
+}
+// Escキーで閉じる
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeSettings();
+});
+
+document.getElementById('turn-switch').addEventListener('change', (e) => {
+    const statusText = document.getElementById('turn-switch-status');
+    if(e.target.checked) {
+        statusText.innerText = "ON";
+        statusText.style.color = "#4CAF50";
+    } else {
+        statusText.innerText = "OFF (固定)";
+        statusText.style.color = "#FF5252";
+    }
+});
+
+document.getElementById('ui-display-switch').addEventListener('change', (e) => {
+    applyUiVisibility();
+});
+
+function applyUiVisibility() {
+    if (gameState === 'GAMEOVER') {
+        const scoreboard = document.getElementById('scoreboard');
+        scoreboard.style.opacity = '1';
+        scoreboard.style.visibility = 'visible';
+        document.getElementById('minimal-turn-indicator').style.opacity = '0';
+        return;
+    }
+
+    const isVisibleSetting = document.getElementById('ui-display-switch').checked;
+    const scoreboard = document.getElementById('scoreboard');
+    const minimalIndicator = document.getElementById('minimal-turn-indicator');
+    
+    if (isVisibleSetting) {
+        if (shotInProgress) {
+            scoreboard.style.opacity = '0';
+            scoreboard.style.visibility = 'hidden';
+            minimalIndicator.style.opacity = '1'; 
+        } else {
+            if (scoreboard.style.opacity === '1') {
+                minimalIndicator.style.opacity = '0'; 
+            } else {
+                minimalIndicator.style.opacity = '1'; 
+            }
+        }
+    } else {
+        scoreboard.style.opacity = '0';
+        scoreboard.style.visibility = 'hidden';
+        minimalIndicator.style.opacity = '1';
+    }
+
+    updateSkillUiVisibility();
+}
+
+// スキルモード関連UIの表示制御
+function updateSkillUiVisibility() {
+    const btn = document.getElementById('skill-btn');
+    if (!btn) return;
+    const chargesLeft = playerSkillCharges[currentPlayer] || 0;
+    const canUseSkill = skillModeEnabled && gameState === 'PLAYING' && !shotInProgress &&
+        chargesLeft > 0 && !activeShotSkill && !cloneSkill.active &&
+        obstacleSkillArmedTiming === null && !obstaclePlacementRemaining;
+    btn.style.display = canUseSkill ? 'block' : 'none';
+    document.getElementById('skill-charges-left').textContent = chargesLeft;
+
+}
+
+function createBallTexture(colorStr, num) {
+    const canvas = document.createElement('canvas');
+    canvas.width = 256; canvas.height = 256;
+    const ctx = canvas.getContext('2d');
+    
+    if (num === 0) {
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(0,0,256,256);
+    } else if (num >= 9) {
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, 256, 256);
+        ctx.fillStyle = colorStr; ctx.fillRect(0, 64, 256, 128);
+    } else {
+        ctx.fillStyle = colorStr; ctx.fillRect(0, 0, 256, 256);
+    }
+
+    if (num > 0) {
+        ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(128, 128, 45, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = '#000000'; ctx.font = 'bold 50px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(num, 128, 131);
+        
+        if (num === 9) {
+            ctx.strokeStyle = '#000'; ctx.lineWidth = 4;
+            ctx.beginPath(); ctx.moveTo(95, 165); ctx.lineTo(161, 165); ctx.stroke();
+        }
+    }
+    return new THREE.CanvasTexture(canvas);
+}
+
+class BilliardBall {
+    constructor(x, z, colorStr, isCue = false, num = 0) {
+        this.isCue = isCue; this.num = num;
+        this.vx = 0; this.vz = 0;
+        this.spinX = 0; this.spinY = 0; 
+        this.active = true;
+        this.camDistance = 0; 
+        this.isFalling = false;
+        this.isMoving = false; // 高速化用の移動フラグ
+        this.mass = 1;         // スキル「マグナム」用（通常は1）
+        this.isClone = false;  // スキル「増殖」用の分身手玉フラグ
+        
+        const geometry = new THREE.SphereGeometry(BALL_R, 32, 32);
+        const material = new THREE.MeshStandardMaterial({ map: createBallTexture(colorStr, num), roughness: 0.12, metalness: 0.1 });
+        this.mesh = new THREE.Mesh(geometry, material);
+        this.mesh.position.set(x, BALL_R, z);
+        this.mesh.castShadow = true; this.mesh.receiveShadow = true;
+        scene.add(this.mesh);
+
+        this.labelEl = document.createElement('div');
+        this.labelEl.className = isCue ? 'ball-label cue' : 'ball-label';
+        this.setLabelText();
+        document.getElementById('labels-container').appendChild(this.labelEl);
+    }
+
+    setLabelText() {
+        if (this.isClone) { this.labelEl.innerText = '分身'; return; }
+        if (this.isCue) {
+            if (isFreeBallMode && viewMode === 'OVERVIEW') {
+                this.labelEl.innerText = 'クリックで再配置';
+            } else {
+                this.labelEl.innerText = '手球';
+            }
+            return;
+        }
+        if (gameMode === '8BALL' && this.num === 8) {
+            this.labelEl.innerText = '8 [黒球]';
+        } else {
+            this.labelEl.innerText = this.num;
+        }
+    }
+    
+    update(dtFactor, skipVisualUpdate = false) {
+        if (!this.active || this.isFalling) return;
+
+        let speed = Math.hypot(this.vx, this.vz);
+        
+        // 物理的に静止している場合は計算を早期スキップ
+        if (speed === 0 && Math.abs(this.spinX) < 0.05 && Math.abs(this.spinY) < 0.05) {
+            this.spinX = 0; this.spinY = 0;
+            this.isMoving = false;
+            return;
+        }
+        this.isMoving = true;
+        
+        this.mesh.position.x += this.vx * dtFactor; 
+        this.mesh.position.z += this.vz * dtFactor;
+        
+        let currentFriction = 0.985; 
+        if (speed > 0) {
+            if (speed > 0.08) {
+                currentFriction = 0.994; 
+            } else {
+                let t = speed / 0.08;
+                currentFriction = THREE.MathUtils.lerp(0.980, 0.994, t);
+            }
+        }
+        currentFriction = Math.pow(currentFriction, dtFactor);
+
+        if (speed > 0.0002 || Math.abs(this.spinY) > 0.05) {
+            if (!skipVisualUpdate) {
+                this.mesh.rotateOnWorldAxis(new THREE.Vector3(0, 0, -1), (this.vx * dtFactor) / BALL_R);
+                this.mesh.rotateOnWorldAxis(new THREE.Vector3(1, 0, 0), (this.vz * dtFactor) / BALL_R);
+            }
+            
+            let dirX = speed > 0 ? this.vx / speed : 0;
+            let dirZ = speed > 0 ? this.vz / speed : -1;
+            if (speed > 0) {
+                let curveEffect = this.spinX * 0.0012 * dtFactor; 
+                this.vx += -dirZ * curveEffect; 
+                this.vz += dirX * curveEffect;
+            }
+            
+            let spinDriveX = 0;
+            let spinDriveZ = 0;
+            let spinCoef = this.spinY < 0 ? 0.0001 : 0.022;
+
+            if (speed > 0.01) {
+                spinDriveX = dirX * this.spinY * spinCoef * dtFactor;
+                spinDriveZ = dirZ * this.spinY * spinCoef * dtFactor;
+            } else {
+                let backAngle = aimAngle;
+                spinDriveX = -Math.sin(backAngle) * this.spinY * spinCoef * dtFactor;
+                spinDriveZ = -Math.cos(backAngle) * this.spinY * spinCoef * dtFactor;
+            }
+            this.vx += spinDriveX;
+            this.vz += spinDriveZ;
+        }
+        
+        if (!skipVisualUpdate) {
+            this.mesh.rotateOnWorldAxis(new THREE.Vector3(0, 1, 0), this.spinX * 0.05 * dtFactor);
+        }
+        
+        // 空気抵抗の適用
+        if (speed > 0) {
+            let dragForce = AIR_DRAG_COEF * (speed * speed) * dtFactor;
+            let airDragFactor = Math.max(0, 1.0 - (dragForce / speed));
+            this.vx *= airDragFactor;
+            this.vz *= airDragFactor;
+        }
+
+        // 床面摩擦
+        this.vx *= currentFriction; 
+        this.vz *= currentFriction;
+        
+        this.spinX *= Math.pow(SPIN_FRICTION_X, dtFactor); 
+        this.spinY *= Math.pow(SPIN_FRICTION_Y, dtFactor);
+        
+        if (speed < STOP_THRESHOLD && Math.abs(this.spinX) < 0.05 && Math.abs(this.spinY) < 0.05) { 
+            this.vx = 0; this.vz = 0; this.spinX = 0; this.spinY = 0;
+            this.isMoving = false;
+        }
+
+        if (!skipVisualUpdate) {
+            this.updateLabelVisuals();
+        }
+    }
+
+    updateLabelVisuals() {
+        if (!this.active || this.isCue) return;
+        
+        this.labelEl.classList.remove('low-group', 'high-group', 'my-target');
+
+        if (gameMode === '8BALL') {
+            if (this.num >= 1 && this.num <= 7) {
+                this.labelEl.classList.add('low-group');
+            } else if (this.num >= 9 && this.num <= 15) {
+                this.labelEl.classList.add('high-group');
+            } else if (this.num === 8) {
+                if (is8BallTargetNow()) {
+                    this.labelEl.classList.add('my-target');
+                }
+            }
+        } else {
+            let minTarget = getLowestTargetBall();
+            if (this.num === minTarget) this.labelEl.classList.add('my-target');
+        }
+    }
+
+    projectLabelPosition() {
+        if (!this.active || !this.labelEl || gameState === 'GAMEOVER' || this.isFalling) {
+            if(this.labelEl) this.labelEl.style.display = 'none';
+            return;
+        }
+        
+        let wp = new THREE.Vector3();
+        this.mesh.getWorldPosition(wp);
+        
+        this.camDistance = camera.position.distanceTo(wp);
+
+        wp.y += BALL_R * 1.3;
+        wp.project(camera);
+        
+        if(wp.z > 1) { this.labelEl.style.display = 'none'; return; }
+
+        let x = (wp.x * .5 + .5) * window.innerWidth;
+        let y = (-(wp.y * .5) + .5) * window.innerHeight;
+
+        if (viewMode === 'AIMING') {
+            const mapH = window.innerHeight * 0.32;
+            const mapW = mapH * (30 / 60);
+            if (x > window.innerWidth - mapW && y < mapH) {
+                this.labelEl.style.display = 'none'; return;
+            }
+        }
+
+        this.labelEl.style.display = 'block';
+        this.labelEl.style.left = x + 'px'; 
+        this.labelEl.style.top = y + 'px';
+    }
+}
+
+function updateLabelsDepthOrder() {
+    let sorted = balls.filter(b => b.active && b.labelEl && !b.isBomb).sort((a, b) => a.camDistance - b.camDistance);
+    sorted.forEach((ball, index) => {
+        let zIndexBase = 100 + (sorted.length - index);
+        ball.labelEl.style.zIndex = zIndexBase;
+    });
+    // ボムラベルを最前面に
+    bombBalls.forEach(b => {
+        if (b.active && b.labelEl) b.labelEl.style.zIndex = 200;
+    });
+}
+
+function startGame(mode) {
+    gameMode = mode;
+    bombModeEnabled = document.getElementById('bomb-mode-toggle').checked;
+
+    // ポケットの大きさを確定（壁・クッションの位置や長さはPOCKET_RADIUSを元に自動計算される）
+    const pocketScale = parseFloat(document.getElementById('pocket-size-slider-ingame').value) || 1.0;
+    POCKET_RADIUS = POCKET_RADIUS_BASE * pocketScale;
+
+    // スキルモード設定の確定
+    skillModeEnabled = document.getElementById('skill-mode-toggle').checked;
+    skillChargesSetting = parseInt(document.getElementById('skill-charges-slider').value) || 3;
+    playerSkillCharges = { 1: skillChargesSetting, 2: skillChargesSetting };
+    activeShotSkill = null; magnumExplodePending = false; phaseThroughRemaining = 0;
+    foresightActive = false; cloneSkill = { active: false, count: 0, totalRequired: 0, clones: [], shotsTaken: 0, currentShooter: null };
+    obstacleSkillArmedTiming = null; pendingOpponentWallFor = null;
+
+    // 変則テーブル設定の確定（「形状なし」を選んだ場合は通常の長方形テーブルのまま障害物だけ追加する）
+    ACTIVE_VARIANT_SHAPE = (variantModeEnabled && variantShapeKey !== 'NONE') ? variantShapeKey : null;
+    OBSTACLE_COUNTS = {
+        mountain: parseInt(document.getElementById('obstacle-mountain').value) || 0,
+        bumper: parseInt(document.getElementById('obstacle-bumper').value) || 0,
+        wall: parseInt(document.getElementById('obstacle-wall').value) || 0
+    };
+
+    document.getElementById('start-overlay').style.display = 'none';
+    
+    let modeTitle = mode === '9BALL' ? '9-BALL MODE' : '8-BALL MODE';
+    if (bombModeEnabled) modeTitle += '  💣';
+    if (skillModeEnabled) modeTitle += '  🎯';
+    if (ACTIVE_VARIANT_SHAPE) {
+        modeTitle += '  🔷' + VARIANT_SHAPES[ACTIVE_VARIANT_SHAPE].label;
+    } else if (variantModeEnabled && (OBSTACLE_COUNTS.mountain + OBSTACLE_COUNTS.bumper + OBSTACLE_COUNTS.wall) > 0) {
+        modeTitle += '  🪨障害物';
+    }
+    document.getElementById('game-mode-title').innerText = modeTitle;
+
+    // ゲーム内ボムトグルの初期化
+    const bombToggleRow = document.getElementById('bomb-toggle-row');
+    const bombIngame = document.getElementById('bomb-mode-ingame');
+    bombToggleRow.style.display = 'flex';
+    bombIngame.checked = bombModeEnabled;
+    updateBombToggleStatus();
+
+    const bombSliders = document.getElementById('bomb-sliders');
+    const sliderForce  = document.getElementById('slider-force');
+    const sliderRadius = document.getElementById('slider-radius');
+    const valForce     = document.getElementById('val-force');
+    const valRadius    = document.getElementById('val-radius');
+
+    function syncBombSliders() {
+        bombSliders.style.display = bombModeEnabled ? 'flex' : 'none';
+    }
+    syncBombSliders();
+
+    bombIngame.addEventListener('change', () => {
+        bombModeEnabled = bombIngame.checked;
+        updateBombToggleStatus();
+        syncBombSliders();
+        if (bombModeEnabled && bombBalls.length === 0) {
+            spawnBombBall();
+        } else if (!bombModeEnabled && bombBalls.length > 0) {
+            removeBombBall();
+        }
+    });
+
+    sliderForce.addEventListener('input', () => {
+        BOMB_FORCE = parseFloat(sliderForce.value);
+        valForce.innerText = BOMB_FORCE.toFixed(1);
+    });
+    sliderRadius.addEventListener('input', () => {
+        BOMB_RADIUS = parseInt(sliderRadius.value);
+        valRadius.innerText = BOMB_RADIUS;
+    });
+
+    init();
+}
+
+function updateBombToggleStatus() {
+    const status = document.getElementById('bomb-switch-status');
+    if (bombModeEnabled) {
+        status.innerText = 'ON 💥';
+        status.style.color = '#ff9933';
+    } else {
+        status.innerText = 'OFF';
+        status.style.color = '#888';
+    }
+}
+
+function init() {
+    scene = new THREE.Scene(); scene.background = new THREE.Color(0x111111);
+    camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
+    
+    overviewCamera = new THREE.PerspectiveCamera(45, 30 / 60, 0.1, 1000);
+    overviewCamera.position.set(0, 72, 0); overviewCamera.lookAt(0, 0, 0);
+
+    renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true; renderer.autoClear = false; 
+    document.getElementById('canvas-container').appendChild(renderer.domElement);
+
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.5); scene.add(ambientLight);
+    const dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
+    dirLight.position.set(10, 40, 20); dirLight.castShadow = true;
+    dirLight.shadow.mapSize.width = 2048; dirLight.shadow.mapSize.height = 2048;
+    scene.add(dirLight);
+
+    createTable3D(); 
+    rebuildPocketCallPanel();
+    createBalls3D();
+    bombBalls = []; bombBall = null;
+    if (bombModeEnabled) spawnBombBall();
+    createGuideLine();
+
+    hitMarker = new THREE.Mesh(new THREE.SphereGeometry(0.12, 16, 16), new THREE.MeshBasicMaterial({color: 0xff0000, depthTest: false}));
+    hitMarker.renderOrder = 999; hitMarker.visible = false; scene.add(hitMarker);
+
+    window.addEventListener('keydown', (e) => {
+        keys[e.key] = true;
+        if (e.code === 'KeyA' || e.key === 'a' || e.key === 'A') keys['A_KEY'] = true;
+        if (e.code === 'KeyD' || e.key === 'd' || e.key === 'D') keys['D_KEY'] = true;
+        if (e.code === 'KeyW' || e.key === 'w' || e.key === 'W') keys['W_KEY'] = true;
+        if (e.code === 'KeyS' || e.key === 's' || e.key === 'S') keys['S_KEY'] = true;
+
+        if (e.code === 'Space') {
+            if (!areBallsStopped()) {
+                fastForwardPhysics();
+            }
+        }
+
+        if (gameState !== 'PLAYING') return;
+
+        if (e.key === 'ArrowUp') { 
+            viewMode = 'OVERVIEW'; 
+            if (isFreeBallMode) {
+                document.getElementById('status').innerText = "視点: 俯瞰 (FREE BALL)";
+                cueBall.labelEl.classList.add('freeball');
+                cueBall.setLabelText();
+            } else {
+                document.getElementById('status').innerText = "視点: 俯瞰 (OVERVIEW)"; 
+            }
+            document.getElementById('spin-indicator').style.display = 'none';
+            document.getElementById('pocket-call-panel').style.display = 'none'; 
+            
+            document.getElementById('minimal-turn-indicator').style.right = '20px';
+            document.getElementById('minimal-turn-indicator').style.left = 'auto';
+        }
+        if (e.key === 'ArrowDown' && areBallsStopped()) { 
+            if (cloneSkill.active && cloneSkill.shotsTaken <= cloneSkill.totalRequired) {
+                openCloneShotPanel();
+                return;
+            }
+            viewMode = 'AIMING'; 
+            aimElevation = 0.05; 
+            document.getElementById('status').innerText = "視点: プレイヤー (AIMING)"; 
+            document.getElementById('spin-indicator').style.display = 'block';
+            
+            if (isFreeBallMode) {
+                cueBall.labelEl.classList.remove('freeball');
+                cueBall.setLabelText();
+            }
+
+            if (gameMode === '8BALL' && is8BallTargetNow()) {
+                document.getElementById('pocket-call-panel').style.display = 'flex';
+                selectCalledPocket(calledPocket); 
+            } else {
+                document.getElementById('pocket-call-panel').style.display = 'none';
+            }
+            
+            document.getElementById('minimal-turn-indicator').style.right = 'auto';
+            document.getElementById('minimal-turn-indicator').style.left = '20px';
+            
+            resetSpinVisual();
+            triggerUiTimer();
+        }
+    });
+
+    window.addEventListener('keyup', (e) => {
+        keys[e.key] = false;
+        if (e.code === 'KeyA' || e.key === 'a' || e.key === 'A') keys['A_KEY'] = false;
+        if (e.code === 'KeyD' || e.key === 'd' || e.key === 'D') keys['D_KEY'] = false;
+        if (e.code === 'KeyW' || e.key === 'w' || e.key === 'W') keys['W_KEY'] = false;
+        if (e.code === 'KeyS' || e.key === 's' || e.key === 'S') keys['S_KEY'] = false;
+    });
+
+    window.addEventListener('mousedown', onMouseDown);
+    window.addEventListener('mousemove', onMouseMove);
+    window.addEventListener('mouseup', onMouseUp);
+    window.addEventListener('resize', onWindowResize);
+
+    updateGameUI();
+    triggerUiTimer();
+    animate();
+}
+
+function is8BallTargetNow() {
+    let group = playerGroup[currentPlayer];
+    if (!group) return false; 
+    
+    let hasGroupBalls = balls.some(b => b.active && !b.isCue && !b.isBomb && b.num !== 8 && 
+        ((group === 'LOW' && b.num <= 7) || (group === 'HIGH' && b.num >= 9))
+    );
+    return !hasGroupBalls; 
+}
+
+function createCustomCushionMesh(vertices, material) {
+    const geometry = new THREE.BufferGeometry();
+    const indices = [
+        0, 1, 2,   2, 3, 0, 
+        4, 5, 6,   6, 7, 4, 
+        0, 4, 5,   5, 1, 0, 
+        1, 5, 6,   6, 2, 1, 
+        2, 6, 7,   7, 3, 2, 
+        3, 7, 4,   4, 0, 3  
+    ];
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+    geometry.setIndex(indices);
+    geometry.computeVertexNormals();
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.castShadow = true; mesh.receiveShadow = true;
+    return mesh;
+}
+
+function createTable3D() {
+    if (ACTIVE_VARIANT_SHAPE) {
+        createVariantTable3D(ACTIVE_VARIANT_SHAPE);
+        return;
+    }
+
+    // 通常の長方形テーブル（変則テーブル関連の状態をリセット）
+    currentTablePolygon = null;
+    currentTablePolygonExpanded = null;
+    obstacles = [];
+    obstacleMeshes.forEach(m => scene.remove(m));
+    obstacleMeshes = [];
+    skillWalls.forEach(sw => scene.remove(sw.mesh));
+    skillWalls = [];
+    pockets = [
+        { x: -TABLE_W/2, z: -TABLE_L/2, name: "左上 (コーナー)" },
+        { x:  TABLE_W/2, z: -TABLE_L/2, name: "右上 (コーナー)" },
+        { x: -TABLE_W/2, z: 0,           name: "左中 (サイド)" },
+        { x:  TABLE_W/2, z: 0,           name: "右中 (サイド)" },
+        { x: -TABLE_W/2, z:  TABLE_L/2, name: "左下 (コーナー)" },
+        { x:  TABLE_W/2, z:  TABLE_L/2, name: "右下 (コーナー)" }
+    ];
+
+    tableCloth = new THREE.Mesh(new THREE.BoxGeometry(TABLE_W, 0.2, TABLE_L), new THREE.MeshStandardMaterial({ color: 0x0a6c36, roughness: 0.6 }));
+    tableCloth.position.y = -0.1; tableCloth.receiveShadow = true; scene.add(tableCloth);
+
+    const frameMat = new THREE.MeshStandardMaterial({ color: 0x3d2314, roughness: 0.4 });
+    const h = 1.0;  
+    const w = 2.0;  
+
+    const pCornerDist = POCKET_RADIUS * 0.707;
+    const xOuter = TABLE_W / 2 + w;
+    const xInner = TABLE_W / 2;
+    const zOuter = TABLE_L / 2 + w;
+    const zInner = TABLE_L / 2;
+
+    visualFramerails = [];
+
+    let leftTopVerts = [
+        -xOuter, 0, -zInner + pCornerDist,        -xInner, 0, -zInner + POCKET_RADIUS,
+        -xInner, 0, -POCKET_RADIUS,               -xOuter, 0, -POCKET_RADIUS,
+        -xOuter, h, -zInner + pCornerDist,        -xInner, h, -zInner + POCKET_RADIUS + 0.5,
+        -xInner, h, -POCKET_RADIUS - 0.5,          -xOuter, h, -POCKET_RADIUS
+    ];
+    let m1 = createCustomCushionMesh(leftTopVerts, frameMat); scene.add(m1); visualFramerails.push(m1);
+
+    let leftBottomVerts = [
+        -xOuter, 0,  POCKET_RADIUS,               -xInner, 0,  POCKET_RADIUS,
+        -xInner, 0,  zInner - POCKET_RADIUS,       -xOuter, 0,  zInner - pCornerDist,
+        -xOuter, h,  POCKET_RADIUS,               -xInner, h,  POCKET_RADIUS + 0.5,
+        -xInner, h,  zInner - POCKET_RADIUS - 0.5, -xOuter, h,  zInner - pCornerDist
+    ];
+    let m2 = createCustomCushionMesh(leftBottomVerts, frameMat); scene.add(m2); visualFramerails.push(m2);
+
+    let rightTopVerts = [
+        xInner, 0, -zInner + POCKET_RADIUS,       xOuter, 0, -zInner + pCornerDist,
+        xOuter, 0, -POCKET_RADIUS,                xInner, 0, -POCKET_RADIUS,
+        xInner, h, -zInner + POCKET_RADIUS + 0.5, xOuter, h, -zInner + pCornerDist,
+        xOuter, h, -POCKET_RADIUS,                xInner, h, -POCKET_RADIUS - 0.5
+    ];
+    let m3 = createCustomCushionMesh(rightTopVerts, frameMat); scene.add(m3); visualFramerails.push(m3);
+
+    let rightBottomVerts = [
+        xInner, 0,  POCKET_RADIUS,                xOuter, 0,  POCKET_RADIUS,
+        xOuter, 0,  zInner - pCornerDist,        xInner, 0,  zInner - POCKET_RADIUS,
+        xInner, h,  POCKET_RADIUS + 0.5,          xOuter, h,  POCKET_RADIUS,
+        xOuter, h,  zInner - pCornerDist,        xInner, h,  zInner - POCKET_RADIUS - 0.5
+    ];
+    let m4 = createCustomCushionMesh(rightBottomVerts, frameMat); scene.add(m4); visualFramerails.push(m4);
+
+    let topVerts = [
+        -xInner + POCKET_RADIUS, 0, -zInner,       xInner - POCKET_RADIUS, 0, -zInner,
+         xInner - pCornerDist,   0, -zOuter,      -xInner + pCornerDist,   0, -zOuter,
+        -xInner + POCKET_RADIUS + 0.5, h, -zInner, xInner - POCKET_RADIUS - 0.5, h, -zInner,
+         xInner - pCornerDist,   h, -zOuter,      -xInner + pCornerDist,   h, -zOuter
+    ];
+    let m5 = createCustomCushionMesh(topVerts, frameMat); scene.add(m5); visualFramerails.push(m5);
+
+    let bottomVerts = [
+        -xInner + POCKET_RADIUS, 0,  zInner,      -xInner + pCornerDist,   0,  zOuter,
+         xInner - pCornerDist,   0,  zOuter,       xInner - POCKET_RADIUS, 0,  zInner,
+        -xInner + POCKET_RADIUS + 0.5, h,  zInner, -xInner + pCornerDist,   h,  zOuter,
+         xInner - pCornerDist,   h,  zOuter,       xInner - POCKET_RADIUS - 0.5, h,  zInner
+    ];
+    let m6 = createCustomCushionMesh(bottomVerts, frameMat); scene.add(m6); visualFramerails.push(m6);
+
+    const railW = 1.5; 
+    const railTop = new THREE.Mesh(new THREE.BoxGeometry(TABLE_W + w*2 + railW*2, h, railW), frameMat);
+    railTop.position.set(0, h/2, -zOuter - railW/2); railTop.castShadow = railTop.receiveShadow = true; scene.add(railTop); visualFramerails.push(railTop);
+
+    const railBottom = new THREE.Mesh(new THREE.BoxGeometry(TABLE_W + w*2 + railW*2, h, railW), frameMat);
+    railBottom.position.set(0, h/2, zOuter + railW/2); railBottom.castShadow = railBottom.receiveShadow = true; scene.add(railBottom); visualFramerails.push(railBottom);
+
+    const railLeft = new THREE.Mesh(new THREE.BoxGeometry(railW, h, TABLE_L + w*2), frameMat);
+    railLeft.position.set(-xOuter - railW/2, h/2, 0); railLeft.castShadow = railLeft.receiveShadow = true; scene.add(railLeft); visualFramerails.push(railLeft);
+
+    const railRight = new THREE.Mesh(new THREE.BoxGeometry(railW, h, TABLE_L + w*2), frameMat);
+    railRight.position.set(xOuter + railW/2, h/2, 0); railRight.castShadow = railRight.receiveShadow = true; scene.add(railRight); visualFramerails.push(railRight);
+
+    const topThickness = 0.08; 
+    const railTotalWidth = railW + w;
+    const longRailLen = zInner - POCKET_RADIUS - pCornerDist;
+    const longRailZOffset = POCKET_RADIUS + longRailLen / 2;
+
+    const trLeftTop = new THREE.Mesh(new THREE.BoxGeometry(railTotalWidth, topThickness, longRailLen), frameMat);
+    trLeftTop.position.set(-xOuter + (w - railW)/2, h + topThickness/2, -longRailZOffset);
+    trLeftTop.castShadow = trLeftTop.receiveShadow = true; scene.add(trLeftTop); visualFramerails.push(trLeftTop);
+
+    const trLeftBottom = new THREE.Mesh(new THREE.BoxGeometry(railTotalWidth, topThickness, longRailLen), frameMat);
+    trLeftBottom.position.set(-xOuter + (w - railW)/2, h + topThickness/2, longRailZOffset);
+    trLeftBottom.castShadow = trLeftBottom.receiveShadow = true; scene.add(trLeftBottom); visualFramerails.push(trLeftBottom);
+
+    const trRightTop = new THREE.Mesh(new THREE.BoxGeometry(railTotalWidth, topThickness, longRailLen), frameMat);
+    trRightTop.position.set(xOuter - (w - railW)/2, h + topThickness/2, -longRailZOffset);
+    trRightTop.castShadow = trRightTop.receiveShadow = true; scene.add(trRightTop); visualFramerails.push(trRightTop);
+
+    const trRightBottom = new THREE.Mesh(new THREE.BoxGeometry(railTotalWidth, topThickness, longRailLen), frameMat);
+    trRightBottom.position.set(xOuter - (w - railW)/2, h + topThickness/2, longRailZOffset);
+    trRightBottom.castShadow = trRightBottom.receiveShadow = true; scene.add(trRightBottom); visualFramerails.push(trRightBottom);
+
+    const shortRailLen = (xInner - POCKET_RADIUS) * 2;
+    const trTopEdge = new THREE.Mesh(new THREE.BoxGeometry(shortRailLen, topThickness, railTotalWidth), frameMat);
+    trTopEdge.position.set(0, h + topThickness/2, -zOuter + (w - railW)/2);
+    trTopEdge.castShadow = trTopEdge.receiveShadow = true; scene.add(trTopEdge); visualFramerails.push(trTopEdge);
+
+    const trBottomEdge = new THREE.Mesh(new THREE.BoxGeometry(shortRailLen, topThickness, railTotalWidth), frameMat);
+    trBottomEdge.position.set(0, h + topThickness/2, zOuter - (w - railW)/2);
+    trBottomEdge.castShadow = trBottomEdge.receiveShadow = true; scene.add(trBottomEdge); visualFramerails.push(trBottomEdge);
+
+    pockets.forEach(p => {
+        const rim = new THREE.Mesh(new THREE.CylinderGeometry(POCKET_RADIUS + 0.1, POCKET_RADIUS + 0.1, 0.4, 32), new THREE.MeshBasicMaterial({ color: 0x151515 }));
+        rim.position.set(p.x, -0.35, p.z); scene.add(rim);
+
+        const cup = new THREE.Mesh(new THREE.CylinderGeometry(POCKET_RADIUS, POCKET_RADIUS - 0.1, 3.5, 32), new THREE.MeshStandardMaterial({ color: 0x0a0a0a, roughness: 0.5 }));
+        cup.position.set(p.x, -2.0, p.z); cup.receiveShadow = true; scene.add(cup);
+    });
+
+    tableWalls = [
+        { x1: -TABLE_W/2 + POCKET_RADIUS, z1: -TABLE_L/2, x2: TABLE_W/2 - POCKET_RADIUS, z2: -TABLE_L/2 },
+        { x1: -TABLE_W/2 + POCKET_RADIUS, z1: TABLE_L/2,  x2: TABLE_W/2 - POCKET_RADIUS, z2: TABLE_L/2 },
+        { x1: -TABLE_W/2, z1: -TABLE_L/2 + POCKET_RADIUS, x2: -TABLE_W/2, z2: -POCKET_RADIUS },
+        { x1: -TABLE_W/2, z1: POCKET_RADIUS,              x2: -TABLE_W/2, z2: TABLE_L/2 - POCKET_RADIUS },
+        { x1: TABLE_W/2,  z1: -TABLE_L/2 + POCKET_RADIUS, x2: TABLE_W/2,  z2: -POCKET_RADIUS },
+        { x1: TABLE_W/2,  z1: POCKET_RADIUS,              x2: TABLE_W/2,  z2: TABLE_L/2 - POCKET_RADIUS },
+
+        { x1: -TABLE_W/2, z1: -POCKET_RADIUS, x2: -xOuter, z2: -POCKET_RADIUS },
+        { x1: -TABLE_W/2, z1: POCKET_RADIUS,  x2: -xOuter, z2: POCKET_RADIUS },
+        { x1: TABLE_W/2,  z1: -POCKET_RADIUS, x2: xOuter,  z2: -POCKET_RADIUS },
+        { x1: TABLE_W/2,  z1: POCKET_RADIUS,  x2: xOuter,  z2: POCKET_RADIUS },
+
+        { x1: -TABLE_W/2 + POCKET_RADIUS, z1: -TABLE_L/2, x2: -TABLE_W/2 + pCornerDist, z2: -zOuter },
+        { x1:  TABLE_W/2 - POCKET_RADIUS, z1: -TABLE_L/2, x2:  TABLE_W/2 - pCornerDist, z2: -zOuter },
+        { x1: -TABLE_W/2 + POCKET_RADIUS, z1:  TABLE_L/2, x2: -TABLE_W/2 + pCornerDist, z2:  zOuter },
+        { x1:  TABLE_W/2 - POCKET_RADIUS, z1:  TABLE_L/2, x2:  TABLE_W/2 - pCornerDist, z2:  zOuter },
+
+        { x1: -xOuter, z1: -zOuter, x2: xOuter, z2: -zOuter }, 
+        { x1: -xOuter, z1: zOuter,  x2: xOuter, z2: zOuter },  
+        { x1: -xOuter, z1: -zOuter, x2: -xOuter, z2: zOuter }, 
+        { x1: xOuter,  z1: -zOuter, x2: xOuter,  z2: zOuter }  
+    ];
+
+    // 変則テーブルで形状を選ばず「障害物のみ」ONにした場合、通常の長方形テーブルに障害物を追加する
+    if (variantModeEnabled) {
+        const rectPoly = [
+            { x: -TABLE_W/2, z: -TABLE_L/2 }, { x: TABLE_W/2, z: -TABLE_L/2 },
+            { x: TABLE_W/2,  z:  TABLE_L/2 }, { x: -TABLE_W/2, z:  TABLE_L/2 }
+        ];
+        generateObstacles(rectPoly, pockets, { x: 0, apexZ: -15, cueZ: 15 });
+        createObstacles3D();
+    }
+}
+
+// ===== 変則テーブル 生成システム =====
+
+function polygonSignedArea(poly) {
+    let area = 0;
+    for (let i = 0; i < poly.length; i++) {
+        const a = poly[i], b = poly[(i + 1) % poly.length];
+        area += a.x * b.z - b.x * a.z;
+    }
+    return area / 2;
+}
+
+// 頂点iが凸角かどうか判定（凸角には自動的にポケットを配置する）
+function isConvexVertex(poly, i, orientationSign) {
+    const n = poly.length;
+    const prev = poly[(i - 1 + n) % n];
+    const cur = poly[i];
+    const next = poly[(i + 1) % n];
+    const v1x = cur.x - prev.x, v1z = cur.z - prev.z;
+    const v2x = next.x - cur.x, v2z = next.z - cur.z;
+    const cross = v1x * v2z - v1z * v2x;
+    return (cross * orientationSign) > 0;
+}
+
+function pointInPolygon(x, z, poly) {
+    let inside = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+        const xi = poly[i].x, zi = poly[i].z, xj = poly[j].x, zj = poly[j].z;
+        const intersect = ((zi > z) !== (zj > z)) &&
+            (x < (xj - xi) * (z - zi) / (zj - zi) + xi);
+        if (intersect) inside = !inside;
+    }
+    return inside;
+}
+
+// 安全装置用：本来の外周から少し外側まで広げたポリゴン（誤検知防止のマージン）
+function buildExpandedPolygon(poly, margin) {
+    let cx = 0, cz = 0;
+    poly.forEach(p => { cx += p.x; cz += p.z; });
+    cx /= poly.length; cz /= poly.length;
+    return poly.map(p => {
+        const dx = p.x - cx, dz = p.z - cz;
+        const len = Math.hypot(dx, dz) || 1;
+        return { x: p.x + dx / len * margin, z: p.z + dz / len * margin };
+    });
+}
+
+// 頂点の内角に応じて、クッションの切り欠き距離を「ポケット円に接するクッション線」として
+// 正しく計算する（頂点から接点までの距離は R / tan(内角/2) が幾何学的に正しい）。
+// あわせて、鈍角の頂点でも球が確実に通れるだけの最低限の口の広さを確保する。
+function computeTrimDistance(poly, i) {
+    const n = poly.length;
+    const prev = poly[(i - 1 + n) % n];
+    const cur = poly[i];
+    const next = poly[(i + 1) % n];
+    const ax = prev.x - cur.x, az = prev.z - cur.z;
+    const bx = next.x - cur.x, bz = next.z - cur.z;
+    const la = Math.hypot(ax, az), lb = Math.hypot(bx, bz);
+    if (la < 0.001 || lb < 0.001) return POCKET_RADIUS;
+    let cosA = (ax * bx + az * bz) / (la * lb);
+    cosA = Math.max(-1, Math.min(1, cosA));
+    const angle = Math.acos(cosA); // 頂点の内角
+    const sinHalf = Math.max(Math.sin(angle / 2), 0.05);
+    const tanHalf = Math.max(Math.tan(angle / 2), 0.05);
+
+    // ポケット円に接する位置（正しい幾何学：接点までの距離 = R / tan(θ/2)）
+    const dTangent = POCKET_RADIUS / tanHalf;
+    // 球が確実に通れる最低限の開口幅を保証する（鈍角の頂点では接線位置だけでは狭すぎる場合がある）
+    const minMouth = BALL_R * 2 + 1.2;
+    const dBallSafety = minMouth / (2 * sinHalf);
+
+    let d = Math.max(dTangent, dBallSafety);
+    d = Math.min(d, la * 0.45, lb * 0.45);
+    return Math.max(d, POCKET_RADIUS * 0.5);
+}
+
+// ポリゴンの各辺からポケット分だけ切り欠いたクッション線分を生成
+function buildVariantWalls(poly, trimDistances) {
+    const n = poly.length;
+    const walls = [];
+    for (let i = 0; i < n; i++) {
+        const a = poly[i], b = poly[(i + 1) % n];
+        let ax = a.x, az = a.z, bx = b.x, bz = b.z;
+        const dx = bx - ax, dz = bz - az;
+        const len = Math.hypot(dx, dz);
+        if (len < 0.001) continue;
+        const ux = dx / len, uz = dz / len;
+        const trimA = trimDistances[i] || 0;
+        const trimB = trimDistances[(i + 1) % n] || 0;
+        ax += ux * trimA; az += uz * trimA;
+        bx -= ux * trimB; bz -= uz * trimB;
+        walls.push({ x1: ax, z1: az, x2: bx, z2: bz });
+    }
+    return walls;
+}
+
+function createVariantTable3D(shapeKey) {
+    const cfg = VARIANT_SHAPES[shapeKey];
+    const poly = cfg.polygon;
+    currentTablePolygon = poly;
+    currentTablePolygonExpanded = buildExpandedPolygon(poly, 3.0);
+
+    // 凸頂点を検出してポケットとして登録し、頂点ごとの切り欠き距離も計算する
+    const area = polygonSignedArea(poly);
+    const sign = area >= 0 ? 1 : -1;
+    const pocketNames = ['①', '②', '③', '④', '⑤', '⑥', '⑦', '⑧', '⑨', '⑩', '⑪', '⑫'];
+    pockets = [];
+    const trimDistances = poly.map(() => 0);
+    poly.forEach((p, i) => {
+        if (isConvexVertex(poly, i, sign)) {
+            trimDistances[i] = computeTrimDistance(poly, i);
+            pockets.push({ x: p.x, z: p.z, name: `変則ポケット${pocketNames[pockets.length] || (pockets.length+1)}` });
+        }
+    });
+
+    // クロス地面（フェルト）
+    const shape = new THREE.Shape();
+    poly.forEach((p, i) => {
+        if (i === 0) shape.moveTo(p.x, p.z); else shape.lineTo(p.x, p.z);
+    });
+    shape.closePath();
+    const clothGeom = new THREE.ShapeGeometry(shape);
+    clothGeom.rotateX(Math.PI / 2); // XZ平面に寝かせる（Shapeはx,y平面なのでyをzへ）
+    tableCloth = new THREE.Mesh(clothGeom, new THREE.MeshStandardMaterial({ color: 0x0a6c36, roughness: 0.6, side: THREE.DoubleSide }));
+    tableCloth.position.y = -0.09;
+    tableCloth.receiveShadow = true;
+    scene.add(tableCloth);
+
+    // クッション（壁）の生成
+    tableWalls = buildVariantWalls(poly, trimDistances);
+    const frameMat = new THREE.MeshStandardMaterial({ color: 0x3d2314, roughness: 0.4 });
+    const h = 1.0, cushionW = 1.2;
+    visualFramerails = [];
+    tableWalls.forEach(w => {
+        const dx = w.x2 - w.x1, dz = w.z2 - w.z1;
+        const len = Math.hypot(dx, dz);
+        if (len < 0.05) return;
+        const angle = Math.atan2(dx, dz);
+        const midX = (w.x1 + w.x2) / 2, midZ = (w.z1 + w.z2) / 2;
+        // 内側の面がポリゴン境界に一致するよう、外向き法線方向へ半分オフセット
+        const nx = Math.cos(angle), nz = -Math.sin(angle);
+        const outward = pointInPolygon(midX + nx * 0.5, midZ + nz * 0.5, poly) ? -1 : 1;
+        const box = new THREE.Mesh(new THREE.BoxGeometry(cushionW, h, len), frameMat);
+        box.position.set(midX + nx * outward * cushionW / 2, h / 2, midZ + nz * outward * cushionW / 2);
+        box.rotation.y = angle;
+        box.castShadow = true; box.receiveShadow = true;
+        scene.add(box); visualFramerails.push(box);
+    });
+
+    // ポケット（見た目）
+    pockets.forEach(p => {
+        const rim = new THREE.Mesh(new THREE.CylinderGeometry(POCKET_RADIUS + 0.1, POCKET_RADIUS + 0.1, 0.4, 32), new THREE.MeshBasicMaterial({ color: 0x151515 }));
+        rim.position.set(p.x, -0.35, p.z); scene.add(rim);
+        const cup = new THREE.Mesh(new THREE.CylinderGeometry(POCKET_RADIUS, POCKET_RADIUS - 0.1, 3.5, 32), new THREE.MeshStandardMaterial({ color: 0x0a0a0a, roughness: 0.5 }));
+        cup.position.set(p.x, -2.0, p.z); cup.receiveShadow = true; scene.add(cup);
+    });
+
+    // 障害物（山・バンパー・壁）を生成
+    generateObstacles(poly, pockets, cfg.rack);
+    createObstacles3D();
+}
+
+// 障害物のランダム配置
+function generateObstacles(poly, pocketList, rackInfo) {
+    obstacles = [];
+    let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+    poly.forEach(p => { minX = Math.min(minX, p.x); maxX = Math.max(maxX, p.x); minZ = Math.min(minZ, p.z); maxZ = Math.max(maxZ, p.z); });
+
+    const margin = 2.5;
+    const rackMinZ = Math.min(rackInfo.apexZ, rackInfo.cueZ) - 8;
+    const rackMaxZ = Math.max(rackInfo.apexZ, rackInfo.cueZ) + 4;
+
+    function isSafeSpot(x, z, radius) {
+        if (!pointInPolygon(x, z, poly)) return false;
+        if (Math.abs(x - rackInfo.x) < 6.5 && z > rackMinZ && z < rackMaxZ) return false;
+        for (const p of pocketList) {
+            if (Math.hypot(p.x - x, p.z - z) < POCKET_RADIUS + radius + 2.2) return false;
+        }
+        for (const o of obstacles) {
+            const oR = o.radius || 2;
+            if (Math.hypot(o.x - x, o.z - z) < oR + radius + 1.2) return false;
+        }
+        // 壁ぎわに寄りすぎない
+        for (const w of tableWalls) {
+            const segX = w.x2 - w.x1, segZ = w.z2 - w.z1;
+            const lenSq = segX * segX + segZ * segZ;
+            if (lenSq === 0) continue;
+            let t = ((x - w.x1) * segX + (z - w.z1) * segZ) / lenSq;
+            t = Math.max(0, Math.min(1, t));
+            const cx = w.x1 + t * segX, cz = w.z1 + t * segZ;
+            if (Math.hypot(x - cx, z - cz) < radius + 1.8) return false;
+        }
+        return true;
+    }
+
+    function placeCircleObstacle(type, radius) {
+        for (let attempt = 0; attempt < 200; attempt++) {
+            const x = minX + margin + Math.random() * (maxX - minX - margin * 2);
+            const z = minZ + margin + Math.random() * (maxZ - minZ - margin * 2);
+            if (isSafeSpot(x, z, radius)) {
+                const entry = { type, x, z, radius };
+                if (type === 'mountain') entry.height = radius * 0.5;
+                obstacles.push(entry);
+                return;
+            }
+        }
+    }
+
+    function placeWallObstacle() {
+        for (let attempt = 0; attempt < 200; attempt++) {
+            const x = minX + margin + Math.random() * (maxX - minX - margin * 2);
+            const z = minZ + margin + Math.random() * (maxZ - minZ - margin * 2);
+            const len = 4 + Math.random() * 3;
+            const angle = Math.random() * Math.PI;
+            const x1 = x - Math.cos(angle) * len / 2, z1 = z - Math.sin(angle) * len / 2;
+            const x2 = x + Math.cos(angle) * len / 2, z2 = z + Math.sin(angle) * len / 2;
+            if (isSafeSpot(x1, z1, 0.6) && isSafeSpot(x2, z2, 0.6) && isSafeSpot(x, z, 0.6)) {
+                obstacles.push({ type: 'wall', x, z, radius: len / 2 + 0.6, x1, z1, x2, z2 });
+                return;
+            }
+        }
+    }
+
+    for (let i = 0; i < OBSTACLE_COUNTS.mountain; i++) placeCircleObstacle('mountain', 2.2);
+    for (let i = 0; i < OBSTACLE_COUNTS.bumper; i++) placeCircleObstacle('bumper', 1.5);
+    for (let i = 0; i < OBSTACLE_COUNTS.wall; i++) placeWallObstacle();
+}
+
+function createMountainGeometry(radius, seed) {
+    const height = radius * 0.5; // なだらかな傾斜（登れる高さ）
+    const radialSegments = 9;
+    const heightSegments = 4;
+    const geo = new THREE.ConeGeometry(radius, height, radialSegments, heightSegments, false);
+    const pos = geo.attributes.position;
+    function rand(n) {
+        const x = Math.sin(n * 12.9898 + seed * 78.233) * 43758.5453;
+        return x - Math.floor(x);
+    }
+    for (let i = 0; i < pos.count; i++) {
+        const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+        const r = Math.hypot(x, z);
+        if (r > 0.01) {
+            const angle = Math.atan2(z, x);
+            // 稜線ごとにでこぼこさせて岩山らしいシルエットに
+            const bump = 1 + (rand(Math.round((angle + Math.PI) * 6)) - 0.5) * 0.4;
+            const yJitter = (rand(i * 3.7) - 0.5) * height * 0.22;
+            pos.setXYZ(i, x * bump, y + yJitter, z * bump);
+        } else {
+            // 頂上をわずかにずらして単調な円錐感をなくす
+            pos.setXYZ(i, x + (rand(seed) - 0.5) * radius * 0.15, y, z + (rand(seed + 1) - 0.5) * radius * 0.15);
+        }
+    }
+    geo.computeVertexNormals();
+    return { geo, height };
+}
+
+function createObstacles3D() {
+    obstacleMeshes.forEach(m => scene.remove(m));
+    obstacleMeshes = [];
+
+    obstacles.forEach(o => {
+        if (o.type === 'mountain') {
+            const seed = Math.abs(o.x * 13.1 + o.z * 7.7);
+            const { geo, height } = createMountainGeometry(o.radius, seed);
+            const rock = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0x6f5a45, roughness: 0.95, flatShading: true }));
+            rock.position.set(o.x, height / 2, o.z);
+            rock.castShadow = true; rock.receiveShadow = true;
+            scene.add(rock); obstacleMeshes.push(rock);
+        } else if (o.type === 'bumper') {
+            const cyl = new THREE.Mesh(
+                new THREE.CylinderGeometry(o.radius, o.radius, 1.1, 24),
+                new THREE.MeshStandardMaterial({ color: 0xff3366, emissive: 0x660018, roughness: 0.3, metalness: 0.3 })
+            );
+            cyl.position.set(o.x, 0.55, o.z);
+            cyl.castShadow = true; cyl.receiveShadow = true;
+            scene.add(cyl); obstacleMeshes.push(cyl);
+        } else if (o.type === 'wall') {
+            const dx = o.x2 - o.x1, dz = o.z2 - o.z1;
+            const len = Math.hypot(dx, dz);
+            const angle = Math.atan2(dx, dz);
+            const box = new THREE.Mesh(
+                new THREE.BoxGeometry(0.9, 1.0, len),
+                new THREE.MeshStandardMaterial({ color: 0x4a4a4a, roughness: 0.6 })
+            );
+            box.position.set(o.x, 0.5, o.z);
+            box.rotation.y = angle;
+            box.castShadow = true; box.receiveShadow = true;
+            scene.add(box); obstacleMeshes.push(box);
+        }
+    });
+}
+
+function createBalls3D() {
+    let rackX = 0, apexZ = -15, cueZ = 15;
+    if (ACTIVE_VARIANT_SHAPE) {
+        const r = VARIANT_SHAPES[ACTIVE_VARIANT_SHAPE].rack;
+        rackX = r.x; apexZ = r.apexZ; cueZ = r.cueZ;
+    }
+    cueBall = new BilliardBall(rackX, cueZ, '#ffffff', true, 0); balls.push(cueBall);
+    
+    const colors = {
+        1: '#ffcc00', 2: '#0033cc', 3: '#cc0000', 4: '#660099', 5: '#ff6600',
+        6: '#006633', 7: '#990000', 8: '#222222', 
+        9: '#ffcc00', 10: '#0033cc', 11: '#cc0000', 12: '#660099', 13: '#ff6600',
+        14: '#006633', 15: '#990000'
+    };
+    
+    const startZ = apexZ, spacing = BALL_R * 2.055;
+
+    if (gameMode === '9BALL') {
+        const rackPos = [
+            {dx:0, dz:0, num:1},
+            {dx:-0.5, dz:-1, num:2}, {dx:0.5, dz:-1, num:3},
+            {dx:-1, dz:-2, num:4}, {dx:0, dz:-2, num:9}, {dx:1, dz:-2, num:5},
+            {dx:-0.5, dz:-3, num:6}, {dx:0.5, dz:-3, num:7},
+            {dx:0, dz:-4, num:8}
+        ];
+        rackPos.forEach(p => {
+            balls.push(new BilliardBall(rackX + p.dx * spacing, startZ + p.dz * spacing, colors[p.num], false, p.num));
+        });
+    } else {
+        const rackPos8 = [
+            {dx:0, dz:0, num:1},
+            {dx:-0.5, dz:-1, num:9}, {dx:0.5, dz:-1, num:2},
+            {dx:-1, dz:-2, num:10}, {dx:0, dz:-2, num:8}, {dx:1, dz:-2, num:3},
+            {dx:-1.5, dz:-3, num:4}, {dx:-0.5, dz:-3, num:11}, {dx:0.5, dz:-3, num:12}, {dx:1.5, dz:-3, num:5},
+            {dx:-2, dz:-4, num:13}, {dx:-1, dz:-4, num:6}, {dx:0, dz:-4, num:14}, {dx:1, dz:-4, num:7}, {dx:2, dz:-4, num:15}
+        ];
+        rackPos8.forEach(p => {
+            balls.push(new BilliardBall(rackX + p.dx * spacing, startZ + p.dz * spacing, colors[p.num], false, p.num));
+        });
+    }
+}
+
+let guideLine;
+function createGuideLine() {
+    guideLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(0,0,-1)]), new THREE.LineDashedMaterial({ color: 0xffffff, dashSize: 1, gapSize: 0.5 }));
+    guideLine.position.y = BALL_R; scene.add(guideLine);
+}
+
+function areBallsStopped() {
+    if (bombExploding) return false; // 爆発演出中は停止扱いにしない
+    return balls.every(b => !b.active || (b.vx === 0 && b.vz === 0 && Math.abs(b.spinX) < 0.05 && Math.abs(b.spinY) < 0.05));
+}
+
+function getLowestTargetBall() {
+    let min = 99;
+    balls.forEach(b => { if (!b.isCue && !b.isBomb && !b.isClone && b.active && b.num < min) min = b.num; });
+    return min === 99 ? null : min;
+}
+
+function selectCalledPocket(index) {
+    calledPocket = index;
+    for (let i = 0; i < pockets.length; i++) {
+        const btn = document.getElementById(`p-btn-${i}`);
+        if (!btn) continue;
+        if(i === index) btn.classList.add('selected');
+        else btn.classList.remove('selected');
+    }
+}
+
+// 変則テーブルではポケット数が変わるため、ポケット指定パネルを実際のポケット数に合わせて再構築する
+function rebuildPocketCallPanel() {
+    const grid = document.querySelector('#pocket-call-panel .pocket-grid');
+    if (!grid) return;
+    grid.innerHTML = '';
+    pockets.forEach((p, i) => {
+        const btn = document.createElement('button');
+        btn.className = 'pocket-btn';
+        btn.id = `p-btn-${i}`;
+        btn.textContent = p.name;
+        btn.onclick = () => selectCalledPocket(i);
+        grid.appendChild(btn);
+    });
+}
+
+// ===================================================================
+// スキルモード ロジック
+// ===================================================================
+
+function openSkillPanel() {
+    if ((playerSkillCharges[currentPlayer] || 0) <= 0) return;
+    document.getElementById('skill-panel').style.display = 'flex';
+    document.getElementById('skill-select-list').style.display = 'grid';
+    ['magnum', 'phase', 'foresight', 'clone', 'obstacle'].forEach(k => {
+        document.getElementById(`skill-config-${k}`).style.display = 'none';
+    });
+}
+function closeSkillPanel() {
+    document.getElementById('skill-panel').style.display = 'none';
+}
+function selectSkillOption(key) {
+    document.getElementById('skill-select-list').style.display = 'none';
+    ['magnum', 'phase', 'foresight', 'clone', 'obstacle'].forEach(k => {
+        document.getElementById(`skill-config-${k}`).style.display = 'none';
+    });
+    document.getElementById(`skill-config-${key.toLowerCase()}`).style.display = 'flex';
+}
+function useSkillCharge() {
+    playerSkillCharges[currentPlayer] = Math.max(0, (playerSkillCharges[currentPlayer] || 0) - 1);
+    updateSkillUiVisibility();
+}
+
+// ----- マグナム -----
+function confirmMagnum() {
+    magnumSettings.multiplier = parseInt(document.getElementById('magnum-multiplier').value) || 20;
+    magnumSettings.explode = document.getElementById('magnum-explode').checked;
+    activeShotSkill = 'MAGNUM';
+    useSkillCharge();
+    closeSkillPanel();
+    setGameMessage(`🧲 マグナムをセットしました（質量${magnumSettings.multiplier}倍${magnumSettings.explode ? '・停止直前に爆発' : ''}）。次のショットで発動します。`, false);
+}
+
+// ----- すり抜け -----
+function confirmPhase() {
+    const n = parseInt(document.getElementById('phase-count').value) || 2;
+    activeShotSkill = 'PHASE';
+    magnumSettings._phaseCount = n; // 一時保存（発射時にphaseThroughRemainingへ反映）
+    useSkillCharge();
+    closeSkillPanel();
+    setGameMessage(`👻 すり抜けをセットしました（${n}個の球をすり抜けます）。次のショットで発動します。`, false);
+}
+
+// ----- 千里眼 -----
+function confirmForesight() {
+    foresightActive = true;
+    useSkillCharge();
+    closeSkillPanel();
+    updateForesightLine();
+    updateSkillUiVisibility();
+    setGameMessage(`🔮 千里眼を発動しました。エイム方向に合わせて予測軌道が常に表示されます。`, false);
+}
+
+// 壁との最初の交差を調べる（千里眼のシンプル版・高度版共通で使用）
+function raycastWalls(px, pz, dx, dz, wallsList) {
+    let closestT = Infinity, hitWall = null, hitPoint = null;
+    wallsList.forEach(w => {
+        const wx = w.x2 - w.x1, wz = w.z2 - w.z1;
+        const denom = dx * wz - dz * wx;
+        if (Math.abs(denom) < 1e-8) return;
+        const t = ((w.x1 - px) * wz - (w.z1 - pz) * wx) / denom;
+        const u = ((w.x1 - px) * dz - (w.z1 - pz) * dx) / denom;
+        if (t > 0.05 && u >= 0 && u <= 1 && t < closestT) {
+            closestT = t; hitWall = w;
+            hitPoint = { x: px + dx * t, z: pz + dz * t };
+        }
+    });
+    return { t: closestT, wall: hitWall, point: hitPoint };
+}
+function reflectOffWall(dx, dz, wall) {
+    const wx = wall.x2 - wall.x1, wz = wall.z2 - wall.z1;
+    const wlen = Math.hypot(wx, wz) || 1;
+    const nx = -wz / wlen, nz = wx / wlen;
+    const dot = dx * nx + dz * nz;
+    return { dx: dx - 2 * dot * nx, dz: dz - 2 * dot * nz };
+}
+
+// ===== 千里眼：シンプル版（クッション反射＋最初に当たる球までを計算） =====
+function computeForesightPath(startX, startZ, angle, jitter) {
+    const shooter = getShooterBall();
+    const others = balls.filter(b => b.active && !b.isBomb && b !== shooter);
+    const alreadyHit = new Set();
+    const points = [new THREE.Vector3(startX, BALL_R + 0.05, startZ)];
+    let dx = -Math.sin(angle + jitter);
+    let dz = -Math.cos(angle + jitter);
+    let px = startX, pz = startZ;
+    let targetPoints = null;
+
+    for (let bounce = 0; bounce < 8; bounce++) {
+        const wallHit = raycastWalls(px, pz, dx, dz, tableWalls);
+
+        // 的球との衝突判定（手球の中心が「2×球半径」まで近づいた瞬間＝衝突）。すでに当てた球は無視して先へ進む。
+        let ballT = Infinity, hitBall = null, hitCenter = null;
+        others.forEach(ob => {
+            if (alreadyHit.has(ob)) return;
+            const ox = ob.mesh.position.x - px, oz = ob.mesh.position.z - pz;
+            const proj = ox * dx + oz * dz;
+            if (proj <= 0) return;
+            const cx = px + dx * proj, cz = pz + dz * proj;
+            const distSq = (ob.mesh.position.x - cx) ** 2 + (ob.mesh.position.z - cz) ** 2;
+            const R = BALL_R * 2;
+            if (distSq < R * R) {
+                const back = Math.sqrt(Math.max(0, R * R - distSq));
+                const t = proj - back;
+                if (t > 0.05 && t < ballT) { ballT = t; hitBall = ob; hitCenter = { x: px + dx * t, z: pz + dz * t }; }
+            }
+        });
+
+        // 障害物（バンパー・壁）との衝突判定（レイキャスト方式）
+        let obstacleT = Infinity, obstacleNx = 0, obstacleNz = 0, obstacleHitPt = null;
+        for (const o of obstacles) {
+            if (o.type === 'wall') {
+                // 壁セグメントとの交差（千里眼ではtableWallsと同じraycastWalls相当の処理）
+                const wx = o.x2 - o.x1, wz = o.z2 - o.z1;
+                const denom = dx * wz - dz * wx;
+                if (Math.abs(denom) < 1e-8) continue;
+                const t = ((o.x1 - px) * wz - (o.z1 - pz) * wx) / denom;
+                const u = ((o.x1 - px) * dz - (o.z1 - pz) * dx) / denom;
+                if (t > 0.05 && u >= 0 && u <= 1 && t < obstacleT) {
+                    obstacleT = t;
+                    // 壁の法線（幅を持つ壁なのでBALL_R分手前で止める）
+                    const wlen = Math.hypot(wx, wz) || 1;
+                    const nnx = -wz / wlen, nnz = wx / wlen;
+                    const dotN = dx * nnx + dz * nnz;
+                    obstacleNx = dotN < 0 ? nnx : -nnx;
+                    obstacleNz = dotN < 0 ? nnz : -nnz;
+                    obstacleHitPt = { x: px + dx * (t - BALL_R), z: pz + dz * (t - BALL_R) };
+                }
+            } else if (o.type === 'bumper') {
+                // バンパー（円）との交差
+                const bx = o.x - px, bz = o.z - pz;
+                const proj = bx * dx + bz * dz;
+                if (proj <= 0) continue;
+                const cx2 = px + dx * proj, cz2 = pz + dz * proj;
+                const distSq = (o.x - cx2) ** 2 + (o.z - cz2) ** 2;
+                const R2 = (o.radius + BALL_R);
+                if (distSq < R2 * R2) {
+                    const back = Math.sqrt(Math.max(0, R2 * R2 - distSq));
+                    const t = proj - back;
+                    if (t > 0.05 && t < obstacleT) {
+                        obstacleT = t;
+                        const hpx = px + dx * t, hpz = pz + dz * t;
+                        const dn = Math.hypot(hpx - o.x, hpz - o.z) || 1;
+                        obstacleNx = (hpx - o.x) / dn;
+                        obstacleNz = (hpz - o.z) / dn;
+                        obstacleHitPt = { x: hpx, z: hpz };
+                    }
+                }
+            }
+            // 山は通過扱い（高度版と同じ）
+        }
+
+        // 最も近い衝突を選択（球・障害物・クッションの中から）
+        const minT = Math.min(ballT, wallHit.t, obstacleT);
+
+        if (ballT === minT && ballT < Infinity) {
+            alreadyHit.add(hitBall);
+            points.push(new THREE.Vector3(hitCenter.x, BALL_R + 0.05, hitCenter.z));
+
+            // 的球が飛んでいく方向＝手球中心から的球中心へのベクトル（ストン系の簡易近似）
+            const nx = (hitBall.mesh.position.x - hitCenter.x) / (BALL_R * 2);
+            const nz = (hitBall.mesh.position.z - hitCenter.z) / (BALL_R * 2);
+            if (!targetPoints) {
+                targetPoints = [
+                    new THREE.Vector3(hitBall.mesh.position.x, BALL_R + 0.05, hitBall.mesh.position.z),
+                    new THREE.Vector3(hitBall.mesh.position.x + nx * 12, BALL_R + 0.05, hitBall.mesh.position.z + nz * 12)
+                ];
+            }
+
+            // 手球は衝突面に対して直角（接線）方向へ進み続ける（いわゆる「90度ルール」の簡易近似）
+            const dot = dx * nx + dz * nz;
+            let tx = dx - dot * nx, tz = dz - dot * nz;
+            const tlen = Math.hypot(tx, tz);
+            if (tlen < 0.05) break; // ほぼ正面衝突＝手球はほぼ止まるためここで終了
+            dx = tx / tlen; dz = tz / tlen;
+            px = hitCenter.x; pz = hitCenter.z;
+            continue;
+        }
+
+        if (obstacleT === minT && obstacleT < Infinity) {
+            points.push(new THREE.Vector3(obstacleHitPt.x, BALL_R + 0.05, obstacleHitPt.z));
+            const dotR = dx * obstacleNx + dz * obstacleNz;
+            dx = dx - 2 * dotR * obstacleNx;
+            dz = dz - 2 * dotR * obstacleNz;
+            const rlen = Math.hypot(dx, dz) || 1;
+            dx /= rlen; dz /= rlen;
+            px = obstacleHitPt.x; pz = obstacleHitPt.z;
+            continue;
+        }
+
+        if (!wallHit.wall) break;
+        points.push(new THREE.Vector3(wallHit.point.x, BALL_R + 0.05, wallHit.point.z));
+        const r = reflectOffWall(dx, dz, wallHit.wall);
+        dx = r.dx; dz = r.dz;
+        px = wallHit.point.x; pz = wallHit.point.z;
+    }
+    if (points.length === 1) {
+        points.push(new THREE.Vector3(px + dx * 20, BALL_R + 0.05, pz + dz * 20));
+    }
+    return { points, targetPoints };
+}
+
+// ===== 千里眼：高度版（Shift+ショット中に発動。スピン・障害物・複数バウンドを考慮したステップ実測シミュレーション） =====
+function computeForesightPathAdvanced(startX, startZ, angle, powerVal, spinXVal) {
+    const shooter = getShooterBall();
+    const others = balls.filter(b => b.active && !b.isBomb && b !== shooter).map(b => ({
+        x: b.mesh.position.x, z: b.mesh.position.z, hit: false
+    }));
+
+    let px = startX, pz = startZ;
+    let vx = -Math.sin(angle) * Math.max(powerVal, 40) * 0.038;
+    let vz = -Math.cos(angle) * Math.max(powerVal, 40) * 0.038;
+    let curve = -spinXVal * 0.012; // サイドスピンによる曲がり（簡易近似）
+
+    const points = [new THREE.Vector3(px, BALL_R + 0.05, pz)];
+    const STEP = 0.16;
+    let bounces = 0;
+    for (let i = 0; i < 500 && bounces < 12; i++) {
+        let speed = Math.hypot(vx, vz);
+        if (speed < 0.012) break;
+
+        // サイドスピンによる緩やかな軌道の曲がり（速度が落ちるほど効きやすい）
+        if (Math.abs(curve) > 0.0001) {
+            const bendAngle = curve * STEP * (1.5 - Math.min(1, speed / 1.2));
+            const cosA = Math.cos(bendAngle), sinA = Math.sin(bendAngle);
+            const nvx = vx * cosA - vz * sinA;
+            const nvz = vx * sinA + vz * cosA;
+            vx = nvx; vz = nvz;
+        }
+
+        let nx = px + vx * STEP, nz = pz + vz * STEP;
+
+        // クッション判定
+        const dirLen = Math.hypot(vx, vz) || 1;
+        const wallHit = raycastWalls(px, pz, vx / dirLen, vz / dirLen, tableWalls);
+        if (wallHit.wall && wallHit.t < dirLen * STEP) {
+            px = wallHit.point.x; pz = wallHit.point.z;
+            const r = reflectOffWall(vx, vz, wallHit.wall);
+            vx = r.dx * 0.94; vz = r.dz * 0.94;
+            points.push(new THREE.Vector3(px, BALL_R + 0.05, pz));
+            bounces++;
+            continue;
+        }
+
+        // 障害物（山・バンパー・壁）判定
+        let obstacleHandled = false;
+        for (const o of obstacles) {
+            if (o.type === 'wall') {
+                const segX = o.x2 - o.x1, segZ = o.z2 - o.z1;
+                const lenSq = segX * segX + segZ * segZ;
+                if (lenSq === 0) continue;
+                let t = ((nx - o.x1) * segX + (nz - o.z1) * segZ) / lenSq;
+                t = Math.max(0, Math.min(1, t));
+                const cx2 = o.x1 + t * segX, cz2 = o.z1 + t * segZ;
+                const d = Math.hypot(nx - cx2, nz - cz2);
+                if (d < BALL_R) {
+                    const rnx = (nx - cx2) / (d || 1), rnz = (nz - cz2) / (d || 1);
+                    const dot = vx * rnx + vz * rnz;
+                    if (dot < 0) { vx = (vx - 2 * dot * rnx) * 0.9; vz = (vz - 2 * dot * rnz) * 0.9; }
+                    px = cx2 + rnx * BALL_R; pz = cz2 + rnz * BALL_R;
+                    points.push(new THREE.Vector3(px, BALL_R + 0.05, pz));
+                    bounces++; obstacleHandled = true;
+                    break;
+                }
+            } else if (o.type === 'bumper') {
+                const d = Math.hypot(nx - o.x, nz - o.z);
+                const minD = BALL_R + o.radius;
+                if (d < minD) {
+                    const rnx = (nx - o.x) / (d || 1), rnz = (nz - o.z) / (d || 1);
+                    const dot = vx * rnx + vz * rnz;
+                    if (dot < 0) { vx = (vx - 2 * dot * rnx) * 1.15; vz = (vz - 2 * dot * rnz) * 1.15; }
+                    px = o.x + rnx * minD; pz = o.z + rnz * minD;
+                    points.push(new THREE.Vector3(px, BALL_R + 0.05, pz));
+                    bounces++; obstacleHandled = true;
+                    break;
+                }
+            }
+            // 山は「登れる」ので予測線には影響させない（通過扱い）
+        }
+        if (obstacleHandled) continue;
+
+        // 的球との衝突判定（最初に接触した球のみ、以後はその球を無視して進む）
+        let ballHitThisStep = null;
+        for (const ob of others) {
+            if (ob.hit) continue;
+            if (Math.hypot(nx - ob.x, nz - ob.z) < BALL_R * 2) { ballHitThisStep = ob; break; }
+        }
+        if (ballHitThisStep) {
+            ballHitThisStep.hit = true;
+            const dxr = px - ballHitThisStep.x, dzr = pz - ballHitThisStep.z;
+            const dist = Math.hypot(dxr, dzr) || 1;
+            const rnx = dxr / dist, rnz = dzr / dist;
+            const kx = vx, kz = vz;
+            const p = (rnx * kx + rnz * kz) * 0.96;
+            vx = vx - p * rnx; vz = vz - p * rnz;
+            points.push(new THREE.Vector3(px, BALL_R + 0.05, pz));
+            bounces++;
+            continue;
+        }
+
+        px = nx; pz = nz;
+        vx *= Math.pow(0.985, STEP * 8);
+        vz *= Math.pow(0.985, STEP * 8);
+        if (i % 3 === 0) points.push(new THREE.Vector3(px, BALL_R + 0.05, pz));
+    }
+    points.push(new THREE.Vector3(px, BALL_R + 0.05, pz));
+    return { points, targetPoints: null };
+}
+
+function updateForesightLine() {
+    if (!foresightActive || gameState !== 'PLAYING' || viewMode !== 'AIMING' || !areBallsStopped()) {
+        if (foresightLine) foresightLine.visible = false;
+        if (foresightTargetLine) foresightTargetLine.visible = false;
+        return;
+    }
+
+    const shooter = getShooterBall();
+    if (!shooter || !shooter.active) return;
+
+    // 現在のエイム角度そのものを使い、ランダムなズレは一切入れない。
+    const result = computeForesightPath(
+        shooter.mesh.position.x,
+        shooter.mesh.position.z,
+        aimAngle,
+        0
+    );
+
+    if (foresightLine) {
+        foresightLine.geometry.dispose();
+        foresightLine.geometry = new THREE.BufferGeometry().setFromPoints(result.points);
+        foresightLine.visible = true;
+    } else {
+        const geo = new THREE.BufferGeometry().setFromPoints(result.points);
+        const mat = new THREE.LineBasicMaterial({ color: 0xff2222, linewidth: 2, depthTest: false });
+        foresightLine = new THREE.Line(geo, mat);
+        foresightLine.renderOrder = 998;
+        scene.add(foresightLine);
+    }
+
+    if (result.targetPoints) {
+        if (foresightTargetLine) {
+            foresightTargetLine.geometry.dispose();
+            foresightTargetLine.geometry = new THREE.BufferGeometry().setFromPoints(result.targetPoints);
+            foresightTargetLine.visible = true;
+        } else {
+            const tgeo = new THREE.BufferGeometry().setFromPoints(result.targetPoints);
+            const tmat = new THREE.LineBasicMaterial({ color: 0xffdd00, linewidth: 2, depthTest: false });
+            foresightTargetLine = new THREE.Line(tgeo, tmat);
+            foresightTargetLine.renderOrder = 998;
+            scene.add(foresightTargetLine);
+        }
+    } else if (foresightTargetLine) {
+        foresightTargetLine.visible = false;
+    }
+}
+
+function clearForesightLine() {
+    if (foresightLine) { scene.remove(foresightLine); foresightLine.geometry.dispose(); foresightLine = null; }
+    if (foresightTargetLine) { scene.remove(foresightTargetLine); foresightTargetLine.geometry.dispose(); foresightTargetLine = null; }
+    foresightActive = false;
+}
+
+// ----- 増殖 -----
+function confirmClone() {
+    const n = parseInt(document.getElementById('clone-count').value) || 3;
+    useSkillCharge();
+    closeSkillPanel();
+    spawnClones(n);
+}
+
+function spawnClones(n) {
+    cloneSkill = { active: true, count: n, totalRequired: n + 1, clones: [], shotsTaken: 0, currentShooter: null };
+    const cx = cueBall.mesh.position.x, cz = cueBall.mesh.position.z;
+    const dist = BALL_R * 3; // 手玉から「ボール0.5個分」離した位置に配置
+    // 本来の手球も選択・発射対象に含める
+    cueBall.queuedVX = 0; cueBall.queuedVZ = 0; cueBall.shotQueued = false;
+    for (let i = 0; i < n; i++) {
+        const angle = (i / n) * Math.PI * 2;
+        const x = cx + Math.cos(angle) * dist;
+        const z = cz + Math.sin(angle) * dist;
+        const clone = new BilliardBall(x, z, '#ffffff', false, -1);
+        clone.isClone = true;
+        clone.queuedVX = 0; clone.queuedVZ = 0; clone.shotQueued = false;
+        clone.setLabelText();
+        cloneSkill.clones.push(clone);
+        balls.push(clone);
+    }
+    setGameMessage(`🫧 分身を${n}個配置しました。↓キーで手球か分身のどれを打つか選んでください（全${n + 1}回）。`, false);
+    updateSkillUiVisibility();
+}
+
+function openCloneShotPanel() {
+    if (!cloneSkill.active) return;
+    const panel = document.getElementById('clone-shot-panel');
+    const list = document.getElementById('clone-shot-list');
+    list.innerHTML = '';
+
+    // 本来の手球
+    const cueItem = document.createElement('div');
+    cueItem.className = 'clone-shot-item' + (cueBall.shotQueued ? ' done' : '');
+    cueItem.innerHTML = `<span>⚪ 本来の手球</span><span>${cueBall.shotQueued ? '✅ 準備完了' : '未使用'}</span>`;
+    if (!cueBall.shotQueued) cueItem.onclick = () => selectCloneShooter(cueBall);
+    list.appendChild(cueItem);
+
+    cloneSkill.clones.forEach((c, i) => {
+        const item = document.createElement('div');
+        item.className = 'clone-shot-item' + (c.shotQueued ? ' done' : '');
+        item.innerHTML = `<span>🫧 分身 ${i + 1}</span><span>${c.shotQueued ? '✅ 準備完了' : '未使用'}</span>`;
+        if (!c.shotQueued) item.onclick = () => selectCloneShooter(c);
+        list.appendChild(item);
+    });
+    document.getElementById('clone-ok-btn').style.display =
+        cloneSkill.shotsTaken >= cloneSkill.totalRequired ? 'block' : 'none';
+    panel.style.display = 'flex';
+}
+function closeCloneShotPanel() {
+    document.getElementById('clone-shot-panel').style.display = 'none';
+}
+function selectCloneShooter(ball) {
+    cloneSkill.currentShooter = ball;
+    closeCloneShotPanel();
+    viewMode = 'AIMING';
+    aimElevation = 0.05;
+    document.getElementById('status').innerText = "視点: プレイヤー (AIMING) - " + (ball === cueBall ? "手球を操作中" : "分身を操作中");
+    document.getElementById('spin-indicator').style.display = 'block';
+    setGameMessage(`${ball === cueBall ? '手球' : '分身'}を選択しました。この球を狙って打ってください。`, false);
+}
+function confirmAllCloneShots() {
+    if (cloneSkill.shotsTaken < cloneSkill.totalRequired) return;
+    closeCloneShotPanel();
+    // 全ての球の速度を一斉に適用して動かす
+    if (cueBall.shotQueued) { cueBall.vx = cueBall.queuedVX; cueBall.vz = cueBall.queuedVZ; cueBall.isMoving = true; }
+    cloneSkill.clones.forEach(c => {
+        if (c.shotQueued) { c.vx = c.queuedVX; c.vz = c.queuedVZ; c.isMoving = true; }
+    });
+    shotInProgress = true; firstHitBall = null; pocketedBallsThisTurn = []; cueBallPocketed = false;
+    pendingFoulAfterBomb = false;
+    targetBallAtShotStart = getLowestTargetBall();
+    setGameMessage("分身たちが一斉に動き出しました！", false);
+    applyUiVisibility();
+}
+// 現在の「打つべき球」を返す（増殖スキル中は選択された分身、それ以外は通常の手球）
+function getShooterBall() {
+    if (cloneSkill.active && cloneSkill.currentShooter && !cloneSkill.currentShooter.shotQueued) {
+        return cloneSkill.currentShooter;
+    }
+    return cueBall;
+}
+function cleanupClones() {
+    if (!cloneSkill.active) return;
+    cloneSkill.clones.forEach(c => {
+        if (c.active) { scene.remove(c.mesh); if (c.labelEl) c.labelEl.remove(); }
+        const idx = balls.indexOf(c);
+        if (idx >= 0) balls.splice(idx, 1);
+    });
+    cueBall.shotQueued = false; cueBall.queuedVX = 0; cueBall.queuedVZ = 0;
+    cloneSkill = { active: false, count: 0, totalRequired: 0, clones: [], shotsTaken: 0, currentShooter: null };
+}
+
+// ----- マグナム：停止直前の爆発（ボムモードのボムとは独立した簡易爆発） -----
+function triggerMagnumExplosion(x, z) {
+    const radius = 9;
+    const force = 1.6;
+    balls.forEach(b => {
+        if (!b.active || b.isFalling || b === cueBall) return;
+        const dx = b.mesh.position.x - x, dz = b.mesh.position.z - z;
+        const dist = Math.hypot(dx, dz);
+        if (dist < radius) {
+            if (dist < 0.1) {
+                const angle = Math.random() * Math.PI * 2;
+                b.vx = Math.cos(angle) * force; b.vz = Math.sin(angle) * force;
+            } else {
+                const strength = force * Math.pow(1 - dist / radius, 0.6);
+                b.vx += (dx / dist) * strength; b.vz += (dz / dist) * strength;
+            }
+            if (b.spinX !== undefined) {
+                b.spinX += (Math.random() - 0.5) * 4;
+                b.spinY += (Math.random() - 0.5) * 3;
+            }
+            b.isMoving = true;
+        }
+    });
+    cueBall.vx = 0; cueBall.vz = 0; cueBall.isMoving = false;
+    playExplosionVFX(x, z, '🧲💥 マグナム爆発！');
+    setGameMessage("🧲💥 マグナムが停止直前に自爆しました！", false);
+}
+
+
+function confirmObstacleSkill(timing) {
+    useSkillCharge();
+    closeSkillPanel();
+    if (timing === 'OWN') {
+        obstaclePlacementRemaining = 2;
+        obstaclePlacementMinDist = null;
+        obstaclePlacingPlayer = currentPlayer;
+        setGameMessage(`🧱 テーブルをクリックして壁を2個設置してください。`, false);
+    } else {
+        pendingOpponentWallFor = { forPlayer: currentPlayer, watchPlayer: currentPlayer === 1 ? 2 : 1 };
+        setGameMessage(`🧱 相手のショットの後に壁を1個設置できます。`, false);
+    }
+    updateSkillUiVisibility();
+}
+
+let wallPlacementPending = null;   // { x, z, minDistFromCue } 位置確定済み・角度決定待ちの壁
+let wallPlacementPreview = null;   // 回転プレビュー用メッシュ
+
+function isValidWallSpot(x, z, minDistFromCue) {
+    if (currentTablePolygon && !pointInPolygon(x, z, currentTablePolygon)) return false;
+    if (minDistFromCue && Math.hypot(cueBall.mesh.position.x - x, cueBall.mesh.position.z - z) < minDistFromCue) return false;
+    if (pockets.some(p => Math.hypot(p.x - x, p.z - z) < POCKET_RADIUS + 2)) return false;
+    if (balls.some(b => b.active && Math.hypot(b.mesh.position.x - x, b.mesh.position.z - z) < BALL_R + 1.5)) return false;
+    return true;
+}
+
+function removeWallPreview() {
+    if (wallPlacementPreview) {
+        scene.remove(wallPlacementPreview);
+        wallPlacementPreview.geometry.dispose();
+        wallPlacementPreview = null;
+    }
+}
+
+function startWallRotationPreview(x, z) {
+    wallPlacementPending = { x, z };
+    removeWallPreview();
+    const len = 4.5;
+    wallPlacementPreview = new THREE.Mesh(
+        new THREE.BoxGeometry(0.9, 1.0, len),
+        new THREE.MeshStandardMaterial({ color: 0xb060ff, roughness: 0.5, emissive: 0x3a0a5a, transparent: true, opacity: 0.6 })
+    );
+    wallPlacementPreview.position.set(x, 0.5, z);
+    scene.add(wallPlacementPreview);
+}
+
+function updateWallRotationPreview(mouseWorldX, mouseWorldZ) {
+    if (!wallPlacementPending || !wallPlacementPreview) return;
+    const dx = mouseWorldX - wallPlacementPending.x, dz = mouseWorldZ - wallPlacementPending.z;
+    if (Math.hypot(dx, dz) < 0.05) return;
+    wallPlacementPreview.rotation.y = Math.atan2(dx, dz);
+}
+
+function finalizeWallPlacement() {
+    if (!wallPlacementPending) return;
+    const { x, z } = wallPlacementPending;
+    const angle = wallPlacementPreview ? wallPlacementPreview.rotation.y : 0;
+    removeWallPreview();
+    wallPlacementPending = null;
+
+    const len = 4.5;
+    // rotation.y=angle のとき、ローカルZ軸(壁の長さ方向)は世界(sin(angle), cos(angle))を向く
+    const ux = Math.sin(angle), uz = Math.cos(angle);
+    const x1 = x - ux * len / 2, z1 = z - uz * len / 2;
+    const x2 = x + ux * len / 2, z2 = z + uz * len / 2;
+    // スキルで設置した壁は1ターンで消える（turnsLeft=1）
+    const wallObj = { type: 'wall', x, z, radius: len / 2 + 0.6, x1, z1, x2, z2, isSkillWall: true, turnsLeft: 1 };
+    obstacles.push(wallObj);
+
+    const box = new THREE.Mesh(
+        new THREE.BoxGeometry(0.9, 1.0, len),
+        // スキル壁は半透明の紫で表示（1ターン後消えることを示す）
+        new THREE.MeshStandardMaterial({ color: 0x8020c0, roughness: 0.5, emissive: 0x2a0640, transparent: true, opacity: 0.85 })
+    );
+    box.position.set(x, 0.5, z);
+    box.rotation.y = angle;
+    box.castShadow = true; box.receiveShadow = true;
+    scene.add(box);
+    // スキル壁はskillWallsで管理（obstacleMeshesは静的障害物のみ）
+    skillWalls.push({ mesh: box, obstacle: wallObj });
+    return true;
+}
+
+function updateGameUI() {
+    if (gameState === 'GAMEOVER') return;
+    updateSkillUiVisibility();
+
+    const playerText = `Player ${currentPlayer}`;
+    const playerColor = currentPlayer === 1 ? '#4CAF50' : '#2196F3';
+
+    document.getElementById('player-turn').innerText = playerText;
+    document.getElementById('player-turn').style.color = playerColor;
+    
+    const minimalIndicator = document.getElementById('minimal-turn-indicator');
+    minimalIndicator.innerText = playerText;
+    minimalIndicator.style.color = playerColor;
+    minimalIndicator.style.borderColor = playerColor;
+
+    const infoEl = document.getElementById('target-ball-info');
+    
+    if (gameMode === '9BALL') {
+        const target = getLowestTargetBall();
+        infoEl.innerText = target ? `ターゲット: ${target}番` : "ターゲット: なし";
+        infoEl.style.color = "#FFC107";
+    } else {
+        let group = playerGroup[currentPlayer];
+        if (!group) {
+            infoEl.innerText = "ターゲット: フリーボール\n(ロー/ハイ投入で確定)";
+            infoEl.style.color = "#FFC107";
+        } else {
+            if (!is8BallTargetNow()) {
+                if (group === 'LOW') {
+                    infoEl.innerText = "グループ: ローボール\n[赤枠 1~7番]";
+                    infoEl.style.color = "#FF5252"; 
+                } else {
+                    infoEl.innerText = "グループ: ハイボール\n[青枠 9~15番]";
+                    infoEl.style.color = "#2196F3"; 
+                }
+            } else {
+                infoEl.innerText = "グループ完遂！\nターゲット: 8番 [金枠黒球]";
+                infoEl.style.color = "#FFC107";
+            }
+        }
+    }
+}
+
+function triggerUiTimer() {
+    if (gameState === 'GAMEOVER') return;
+
+    const isVisibleSetting = document.getElementById('ui-display-switch').checked;
+    if (uiTimeoutId) clearTimeout(uiTimeoutId);
+    
+    const scoreboard = document.getElementById('scoreboard');
+    if (isVisibleSetting) {
+        scoreboard.style.opacity = '1';
+        scoreboard.style.visibility = 'visible';
+    }
+    applyUiVisibility();
+
+    uiTimeoutId = setTimeout(() => {
+        if (!shotInProgress && gameState === 'PLAYING') {
+            scoreboard.style.opacity = '0';
+            scoreboard.style.visibility = 'hidden';
+            applyUiVisibility(); 
+        }
+    }, 4000);
+}
+
+function setGameMessage(msg, isFoul = false) {
+    const el = document.getElementById('game-message');
+    el.innerText = msg;
+    el.style.color = isFoul ? '#FF5252' : '#FFF';
+    if (isFoul || gameState === 'GAMEOVER') {
+        applyUiVisibility();
+    }
+}
+
+function resetSpinVisual() {
+    spinOffset.set(0, 0);
+    const dot = document.getElementById('spin-dot');
+    dot.style.left = '35px'; dot.style.top = '35px';
+}
+
+// いずれかの操作パネルが表示されている間は、ボードへのクリック判定を無効化する
+// （パネルのボタンを押した際に、その裏にある盤面にもクリックが伝わって
+//   誤ってエイム開始や障害物設置が起きてしまうのを防ぐ）
+function isAnyPanelOpen() {
+    const ids = ['skill-panel', 'clone-shot-panel', 'settings-modal'];
+    return ids.some(id => {
+        const el = document.getElementById(id);
+        return el && getComputedStyle(el).display !== 'none';
+    });
+}
+
+function onMouseDown(e) {
+    if (!areBallsStopped() || gameState !== 'PLAYING') return;
+    if (isAnyPanelOpen()) return;
+
+    mouse.x = (e.clientX / window.innerWidth) * 2 - 1; mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+    raycaster.setFromCamera(mouse, camera);
+
+    // ===== スキル「障害物」の設置モード =====
+    // 自分のターン設置（OWN）はcurrentPlayerチェックあり。
+    // 相手ターン後設置（OPPONENT）はobstaclePlacingPlayerが現在のプレイヤーと異なる場合があるため、
+    // obstaclePlacingPlayerがnullでなければ誰のターンでも設置を許可する。
+    if (obstaclePlacementRemaining > 0 && obstaclePlacingPlayer !== null) {
+        const intersects = raycaster.intersectObject(tableCloth);
+        if (intersects.length === 0) return;
+        const pt = intersects[0].point;
+
+        if (!wallPlacementPending) {
+            // ステップ1：設置位置を確定し、回転プレビューを開始
+            if (isValidWallSpot(pt.x, pt.z, obstaclePlacementMinDist)) {
+                startWallRotationPreview(pt.x, pt.z);
+                setGameMessage("🧱 マウスを動かして壁の向きを決め、もう一度クリックして確定してください。", false);
+            } else {
+                setGameMessage("そこには壁を設置できません（他の球やポケットに近すぎます）。", true);
+            }
+        } else {
+            // ステップ2：現在の向きで確定
+            finalizeWallPlacement();
+            obstaclePlacementRemaining--;
+            if (obstaclePlacementRemaining > 0) {
+                setGameMessage(`🧱 壁を設置しました。あと${obstaclePlacementRemaining}個設置できます。`, false);
+            } else {
+                setGameMessage(`🧱 壁を設置しました。Player ${currentPlayer} がショットしてください。`, false);
+                obstaclePlacingPlayer = null;
+            }
+            updateSkillUiVisibility();
+        }
+        return;
+    }
+
+    if (isFreeBallMode && viewMode === 'OVERVIEW') {
+        const intersects = raycaster.intersectObject(tableCloth);
+        if (intersects.length > 0) {
+            let pt = intersects[0].point;
+            let targetX, targetZ;
+            if (currentTablePolygon) {
+                // 変則テーブルでは、テーブルクロス自体が実際の形（ポリゴン）通りに作られているため
+                // レイキャストで得た点をそのまま使う（矩形クランプは行わない）
+                targetX = pt.x;
+                targetZ = pt.z;
+            } else {
+                targetX = Math.max(-BOUNDS_X, Math.min(BOUNDS_X, pt.x));
+                targetZ = Math.max(-BOUNDS_Z, Math.min(BOUNDS_Z, pt.z));
+            }
+            
+            let collision = balls.some(b => b !== cueBall && b.active && Math.hypot(b.mesh.position.x - targetX, b.mesh.position.z - targetZ) < BALL_R * 2.1);
+            let insideTable = currentTablePolygon ? pointInPolygon(targetX, targetZ, currentTablePolygon) : true;
+            let onObstacle = obstacles.some(o => {
+                if (o.type === 'wall') {
+                    const segX = o.x2 - o.x1, segZ = o.z2 - o.z1;
+                    const lenSq = segX * segX + segZ * segZ;
+                    if (lenSq === 0) return false;
+                    let t = ((targetX - o.x1) * segX + (targetZ - o.z1) * segZ) / lenSq;
+                    t = Math.max(0, Math.min(1, t));
+                    const cx = o.x1 + t * segX, cz = o.z1 + t * segZ;
+                    return Math.hypot(targetX - cx, targetZ - cz) < BALL_R + 0.6;
+                }
+                const oR = o.radius || 2;
+                return Math.hypot(o.x - targetX, o.z - targetZ) < oR + BALL_R + 0.3;
+            });
+            if (!collision && insideTable && !onObstacle) {
+                cueBall.mesh.position.set(targetX, BALL_R, targetZ);
+                cueBall.isFalling = false;
+                cueBall.mesh.position.y = BALL_R;
+                cueBall.setLabelText(); 
+                setGameMessage("手球の位置を調整しました。↓キーで視点を切り替えて狙ってください。");
+                triggerUiTimer();
+            } else {
+                setGameMessage("他の球と重なる位置には置けません！", true);
+                triggerUiTimer();
+            }
+        }
+        return;
+    }
+
+    if (viewMode !== 'AIMING') return;
+    if (cloneSkill.active) {
+        if (cloneSkill.shotsTaken >= cloneSkill.totalRequired) {
+            setGameMessage("↓キーを押してOKを押し、全ての球を動かしてください。", true);
+            return;
+        }
+        if (!cloneSkill.currentShooter || cloneSkill.currentShooter.shotQueued) {
+            setGameMessage("↓キーで手球か分身のどれを打つか選んでください。", true);
+            return;
+        }
+    }
+    const shooter = getShooterBall();
+    const intersects = raycaster.intersectObject(shooter.mesh);
+    if (intersects.length > 0) {
+        isCharging = true; shotPower = 0; powerDirection = 1;
+        document.getElementById('power-container').style.display = 'block';
+        updateSpinFromHit(intersects[0].point);
+
+    }
+}
+
+function onMouseMove(e) {
+    if (wallPlacementPending) {
+        mouse.x = (e.clientX / window.innerWidth) * 2 - 1; mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+        raycaster.setFromCamera(mouse, camera);
+        const intersects = raycaster.intersectObject(tableCloth);
+        if (intersects.length > 0) updateWallRotationPreview(intersects[0].point.x, intersects[0].point.z);
+        return;
+    }
+    if (!isCharging || viewMode !== 'AIMING') return;
+    mouse.x = (e.clientX / window.innerWidth) * 2 - 1; mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+    raycaster.setFromCamera(mouse, camera);
+    const intersects = raycaster.intersectObject(getShooterBall().mesh);
+    if (intersects.length === 0) {
+        isCharging = false; shotPower = 0; hitMarker.visible = false;
+        document.getElementById('power-container').style.display = 'none'; return;
+    }
+    updateSpinFromHit(intersects[0].point);
+}
+
+function updateSpinFromHit(hitPoint) {
+    hitMarker.position.copy(hitPoint); hitMarker.visible = true;
+    let v = new THREE.Vector3().subVectors(hitPoint, getShooterBall().mesh.position);
+    
+    spinOffset.y = v.y / BALL_R; 
+    let sideVec = new THREE.Vector3(Math.cos(aimAngle), 0, -Math.sin(aimAngle));
+    spinOffset.x = v.dot(sideVec) / BALL_R;
+
+    const dot = document.getElementById('spin-dot');
+    let uiX = 35 + (spinOffset.x * 35);
+    let uiY = 35 - (spinOffset.y * 35); 
+    dot.style.left = uiX + 'px';
+    dot.style.top = uiY + 'px';
+}
+
+function onMouseUp() {
+    if (!isCharging) return;
+    isCharging = false; hitMarker.visible = false;
+    document.getElementById('power-container').style.display = 'none';
+    document.getElementById('spin-indicator').style.display = 'none';
+    document.getElementById('pocket-call-panel').style.display = 'none'; 
+    
+    if (shotPower > 0.5) {
+        // 障害物設置モード中はショット不可（設置を先に完了させる）
+        if (obstaclePlacingPlayer !== null) {
+            shotPower = 0; document.getElementById('power-bar').style.width = '0%';
+            setGameMessage(`🧱 先に壁の設置を完了してください（Player ${obstaclePlacingPlayer}）。`, true);
+            return;
+        }
+
+        const shooter = getShooterBall();
+
+        // ===== スキル「増殖」中：手球・分身どちらも一撃を記録するだけで、まだ動かさない =====
+        if (cloneSkill.active && cloneSkill.shotsTaken < cloneSkill.totalRequired) {
+            let deflectC = -spinOffset.x * 0.012;
+            shooter.queuedVX = -Math.sin(aimAngle + deflectC) * shotPower * 0.038;
+            shooter.queuedVZ = -Math.cos(aimAngle + deflectC) * shotPower * 0.038;
+            shooter.shotQueued = true;
+            cloneSkill.shotsTaken++;
+            cloneSkill.currentShooter = null;
+            shotPower = 0; document.getElementById('power-bar').style.width = '0%';
+            viewMode = 'OVERVIEW'; document.getElementById('status').innerText = "視点: 俯瞰 (OVERVIEW)";
+            setGameMessage(`ショットを記録しました（${cloneSkill.shotsTaken}/${cloneSkill.totalRequired}）。↓キーで次を選ぶか、全て終わったらOKを押してください。`, false);
+            openCloneShotPanel();
+            return;
+        }
+
+        isFreeBallMode = false;
+        shotInProgress = true; firstHitBall = null; pocketedBallsThisTurn = []; cueBallPocketed = false;
+        pendingFoulAfterBomb = false;
+        targetBallAtShotStart = getLowestTargetBall();
+        setGameMessage(""); 
+        applyUiVisibility();
+
+        // ===== スキル「マグナム」「すり抜け」の適用 =====
+        if (activeShotSkill === 'MAGNUM') {
+            cueBall.mass = magnumSettings.multiplier;
+            magnumExplodePending = magnumSettings.explode;
+            magnumExplodeDone = false;
+        } else {
+            cueBall.mass = 1;
+        }
+        if (activeShotSkill === 'PHASE') {
+            phaseThroughRemaining = magnumSettings._phaseCount || 2;
+        } else {
+            phaseThroughRemaining = 0;
+        }
+        phasedThroughBalls.clear();
+        clearForesightLine();
+
+        let deflect = -spinOffset.x * 0.012; 
+        soundCueHit(shotPower);
+        cueBall.vx = -Math.sin(aimAngle + deflect) * shotPower * 0.038;
+        cueBall.vz = -Math.cos(aimAngle + deflect) * shotPower * 0.038;
+        
+        cueBall.spinX = -spinOffset.x * shotPower * 0.6; 
+        cueBall.spinY = spinOffset.y * shotPower * 0.6; 
+        cueBall.isMoving = true;
+        
+        viewMode = 'OVERVIEW'; document.getElementById('status').innerText = "視点: 俯瞰 (OVERVIEW)";
+        
+        document.getElementById('minimal-turn-indicator').style.right = '20px';
+        document.getElementById('minimal-turn-indicator').style.left = 'auto';
+    }
+    shotPower = 0; document.getElementById('power-bar').style.width = '0%';
+}
+
+function startFreeBall() {
+    isFreeBallMode = true;
+    cueBall.active = true;
+    cueBall.isFalling = false;
+    cueBall.mesh.position.set(0, BALL_R, 15);
+    cueBall.vx = cueBall.vz = cueBall.spinX = cueBall.spinY = 0;
+    scene.add(cueBall.mesh);
+    cueBall.labelEl.classList.add('freeball');
+    cueBall.labelEl.innerText = 'クリックで再配置';
+    viewMode = 'OVERVIEW';
+    document.getElementById('status').innerText = "視点: 俯瞰 (FREE BALL)";
+    triggerUiTimer();
+}
+
+function evaluateShot() {
+    const isTurnSwitchOn = document.getElementById('turn-switch').checked;
+    const shooterPlayer = currentPlayer;
+
+    // ===== スキル状態の後片付け（フォウル判定より前に必ず実行） =====
+    cueBall.mass = 1;
+    magnumExplodePending = false; magnumExplodeDone = false;
+    activeShotSkill = null;
+    phaseThroughRemaining = 0; phasedThroughBalls.clear();
+    clearForesightLine();
+    if (cloneSkill.active) cleanupClones();
+    removeWallPreview(); wallPlacementPending = null;
+
+    function checkPendingOpponentWall() {
+        // ターン交代後のcurrentPlayerが「相手（watchPlayer）」になったとき発動。
+        // = 相手がショットを打つ直前のタイミングで設置権を付与する。
+        if (pendingOpponentWallFor && pendingOpponentWallFor.watchPlayer === currentPlayer) {
+            obstaclePlacementRemaining = 1;
+            obstaclePlacementMinDist = BALL_R * 4;
+            obstaclePlacingPlayer = pendingOpponentWallFor.forPlayer;
+            pendingOpponentWallFor = null;
+            setGameMessage(`🧱 Player ${obstaclePlacingPlayer}：壁を1個設置してください。設置後に Player ${currentPlayer} がショットします。`, false);
+        }
+        updateSkillUiVisibility();
+    }
+
+    // ボムファウルが確定している場合は即フリーボール
+    if (bombModeEnabled && pendingFoulAfterBomb) {
+        pendingFoulAfterBomb = false;
+        if (isTurnSwitchOn) currentPlayer = currentPlayer === 1 ? 2 : 1;
+        soundFoul();
+        setGameMessage(`💣 自爆ファウル！ Player ${currentPlayer} のフリーボール。`, true);
+        updateGameUI();
+        balls.forEach(b => { if(b.active && !b.isBomb) b.setLabelText(); });
+        applyUiVisibility();
+        startFreeBall();
+        triggerUiTimer();
+        checkPendingOpponentWall();
+        decaySkillWalls();
+        return;
+    }
+
+    if (gameMode === '9BALL') {
+        evaluate9Ball(isTurnSwitchOn);
+    } else {
+        evaluate8Ball(isTurnSwitchOn);
+    }
+    balls.forEach(b => { if(b.active && !b.isBomb) b.setLabelText(); });
+    applyUiVisibility();
+    checkPendingOpponentWall();
+    // スキル壁のターン数を消費し、0になった壁を削除する
+    decaySkillWalls();
+}
+
+// スキルで設置した壁のturnsLeftを1減らし、0になったら削除
+function decaySkillWalls() {
+    const toRemove = [];
+    skillWalls.forEach(sw => {
+        sw.obstacle.turnsLeft--;
+        if (sw.obstacle.turnsLeft <= 0) {
+            toRemove.push(sw);
+        } else {
+            // 残り0ターン → 半透明度を上げて消える直前を示す
+            if (sw.mesh.material) sw.mesh.material.opacity = 0.4;
+        }
+    });
+    toRemove.forEach(sw => {
+        scene.remove(sw.mesh);
+        sw.mesh.geometry.dispose();
+        sw.mesh.material.dispose();
+        const oi = obstacles.indexOf(sw.obstacle);
+        if (oi >= 0) obstacles.splice(oi, 1);
+        const si = skillWalls.indexOf(sw);
+        if (si >= 0) skillWalls.splice(si, 1);
+    });
+    if (toRemove.length > 0) {
+        setGameMessage(`🧱 スキル壁が消滅しました。`, false);
+    }
+}
+
+function evaluate9Ball(isTurnSwitchOn) {
+    let isFoul = false;
+    let msg = "";
+
+    if (cueBallPocketed) { isFoul = true; msg = "ファウル！手球がポケットに落ちました（スクラッチ）。"; }
+    else if (!firstHitBall) { isFoul = true; msg = "ファウル！手球がどの的球にも当たりませんでした（ノーヒット）。"; }
+    else if (!firstHitBall.isBomb && firstHitBall.num !== targetBallAtShotStart) { isFoul = true; msg = `ファウル！最初に最小の${targetBallAtShotStart}番ではなく、${firstHitBall.num}番のボールに当たりました。`; }
+
+    let nineBallPocketed = pocketedBallsThisTurn.find(info => info.ball.num === 9);
+
+    if (isFoul) {
+        if (nineBallPocketed) { 
+            let b9 = nineBallPocketed.ball;
+            b9.active = true; b9.isFalling = false;
+            // スポット（フットスポット）に戻す。他の球と重なる場合は上方向にずらす
+            let spotCandidates = [[0,-15],[0,-10],[0,-5],[0,0],[0,5],[0,10]];
+            let placed = false;
+            for (let t of spotCandidates) {
+                let blocked = balls.some(b => b !== b9 && b.active && Math.hypot(b.mesh.position.x - t[0], b.mesh.position.z - t[1]) < BALL_R * 2.2);
+                if (!blocked) { b9.mesh.position.set(t[0], BALL_R, t[1]); placed = true; break; }
+            }
+            if (!placed) b9.mesh.position.set(0, BALL_R, -15);
+            b9.vx = b9.vz = 0;
+            scene.add(b9.mesh);
+            if (b9.labelEl) { b9.labelEl.style.display = ''; b9.setLabelText(); }
+            msg += " 9番はスポットに戻されました。";
+        }
+        if (isTurnSwitchOn) currentPlayer = currentPlayer === 1 ? 2 : 1;
+        soundFoul();
+        setGameMessage(msg + ` Player ${currentPlayer} のフリーボール。`, true);
+        updateGameUI();
+        startFreeBall(); 
+    } else {
+        if (nineBallPocketed) {
+            gameState = 'GAMEOVER';
+            soundVictory();
+            setGameMessage(`🎉 Player ${currentPlayer} の勝利！！！ (9番のボールイン) 🎉`, false);
+            return;
+        }
+        if (pocketedBallsThisTurn.length > 0) {
+            let ballNumbers = pocketedBallsThisTurn.map(info => `${info.ball.num}番`).join(', ');
+            setGameMessage(`ナイスショット！ ${ballNumbers}のボールがポケットに入ったため Player ${currentPlayer} 継続`, false);
+        } else {
+            if (isTurnSwitchOn) currentPlayer = currentPlayer === 1 ? 2 : 1;
+            setGameMessage("ボールは入りませんでした。Player " + currentPlayer + " に交代。", false);
+        }
+        updateGameUI();
+        triggerUiTimer();
+    }
+}
+
+function evaluate8Ball(isTurnSwitchOn) {
+    let isFoul = false;
+    let msg = "";
+    let nextPlayer = currentPlayer === 1 ? 2 : 1;
+
+    if (cueBallPocketed) { isFoul = true; msg = "ファウル！手球がポケットに落ちました（スクラッチ）。"; }
+    else if (!firstHitBall) { isFoul = true; msg = "ファウル！手球がどの的球にも当たりませんでした（ノーヒット）。"; }
+    else if (playerGroup[currentPlayer]) {
+        let g = playerGroup[currentPlayer];
+        let hasGroupBalls = balls.some(b => b.active && !b.isCue && !b.isBomb && b.num !== 8 && ((g === 'LOW' && b.num <= 7) || (g === 'HIGH' && b.num >= 9)));
+        if (hasGroupBalls) {
+            if (firstHitBall && !firstHitBall.isBomb && g === 'LOW' && firstHitBall.num > 7) { isFoul = true; msg = "ファウル！自分のローボール(赤枠)以外に先頭衝突しました。"; }
+            if (firstHitBall && !firstHitBall.isBomb && g === 'HIGH' && (firstHitBall.num <= 7 || firstHitBall.num === 8)) { isFoul = true; msg = "ファウル！自分のハイボール(青枠)以外に先頭衝突しました。"; }
+        } else {
+            if (firstHitBall.num !== 8) { msg = "ファウル！8番(黒球)に最初に当ててください。"; }
+        }
+    }
+
+    let eightBallPocketed = pocketedBallsThisTurn.find(pInfo => pInfo.ball.num === 8);
+
+    if (eightBallPocketed) {
+        let g = playerGroup[currentPlayer];
+        let hasGroupBalls = g ? balls.some(b => b.active && !b.isCue && !b.isBomb && b.num !== 8 && ((g === 'LOW' && b.num <= 7) || (g === 'HIGH' && b.num >= 9))) : true;
+        gameState = 'GAMEOVER';
+        if (hasGroupBalls || isFoul || eightBallPocketed.pocketIdx !== calledPocket) {
+            let detail = eightBallPocketed.pocketIdx !== calledPocket ? "（指定外のポケットに入ったため）" : "（グループ完遂前またはファウル発生のため）";
+            setGameMessage(`❌ Player ${currentPlayer} の負け！ ${detail} ❌`, true);
+        } else {
+            soundVictory();
+            setGameMessage(`🎉🎉 Player ${currentPlayer} の勝利！！！ (8番のボール コールショット成功) 🎉🎉`, false);
+        }
+        return;
+    }
+
+    if (isFoul) {
+        if (isTurnSwitchOn) currentPlayer = nextPlayer;
+        soundFoul();
+        setGameMessage(msg + ` Player ${currentPlayer} のフリーボール。`, true);
+        updateGameUI();
+        startFreeBall();
+        return;
+    }
+
+    let validPocketed = pocketedBallsThisTurn.filter(pInfo => pInfo.ball.num !== 0 && pInfo.ball.num !== 8);
+    if (validPocketed.length > 0) {
+        let ballNumbers = validPocketed.map(info => `${info.ball.num}番`).join(', ');
+        if (!playerGroup[currentPlayer]) {
+            let firstPocketed = validPocketed[0].ball;
+            if (firstPocketed.num <= 7) {
+                playerGroup[currentPlayer] = 'LOW'; playerGroup[nextPlayer] = 'HIGH';
+                setGameMessage(`${ballNumbers}が入りグループ確定! P${currentPlayer}:ロー(赤) / P${nextPlayer}:ハイ(青)`, false);
+            } else {
+                playerGroup[currentPlayer] = 'HIGH'; playerGroup[nextPlayer] = 'LOW';
+                setGameMessage(`${ballNumbers}が入りグループ確定! P${currentPlayer}:ハイ(青) / P${nextPlayer}:ロー(赤)`, false);
+            }
+        } else {
+            let g = playerGroup[currentPlayer];
+            let ownGroupPocketed = validPocketed.some(pInfo => (g === 'LOW' && pInfo.ball.num <= 7) || (g === 'HIGH' && pInfo.ball.num >= 9));
+            if (ownGroupPocketed) {
+                setGameMessage(`ナイスイン！ ${ballNumbers}がポケットに入ったためターン継続。`, false);
+            } else {
+                if (isTurnSwitchOn) currentPlayer = nextPlayer;
+                setGameMessage(`相手球のみ（${ballNumbers}）インのため、Player ${currentPlayer} に交代。`, false);
+            }
+        }
+    } else {
+        if (isTurnSwitchOn) currentPlayer = nextPlayer;
+        setGameMessage(`Player ${currentPlayer} のターン。`, false);
+    }
+    updateGameUI();
+    triggerUiTimer();
+}
+
+// ===== ボム・プール ロジック =====
+
+// ボム・ボールのテクスチャ生成
+function createBombTexture() {
+    const canvas = document.createElement('canvas');
+    canvas.width = 256; canvas.height = 256;
+    const ctx = canvas.getContext('2d');
+
+    // 赤黒グラデーション背景
+    const grad = ctx.createRadialGradient(128, 100, 10, 128, 128, 128);
+    grad.addColorStop(0, '#ff4400');
+    grad.addColorStop(0.5, '#cc1100');
+    grad.addColorStop(1, '#330000');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 256, 256);
+
+    // 爆弾マーク 💣
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 80px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('💣', 128, 118);
+
+    // "BOMB" テキスト
+    ctx.fillStyle = '#ffdd00';
+    ctx.font = 'bold 32px sans-serif';
+    ctx.fillText('BOMB', 128, 198);
+
+    return new THREE.CanvasTexture(canvas);
+}
+
+// ボム・ボールを1個生成してbombBallsとballsに追加
+function spawnOneBomb() {
+    const pos = findSafeBombPosition();
+    const geo = new THREE.SphereGeometry(BALL_R, 32, 32);
+    const mat = new THREE.MeshStandardMaterial({
+        map: createBombTexture(), roughness: 0.12, metalness: 0.1,
+        emissive: new THREE.Color(0.3, 0.05, 0),
+        emissiveIntensity: 0.4
+    });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.set(pos.x, BALL_R, pos.z);
+    mesh.castShadow = true; mesh.receiveShadow = true;
+    scene.add(mesh);
+
+    const b = {
+        isCue: false, isBomb: true, num: 0,
+        vx: 0, vz: 0, spinX: 0, spinY: 0,
+        active: true, isFalling: false, isMoving: false,
+        camDistance: 0, mesh: mesh,
+        labelEl: null
+    };
+
+    const label = document.createElement('div');
+    label.className = 'ball-label bomb-ball';
+    label.innerText = '💣 BOMB';
+    document.getElementById('labels-container').appendChild(label);
+    b.labelEl = label;
+
+    bombBalls.push(b);
+    balls.push(b);
+    return b;
+}
+
+// BOMB_COUNT個のボムを一括配置
+function spawnBombBall() {
+    for (let i = 0; i < BOMB_COUNT; i++) spawnOneBomb();
+}
+
+// 全ボムを除去
+function removeBombBall() {
+    bombBalls.forEach(b => {
+        if (b.mesh) scene.remove(b.mesh);
+        if (b.labelEl) b.labelEl.remove();
+        const idx = balls.indexOf(b);
+        if (idx !== -1) balls.splice(idx, 1);
+    });
+    bombBalls = [];
+    bombBall = null;
+}
+
+// ゲーム中にボム個数が変わったとき同期する
+function syncBombCount() {
+    if (!bombModeEnabled) return;
+    const current = bombBalls.filter(b => b.active).length + bombBalls.filter(b => !b.active).length;
+    const diff = BOMB_COUNT - bombBalls.length;
+    if (diff > 0) {
+        for (let i = 0; i < diff; i++) spawnOneBomb();
+    } else if (diff < 0) {
+        const excess = bombBalls.splice(diff); // 末尾から削除
+        excess.forEach(b => {
+            if (b.mesh) scene.remove(b.mesh);
+            if (b.labelEl) b.labelEl.remove();
+            const idx = balls.indexOf(b);
+            if (idx !== -1) balls.splice(idx, 1);
+        });
+    }
+}
+
+// 安全なランダム座標を探す
+function findSafeBombPosition() {
+    const margin = BALL_R * 2.5;
+    const maxX = TABLE_W / 2 - BALL_R - 1;
+    const maxZ = TABLE_L / 2 - BALL_R - 1;
+    let attempts = 0;
+    while (attempts < 300) {
+        attempts++;
+        const x = (Math.random() * 2 - 1) * maxX;
+        const z = (Math.random() * 2 - 1) * maxZ;
+
+        // 変則テーブルの場合は、テーブルの形（ポリゴン）の内側かどうかも確認する
+        if (currentTablePolygon && !pointInPolygon(x, z, currentTablePolygon)) continue;
+
+        // 壁（クッション）に寄りすぎていないか
+        if (tableWalls.some(w => {
+            const segX = w.x2 - w.x1, segZ = w.z2 - w.z1;
+            const lenSq = segX * segX + segZ * segZ;
+            if (lenSq === 0) return false;
+            let t = ((x - w.x1) * segX + (z - w.z1) * segZ) / lenSq;
+            t = Math.max(0, Math.min(1, t));
+            const cx = w.x1 + t * segX, cz = w.z1 + t * segZ;
+            return Math.hypot(x - cx, z - cz) < BALL_R + 1.5;
+        })) continue;
+
+        // 他のボールと重ならないか
+        const overlapsball = balls.some(b => {
+            if (!b.active || b.isBomb) return false;
+            return Math.hypot(b.mesh.position.x - x, b.mesh.position.z - z) < margin;
+        });
+        if (overlapsball) continue;
+
+        // ポケットと重ならないか
+        const overlapsPocket = pockets.some(p =>
+            Math.hypot(p.x - x, p.z - z) < POCKET_RADIUS + BALL_R + 0.5
+        );
+        if (overlapsPocket) continue;
+
+        // 障害物（山・バンパー・壁）の上に置かれないか
+        const overlapsObstacle = obstacles.some(o => {
+            if (o.type === 'wall') {
+                const segX = o.x2 - o.x1, segZ = o.z2 - o.z1;
+                const lenSq = segX * segX + segZ * segZ;
+                if (lenSq === 0) return false;
+                let t = ((x - o.x1) * segX + (z - o.z1) * segZ) / lenSq;
+                t = Math.max(0, Math.min(1, t));
+                const cx = o.x1 + t * segX, cz = o.z1 + t * segZ;
+                return Math.hypot(x - cx, z - cz) < BALL_R + 1.0;
+            }
+            const oR = o.radius || 2;
+            return Math.hypot(o.x - x, o.z - z) < oR + BALL_R + 0.8;
+        });
+        if (overlapsObstacle) continue;
+
+        return { x, z };
+    }
+    // フォールバック（テーブル中央付近。変則テーブルではラック基準位置を使う）
+    if (ACTIVE_VARIANT_SHAPE) {
+        const r = VARIANT_SHAPES[ACTIVE_VARIANT_SHAPE].rack;
+        return { x: r.x, z: 0 };
+    }
+    return { x: 0, z: 0 };
+}
+
+// ボム爆発メイン関数（targetBomb: 爆発するボムオブジェクト）
+// ===== 爆発の視覚演出（ボム・プールとマグナムスキルで共用） =====
+function playExplosionVFX(worldX, worldZ, labelText) {
+    const worldPos = new THREE.Vector3(worldX, BALL_R, worldZ);
+    worldPos.project(camera);
+    const flashPx = (worldPos.x + 1) / 2 * window.innerWidth;
+    const flashPy = (-worldPos.y + 1) / 2 * window.innerHeight;
+    const flashX = ((worldPos.x + 1) / 2 * 100).toFixed(1) + '%';
+    const flashY = ((-worldPos.y + 1) / 2 * 100).toFixed(1) + '%';
+
+    const overlay = document.getElementById('explosion-overlay');
+    const exCanvas = document.getElementById('explosion-canvas');
+    const flash    = document.getElementById('explosion-flash');
+    const msg      = document.getElementById('explosion-msg');
+
+    exCanvas.width  = window.innerWidth;
+    exCanvas.height = window.innerHeight;
+    const ctx2d = exCanvas.getContext('2d');
+
+    const particles = [];
+    const PTOTAL = 120;
+    for (let i = 0; i < PTOTAL; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 3 + Math.random() * 18;
+        const size  = 3 + Math.random() * 10;
+        const life  = 0.55 + Math.random() * 0.45;
+        const colors = ['#ffffff','#fff5a0','#ffe066','#ffaa00','#ff6600','#ff3300','#cc1100','#880000'];
+        const color  = colors[Math.floor(Math.random() * colors.length)];
+        particles.push({
+            x: flashPx, y: flashPy,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            size, color, life, maxLife: life, t: 0,
+            gravity: 0.18 + Math.random() * 0.22,
+            isDebris: Math.random() < 0.3
+        });
+    }
+    const rings = [
+        { r: 0, maxR: 280, life: 1.0, color: 'rgba(255,200,80,' },
+        { r: 0, maxR: 180, life: 0.8, color: 'rgba(255,120,0,' }
+    ];
+
+    soundExplosion();
+
+    flash.style.setProperty('--ex', flashX);
+    flash.style.setProperty('--ey', flashY);
+    flash.style.transition = 'none';
+    flash.style.opacity = '1';
+
+    msg.innerText = labelText || '💥 爆発！';
+    msg.style.color = '#fff';
+
+    overlay.style.display = 'block';
+
+    setTimeout(() => {
+        msg.style.transition = 'opacity 0.08s, transform 0.15s';
+        msg.style.opacity = '1';
+        msg.style.transform = 'translate(-50%, -50%) scale(1.15)';
+        setTimeout(() => { msg.style.transform = 'translate(-50%, -50%) scale(1)'; }, 150);
+    }, 60);
+
+    setTimeout(() => {
+        flash.style.transition = 'opacity 0.35s';
+        flash.style.opacity = '0';
+    }, 80);
+
+    let startTime = null;
+    const DURATION = 1800;
+    function animParticles(ts) {
+        if (!startTime) startTime = ts;
+        const elapsed = ts - startTime;
+        const progress = Math.min(elapsed / DURATION, 1);
+
+        ctx2d.clearRect(0, 0, exCanvas.width, exCanvas.height);
+
+        rings.forEach(ring => {
+            ring.r = ring.maxR * Math.pow(progress * 1.4, 0.6);
+            const alpha = Math.max(0, ring.life * (1 - progress * 1.4));
+            if (alpha > 0 && ring.r > 0) {
+                ctx2d.beginPath();
+                ctx2d.arc(flashPx, flashPy, Math.min(ring.r, ring.maxR), 0, Math.PI * 2);
+                ctx2d.strokeStyle = ring.color + alpha.toFixed(2) + ')';
+                ctx2d.lineWidth = 4 + (1 - progress) * 8;
+                ctx2d.stroke();
+            }
+        });
+
+        particles.forEach(p => {
+            p.t += 0.022;
+            if (p.t > p.maxLife) return;
+            p.x  += p.vx;
+            p.y  += p.vy;
+            p.vy += p.gravity;
+            p.vx *= 0.97;
+            const a = Math.max(0, 1 - p.t / p.maxLife);
+            ctx2d.save();
+            ctx2d.globalAlpha = a;
+            if (p.isDebris) {
+                ctx2d.translate(p.x, p.y);
+                ctx2d.rotate(Math.atan2(p.vy, p.vx));
+                const grad = ctx2d.createLinearGradient(-p.size * 2, 0, p.size * 2, 0);
+                grad.addColorStop(0, 'transparent');
+                grad.addColorStop(0.5, p.color);
+                grad.addColorStop(1, 'transparent');
+                ctx2d.fillStyle = grad;
+                ctx2d.fillRect(-p.size * 2, -p.size * 0.3, p.size * 4, p.size * 0.6);
+            } else {
+                const grd = ctx2d.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.size);
+                grd.addColorStop(0, '#ffffff');
+                grd.addColorStop(0.3, p.color);
+                grd.addColorStop(1, 'transparent');
+                ctx2d.fillStyle = grd;
+                ctx2d.beginPath();
+                ctx2d.arc(p.x, p.y, p.size * (1 + (1 - a) * 0.5), 0, Math.PI * 2);
+                ctx2d.fill();
+            }
+            ctx2d.restore();
+        });
+
+        if (progress < 1) {
+            requestAnimationFrame(animParticles);
+        } else {
+            ctx2d.clearRect(0, 0, exCanvas.width, exCanvas.height);
+        }
+    }
+    requestAnimationFrame(animParticles);
+
+    setTimeout(() => {
+        msg.style.transition = 'opacity 0.5s';
+        msg.style.opacity = '0';
+    }, 1100);
+
+    setTimeout(() => {
+        overlay.style.display = 'none';
+        msg.style.transition = msg.style.transform = '';
+        msg.style.opacity = '0';
+        flash.style.transition = '';
+        flash.style.opacity = '0';
+    }, 1700);
+}
+
+function triggerExplosion(isFoul, targetBomb) {
+    if (bombExploding || !targetBomb || !targetBomb.active) return;
+    bombExploding = true;
+    pendingFoulAfterBomb = isFoul;
+    bombBall = targetBomb; // respawnBomb用に保存
+
+    const bombX = targetBomb.mesh.position.x;
+    const bombZ = targetBomb.mesh.position.z;
+
+    // ===== 爆風：全球に大きな速度を付与 =====
+    balls.forEach(b => {
+        if (!b.active || b === targetBomb || b.isFalling) return;
+        const dx = b.mesh.position.x - bombX;
+        const dz = b.mesh.position.z - bombZ;
+        const dist = Math.hypot(dx, dz);
+        if (dist < BOMB_RADIUS) {
+            // 距離0の場合はランダム方向に吹き飛ばす
+            if (dist < 0.1) {
+                const angle = Math.random() * Math.PI * 2;
+                b.vx = Math.cos(angle) * BOMB_FORCE;
+                b.vz = Math.sin(angle) * BOMB_FORCE;
+            } else {
+                // 近いほど強く、遠いほど弱く（二乗減衰）
+                const strength = BOMB_FORCE * Math.pow(1 - dist / BOMB_RADIUS, 0.6);
+                b.vx += (dx / dist) * strength;
+                b.vz += (dz / dist) * strength;
+            }
+            // スピンもランダムに加える（見た目の迫力アップ）
+            if (b.spinX !== undefined) {
+                b.spinX += (Math.random() - 0.5) * 4;
+                b.spinY += (Math.random() - 0.5) * 3;
+            }
+            b.isMoving = true;
+        }
+    });
+
+    // ボムを一時非表示
+    targetBomb.active = false;
+    targetBomb.mesh.position.set(0, -100, 0);
+    if (targetBomb.labelEl) targetBomb.labelEl.style.display = 'none';
+
+    playExplosionVFX(bombX, bombZ, '💥 爆発！');
+
+    // 爆発後にリスポーン
+    setTimeout(() => {
+        if (bombModeEnabled) respawnBomb();
+        bombExploding = false;
+    }, 1800);
+}
+
+// ボム・ボールのリスポーン（爆発したボム1個を再配置）
+function respawnBomb() {
+    if (!bombBall) return;
+    const pos = findSafeBombPosition();
+    bombBall.mesh.position.set(pos.x, BALL_R, pos.z);
+    bombBall.vx = 0; bombBall.vz = 0;
+    bombBall.spinX = 0; bombBall.spinY = 0;
+    bombBall.active = true;
+    bombBall.isMoving = false;
+    if (bombBall.labelEl) bombBall.labelEl.style.display = 'block';
+    bombBall = null;
+}
+
+// ボム・ボールのラベルの位置更新（毎フレーム・全ボム対応）
+function projectBombLabel() {
+    bombBalls.forEach(b => {
+        if (!b.active || !b.labelEl) { if(b.labelEl) b.labelEl.style.display = 'none'; return; }
+        const wp = new THREE.Vector3();
+        b.mesh.getWorldPosition(wp);
+        b.camDistance = camera.position.distanceTo(wp);
+        wp.y += BALL_R * 1.3;
+        wp.project(camera);
+        if (wp.z > 1) { b.labelEl.style.display = 'none'; return; }
+        const x = (wp.x * .5 + .5) * window.innerWidth;
+        const y = (-(wp.y * .5) + .5) * window.innerHeight;
+        b.labelEl.style.display = 'block';
+        b.labelEl.style.left = x + 'px';
+        b.labelEl.style.top  = y + 'px';
+    });
+}
+
+// ===== ボム・プール ロジック END =====
+
+function updatePhysicsSingleStep(dtFactor, skipVisualUpdate = false) {
+    // 各ボールの個別物理移動（静止球は内部でアーリーリターン）
+    balls.forEach(b => {
+        if (b.update) {
+            b.update(dtFactor, skipVisualUpdate);
+        } else if (b.isBomb && b.active && !b.isFalling) {
+            // ボム・ボール簡易物理（摩擦・移動）
+            const speed = Math.hypot(b.vx, b.vz);
+            if (speed > 0) {
+                b.mesh.position.x += b.vx * dtFactor;
+                b.mesh.position.z += b.vz * dtFactor;
+                b.vx *= Math.pow(0.985, dtFactor);
+                b.vz *= Math.pow(0.985, dtFactor);
+                b.isMoving = true;
+                if (speed < STOP_THRESHOLD) { b.vx = 0; b.vz = 0; b.isMoving = false; }
+            } else {
+                b.isMoving = false;
+            }
+        }
+    });
+    
+    // ① ボール同士の衝突判定
+    for (let i = 0; i < balls.length; i++) {
+        let b1 = balls[i];
+        if (!b1.active || b1.isFalling) continue;
+        
+        for (let j = i + 1; j < balls.length; j++) {
+            let b2 = balls[j];
+            if (!b2.active || b2.isFalling) continue;
+            
+            // ★高速化：両方の球が止まっている場合は衝突計算そのものをスキップ
+            if (!b1.isMoving && !b2.isMoving) continue;
+            
+            let dx = b2.mesh.position.x - b1.mesh.position.x;
+            let dz = b2.mesh.position.z - b1.mesh.position.z;
+            let dist = Math.hypot(dx, dz);
+            
+            if (dist < BALL_R * 2) {
+                if (shotInProgress) {
+                    // ===== ボム衝突判定 =====
+                    if (bombModeEnabled && !bombExploding) {
+                        const cueHitsBomb = (b1.isCue && b2.isBomb) || (b2.isCue && b1.isBomb);
+                        const targetHitsBomb = (!b1.isCue && !b1.isBomb && b2.isBomb) ||
+                                               (!b2.isCue && !b2.isBomb && b1.isBomb);
+
+                        if (cueHitsBomb) {
+                            // 手玉がボムに当たった → firstHitBallがまだ無ければ自爆ファウル
+                            const isFoulBomb = (firstHitBall === null);
+                            const hitBomb = b1.isBomb ? b1 : b2;
+                            triggerExplosion(isFoulBomb, hitBomb);
+                        } else if (targetHitsBomb) {
+                            const hitBomb = b1.isBomb ? b1 : b2;
+                            triggerExplosion(false, hitBomb); // 的球→ボム = 爆発（ファウルなし）
+                        }
+                    }
+                    // 通常のfirstHitBall記録（ボムへの接触は除外）
+                    if (!firstHitBall) {
+                        if (b1.isCue && !b2.isBomb && b2.num >= 0 && !b2.isCue) firstHitBall = b2;
+                        else if (b2.isCue && !b1.isBomb && b1.num >= 0 && !b1.isCue) firstHitBall = b1;
+                    }
+
+                    // ===== スキル「すり抜け」：手球がすでにすり抜け対象にした球、または新たにすり抜ける球は物理衝突をスキップ =====
+                    if (b1.isCue || b2.isCue) {
+                        const other = b1.isCue ? b2 : b1;
+                        if (phasedThroughBalls.has(other)) { continue; }
+                        if (phaseThroughRemaining > 0 && !other.isBomb) {
+                            phasedThroughBalls.add(other);
+                            phaseThroughRemaining--;
+                            continue;
+                        }
+                    }
+                }
+
+                let overlap = (BALL_R * 2) - dist;
+                let nx = dx / dist, nz = dz / dist;
+                b1.mesh.position.x -= nx * overlap * 0.5; b1.mesh.position.z -= nz * overlap * 0.5;
+                b2.mesh.position.x += nx * overlap * 0.5; b2.mesh.position.z += nz * overlap * 0.5;
+                
+                let kx = b1.vx - b2.vx, kz = b1.vz - b2.vz;
+                
+                let currentRestitution = RESTITUTION;
+                if((b1.isCue || b2.isCue) && Math.abs(nx * kx + nz * kz) > 0.1) {
+                    currentRestitution = 0.985;
+                }
+                let p = (nx * kx + nz * kz) * currentRestitution;
+                
+                let residualFactor = 0.05; 
+                let clusterPop = 0.015; 
+                
+                if (b1.isCue) {
+                    // ===== スキル「マグナム」：質量比に応じた正しい非等質量衝突（質量1なら従来と完全に同じ結果になる） =====
+                    const m1 = b1.mass || 1;
+                    const selfDelta = (2 * p * 1) / (m1 + 1);
+                    const otherDelta = (2 * p * m1) / (m1 + 1);
+                    b1.vx = (b1.vx - selfDelta * nx) + (kx * residualFactor); 
+                    b1.vz = (b1.vz - selfDelta * nz) + (kz * residualFactor);
+                    b2.vx += otherDelta * nx; b2.vz += otherDelta * nz;
+                } else if (b2.isCue) {
+                    const m2 = b2.mass || 1;
+                    const selfDelta = (2 * p * 1) / (m2 + 1);
+                    const otherDelta = (2 * p * m2) / (m2 + 1);
+                    b1.vx -= otherDelta * nx; b1.vz -= otherDelta * nz;
+                    b2.vx = (b2.vx + selfDelta * nx) - (kx * residualFactor);
+                    b2.vz = (b2.vz + selfDelta * nz) - (kz * residualFactor);
+                } else {
+                    b1.vx = b1.vx - p * nx - nx * clusterPop;
+                    b1.vz = b1.vz - p * nz - nz * clusterPop;
+                    b2.vx = b2.vx + p * nx + nx * clusterPop;
+                    b2.vz = b2.vz + p * nz + nz * clusterPop;
+                }
+                
+                let tX = b1.spinX; b1.spinX = b2.spinX * 0.2; b2.spinX = tX * 0.2;
+                let tY = b1.spinY; b1.spinY = b2.spinY * 0.25; b2.spinY = tY * 0.45;
+                
+                // 衝突音（相対速度に応じた音量）
+                const collideSpeed = Math.hypot(b1.vx - b2.vx, b1.vz - b2.vz);
+                if (collideSpeed > 0.05) soundBallCollideThrottled(collideSpeed);
+                b1.isMoving = true;
+                b2.isMoving = true;
+            }
+        }
+    }
+    
+    // ② クッション反射判定
+    tableWalls.forEach(w => {
+        balls.forEach(b => {
+            if (!b.active || b.isFalling || !b.isMoving) return;
+            
+            let segX = w.x2 - w.x1; let segZ = w.z2 - w.z1;
+            let lenSq = segX * segX + segZ * segZ;
+            if (lenSq === 0) return;
+
+            let t = ((b.mesh.position.x - w.x1) * segX + (b.mesh.position.z - w.z1) * segZ) / lenSq;
+            t = Math.max(0, Math.min(1, t)); 
+
+            let closestX = w.x1 + t * segX; let closestZ = w.z1 + t * segZ;
+            let dist = Math.hypot(b.mesh.position.x - closestX, b.mesh.position.z - closestZ);
+
+            if (dist < BALL_R) {
+                let nx = (b.mesh.position.x - closestX) / dist;
+                let nz = (b.mesh.position.z - closestZ) / dist;
+
+                b.mesh.position.x = closestX + nx * BALL_R;
+                b.mesh.position.z = closestZ + nz * BALL_R;
+
+                let dot = b.vx * nx + b.vz * nz;
+                if (dot < 0) {
+                    b.vx = (b.vx - 2 * dot * nx) * RESTITUTION;
+                    b.vz = (b.vz - 2 * dot * nz) * RESTITUTION;
+                    
+                    b.vx += nz * b.spinX * 0.12; 
+                    b.vz -= nx * b.spinX * 0.12;
+                    b.spinX *= 0.5;
+                    b.spinY *= -0.6;
+                    // クッション音
+                    soundCushionThrottled(Math.abs(dot));
+                }
+            }
+        });
+    });
+    
+    // ②-2 障害物（山・バンパー・壁）衝突判定
+    if (obstacles.length > 0) {
+        balls.forEach(b => {
+            if (!b.active || b.isFalling) return;
+
+            let climbHeight = 0; // 山の斜面に乗っている場合の盛り上がり量（見た目）
+
+            obstacles.forEach(o => {
+                if (o.type === 'wall') {
+                    if (!b.isMoving) return;
+                    let segX = o.x2 - o.x1; let segZ = o.z2 - o.z1;
+                    let lenSq = segX * segX + segZ * segZ;
+                    if (lenSq === 0) return;
+                    let t = ((b.mesh.position.x - o.x1) * segX + (b.mesh.position.z - o.z1) * segZ) / lenSq;
+                    t = Math.max(0, Math.min(1, t));
+                    let closestX = o.x1 + t * segX; let closestZ = o.z1 + t * segZ;
+                    let dist = Math.hypot(b.mesh.position.x - closestX, b.mesh.position.z - closestZ);
+                    if (dist < BALL_R && dist > 0.0001) {
+                        let nx = (b.mesh.position.x - closestX) / dist;
+                        let nz = (b.mesh.position.z - closestZ) / dist;
+                        b.mesh.position.x = closestX + nx * BALL_R;
+                        b.mesh.position.z = closestZ + nz * BALL_R;
+                        let dot = b.vx * nx + b.vz * nz;
+                        if (dot < 0) {
+                            b.vx = (b.vx - 2 * dot * nx) * RESTITUTION;
+                            b.vz = (b.vz - 2 * dot * nz) * RESTITUTION;
+                            soundCushionThrottled(Math.abs(dot));
+                        }
+                    }
+                } else if (o.type === 'bumper') {
+                    if (!b.isMoving) return;
+                    let dx = b.mesh.position.x - o.x;
+                    let dz = b.mesh.position.z - o.z;
+                    let dist = Math.hypot(dx, dz);
+                    let minDist = BALL_R + o.radius;
+                    if (dist < minDist && dist > 0.0001) {
+                        let nx = dx / dist, nz = dz / dist;
+                        let overlap = minDist - dist;
+                        b.mesh.position.x += nx * overlap;
+                        b.mesh.position.z += nz * overlap;
+                        let dot = b.vx * nx + b.vz * nz;
+                        if (dot < 0) {
+                            // バンパーは勢いよく弾き飛ばす
+                            b.vx = (b.vx - 2 * dot * nx) * 1.2;
+                            b.vz = (b.vz - 2 * dot * nz) * 1.2;
+                            b.isMoving = true;
+                            soundCushionThrottled(Math.abs(dot));
+                        }
+                    }
+                } else if (o.type === 'mountain') {
+                    // 山：常に登って乗り越えられる。山頂に近いほど坂の抵抗で減速する（跳ね返しはしない）
+                    let dx = b.mesh.position.x - o.x;
+                    let dz = b.mesh.position.z - o.z;
+                    let dist = Math.hypot(dx, dz);
+                    const minDist = BALL_R + o.radius;
+                    const mHeight = o.height || MOUNTAIN_HEIGHT;
+
+                    if (dist < minDist) {
+                        const t = 1 - dist / minDist; // 0(裾野)~1(山頂付近)
+                        climbHeight = Math.max(climbHeight, t * mHeight);
+                        if (b.isMoving) {
+                            // 1フレームあたりの減速率を基準にdtFactorでスケーリングし、
+                            // サブステップ数に依存した急停止（過剰な減速）を防ぐ
+                            const retain = 1 - t * 0.05;
+                            const drag = Math.pow(Math.max(retain, 0.4), dtFactor);
+                            b.vx *= drag;
+                            b.vz *= drag;
+                        }
+                    }
+                }
+            });
+
+            // 山の斜面を登っている間はボールの高さを盛り上げ、離れたら元の高さに戻す
+            b.mesh.position.y = BALL_R + climbHeight;
+        });
+    }
+
+    // ③ ポケット処理
+    pockets.forEach((p, pIdx) => {
+        balls.forEach(b => {
+            if (!b.active || !b.isMoving) return;
+            // ボム・ボールはポケットに落ちない（爆発処理で除去）
+            if (b.isBomb) return;
+
+            let distToPocket = Math.hypot(b.mesh.position.x - p.x, b.mesh.position.z - p.z);
+            
+            if (distToPocket < POCKET_RADIUS) {
+                b.active = false;
+                b.isMoving = false;
+                if (!b.isCue && !b.isClone && shotInProgress) {
+                    pocketedBallsThisTurn.push({ ball: b, pocketIdx: pIdx });
+                }
+                
+                if (b.isCue) {
+                    cueBallPocketed = true;
+                    b.mesh.position.set(0, -100, 0);
+                    soundPocketIn(true);
+                } else {
+                    scene.remove(b.mesh);
+                    soundPocketIn(false);
+                }
+            }
+        });
+    });
+    // ===== スキル「マグナム」：止まる直前に爆発 =====
+    if (magnumExplodePending && !magnumExplodeDone && cueBall.active && cueBall.isMoving) {
+        const speed = Math.hypot(cueBall.vx, cueBall.vz);
+        if (speed > 0 && speed < STOP_THRESHOLD * 8) {
+            magnumExplodeDone = true;
+            triggerMagnumExplosion(cueBall.mesh.position.x, cueBall.mesh.position.z);
+        }
+    }
+
+    // ④ 安全装置：何らかの原因（バグ等）でテーブルの外に出てしまった球は、強制的にポケットに入ったものとして扱う
+    balls.forEach(b => {
+        if (!b.active || !b.isMoving || b.isBomb) return;
+        const bx = b.mesh.position.x, bz = b.mesh.position.z;
+        let outOfBounds;
+        if (currentTablePolygonExpanded) {
+            outOfBounds = !pointInPolygon(bx, bz, currentTablePolygonExpanded);
+        } else {
+            outOfBounds = Math.abs(bx) > TABLE_W / 2 + 3 || Math.abs(bz) > TABLE_L / 2 + 3;
+        }
+        if (!outOfBounds) return;
+
+        // 一番近いポケットに落ちたものとして処理する
+        let nearestIdx = 0, nearestDist = Infinity;
+        pockets.forEach((p, idx) => {
+            const d = Math.hypot(p.x - bx, p.z - bz);
+            if (d < nearestDist) { nearestDist = d; nearestIdx = idx; }
+        });
+
+        b.active = false;
+        b.isMoving = false;
+        if (!b.isCue && !b.isClone && shotInProgress) {
+            pocketedBallsThisTurn.push({ ball: b, pocketIdx: nearestIdx });
+        }
+        if (b.isCue) {
+            cueBallPocketed = true;
+            b.mesh.position.set(0, -100, 0);
+            soundPocketIn(true);
+        } else {
+            scene.remove(b.mesh);
+            soundPocketIn(false);
+        }
+    });
+}
+
+function updatePhysics(skipVisualUpdate = false) {
+    const subSteps = 8; 
+    const dtFactor = 1.0 / subSteps;
+    for (let step = 0; step < subSteps; step++) {
+        updatePhysicsSingleStep(dtFactor, skipVisualUpdate);
+    }
+}
+
+// 高速スキップ処理の最適化
+function fastForwardPhysics() {
+    let limit = 5000; 
+    // ★ループ内では skipVisualUpdate = true にしてメッシュ回転やHTMLラベルの更新を一切遮断
+    while(!areBallsStopped() && limit > 0) { 
+        updatePhysics(true); 
+        limit--; 
+    }
+    
+    // ★完全に停止処理が終わった最後の1回だけ、全ビジュアルの同期とラベル同期を走らせる
+    balls.forEach(b => {
+        if (b.active && b.updateLabelVisuals) {
+            b.updateLabelVisuals();
+        }
+    });
+}
+
+function onWindowResize() {
+    camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix();
+    overviewCamera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+}
+
+
+// ===== サウンドシステム =====
+let audioCtx = null;
+
+function getAudioCtx() {
+    if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    return audioCtx;
+}
+
+// マスターボリューム（0.0 〜 1.0）
+let masterVolume = 0.7;
+
+function playSound(fn) {
+    try { fn(getAudioCtx()); } catch(e) {}
+}
+
+// キュー射撃音（パチっとした木のクリック）
+function soundCueHit(power) {
+    playSound(ctx => {
+        const vol = Math.min(1.0, power / 30) * masterVolume;
+        const t = ctx.currentTime;
+
+        // ノイズバースト（クリック感）
+        const bufLen = ctx.sampleRate * 0.04;
+        const buf = ctx.createBuffer(1, bufLen, ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < bufLen; i++) {
+            data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufLen * 0.12));
+        }
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+
+        // バンドパスフィルタ（木の打撃音域）
+        const bp = ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.value = 1800;
+        bp.Q.value = 1.2;
+
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(vol * 1.4, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.08);
+
+        src.connect(bp); bp.connect(gain); gain.connect(ctx.destination);
+        src.start(t);
+    });
+}
+
+// 球同士の衝突音（象牙っぽいカチン音）
+function soundBallCollide(speed) {
+    playSound(ctx => {
+        const vol = Math.min(1.0, speed / 0.8) * masterVolume * 0.9;
+        if (vol < 0.05) return;
+        const t = ctx.currentTime;
+
+        // 短いノイズクリック
+        const bufLen = Math.floor(ctx.sampleRate * 0.025);
+        const buf = ctx.createBuffer(1, bufLen, ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < bufLen; i++) {
+            data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufLen * 0.08));
+        }
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+
+        // 高めのハイパスで象牙の硬質感
+        const hp = ctx.createBiquadFilter();
+        hp.type = 'highpass';
+        hp.frequency.value = 2500;
+
+        const bp = ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.value = 4000 + speed * 200;
+        bp.Q.value = 2.0;
+
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(vol, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.05);
+
+        src.connect(hp); hp.connect(bp); bp.connect(gain); gain.connect(ctx.destination);
+        src.start(t);
+    });
+}
+
+// クッション反射音（ゴムっぽい低めのポン）
+function soundCushion(speed) {
+    playSound(ctx => {
+        const vol = Math.min(1.0, speed / 0.6) * masterVolume * 0.65;
+        if (vol < 0.04) return;
+        const t = ctx.currentTime;
+
+        const osc = ctx.createOscillator();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(180 + speed * 60, t);
+        osc.frequency.exponentialRampToValueAtTime(80, t + 0.12);
+
+        const bufLen = Math.floor(ctx.sampleRate * 0.03);
+        const buf = ctx.createBuffer(1, bufLen, ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < bufLen; i++) {
+            data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufLen * 0.2));
+        }
+        const noiseSrc = ctx.createBufferSource();
+        noiseSrc.buffer = buf;
+        const noiseGain = ctx.createGain();
+        noiseGain.gain.setValueAtTime(vol * 0.3, t);
+        noiseGain.gain.exponentialRampToValueAtTime(0.001, t + 0.05);
+
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(vol * 0.7, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
+
+        osc.connect(gain); gain.connect(ctx.destination);
+        noiseSrc.connect(noiseGain); noiseGain.connect(ctx.destination);
+        osc.start(t); osc.stop(t + 0.15);
+        noiseSrc.start(t);
+    });
+}
+
+// ポケットイン音（コロコロ落ちる感じ）
+function soundPocketIn(isCue) {
+    playSound(ctx => {
+        const vol = masterVolume * (isCue ? 0.5 : 0.85);
+        const t = ctx.currentTime;
+
+        // 落下感：ピッチが下がるコロコロ
+        for (let i = 0; i < 3; i++) {
+            const osc = ctx.createOscillator();
+            osc.type = 'sine';
+            const baseFreq = isCue ? 300 : 420;
+            osc.frequency.setValueAtTime(baseFreq - i * 60, t + i * 0.07);
+            osc.frequency.exponentialRampToValueAtTime((baseFreq - i * 60) * 0.5, t + i * 0.07 + 0.12);
+
+            const gain = ctx.createGain();
+            gain.gain.setValueAtTime(0, t + i * 0.07);
+            gain.gain.linearRampToValueAtTime(vol * (1 - i * 0.25), t + i * 0.07 + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.001, t + i * 0.07 + 0.15);
+
+            osc.connect(gain); gain.connect(ctx.destination);
+            osc.start(t + i * 0.07); osc.stop(t + i * 0.07 + 0.2);
+        }
+
+        // 低音のゴトン
+        const lp = ctx.createBiquadFilter();
+        lp.type = 'lowpass';
+        lp.frequency.value = 300;
+        const bufLen = Math.floor(ctx.sampleRate * 0.15);
+        const buf = ctx.createBuffer(1, bufLen, ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < bufLen; i++) {
+            data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufLen * 0.3));
+        }
+        const nsrc = ctx.createBufferSource();
+        nsrc.buffer = buf;
+        const ngain = ctx.createGain();
+        ngain.gain.setValueAtTime(vol * 0.6, t + 0.05);
+        ngain.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
+        nsrc.connect(lp); lp.connect(ngain); ngain.connect(ctx.destination);
+        nsrc.start(t + 0.05);
+    });
+}
+
+// 爆発音（ボム用）
+function soundExplosion() {
+    playSound(ctx => {
+        const vol = masterVolume;
+        const t = ctx.currentTime;
+
+        // 低周波ドーン
+        const osc = ctx.createOscillator();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(80, t);
+        osc.frequency.exponentialRampToValueAtTime(20, t + 0.6);
+
+        const distortion = ctx.createWaveShaper();
+        const curve = new Float32Array(256);
+        for (let i = 0; i < 256; i++) {
+            const x = (i * 2) / 256 - 1;
+            curve[i] = (Math.PI + 400) * x / (Math.PI + 400 * Math.abs(x));
+        }
+        distortion.curve = curve;
+
+        const oscGain = ctx.createGain();
+        oscGain.gain.setValueAtTime(vol * 1.2, t);
+        oscGain.gain.exponentialRampToValueAtTime(0.001, t + 0.7);
+
+        osc.connect(distortion); distortion.connect(oscGain); oscGain.connect(ctx.destination);
+        osc.start(t); osc.stop(t + 0.8);
+
+        // ホワイトノイズバースト
+        const bufLen = Math.floor(ctx.sampleRate * 1.0);
+        const buf = ctx.createBuffer(1, bufLen, ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < bufLen; i++) {
+            data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufLen * 0.25));
+        }
+        const nsrc = ctx.createBufferSource();
+        nsrc.buffer = buf;
+
+        const lp = ctx.createBiquadFilter();
+        lp.type = 'lowpass';
+        lp.frequency.value = 1200;
+
+        const ngain = ctx.createGain();
+        ngain.gain.setValueAtTime(vol * 1.5, t);
+        ngain.gain.exponentialRampToValueAtTime(0.001, t + 1.0);
+
+        nsrc.connect(lp); lp.connect(ngain); ngain.connect(ctx.destination);
+        nsrc.start(t);
+
+        // クラック（鋭い高音）
+        const bufLen2 = Math.floor(ctx.sampleRate * 0.05);
+        const buf2 = ctx.createBuffer(1, bufLen2, ctx.sampleRate);
+        const data2 = buf2.getChannelData(0);
+        for (let i = 0; i < bufLen2; i++) {
+            data2[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufLen2 * 0.05));
+        }
+        const csrc = ctx.createBufferSource();
+        csrc.buffer = buf2;
+        const cgain = ctx.createGain();
+        cgain.gain.setValueAtTime(vol * 2.0, t);
+        cgain.gain.exponentialRampToValueAtTime(0.001, t + 0.06);
+        csrc.connect(cgain); cgain.connect(ctx.destination);
+        csrc.start(t);
+    });
+}
+
+// ファウル警告音（ビー、という不協和音）
+function soundFoul() {
+    playSound(ctx => {
+        const vol = masterVolume * 0.55;
+        const t = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(2000, t);
+
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0, t);
+        gain.gain.linearRampToValueAtTime(vol, t + 0.015);
+        gain.gain.setValueAtTime(vol, t + 0.55);
+        gain.gain.linearRampToValueAtTime(0, t + 0.62);
+
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(t); osc.stop(t + 0.65);
+    });
+}
+
+// ビクトリー音（ポン、ポン、ポーン）
+function soundVictory() {
+    playSound(ctx => {
+        const vol = masterVolume * 0.7;
+        const t = ctx.currentTime;
+        [523, 659, 784, 1047].forEach((freq, i) => {
+            const osc = ctx.createOscillator();
+            osc.type = 'sine';
+            osc.frequency.value = freq;
+            const gain = ctx.createGain();
+            const st = t + i * 0.13;
+            gain.gain.setValueAtTime(0, st);
+            gain.gain.linearRampToValueAtTime(vol * (i === 3 ? 1.0 : 0.7), st + 0.03);
+            gain.gain.exponentialRampToValueAtTime(0.001, st + (i === 3 ? 0.6 : 0.18));
+            osc.connect(gain); gain.connect(ctx.destination);
+            osc.start(st); osc.stop(st + 0.7);
+        });
+    });
+}
+
+// 衝突音の連打防止（同一フレームで大量に鳴らさない）
+let lastCollideSound = 0;
+let lastCushionSound = 0;
+const SOUND_COOLDOWN_COLLIDE = 40;  // ms
+const SOUND_COOLDOWN_CUSHION = 60;  // ms
+
+function soundBallCollideThrottled(speed) {
+    const now = performance.now();
+    if (now - lastCollideSound > SOUND_COOLDOWN_COLLIDE) {
+        lastCollideSound = now;
+        soundBallCollide(speed);
+    }
+}
+
+function soundCushionThrottled(speed) {
+    const now = performance.now();
+    if (now - lastCushionSound > SOUND_COOLDOWN_CUSHION) {
+        lastCushionSound = now;
+        soundCushion(speed);
+    }
+}
+
+// ===== サウンドシステム END =====
+function animate() {
+    requestAnimationFrame(animate);
+    
+    if (gameState === 'GAMEOVER') {
+        renderer.clear(); 
+        renderer.setViewport(0, 0, window.innerWidth, window.innerHeight); 
+        renderer.setScissorTest(false);
+        camera.position.set(0, 50, 20); camera.lookAt(0, 0, -10); 
+        renderer.render(scene, camera);
+        balls.forEach(b => { if(b.labelEl) b.labelEl.style.display = 'none'; });
+        bombBalls.forEach(b => { if(b.labelEl) b.labelEl.style.display = 'none'; });
+        return;
+    }
+
+    if (keys['A_KEY']) aimAngle += 0.03;      
+    if (keys['D_KEY']) aimAngle -= 0.03;      
+    if (keys['ArrowLeft']) aimAngle += 0.0035;  
+    if (keys['ArrowRight']) aimAngle -= 0.0035; 
+    
+    if (viewMode === 'AIMING') {
+        if (keys['W_KEY']) aimElevation = Math.min(1.5, aimElevation + 0.02); 
+        if (keys['S_KEY']) aimElevation = Math.max(0.01, aimElevation - 0.02); 
+    }
+    
+    if (isCharging) {
+        shotPower += chargeSpeed * powerDirection;
+        if (shotPower >= maxPower) { shotPower = maxPower; powerDirection = -1; } 
+        else if (shotPower <= 0) { shotPower = 0; powerDirection = 1; }
+        document.getElementById('power-bar').style.width = (shotPower / maxPower * 100) + '%';
+    }
+
+    let maxSpeed = 0;
+    balls.forEach(b => { if(b.active) maxSpeed = Math.max(maxSpeed, Math.hypot(b.vx, b.vz)); });
+    
+    if (maxSpeed > 0 && maxSpeed < STOP_THRESHOLD) {
+        fastForwardPhysics();
+    } else {
+        updatePhysics(false);
+    }
+
+    if (shotInProgress && areBallsStopped()) {
+        shotInProgress = false;
+        evaluateShot();
+    }
+
+    // スキル関連UI（ボタンの表示/非表示・残り回数表示）は毎フレーム同期し、
+    // 何らかの理由で状態がズレても自動的に正しい表示へ復帰するようにする
+    if (skillModeEnabled && gameState === 'PLAYING') updateSkillUiVisibility();
+
+    if (viewMode === 'OVERVIEW') {
+        camera.position.set(0, 70, 40); camera.lookAt(0, -5, 0);
+        visualFramerails.forEach(rail => rail.visible = true);
+    } else {
+        let camRadius = 5.0; 
+        let camDistXz = camRadius * Math.cos(aimElevation);
+        let camHeight = BALL_R + (camRadius * Math.sin(aimElevation));
+        const camTargetBall = getShooterBall();
+        
+        camera.position.set(
+            camTargetBall.mesh.position.x + Math.sin(aimAngle) * camDistXz, 
+            camHeight, 
+            camTargetBall.mesh.position.z + Math.cos(aimAngle) * camDistXz
+        );
+        camera.lookAt(camTargetBall.mesh.position);
+
+        visualFramerails.forEach(rail => {
+            if (rail.geometry.boundingSphere === null) rail.geometry.computeBoundingSphere();
+            
+            let railCenter = new THREE.Vector3();
+            railCenter.copy(rail.position);
+            
+            if (rail.position.x === 0 && rail.position.z === 0) {
+                rail.geometry.computeBoundingBox();
+                rail.geometry.boundingBox.getCenter(railCenter);
+            }
+
+            let distToCamXZ = Math.hypot(camera.position.x - railCenter.x, camera.position.z - railCenter.z);
+            let threshold = 5.0;
+            if (Math.abs(railCenter.x) > TABLE_W/2 || Math.abs(railCenter.z) > TABLE_L/2) {
+                threshold = 6.2;
+            }
+
+            if (distToCamXZ < threshold && camera.position.y < 3.8) {
+                rail.visible = false; 
+            } else {
+                rail.visible = true;  
+            }
+        });
+    }
+
+    balls.forEach(b => { if (!b.isBomb && b.projectLabelPosition) b.projectLabelPosition(); });
+    projectBombLabel();
+    updateLabelsDepthOrder();
+
+    // 千里眼はシミュレート操作なしで、現在のエイム方向へ毎フレーム追従。
+    updateForesightLine();
+
+    if (viewMode === 'AIMING' && areBallsStopped()) {
+        const guideBall = getShooterBall();
+        guideLine.visible = true; guideLine.position.copy(guideBall.mesh.position);
+        guideLine.geometry.setFromPoints([new THREE.Vector3(), new THREE.Vector3(-Math.sin(aimAngle) * 30, 0, -Math.cos(aimAngle) * 30)]);
+        guideLine.computeLineDistances();
+    } else {
+        guideLine.visible = false;
+    }
+    
+    renderer.clear();
+    renderer.setViewport(0, 0, window.innerWidth, window.innerHeight); renderer.setScissorTest(false);
+    renderer.render(scene, camera);
+
+    if (viewMode === 'AIMING') {
+        const mapH = window.innerHeight * 0.32; 
+        const mapW = mapH * (30 / 60); 
+        const vx = window.innerWidth - mapW; 
+        const vy = window.innerHeight - mapH;
+        
+        renderer.setViewport(vx, vy, mapW, mapH);
+        renderer.setScissor(vx, vy, mapW, mapH);
+        renderer.setScissorTest(true);
+        
+        visualFramerails.forEach(rail => rail.visible = true);
+        renderer.render(scene, overviewCamera);
+    }
+}
+</script>
+</body>
+</html>
