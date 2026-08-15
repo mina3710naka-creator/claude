@@ -1496,9 +1496,14 @@ function animate() {
   }
 
   controls.update();
-  // 【拡張】OutlineEffect経由で描画することでMMDトゥーン素材の輪郭線を表示する
-  // (VRM(MToon)の見た目は従来どおりで、renderer.render()と同じ結果になる)
-  effect.render(scene, camera);
+  // 【拡張】MMD表示中だけOutlineEffect経由で描画してトゥーン素材の輪郭線を表示する。
+  // VRM(MToon)側もoutlineParametersを持っているためOutlineEffectで輪郭が
+  // 二重に太く出てしまうので、VRM表示中は従来どおりrenderer.render()のみを使う。
+  if (currentMMDMesh) {
+    effect.render(scene, camera);
+  } else {
+    renderer.render(scene, camera);
+  }
 }
 animate();
 </script>
