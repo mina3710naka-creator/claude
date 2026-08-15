@@ -1,0 +1,1231 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>チェインコネクト</title>
+<style>
+  :root{
+    --bg1:#0f172a; --bg2:#1e1b4b;
+    --panel: rgba(255,255,255,0.04);
+    --panel-border: rgba(255,255,255,0.09);
+    --cyan:#38bdf8; --purple:#c084fc; --indigo:#818cf8;
+    --green:#4ade80; --red:#f87171; --gold:#fbbf24;
+    --text:#f8fafc; --sub:#94a3b8;
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;}
+  body{
+    margin:0;
+    font-family:'Helvetica Neue',Arial,'Hiragino Kaku Gothic ProN','Hiragino Sans',sans-serif;
+    background:linear-gradient(135deg,var(--bg1) 0%, var(--bg2) 100%);
+    color:var(--text);
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    padding:28px 16px 60px;
+    -webkit-tap-highlight-color:transparent;
+    user-select:none;
+  }
+  .wrap{width:100%; max-width:820px;}
+  h1.title{
+    text-align:center; font-size:2rem; font-weight:800; letter-spacing:.05em;
+    margin:6px 0 4px;
+    background:linear-gradient(45deg,var(--cyan),var(--indigo),var(--purple));
+    -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+    background-clip:text;
+  }
+  .subtitle{text-align:center; color:var(--sub); font-size:.85rem; margin-bottom:26px; letter-spacing:.03em;}
+
+  .screen{display:none;}
+  .screen.active{display:block;}
+
+  .panel{
+    background:var(--panel);
+    border:1px solid var(--panel-border);
+    border-radius:18px;
+    padding:22px;
+    backdrop-filter:blur(8px);
+    box-shadow:0 4px 6px -1px rgba(0,0,0,.1),0 2px 4px -1px rgba(0,0,0,.06);
+    margin-bottom:18px;
+  }
+
+  .btn{
+    display:flex; align-items:center; justify-content:space-between;
+    width:100%; padding:18px 22px; margin-bottom:14px;
+    background:rgba(255,255,255,.03); color:var(--text);
+    border:1px solid var(--panel-border); border-radius:16px;
+    font-weight:700; font-size:1.05rem; letter-spacing:.02em;
+    cursor:pointer; transition:all .25s cubic-bezier(.16,1,.3,1);
+  }
+  .btn:hover{ background:rgba(255,255,255,.08); border-color:rgba(56,189,248,.4); transform:translateY(-2px); }
+  .btn:active{ transform:translateY(0) scale(.98); }
+  .btn .arrow{color:var(--sub); transition:transform .25s;}
+  .btn:hover .arrow{transform:translateX(4px); color:var(--cyan);}
+  .btn.small{padding:12px 18px; font-size:.9rem; margin-bottom:10px;}
+  .btn.primary{border-color:rgba(56,189,248,.5); background:linear-gradient(135deg, rgba(56,189,248,.15), rgba(192,132,252,.15));}
+  .btn.versus{border-color:rgba(248,113,113,.4); background:linear-gradient(135deg, rgba(248,113,113,.12), rgba(251,191,36,.1));}
+  .btn.ghost{background:transparent;}
+
+  .stat-grid{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:4px;}
+  .stat-box{background:rgba(255,255,255,.03); border:1px solid var(--panel-border); border-radius:12px; padding:12px; text-align:center;}
+  .stat-box .v{font-size:1.3rem; font-weight:800; color:var(--cyan);}
+  .stat-box .l{font-size:.72rem; color:var(--sub); margin-top:2px;}
+
+  .section-label{font-size:.78rem; color:var(--sub); letter-spacing:.08em; margin:0 0 10px; text-transform:uppercase;}
+
+  .seg{display:flex; gap:8px; margin-bottom:18px;}
+  .seg button{
+    flex:1; padding:10px 6px; border-radius:12px; border:1px solid var(--panel-border);
+    background:rgba(255,255,255,.02); color:var(--sub); font-weight:700; cursor:pointer; font-size:.85rem;
+    transition:all .2s;
+  }
+  .seg button.active{ color:#fff; border-color:var(--cyan); background:rgba(56,189,248,.15); }
+
+  .toggle-row{display:flex; align-items:center; justify-content:space-between; padding:6px 2px;}
+  .toggle-row .desc{font-size:.75rem; color:var(--sub); margin-top:4px; line-height:1.5;}
+  .switch{position:relative; width:50px; height:28px; flex-shrink:0;}
+  .switch input{opacity:0; width:0; height:0;}
+  .slider{position:absolute; inset:0; background:rgba(255,255,255,.15); border-radius:20px; cursor:pointer; transition:.25s;}
+  .slider::before{content:''; position:absolute; width:22px; height:22px; left:3px; top:3px; background:#fff; border-radius:50%; transition:.25s;}
+  .switch input:checked + .slider{background:linear-gradient(135deg,var(--gold),#f59e0b);}
+  .switch input:checked + .slider::before{transform:translateX(22px);}
+
+  .help{font-size:.78rem; color:var(--sub); line-height:1.8; background:rgba(255,255,255,.02); border-radius:12px; padding:14px; border:1px solid var(--panel-border);}
+  .help b{color:var(--text);}
+  .key{display:inline-block; background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.15); border-radius:5px; padding:1px 7px; font-family:monospace; font-weight:700; color:var(--text); margin:0 1px;}
+
+  /* game header */
+  .game-header{display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; flex-wrap:wrap; gap:8px;}
+  .mode-badge{font-size:.72rem; padding:4px 10px; border-radius:999px; background:rgba(255,255,255,.06); color:var(--sub); border:1px solid var(--panel-border);}
+  .mode-badge.luck{color:var(--gold); border-color:rgba(251,191,36,.4);}
+
+  .arena{display:flex; gap:20px; justify-content:center; flex-wrap:wrap;}
+  .side{flex:1; min-width:230px; max-width:300px;}
+  .side-head{display:flex; justify-content:space-between; align-items:baseline; margin-bottom:8px; padding:0 2px;}
+  .side-name{font-weight:700; font-size:.9rem;}
+  .side-name.p1{color:var(--cyan);}
+  .side-name.p2{color:var(--purple);}
+  .side-metrics{display:flex; gap:10px; align-items:baseline; font-variant-numeric:tabular-nums;}
+  .side-score{font-weight:800; font-size:1.15rem;}
+  .side-chain{font-size:.76rem; color:var(--gold); font-weight:700; min-height:1.2em;}
+
+  .board-row{display:flex; gap:10px; align-items:flex-start;}
+  .board-wrap{flex:1; position:relative;}
+  /* board grid: COLS=6, ROWS=13 (kept in sync with JS constants) */
+  .board{
+    position:relative; width:100%; aspect-ratio:6/13;
+    background:rgba(0,0,0,.28); border:1px solid var(--panel-border); border-radius:10px;
+    overflow:hidden;
+    background-image:
+      linear-gradient(rgba(255,255,255,.045) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,.045) 1px, transparent 1px);
+    background-size: calc(100%/6) calc(100%/13);
+  }
+  .board.shake{ animation: boardShake .35s; }
+  @keyframes boardShake{ 0%,100%{transform:translateX(0);} 20%{transform:translateX(-4px);} 40%{transform:translateX(4px);} 60%{transform:translateX(-3px);} 80%{transform:translateX(3px);} }
+
+  .blk{
+    position:absolute; border-radius:50%;
+    box-shadow: inset -3px -3px 6px rgba(0,0,0,.28), inset 3px 3px 5px rgba(255,255,255,.3), 0 2px 5px rgba(0,0,0,.35);
+    transition: top .15s ease, left .12s ease, opacity .18s ease, transform .18s ease;
+  }
+  .blk.garbage{ border-radius:12px; background:#475569 !important; box-shadow: inset -3px -3px 6px rgba(0,0,0,.3), inset 2px 2px 4px rgba(255,255,255,.08); }
+  .blk.bomb{ display:flex; align-items:center; justify-content:center; color:#fff; font-size:.8em; text-shadow:0 0 4px rgba(0,0,0,.7); }
+  .blk.rainbow{ background:conic-gradient(from 0deg,#38bdf8,#f472b6,#4ade80,#fbbf24,#c084fc,#38bdf8) !important; }
+  .blk.popping{ animation: popOut .25s ease forwards; }
+  @keyframes popOut{ 0%{transform:scale(1); opacity:1;} 55%{transform:scale(1.35); opacity:.85;} 100%{transform:scale(0); opacity:0;} }
+
+  .chain-popup{
+    position:absolute; left:50%; top:38%; transform:translate(-50%,-50%);
+    font-size:1.4rem; font-weight:900; color:var(--gold); text-shadow:0 0 10px rgba(251,191,36,.7);
+    pointer-events:none; opacity:0; z-index:5;
+  }
+  .chain-popup.show{ animation: chainPop .8s ease-out forwards; }
+  @keyframes chainPop{ 0%{opacity:0; transform:translate(-50%,-30%) scale(.6);} 25%{opacity:1; transform:translate(-50%,-50%) scale(1.1);} 75%{opacity:1;} 100%{opacity:0; transform:translate(-50%,-70%) scale(1);} }
+
+  .toast{
+    position:fixed; left:50%; top:16px; transform:translateX(-50%);
+    background:linear-gradient(135deg,var(--gold),#f59e0b); color:#1e1b0a; font-weight:800;
+    padding:10px 20px; border-radius:999px; font-size:.85rem; z-index:60; opacity:0; pointer-events:none;
+    box-shadow:0 8px 20px rgba(0,0,0,.4);
+  }
+  .toast.show{ animation: toastPop 2.2s ease-out forwards; }
+  @keyframes toastPop{ 0%{opacity:0; transform:translateX(-50%) translateY(-10px);} 12%{opacity:1; transform:translateX(-50%) translateY(0);} 85%{opacity:1;} 100%{opacity:0; transform:translateX(-50%) translateY(-6px);} }
+
+  .side-panel{width:64px; display:flex; flex-direction:column; align-items:center; gap:10px;}
+  .next-box{width:100%; aspect-ratio:1/1.7; background:rgba(0,0,0,.25); border:1px solid var(--panel-border); border-radius:10px; position:relative;}
+  .next-label{font-size:.62rem; color:var(--sub); text-align:center; letter-spacing:.05em;}
+  .next-blk{ position:absolute; left:15%; width:70%; height:33%; border-radius:50%; box-shadow: inset -2px -2px 4px rgba(0,0,0,.28), inset 2px 2px 4px rgba(255,255,255,.3); }
+
+  .garbage-indicator{width:100%; text-align:center; font-size:.72rem; font-weight:800; color:var(--red); min-height:1.4em; opacity:0; transition:opacity .2s;}
+  .garbage-indicator.show{opacity:1;}
+
+  .keymap-hint{text-align:center; font-size:.68rem; color:var(--sub); margin-top:8px; letter-spacing:.03em;}
+
+  .countdown-overlay{
+    position:fixed; inset:0; background:rgba(10,10,20,.75); backdrop-filter:blur(3px);
+    display:none; align-items:center; justify-content:center; z-index:50;
+  }
+  .countdown-overlay.active{display:flex;}
+  .countdown-num{font-size:6rem; font-weight:900; background:linear-gradient(45deg,var(--cyan),var(--purple)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;}
+
+  .result-title{text-align:center; font-size:1.5rem; font-weight:800; margin-bottom:6px;}
+  .result-sub{text-align:center; color:var(--sub); font-size:.85rem; margin-bottom:22px;}
+  .record-flag{display:inline-block; margin-left:8px; font-size:.75rem; padding:3px 10px; border-radius:999px; background:rgba(251,191,36,.15); color:var(--gold); border:1px solid rgba(251,191,36,.4); vertical-align:middle;}
+  .vs-compare{display:flex; align-items:center; justify-content:center; gap:18px; margin-bottom:22px;}
+  .vs-compare .vside{text-align:center; flex:1;}
+  .vs-compare .num{font-size:2.2rem; font-weight:900; font-variant-numeric:tabular-nums;}
+  .vs-compare .vslabel{font-size:1.2rem; color:var(--sub); font-weight:700;}
+  .winner .num{color:var(--gold);}
+  .winner .name{color:var(--gold) !important;}
+
+  footer{text-align:center; color:var(--sub); font-size:.7rem; margin-top:30px; opacity:.6;}
+
+  @media (max-width:560px){
+    .arena{flex-direction:column; align-items:center;}
+    .side{max-width:340px; width:100%;}
+    .countdown-num{font-size:4rem;}
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <h1 class="title">チェインコネクト</h1>
+  <p class="subtitle">同じ色を4つつなげて連鎖を組む、実力型パズル。運の要素はお好みで。</p>
+
+  <!-- ===== MENU ===== -->
+  <div class="screen active" id="screen-menu">
+    <div class="panel">
+      <p class="section-label">記録</p>
+      <div class="stat-grid" id="menu-stats"></div>
+    </div>
+
+    <div class="btn primary" id="btn-go-solo">
+      <div>
+        <div>ソロモード：連鎖スコアアタック</div>
+        <div style="font-size:.72rem; color:var(--sub); font-weight:400; margin-top:3px;">積み上げて自己ベストに挑戦</div>
+      </div>
+      <span class="arrow">→</span>
+    </div>
+
+    <div class="btn versus" id="btn-go-versus">
+      <div>
+        <div>対戦モード：おじゃま合戦</div>
+        <div style="font-size:.72rem; color:var(--sub); font-weight:400; margin-top:3px;">1台のキーボードで2人対戦</div>
+      </div>
+      <span class="arrow">→</span>
+    </div>
+
+    <div class="btn small ghost" id="btn-go-settings">
+      <div>設定（難易度・運ゲーモード）</div>
+      <span class="arrow">→</span>
+    </div>
+
+    <div class="panel help">
+      <b>遊び方</b><br>
+      2個組のブロックを操作して積み、縦横に同じ色を<b>4つ以上</b>つなげると消える。連続で消えるほど「連鎖」となり得点が跳ね上がる。連鎖の組み立て方が実力の見せどころ。<br><br>
+      <b>ソロ</b>：積みすぎて画面上端に達するまで挑戦し、スコア・最大連鎖を記録。<br>
+      <b>対戦</b>：1台のキーボードを共有。大きな連鎖を作ると相手の盤面に「おじゃまブロック」を送り込める。自分も連鎖を返せば相殺可能。先に積みあがった方が負け。<br><br>
+      操作　プレイヤー1：<span class="key">A</span><span class="key">D</span>移動　<span class="key">S</span>ソフトドロップ　<span class="key">W</span>回転　<span class="key">Q</span>ハードドロップ<br>
+      　　　プレイヤー2：<span class="key">←</span><span class="key">→</span>移動　<span class="key">↓</span>ソフトドロップ　<span class="key">↑</span>回転　<span class="key">Shift</span>ハードドロップ<br><br>
+      設定で「運ゲーモード」をONにすると、どの色にもつながる<b>虹色ブロック</b>、周囲を巻き込んで消せる<b>ボムブロック</b>、ランダムに降る<b>おじゃまシャワー</b>が出現。OFFなら完全に実力勝負。
+    </div>
+  </div>
+
+  <!-- ===== SETTINGS ===== -->
+  <div class="screen" id="screen-settings">
+    <div class="panel">
+      <p class="section-label">難易度</p>
+      <div class="seg" id="seg-difficulty">
+        <button data-v="easy">かんたん</button>
+        <button data-v="normal">ふつう</button>
+        <button data-v="hard">むずかしい</button>
+      </div>
+
+      <p class="section-label">運ゲーモード</p>
+      <div class="toggle-row">
+        <div>
+          <div style="font-weight:700;">ランダム要素を追加する</div>
+          <div class="desc">虹色ブロック／ボムブロック／おじゃまシャワーが出現し、実力＋運のバランスに変化します。</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="toggle-luck">
+          <span class="slider"></span>
+        </label>
+      </div>
+    </div>
+
+    <div class="btn small ghost" id="btn-settings-back">
+      <div>← メニューに戻る</div>
+    </div>
+  </div>
+
+  <!-- ===== SOLO GAME ===== -->
+  <div class="screen" id="screen-solo">
+    <div class="game-header">
+      <span class="mode-badge" id="solo-mode-badge">連鎖スコアアタック</span>
+      <span class="mode-badge">ベスト <span id="solo-best-inline">0</span></span>
+    </div>
+    <div class="arena">
+      <div class="side">
+        <div class="side-head">
+          <span class="side-name p1">SCORE</span>
+          <span class="side-metrics">
+            <span class="side-score" id="solo-score">0</span>
+          </span>
+        </div>
+        <div class="side-chain" id="solo-chain">&nbsp;</div>
+        <div class="board-row">
+          <div class="board-wrap">
+            <div class="board" id="solo-board">
+              <div class="chain-popup" id="solo-chainpopup"></div>
+            </div>
+          </div>
+          <div class="side-panel">
+            <div class="next-label">NEXT</div>
+            <div class="next-box" id="solo-next"></div>
+          </div>
+        </div>
+        <div class="keymap-hint">A D 移動 / S ソフト / W 回転 / Q ハード（矢印キー＋Shiftでも可）</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== VERSUS GAME ===== -->
+  <div class="screen" id="screen-versus">
+    <div class="game-header">
+      <span class="mode-badge" id="vs-mode-badge">おじゃま合戦</span>
+      <span class="mode-badge">P1 <span id="vs-tally-p1">0</span>勝 - <span id="vs-tally-p2">0</span>勝 P2</span>
+    </div>
+    <div class="arena">
+      <div class="side">
+        <div class="side-head">
+          <span class="side-name p1">プレイヤー1</span>
+          <span class="side-metrics">
+            <span class="side-score" id="vs-score-p1">0</span>
+          </span>
+        </div>
+        <div class="side-chain" id="vs-chain-p1">&nbsp;</div>
+        <div class="board-row">
+          <div class="board-wrap">
+            <div class="board" id="vs-board-p1">
+              <div class="chain-popup" id="vs-chainpopup-p1"></div>
+            </div>
+            <div class="garbage-indicator" id="vs-garbage-p1"></div>
+          </div>
+          <div class="side-panel">
+            <div class="next-label">NEXT</div>
+            <div class="next-box" id="vs-next-p1"></div>
+          </div>
+        </div>
+        <div class="keymap-hint">A D / S / W / Q</div>
+      </div>
+      <div class="side">
+        <div class="side-head">
+          <span class="side-name p2">プレイヤー2</span>
+          <span class="side-metrics">
+            <span class="side-score" id="vs-score-p2">0</span>
+          </span>
+        </div>
+        <div class="side-chain" id="vs-chain-p2">&nbsp;</div>
+        <div class="board-row">
+          <div class="board-wrap">
+            <div class="board" id="vs-board-p2">
+              <div class="chain-popup" id="vs-chainpopup-p2"></div>
+            </div>
+            <div class="garbage-indicator" id="vs-garbage-p2"></div>
+          </div>
+          <div class="side-panel">
+            <div class="next-label">NEXT</div>
+            <div class="next-box" id="vs-next-p2"></div>
+          </div>
+        </div>
+        <div class="keymap-hint">← → / ↓ / ↑ / Shift</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== RESULT ===== -->
+  <div class="screen" id="screen-result">
+    <div class="panel" id="result-panel"></div>
+    <div class="btn primary" id="btn-retry">
+      <div>もう一度</div><span class="arrow">→</span>
+    </div>
+    <div class="btn small ghost" id="btn-result-menu">
+      <div>← メニューに戻る</div>
+    </div>
+  </div>
+
+  <footer>CHAIN CONNECT — 実力メイン、運は選択制。</footer>
+</div>
+
+<div class="countdown-overlay" id="countdown-overlay">
+  <div class="countdown-num" id="countdown-num">3</div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ============ constants ============ */
+  var COLS = 6, ROWS = 13;          // keep in sync with .board CSS (aspect-ratio & background-size)
+  var POP_THRESHOLD = 4;
+  var LOCK_DELAY = 350;             // ms
+  var POP_ANIM_MS = 260;
+  var GRAVITY_ANIM_MS = 190;
+  var SPAWN_DELAY = 140;
+  var SOFT_INTERVAL = 40;           // ms per row while soft-dropping
+  var DAS_DELAY = 160, DAS_REPEAT = 48;
+  var GARBAGE_DIVISOR = 68;
+  var CHAIN_POWER = [0,1,8,16,32,64,96,128,160,192,224,256,288,320,352,384,416,448,480,512,544];
+  var GARBAGE_SHOWER_CHANCE = 0.05;     // per spawn cycle, luck mode only
+  var GARBAGE_SHOWER_MIN_GAP = 14000;
+  var RAINBOW_CHANCE = 0.07;
+  var BOMB_CHANCE = 0.05;
+
+  var COLOR_DEFS = [
+    {k:'c', css:'#38bdf8'},
+    {k:'p', css:'#f472b6'},
+    {k:'g', css:'#4ade80'},
+    {k:'y', css:'#fbbf24'},
+    {k:'v', css:'#c084fc'}
+  ];
+
+  var DIFF = {
+    easy:   { gravity:780, colors:3 },
+    normal: { gravity:560, colors:4 },
+    hard:   { gravity:380, colors:5 }
+  };
+
+  var ORIENT = [ {dx:0,dy:-1}, {dx:1,dy:0}, {dx:0,dy:1}, {dx:-1,dy:0} ]; // up, right, down, left
+
+  /* ============ persistence ============ */
+  var SETTINGS_KEY = 'chainConnect_settings_v1';
+  var RECORDS_KEY = 'chainConnect_records_v1';
+
+  function loadSettings(){
+    try{ var s = JSON.parse(localStorage.getItem(SETTINGS_KEY)); if(s && s.difficulty) return s; }catch(e){}
+    return { difficulty:'normal', luck:false };
+  }
+  function saveSettings(s){ localStorage.setItem(SETTINGS_KEY, JSON.stringify(s)); }
+  function loadRecords(){
+    try{ var r = JSON.parse(localStorage.getItem(RECORDS_KEY)); if(r) return r; }catch(e){}
+    return { solo:{}, versus:{ p1Wins:0, p2Wins:0, draws:0, matches:0 } };
+  }
+  function saveRecords(r){ localStorage.setItem(RECORDS_KEY, JSON.stringify(r)); }
+
+  var settings = loadSettings();
+  var records = loadRecords();
+  function recordKey(){ return settings.difficulty + '_' + (settings.luck ? 'luck' : 'normal'); }
+
+  /* ============ audio ============ */
+  var actx = null;
+  function ensureAudio(){ if(!actx){ try{ actx = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } }
+  function beep(freq, dur, type, vol){
+    if(!actx) return;
+    var o = actx.createOscillator(), g = actx.createGain();
+    o.type = type || 'square'; o.frequency.value = freq;
+    g.gain.value = (vol!==undefined?vol:0.06);
+    o.connect(g); g.connect(actx.destination);
+    var now = actx.currentTime;
+    g.gain.setValueAtTime(g.gain.value, now);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+    o.start(now); o.stop(now + dur);
+  }
+  function sfxPop(chain){ beep(420 + Math.min(chain,10)*60, .1, 'square', .05); }
+  function sfxLock(){ beep(180, .06, 'square', .03); }
+  function sfxGarbage(){ beep(120, .2, 'sawtooth', .06); }
+  function sfxGameOver(){ beep(200,.3,'sawtooth',.08); setTimeout(function(){beep(140,.35,'sawtooth',.08);},150); }
+  function sfxCount(){ beep(440,.1,'sine',.05); }
+  function sfxGo(){ beep(880,.18,'triangle',.08); }
+  function sfxShower(){ beep(600,.08,'triangle',.06); setTimeout(function(){beep(400,.12,'triangle',.06);},90); }
+
+  /* ============ toast ============ */
+  var toastEl = document.getElementById('toast');
+  var toastTimer = null;
+  function showToast(text){
+    toastEl.textContent = text;
+    toastEl.classList.remove('show');
+    void toastEl.offsetWidth;
+    toastEl.classList.add('show');
+  }
+
+  /* ============ Board ============ */
+  var uidCounter = 1;
+  function nextUid(){ return uidCounter++; }
+
+  function Board(id, boardEl, nextEl, chainPopupEl){
+    this.id = id;
+    this.boardEl = boardEl;
+    this.nextEl = nextEl;
+    this.chainPopupEl = chainPopupEl;
+    this.blocks = [];
+    this.piece = null;
+    this.nextColors = null;
+    this.state = 'idle';
+    this.fallAccum = 0;
+    this.lockTimer = 0;
+    this.resolvePhase = 'check';
+    this.resolveTimer = 0;
+    this.chainCount = 0;
+    this.pendingChainScore = 0;
+    this.score = 0;
+    this.maxChain = 0;
+    this.softDropping = false;
+    this.dasDir = 0;
+    this.dasTimer = 0;
+    this.dasFirstDone = false;
+    this.pendingRemoveIds = null;
+    this.onResolved = null;
+    this.onGameOver = null;
+    this.lastShowerAt = 0;
+  }
+
+  Board.prototype.colorCount = function(){ return DIFF[settings.difficulty].colors; };
+  Board.prototype.gravityInterval = function(){ return DIFF[settings.difficulty].gravity; };
+
+  Board.prototype.reset = function(){
+    this.boardEl.querySelectorAll('.blk').forEach(function(el){ el.remove(); });
+    this.blocks = [];
+    this.piece = null;
+    this.nextColors = null;
+    this.score = 0;
+    this.maxChain = 0;
+    this.chainCount = 0;
+    this.pendingChainScore = 0;
+    this.state = 'idle';
+    this.fallAccum = 0;
+    this.softDropping = false;
+    this.dasDir = 0;
+    this.lastShowerAt = Date.now();
+    this.updateScoreHud();
+    this.setChainText('');
+  };
+
+  Board.prototype.start = function(){
+    this.reset();
+    this.nextColors = this.randomPieceColors();
+    this.renderNext();
+    this.state = 'spawning';
+    this.resolveTimerSpawn = SPAWN_DELAY;
+    this.spawnTimer = SPAWN_DELAY;
+  };
+
+  Board.prototype.randomColor = function(){
+    var n = this.colorCount();
+    return COLOR_DEFS[Math.floor(Math.random()*n)].k;
+  };
+
+  Board.prototype.randomPieceColors = function(){
+    var c1 = this.randomColor(), c2 = this.randomColor();
+    var t1 = 'normal', t2 = 'normal';
+    if(settings.luck){
+      var r1 = Math.random();
+      if(r1 < RAINBOW_CHANCE) t1 = 'rainbow';
+      else if(r1 < RAINBOW_CHANCE + BOMB_CHANCE) t1 = 'bomb';
+      var r2 = Math.random();
+      if(r2 < RAINBOW_CHANCE) t2 = 'rainbow';
+      else if(r2 < RAINBOW_CHANCE + BOMB_CHANCE) t2 = 'bomb';
+    }
+    return [{color:c1, type:t1}, {color:c2, type:t2}];
+  };
+
+  function colorCss(k){ for(var i=0;i<COLOR_DEFS.length;i++) if(COLOR_DEFS[i].k===k) return COLOR_DEFS[i].css; return '#94a3b8'; }
+
+  Board.prototype.renderNext = function(){
+    this.nextEl.innerHTML = '';
+    var pair = this.nextColors;
+    for(var i=0;i<2;i++){
+      var d = pair[i];
+      var el = document.createElement('div');
+      el.className = 'next-blk' + (d.type==='garbage'?' garbage':'') + (d.type==='rainbow'?' rainbow':'') + (d.type==='bomb'?' bomb':'');
+      if(d.type==='normal' || d.type==='bomb') el.style.background = colorCss(d.color);
+      el.style.top = (8 + i*38) + '%';
+      if(d.type==='bomb') el.textContent = '✷';
+      this.nextEl.appendChild(el);
+    }
+  };
+
+  /* ---- geometry / collision ---- */
+  Board.prototype.buildGrid = function(){
+    var grid = [];
+    for(var r=0;r<ROWS;r++){ grid.push(new Array(COLS).fill(null)); }
+    this.blocks.forEach(function(b){ if(b.row>=0 && b.row<ROWS) grid[b.row][b.col] = b; });
+    return grid;
+  };
+
+  Board.prototype.cellFree = function(grid, row, col){
+    if(col<0 || col>=COLS || row>=ROWS) return false;
+    if(row<0) return true;
+    return !grid[row][col];
+  };
+
+  Board.prototype.canPlacePiece = function(pivotCol, pivotRow, orientation){
+    var grid = this.buildGrid();
+    var o = ORIENT[orientation];
+    var subCol = pivotCol + o.dx, subRow = pivotRow + o.dy;
+    return this.cellFree(grid, pivotRow, pivotCol) && this.cellFree(grid, subRow, subCol);
+  };
+
+  /* ---- DOM block element helpers ---- */
+  Board.prototype.makeEl = function(type){
+    var el = document.createElement('div');
+    el.className = 'blk' + (type==='garbage'?' garbage':'') + (type==='rainbow'?' rainbow':'') + (type==='bomb'?' bomb':'');
+    if(type==='bomb') el.textContent = '✷';
+    this.boardEl.appendChild(el);
+    return el;
+  };
+
+  Board.prototype.positionEl = function(el, row, col){
+    var cw = 100/COLS, ch = 100/ROWS;
+    el.style.width = (cw*0.86) + '%';
+    el.style.height = (ch*0.86) + '%';
+    el.style.left = (col*cw + cw*0.07) + '%';
+    el.style.top = (row*ch + ch*0.07) + '%';
+  };
+
+  /* ---- spawn ---- */
+  Board.prototype.spawnPiece = function(){
+    var grid = this.buildGrid();
+    var pivotRow = 1, pivotCol = 2, subRow = 0, subCol = 2;
+    if(!this.cellFree(grid,pivotRow,pivotCol) || !this.cellFree(grid,subRow,subCol)){
+      this.triggerGameOver();
+      return;
+    }
+    var colors = this.nextColors;
+    this.nextColors = this.randomPieceColors();
+    this.renderNext();
+
+    var pivot = { id: nextUid(), row: pivotRow, col: pivotCol, color: colors[0].color, type: colors[0].type, el: this.makeEl(colors[0].type) };
+    var sub =   { id: nextUid(), row: subRow,   col: subCol,   color: colors[1].color, type: colors[1].type, el: this.makeEl(colors[1].type) };
+    if(pivot.type==='normal') pivot.el.style.background = colorCss(pivot.color);
+    if(pivot.type==='bomb') pivot.el.style.background = colorCss(pivot.color);
+    if(sub.type==='normal') sub.el.style.background = colorCss(sub.color);
+    if(sub.type==='bomb') sub.el.style.background = colorCss(sub.color);
+    this.positionEl(pivot.el, pivot.row, pivot.col);
+    this.positionEl(sub.el, sub.row, sub.col);
+
+    this.piece = { pivot:pivot, sub:sub, orientation:0 };
+    this.state = 'falling';
+    this.fallAccum = 0;
+  };
+
+  /* ---- piece movement ---- */
+  Board.prototype.movePiece = function(dir){
+    if(this.state!=='falling' && this.state!=='locking') return;
+    var p = this.piece; if(!p) return;
+    var newPivotCol = p.pivot.col + dir;
+    var o = ORIENT[p.orientation];
+    var newSubCol = newPivotCol + o.dx;
+    var grid = this.buildGrid();
+    if(this.cellFree(grid, p.pivot.row, newPivotCol) && this.cellFree(grid, p.sub.row, newSubCol)){
+      p.pivot.col = newPivotCol; p.sub.col = newSubCol;
+      this.positionEl(p.pivot.el, p.pivot.row, p.pivot.col);
+      this.positionEl(p.sub.el, p.sub.row, p.sub.col);
+      if(this.state==='locking' && this.canFallOneMore()) { this.state='falling'; }
+    }
+  };
+
+  Board.prototype.canFallOneMore = function(){
+    var p = this.piece; if(!p) return false;
+    var o = ORIENT[p.orientation];
+    var grid = this.buildGrid();
+    return this.cellFree(grid, p.pivot.row+1, p.pivot.col) && this.cellFree(grid, p.sub.row+1, p.sub.col+  (0)) && this.cellFree(grid, p.sub.row+1, p.sub.col);
+  };
+
+  Board.prototype.rotatePiece = function(){
+    if(this.state!=='falling' && this.state!=='locking') return;
+    var p = this.piece; if(!p) return;
+    var newOrient = (p.orientation+1) % 4;
+    var kicks = [0,-1,1];
+    for(var i=0;i<kicks.length;i++){
+      var newPivotCol = p.pivot.col + kicks[i];
+      var o = ORIENT[newOrient];
+      var newSubCol = newPivotCol + o.dx, newSubRow = p.pivot.row + o.dy;
+      var grid = this.buildGrid();
+      if(this.cellFree(grid, p.pivot.row, newPivotCol) && this.cellFree(grid, newSubRow, newSubCol)){
+        p.pivot.col = newPivotCol;
+        p.sub.col = newSubCol; p.sub.row = newSubRow;
+        p.orientation = newOrient;
+        this.positionEl(p.pivot.el, p.pivot.row, p.pivot.col);
+        this.positionEl(p.sub.el, p.sub.row, p.sub.col);
+        if(this.state==='locking' && this.canFallOneMore()){ this.state='falling'; }
+        return;
+      }
+    }
+  };
+
+  Board.prototype.tryFallOneRow = function(){
+    var p = this.piece; if(!p) return;
+    var grid = this.buildGrid();
+    var canPivot = this.cellFree(grid, p.pivot.row+1, p.pivot.col);
+    var canSub = this.cellFree(grid, p.sub.row+1, p.sub.col);
+    if(canPivot && canSub){
+      p.pivot.row++; p.sub.row++;
+      this.positionEl(p.pivot.el, p.pivot.row, p.pivot.col);
+      this.positionEl(p.sub.el, p.sub.row, p.sub.col);
+    } else {
+      this.state = 'locking';
+      this.lockTimer = LOCK_DELAY;
+    }
+  };
+
+  Board.prototype.hardDrop = function(){
+    if(this.state!=='falling' && this.state!=='locking') return;
+    var guard = 0;
+    while(this.canFallOneMore() && guard < ROWS+2){
+      this.piece.pivot.row++; this.piece.sub.row++;
+      guard++;
+    }
+    this.positionEl(this.piece.pivot.el, this.piece.pivot.row, this.piece.pivot.col);
+    this.positionEl(this.piece.sub.el, this.piece.sub.row, this.piece.sub.col);
+    this.lockPiece();
+  };
+
+  Board.prototype.lockPiece = function(){
+    var p = this.piece; if(!p) return;
+    sfxLock();
+    this.blocks.push(p.pivot);
+    this.blocks.push(p.sub);
+    this.piece = null;
+    this.chainCount = 0;
+    this.pendingChainScore = 0;
+    this.resolvePhase = 'check';
+    this.resolveTimer = 0;
+    this.state = 'resolving';
+  };
+
+  /* ---- pop / chain resolution ---- */
+  Board.prototype.neighborsOf = function(b, grid){
+    var out = [];
+    var dirs = [[0,-1],[0,1],[-1,0],[1,0]];
+    for(var i=0;i<dirs.length;i++){
+      var r = b.row+dirs[i][0], c = b.col+dirs[i][1];
+      if(r>=0 && r<ROWS && c>=0 && c<COLS && grid[r][c]) out.push(grid[r][c]);
+    }
+    return out;
+  };
+
+  Board.prototype.findPoppingGroups = function(){
+    var grid = this.buildGrid();
+    var visited = {};
+    var groups = [];
+    var self = this;
+    for(var r=0;r<ROWS;r++){
+      for(var c=0;c<COLS;c++){
+        var b = grid[r][c];
+        if(!b || b.type==='garbage' || visited[b.id]) continue;
+        var comp = [];
+        var queue = [b]; visited[b.id] = true;
+        while(queue.length){
+          var cur = queue.shift();
+          comp.push(cur);
+          var neighbors = self.neighborsOf(cur, grid);
+          for(var i=0;i<neighbors.length;i++){
+            var nb = neighbors[i];
+            if(visited[nb.id] || nb.type==='garbage') continue;
+            var matches = nb.type==='rainbow' || cur.type==='rainbow' || nb.color===cur.color;
+            if(matches){ visited[nb.id]=true; queue.push(nb); }
+          }
+        }
+        if(comp.length >= POP_THRESHOLD) groups.push(comp);
+      }
+    }
+    return groups;
+  };
+
+  Board.prototype.stepResolve = function(){
+    if(this.resolvePhase === 'check'){
+      var groups = this.findPoppingGroups();
+      if(groups.length === 0){
+        this.finishResolution();
+        return;
+      }
+      this.chainCount++;
+      var grid = this.buildGrid();
+      var removeSet = {};
+      var self = this;
+      groups.forEach(function(g){
+        g.forEach(function(b){
+          removeSet[b.id] = b;
+          if(b.type==='bomb'){
+            for(var dr=-1; dr<=1; dr++){
+              for(var dc=-1; dc<=1; dc++){
+                var r=b.row+dr, c=b.col+dc;
+                if(r>=0&&r<ROWS&&c>=0&&c<COLS&&grid[r][c]) removeSet[grid[r][c].id] = grid[r][c];
+              }
+            }
+          }
+        });
+      });
+      // garbage adjacent to any about-to-pop cell also clears
+      var initialIds = Object.keys(removeSet);
+      initialIds.forEach(function(idStr){
+        var b = removeSet[idStr];
+        var neighbors = self.neighborsOf(b, grid);
+        neighbors.forEach(function(nb){
+          if(nb.type==='garbage') removeSet[nb.id] = nb;
+        });
+      });
+
+      var cells = Object.keys(removeSet).map(function(k){ return removeSet[k]; });
+      var scoreDelta = cells.length * 10 * CHAIN_POWER[Math.min(this.chainCount, CHAIN_POWER.length-1)];
+      this.pendingChainScore += scoreDelta;
+      this.maxChain = Math.max(this.maxChain, this.chainCount);
+
+      cells.forEach(function(b){ b.el.classList.add('popping'); });
+      sfxPop(this.chainCount);
+      if(this.chainCount >= 2) this.showChainText(this.chainCount);
+
+      this.pendingRemoveIds = removeSet;
+      this.resolvePhase = 'pop_wait';
+      this.resolveTimer = POP_ANIM_MS;
+    } else if(this.resolvePhase === 'pop_wait'){
+      var removeSet2 = this.pendingRemoveIds || {};
+      this.blocks = this.blocks.filter(function(b){
+        if(removeSet2[b.id]){ b.el.remove(); return false; }
+        return true;
+      });
+      this.pendingRemoveIds = null;
+      this.applyGravityCompaction();
+      this.resolvePhase = 'gravity_wait';
+      this.resolveTimer = GRAVITY_ANIM_MS;
+    } else if(this.resolvePhase === 'gravity_wait'){
+      this.resolvePhase = 'check';
+      this.resolveTimer = 0;
+    }
+  };
+
+  Board.prototype.applyGravityCompaction = function(){
+    for(var c=0;c<COLS;c++){
+      var colBlocks = this.blocks.filter(function(b){ return b.col===c; });
+      colBlocks.sort(function(a,b){ return b.row - a.row; }); // bottom-most first
+      var nextRow = ROWS-1;
+      for(var i=0;i<colBlocks.length;i++){
+        colBlocks[i].row = nextRow;
+        nextRow--;
+      }
+    }
+    var self = this;
+    this.blocks.forEach(function(b){ self.positionEl(b.el, b.row, b.col); });
+  };
+
+  Board.prototype.showChainText = function(n){
+    var el = this.chainPopupEl;
+    el.textContent = n + ' 連鎖！';
+    el.classList.remove('show');
+    void el.offsetWidth;
+    el.classList.add('show');
+  };
+
+  Board.prototype.setChainText = function(t){
+    var el = document.getElementById(this.id==='solo' ? 'solo-chain' : ('vs-chain-' + this.id));
+    if(el) el.innerHTML = t || '&nbsp;';
+  };
+
+  Board.prototype.updateScoreHud = function(){
+    var el = document.getElementById(this.id==='solo' ? 'solo-score' : ('vs-score-' + this.id));
+    if(el) el.textContent = this.score;
+  };
+
+  Board.prototype.finishResolution = function(){
+    var result = { chain:this.chainCount, score:this.pendingChainScore };
+    this.score += this.pendingChainScore;
+    if(result.chain>0){
+      this.setChainText('最大連鎖 ' + this.maxChain);
+    }
+    this.chainCount = 0;
+    this.pendingChainScore = 0;
+    this.updateScoreHud();
+    if(this.onResolved) this.onResolved(result);
+    else this.proceedToSpawnOrGarbageDrop(0);
+  };
+
+  /* ---- garbage ---- */
+  Board.prototype.dropGarbageBlocks = function(n){
+    if(n<=0) return;
+    sfxGarbage();
+    this.boardEl.parentElement.classList.add('shake');
+    setTimeout((function(el){ return function(){ el.classList.remove('shake'); }; })(this.boardEl.parentElement), 350);
+    var order = [];
+    for(var i=0;i<COLS;i++) order.push(i);
+    var band = 0, idx = 0;
+    var self = this;
+    while(n>0){
+      if(idx===0){
+        order.sort(function(){ return Math.random()-0.5; });
+      }
+      var col = order[idx];
+      var b = { id: nextUid(), row: -1-band, col: col, color:null, type:'garbage', el: this.makeEl('garbage') };
+      this.positionEl(b.el, b.row, b.col);
+      this.blocks.push(b);
+      idx++;
+      if(idx>=COLS){ idx=0; band++; }
+      n--;
+    }
+    this.applyGravityCompaction();
+    var overflow = this.blocks.some(function(b){ return b.row < 0; });
+    if(overflow){
+      this.triggerGameOver();
+      return true;
+    }
+    return false;
+  };
+
+  Board.prototype.proceedToSpawnOrGarbageDrop = function(garbageCount){
+    if(this.state === 'gameover') return;
+    var overflowed = false;
+    if(garbageCount > 0){ overflowed = this.dropGarbageBlocks(garbageCount); }
+    if(overflowed || this.state==='gameover') return;
+    this.state = 'spawning';
+    this.spawnTimer = SPAWN_DELAY;
+  };
+
+  Board.prototype.queueLuckGarbageShower = function(){
+    if(!settings.luck) return;
+    if(this.state==='gameover' || this.state==='resolving') return;
+    var now = Date.now();
+    if(now - this.lastShowerAt < GARBAGE_SHOWER_MIN_GAP) return;
+    if(Math.random() < GARBAGE_SHOWER_CHANCE){
+      this.lastShowerAt = now;
+      var n = 2 + Math.floor(Math.random()*3);
+      showToast('⚠ おじゃまシャワー！');
+      sfxShower();
+      this.dropGarbageBlocks(n);
+    }
+  };
+
+  Board.prototype.triggerGameOver = function(){
+    this.state = 'gameover';
+    sfxGameOver();
+    if(this.onGameOver) this.onGameOver();
+  };
+
+  /* ---- main update loop ---- */
+  Board.prototype.update = function(dt){
+    if(this.state==='falling'){
+      this.fallAccum += dt;
+      var interval = this.softDropping ? SOFT_INTERVAL : this.gravityInterval();
+      var guard = 0;
+      while(this.fallAccum >= interval && this.state==='falling' && guard<50){
+        this.fallAccum -= interval;
+        this.tryFallOneRow();
+        guard++;
+      }
+      if(this.dasDir !== 0){
+        this.dasTimer -= dt;
+        if(this.dasTimer <= 0){
+          this.movePiece(this.dasDir);
+          this.dasTimer = this.dasFirstDone ? DAS_REPEAT : DAS_DELAY;
+          this.dasFirstDone = true;
+        }
+      }
+      if(settings.luck) this.showerAccum = (this.showerAccum||0) + dt;
+    } else if(this.state==='locking'){
+      this.lockTimer -= dt;
+      if(this.dasDir !== 0){
+        this.dasTimer -= dt;
+        if(this.dasTimer <= 0){
+          this.movePiece(this.dasDir);
+          this.dasTimer = this.dasFirstDone ? DAS_REPEAT : DAS_DELAY;
+          this.dasFirstDone = true;
+        }
+      }
+      if(this.lockTimer <= 0) this.lockPiece();
+    } else if(this.state==='resolving'){
+      this.resolveTimer -= dt;
+      if(this.resolveTimer <= 0) this.stepResolve();
+    } else if(this.state==='spawning'){
+      this.spawnTimer -= dt;
+      if(this.spawnTimer <= 0){
+        this.spawnPiece();
+        this.queueLuckGarbageShower();
+      }
+    }
+  };
+
+  /* ============ input ============ */
+  var activeBoards = []; // {board, keys:{left,right,down,rotate,drop}}
+
+  function keyDownForBoard(entry, code, repeat){
+    var k = entry.keys;
+    var b = entry.board;
+    if(code === k.left){
+      if(!repeat){ b.movePiece(-1); b.dasDir=-1; b.dasTimer=DAS_DELAY; b.dasFirstDone=false; }
+      return true;
+    }
+    if(code === k.right){
+      if(!repeat){ b.movePiece(1); b.dasDir=1; b.dasTimer=DAS_DELAY; b.dasFirstDone=false; }
+      return true;
+    }
+    if(code === k.down){ b.softDropping = true; return true; }
+    if(code === k.rotate){ if(!repeat) b.rotatePiece(); return true; }
+    if(code === k.drop){ if(!repeat) b.hardDrop(); return true; }
+    return false;
+  }
+  function keyUpForBoard(entry, code){
+    var k = entry.keys;
+    var b = entry.board;
+    if(code === k.left && b.dasDir===-1) b.dasDir = 0;
+    if(code === k.right && b.dasDir===1) b.dasDir = 0;
+    if(code === k.down) b.softDropping = false;
+  }
+
+  document.addEventListener('keydown', function(e){
+    var handled = false;
+    activeBoards.forEach(function(entry){
+      if(keyDownForBoard(entry, e.code, e.repeat)) handled = true;
+    });
+    if(handled) e.preventDefault();
+  });
+  document.addEventListener('keyup', function(e){
+    activeBoards.forEach(function(entry){ keyUpForBoard(entry, e.code); });
+  });
+
+  var P1_KEYS = { left:'KeyA', right:'KeyD', down:'KeyS', rotate:'KeyW', drop:'KeyQ' };
+  var P2_KEYS = { left:'ArrowLeft', right:'ArrowRight', down:'ArrowDown', rotate:'ArrowUp', drop:'ShiftRight' };
+  var P2_KEYS_ALT_DROP = 'ShiftLeft';
+
+  /* ============ game loop ============ */
+  var lastTs = null;
+  function gameLoop(ts){
+    if(lastTs===null) lastTs = ts;
+    var dt = Math.min(80, ts - lastTs);
+    lastTs = ts;
+    activeBoards.forEach(function(entry){ entry.board.update(dt); });
+    requestAnimationFrame(gameLoop);
+  }
+  requestAnimationFrame(gameLoop);
+
+  /* extra listener: accept ShiftLeft as P2 hard-drop too */
+  document.addEventListener('keydown', function(e){
+    if(e.code === P2_KEYS_ALT_DROP){
+      activeBoards.forEach(function(entry){
+        if(entry.keys.drop === 'ShiftRight' && !e.repeat) entry.board.hardDrop();
+      });
+    }
+  });
+
+  /* ============ screens ============ */
+  var screens = {};
+  document.querySelectorAll('.screen').forEach(function(el){ screens[el.id] = el; });
+  function showScreen(id){
+    Object.keys(screens).forEach(function(k){ screens[k].classList.toggle('active', k===id); });
+  }
+
+  function runCountdown(cb){
+    ensureAudio();
+    var overlay = document.getElementById('countdown-overlay');
+    var numEl = document.getElementById('countdown-num');
+    overlay.classList.add('active');
+    var n = 3;
+    numEl.textContent = n;
+    sfxCount();
+    var iv = setInterval(function(){
+      n--;
+      if(n>0){ numEl.textContent = n; sfxCount(); }
+      else {
+        clearInterval(iv);
+        numEl.textContent = 'GO!';
+        sfxGo();
+        setTimeout(function(){ overlay.classList.remove('active'); cb(); }, 400);
+      }
+    }, 650);
+  }
+
+  /* ============ SOLO ============ */
+  var soloBoard = new Board('solo', document.getElementById('solo-board'), document.getElementById('solo-next'), document.getElementById('solo-chainpopup'));
+
+  function updateSoloBadge(){
+    var badge = document.getElementById('solo-mode-badge');
+    var names = {easy:'かんたん', normal:'ふつう', hard:'むずかしい'};
+    badge.textContent = '連鎖スコアアタック・' + names[settings.difficulty] + (settings.luck ? '・運ゲー' : '');
+    badge.className = 'mode-badge' + (settings.luck ? ' luck' : '');
+    var best = records.solo[recordKey()];
+    document.getElementById('solo-best-inline').textContent = best ? best.score : 0;
+  }
+
+  function startSolo(){
+    showScreen('screen-solo');
+    updateSoloBadge();
+    soloBoard.onResolved = function(result){ soloBoard.proceedToSpawnOrGarbageDrop(0); };
+    soloBoard.onGameOver = function(){ finishSolo(); };
+    activeBoards = [
+      { board: soloBoard, keys: P1_KEYS },
+      { board: soloBoard, keys: P2_KEYS }
+    ];
+    runCountdown(function(){ soloBoard.start(); });
+  }
+
+  function finishSolo(){
+    activeBoards = [];
+    var key = recordKey();
+    var prev = records.solo[key];
+    var isNewScore = !prev || soloBoard.score > prev.score;
+    var isNewChain = !prev || soloBoard.maxChain > prev.chain;
+    records.solo[key] = {
+      score: Math.max(soloBoard.score, prev ? prev.score : 0),
+      chain: Math.max(soloBoard.maxChain, prev ? prev.chain : 0)
+    };
+    saveRecords(records);
+
+    var panel = document.getElementById('result-panel');
+    panel.innerHTML =
+      '<div class="result-title">ゲームオーバー' + (isNewScore ? '<span class="record-flag">NEW RECORD</span>' : '') + '</div>' +
+      '<div class="result-sub">難易度: ' + ({easy:'かんたん',normal:'ふつう',hard:'むずかしい'})[settings.difficulty] + (settings.luck?'　/　運ゲーモード ON':'　/　運ゲーモード OFF') + '</div>' +
+      '<div class="stat-grid">' +
+        '<div class="stat-box"><div class="v">' + soloBoard.score + '</div><div class="l">スコア</div></div>' +
+        '<div class="stat-box"><div class="v">' + soloBoard.maxChain + '</div><div class="l">最大連鎖' + (isNewChain?' 🏆':'') + '</div></div>' +
+      '</div>';
+    showScreen('screen-result');
+    lastResultAction = 'solo';
+    renderMenuStats();
+  }
+
+  /* ============ VERSUS ============ */
+  var vsBoardP1 = new Board('p1', document.getElementById('vs-board-p1'), document.getElementById('vs-next-p1'), document.getElementById('vs-chainpopup-p1'));
+  var vsBoardP2 = new Board('p2', document.getElementById('vs-board-p2'), document.getElementById('vs-next-p2'), document.getElementById('vs-chainpopup-p2'));
+  var pendingGarbage = { p1:0, p2:0 };
+  var vsFinished = false;
+
+  function updateGarbageIndicator(pid){
+    var el = document.getElementById('vs-garbage-' + pid);
+    var n = pendingGarbage[pid];
+    if(n>0){ el.textContent = '⚠ おじゃま ' + n + '個 接近中'; el.classList.add('show'); }
+    else { el.classList.remove('show'); el.textContent=''; }
+  }
+
+  function makeVsResolvedHandler(board, opponent, oppId, selfId){
+    return function(result){
+      var outgoing = result.chain>0 ? Math.floor(result.score / GARBAGE_DIVISOR) : 0;
+      var pending = pendingGarbage[selfId];
+      var offset = Math.min(outgoing, pending);
+      pending -= offset; outgoing -= offset;
+      if(outgoing>0) pendingGarbage[oppId] += outgoing;
+      pendingGarbage[selfId] = 0;
+      updateGarbageIndicator(oppId);
+      updateGarbageIndicator(selfId);
+      board.proceedToSpawnOrGarbageDrop(pending);
+    };
+  }
+
+  function updateVsBadge(){
+    var badge = document.getElementById('vs-mode-badge');
+    var names = {easy:'かんたん', normal:'ふつう', hard:'むずかしい'};
+    badge.textContent = 'おじゃま合戦・' + names[settings.difficulty] + (settings.luck ? '・運ゲー' : '');
+    badge.className = 'mode-badge' + (settings.luck ? ' luck' : '');
+    document.getElementById('vs-tally-p1').textContent = records.versus.p1Wins;
+    document.getElementById('vs-tally-p2').textContent = records.versus.p2Wins;
+  }
+
+  function startVersus(){
+    showScreen('screen-versus');
+    updateVsBadge();
+    pendingGarbage = { p1:0, p2:0 };
+    vsFinished = false;
+    updateGarbageIndicator('p1'); updateGarbageIndicator('p2');
+
+    vsBoardP1.onResolved = makeVsResolvedHandler(vsBoardP1, vsBoardP2, 'p2', 'p1');
+    vsBoardP2.onResolved = makeVsResolvedHandler(vsBoardP2, vsBoardP1, 'p1', 'p2');
+    vsBoardP1.onGameOver = function(){ handleVsGameOver('p1'); };
+    vsBoardP2.onGameOver = function(){ handleVsGameOver('p2'); };
+
+    activeBoards = [
+      { board: vsBoardP1, keys: P1_KEYS },
+      { board: vsBoardP2, keys: P2_KEYS }
+    ];
+    runCountdown(function(){
+      vsBoardP1.start();
+      vsBoardP2.start();
+    });
+  }
+
+  function handleVsGameOver(loserId){
+    if(vsFinished) return;
+    vsFinished = true;
+    activeBoards = [];
+    var winnerId = loserId==='p1' ? 'p2' : 'p1';
+    records.versus.matches++;
+    if(winnerId==='p1') records.versus.p1Wins++; else records.versus.p2Wins++;
+    saveRecords(records);
+
+    var s1 = vsBoardP1.score, s2 = vsBoardP2.score;
+    var resultText = (winnerId==='p1' ? 'プレイヤー1' : 'プレイヤー2') + ' の勝利！';
+    var winnerClassP1 = winnerId==='p1' ? 'winner' : '';
+    var winnerClassP2 = winnerId==='p2' ? 'winner' : '';
+
+    var panel = document.getElementById('result-panel');
+    panel.innerHTML =
+      '<div class="result-title">' + resultText + '</div>' +
+      '<div class="result-sub">難易度: ' + ({easy:'かんたん',normal:'ふつう',hard:'むずかしい'})[settings.difficulty] + (settings.luck?'　/　運ゲーモード ON':'　/　運ゲーモード OFF') + '（先に積みあがった方が敗北）</div>' +
+      '<div class="vs-compare">' +
+        '<div class="vside ' + winnerClassP1 + '"><div class="name" style="color:var(--cyan); font-weight:700; font-size:.85rem;">プレイヤー1</div><div class="num">' + s1 + '</div></div>' +
+        '<div class="vslabel">VS</div>' +
+        '<div class="vside ' + winnerClassP2 + '"><div class="name" style="color:var(--purple); font-weight:700; font-size:.85rem;">プレイヤー2</div><div class="num">' + s2 + '</div></div>' +
+      '</div>' +
+      '<div class="stat-grid">' +
+        '<div class="stat-box"><div class="v">' + vsBoardP1.maxChain + '</div><div class="l">P1 最大連鎖</div></div>' +
+        '<div class="stat-box"><div class="v">' + vsBoardP2.maxChain + '</div><div class="l">P2 最大連鎖</div></div>' +
+      '</div>' +
+      '<div class="stat-box" style="margin-top:10px;"><div class="v" style="font-size:1rem;">' + records.versus.p1Wins + ' 勝 - ' + records.versus.draws + ' 分 - ' + records.versus.p2Wins + ' 勝</div><div class="l">通算成績（P1 - 引分 - P2）</div></div>';
+    showScreen('screen-result');
+    lastResultAction = 'versus';
+    renderMenuStats();
+  }
+
+  /* ============ menu stats ============ */
+  function renderMenuStats(){
+    var best = records.solo[recordKey()];
+    var v = records.versus;
+    var el = document.getElementById('menu-stats');
+    el.innerHTML =
+      '<div class="stat-box"><div class="v">' + (best ? best.score : 0) + '</div><div class="l">ベストスコア（現設定）</div></div>' +
+      '<div class="stat-box"><div class="v">' + (best ? best.chain : 0) + '</div><div class="l">最大連鎖（現設定）</div></div>' +
+      '<div class="stat-box"><div class="v">' + v.p1Wins + ' - ' + v.p2Wins + '</div><div class="l">対戦成績 P1-P2</div></div>' +
+      '<div class="stat-box"><div class="v">' + v.matches + '</div><div class="l">対戦回数</div></div>';
+  }
+
+  /* ============ settings UI ============ */
+  function renderSettingsUI(){
+    document.querySelectorAll('#seg-difficulty button').forEach(function(b){
+      b.classList.toggle('active', b.dataset.v === settings.difficulty);
+    });
+    document.getElementById('toggle-luck').checked = settings.luck;
+  }
+  document.querySelectorAll('#seg-difficulty button').forEach(function(b){
+    b.addEventListener('click', function(){
+      settings.difficulty = b.dataset.v;
+      saveSettings(settings);
+      renderSettingsUI();
+      renderMenuStats();
+    });
+  });
+  document.getElementById('toggle-luck').addEventListener('change', function(e){
+    settings.luck = e.target.checked;
+    saveSettings(settings);
+    renderMenuStats();
+  });
+
+  /* ============ navigation ============ */
+  var lastResultAction = 'solo';
+
+  document.getElementById('btn-go-solo').addEventListener('click', function(){ ensureAudio(); startSolo(); });
+  document.getElementById('btn-go-versus').addEventListener('click', function(){ ensureAudio(); startVersus(); });
+  document.getElementById('btn-go-settings').addEventListener('click', function(){ renderSettingsUI(); showScreen('screen-settings'); });
+  document.getElementById('btn-settings-back').addEventListener('click', function(){ renderMenuStats(); showScreen('screen-menu'); });
+  document.getElementById('btn-result-menu').addEventListener('click', function(){ activeBoards=[]; renderMenuStats(); showScreen('screen-menu'); });
+  document.getElementById('btn-retry').addEventListener('click', function(){
+    if(lastResultAction === 'versus') startVersus(); else startSolo();
+  });
+
+  /* ============ init ============ */
+  renderMenuStats();
+  renderSettingsUI();
+})();
+</script>
+</body>
+</html>
