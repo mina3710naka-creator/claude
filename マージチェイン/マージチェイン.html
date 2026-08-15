@@ -101,7 +101,7 @@
   .mode-badge.luck{color:var(--gold); border-color:rgba(251,191,36,.4);}
 
   .arena{display:flex; gap:20px; justify-content:center; flex-wrap:wrap;}
-  .side{flex:1; min-width:230px; max-width:300px;}
+  .side{flex:1; min-width:280px; max-width:420px;}
   .side-head{display:flex; justify-content:space-between; align-items:baseline; margin-bottom:8px; padding:0 2px;}
   .side-name{font-weight:700; font-size:.9rem;}
   .side-name.p1{color:var(--cyan);}
@@ -112,15 +112,15 @@
 
   .board-row{display:flex; gap:10px; align-items:flex-start;}
   .board-wrap{flex:1; position:relative;}
-  /* board grid: COLS=6, ROWS=13 (kept in sync with JS constants) */
+  /* board grid: COLS=9, ROWS=13 (kept in sync with JS constants) */
   .board{
-    position:relative; width:100%; aspect-ratio:6/13;
+    position:relative; width:100%; aspect-ratio:9/13;
     background:rgba(0,0,0,.28); border:1px solid var(--panel-border); border-radius:10px;
     overflow:hidden;
     background-image:
       linear-gradient(rgba(255,255,255,.045) 1px, transparent 1px),
       linear-gradient(90deg, rgba(255,255,255,.045) 1px, transparent 1px);
-    background-size: calc(100%/6) calc(100%/13);
+    background-size: calc(100%/9) calc(100%/13);
   }
   .board.shake{ animation: boardShake .35s; }
   @keyframes boardShake{ 0%,100%{transform:translateX(0);} 20%{transform:translateX(-4px);} 40%{transform:translateX(4px);} 60%{transform:translateX(-3px);} 80%{transform:translateX(3px);} }
@@ -234,7 +234,7 @@
       <b>ソロ</b>：積みすぎて画面上端に達するまで挑戦し、スコア・最大連鎖を記録。<br>
       <b>対戦</b>：1台のキーボードを共有。大きな連鎖で弾けさせると相手の盤面に「おじゃまブロック」を送り込める。自分も連鎖を返せば相殺可能。先に積みあがった方が負け。<br><br>
       操作　プレイヤー1：<span class="key">A</span><span class="key">D</span>移動　<span class="key">S</span>ソフトドロップ　<span class="key">W</span>回転　<span class="key">Q</span>ハードドロップ<br>
-      　　　プレイヤー2：<span class="key">←</span><span class="key">→</span>移動　<span class="key">↓</span>ソフトドロップ　<span class="key">↑</span>回転　<span class="key">Shift</span>ハードドロップ<br><br>
+      　　　プレイヤー2：<span class="key">←</span><span class="key">→</span>移動　<span class="key">↓</span>ソフトドロップ　<span class="key">Z</span><span class="key">X</span>回転　<span class="key">↑</span>ハードドロップ<br><br>
       設定で「運ゲーモード」をONにすると、どの数字にも合体できる<b>ワイルドブロック</b>、合体時に得点が伸びる<b>ボーナスブロック</b>、ランダムに降る<b>おじゃまシャワー</b>が出現。OFFなら完全に実力勝負。
     </div>
   </div>
@@ -293,7 +293,7 @@
             <div class="next-box" id="solo-next"></div>
           </div>
         </div>
-        <div class="keymap-hint">A D 移動 / S ソフト / W 回転 / Q ハード（矢印キー＋Shiftでも可）</div>
+        <div class="keymap-hint">A D 移動 / S ソフト / W 回転 / Q ハード（矢印キー＋Z X／↑でも可）</div>
       </div>
     </div>
   </div>
@@ -347,7 +347,7 @@
             <div class="next-box" id="vs-next-p2"></div>
           </div>
         </div>
-        <div class="keymap-hint">← → / ↓ / ↑ / Shift</div>
+        <div class="keymap-hint">← → 移動 / ↓ ソフト / Z X 回転 / ↑ ハード</div>
       </div>
     </div>
   </div>
@@ -376,7 +376,7 @@
   "use strict";
 
   /* ============ constants ============ */
-  var COLS = 6, ROWS = 13;          // keep in sync with .board CSS (aspect-ratio & background-size)
+  var COLS = 9, ROWS = 13;          // keep in sync with .board CSS (aspect-ratio & background-size)
   var MAX_NUMBER = 7;               // reaching this value pops the block instead of resting on the board
   var LOCK_DELAY = 350;             // ms
   var POP_ANIM_MS = 260;
@@ -578,7 +578,8 @@
   /* ---- spawn ---- */
   Board.prototype.spawnPiece = function(){
     var grid = this.buildGrid();
-    var pivotRow = 1, pivotCol = 2, subRow = 0, subCol = 2;
+    var spawnCol = Math.floor(COLS/2);
+    var pivotRow = 1, pivotCol = spawnCol, subRow = 0, subCol = spawnCol;
     if(!this.cellFree(grid,pivotRow,pivotCol) || !this.cellFree(grid,subRow,subCol)){
       this.triggerGameOver();
       return;
@@ -619,10 +620,10 @@
     return this.cellFree(grid, p.pivot.row+1, p.pivot.col) && this.cellFree(grid, p.sub.row+1, p.sub.col);
   };
 
-  Board.prototype.rotatePiece = function(){
+  Board.prototype.rotatePiece = function(dir){
     if(this.state!=='falling' && this.state!=='locking') return;
     var p = this.piece; if(!p) return;
-    var newOrient = (p.orientation+1) % 4;
+    var newOrient = (p.orientation + (dir||1) + 4) % 4;
     var kicks = [0,-1,1];
     for(var i=0;i<kicks.length;i++){
       var newPivotCol = p.pivot.col + kicks[i];
@@ -941,7 +942,7 @@
   };
 
   /* ============ input ============ */
-  var activeBoards = []; // {board, keys:{left,right,down,rotate,drop}}
+  var activeBoards = []; // {board, keys:{left,right,down,rotateCW,rotateCCW,drop}}
 
   function keyDownForBoard(entry, code, repeat){
     var k = entry.keys;
@@ -955,7 +956,8 @@
       return true;
     }
     if(code === k.down){ b.softDropping = true; return true; }
-    if(code === k.rotate){ if(!repeat) b.rotatePiece(); return true; }
+    if(code === k.rotateCW){ if(!repeat) b.rotatePiece(1); return true; }
+    if(k.rotateCCW && code === k.rotateCCW){ if(!repeat) b.rotatePiece(-1); return true; }
     if(code === k.drop){ if(!repeat) b.hardDrop(); return true; }
     return false;
   }
@@ -978,9 +980,8 @@
     activeBoards.forEach(function(entry){ keyUpForBoard(entry, e.code); });
   });
 
-  var P1_KEYS = { left:'KeyA', right:'KeyD', down:'KeyS', rotate:'KeyW', drop:'KeyQ' };
-  var P2_KEYS = { left:'ArrowLeft', right:'ArrowRight', down:'ArrowDown', rotate:'ArrowUp', drop:'ShiftRight' };
-  var P2_KEYS_ALT_DROP = 'ShiftLeft';
+  var P1_KEYS = { left:'KeyA', right:'KeyD', down:'KeyS', rotateCW:'KeyW', rotateCCW:null, drop:'KeyQ' };
+  var P2_KEYS = { left:'ArrowLeft', right:'ArrowRight', down:'ArrowDown', rotateCW:'KeyX', rotateCCW:'KeyZ', drop:'ArrowUp' };
 
   /* ============ game loop ============ */
   var lastTs = null;
@@ -992,14 +993,6 @@
     requestAnimationFrame(gameLoop);
   }
   requestAnimationFrame(gameLoop);
-
-  document.addEventListener('keydown', function(e){
-    if(e.code === P2_KEYS_ALT_DROP){
-      activeBoards.forEach(function(entry){
-        if(entry.keys.drop === 'ShiftRight' && !e.repeat) entry.board.hardDrop();
-      });
-    }
-  });
 
   /* ============ screens ============ */
   var screens = {};
