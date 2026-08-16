@@ -1345,6 +1345,35 @@ button:disabled{opacity:.25;cursor:not-allowed}
   60%{transform:scale(1.12);opacity:1}
   100%{transform:scale(1);opacity:1}
 }
+
+/* ══════════════════════════════════════
+   MOBILE: stack hands above/below the grid
+   instead of beside it, so nothing gets
+   clipped by body's overflow-x:hidden.
+   ══════════════════════════════════════ */
+@media (max-width: 720px){
+  .main{flex-direction:column;align-items:center;gap:8px;max-width:100%}
+  .hand-column{
+    width:100%;max-width:480px;flex-shrink:1;padding-top:0;
+  }
+  .hand-column-left,.hand-column-right{align-items:center}
+  .hand-column .hand-zone{width:100%;max-width:100%}
+  .hand-vertical{
+    flex-direction:row !important;flex-wrap:wrap !important;
+    justify-content:center !important;gap:6px !important;
+  }
+  .hand-column .hand-label{justify-content:center}
+  .grid-column{width:100%;max-width:100%}
+  /* Reserve space so the score-bar's right-aligned P2 text doesn't render
+     under the fixed settings/theme/lang button column in the top-right. */
+  .score-bar{padding-right:44px}
+}
+@media (max-width: 400px){
+  .row-label{width:22px;font-size:.68rem}
+  .row-score{width:46px}
+  .rs-who{font-size:.44rem}
+  .rs-val{font-size:.7rem}
+}
 </style>
 </head>
 <body>
@@ -2282,18 +2311,40 @@ function fitGridToScreen(size) {
 
   // Vertical: full height minus header, scorebar, controls, log, col-labels, col-scores, gaps
   const bodyGaps = 2 + 4 + 4 + 6 + 6; // body gap + various gaps
-  const totalNonGrid = headerH + scoreBarH + controlsH + logH + colScoresH + colLabelsH + bodyGaps + 16;
-  const vAvail = window.innerHeight - totalNonGrid;
+  let totalNonGrid = headerH + scoreBarH + controlsH + logH + colScoresH + colLabelsH + bodyGaps + 16;
 
-  // Horizontal: both hand columns (left + right) + grid labels
+  // On narrow screens the hand columns stack above/below the grid (see the
+  // max-width:720px media query) instead of sitting beside it, so they eat
+  // into the vertical budget instead of the horizontal one.
+  const isMobileStack = window.matchMedia('(max-width: 720px)').matches;
   const handCols = document.querySelectorAll('.hand-column');
-  let totalHandW = 0;
-  handCols.forEach(hc => totalHandW += hc.getBoundingClientRect().width);
-  if (totalHandW === 0) totalHandW = 160; // fallback
-  const rowLabelsW = 32;
-  const rowScoresW = 72;
-  const gapW = 28; // main gaps + body padding
-  const hAvail = window.innerWidth - totalHandW - rowLabelsW - rowScoresW - gapW - (size-1)*2;
+
+  // documentElement.clientWidth/Height (not window.innerWidth/Height) — while the
+  // grid is still at its old/default cell size, unconstrained content can widen
+  // the mobile browser's layout viewport, which inflates window.innerWidth into
+  // a stale, too-large number. clientWidth reflects the real viewport reliably.
+  const viewportW = document.documentElement.clientWidth;
+  const viewportH = document.documentElement.clientHeight;
+
+  let hAvail;
+  if (isMobileStack) {
+    let handsH = 0;
+    handCols.forEach(hc => handsH += hc.getBoundingClientRect().height);
+    totalNonGrid += handsH;
+    // Measure actual current widths (they shrink further under 400px via CSS)
+    // rather than hardcoding pixel guesses, so this stays correct at any width.
+    const rowLabelsW = measureW('.row-labels') || 22;
+    const rowScoresW = measureW('.row-score-right') || 46;
+    const gapW = 24; // body padding + safety margin
+    hAvail = viewportW - rowLabelsW - rowScoresW - gapW - (size-1)*2;
+  } else {
+    let totalHandW = 0;
+    handCols.forEach(hc => totalHandW += hc.getBoundingClientRect().width);
+    if (totalHandW === 0) totalHandW = 160; // fallback
+    const rowLabelsW = 32, rowScoresW = 72, gapW = 28; // main gaps + body padding
+    hAvail = viewportW - totalHandW - rowLabelsW - rowScoresW - gapW - (size-1)*2;
+  }
+  const vAvail = viewportH - totalNonGrid;
 
   const maxFromH = Math.floor(vAvail / size);
   const maxFromW = Math.floor(hAvail / size);
@@ -2313,6 +2364,15 @@ function fitGridToScreen(size) {
 
   renderAll();
 }
+
+// Re-fit the grid on resize/orientation change (e.g. rotating a phone) while a
+// game is in progress, so the mobile stacked layout keeps matching the viewport.
+let _fitResizeTimer = null;
+window.addEventListener('resize', () => {
+  if (!document.getElementById('gameArea').classList.contains('game-active')) return;
+  clearTimeout(_fitResizeTimer);
+  _fitResizeTimer = setTimeout(() => fitGridToScreen(GRID_SIZE), 150);
+});
 
 // ── PROBABILITY-BASED DRAW ──────────────────────────────
 // カテゴリ確率（通常時）: num:50%  スキル(+5/+10含む):50%
