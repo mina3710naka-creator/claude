@@ -3330,7 +3330,16 @@ function executeStealCard(oppCardIdx) {
   const stealSrcEl = handCardEl(opp, oppCardIdx);
   const stealDstEl = document.getElementById('hand'+pnum);
   if(stealSrcEl && stealDstEl){
-    fxFlyGhost(stealSrcEl.getBoundingClientRect(), stealDstEl.getBoundingClientRect(), stealSrcEl.innerHTML, {cls:'fx-card', duration:520, scaleOut:true});
+    const srcRect = stealSrcEl.getBoundingClientRect();
+    const dstContainerRect = stealDstEl.getBoundingClientRect();
+    // Fly to a card-sized landing spot in the middle of the destination hand,
+    // not the whole (much larger) hand container — otherwise the ghost stretches.
+    const dstRect = {
+      left: dstContainerRect.left + dstContainerRect.width/2 - srcRect.width/2,
+      top: dstContainerRect.top + dstContainerRect.height/2 - srcRect.height/2,
+      width: srcRect.width, height: srcRect.height,
+    };
+    fxFlyGhost(srcRect, dstRect, stealSrcEl.innerHTML, {cls:'fx-card', duration:520, fadeOut:true, scaleOut:true});
   }
   oppHand.splice(oppCardIdx, 1);
   // Remove the steal card from my hand first
