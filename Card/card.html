@@ -2011,7 +2011,7 @@ let turnCount = 0;       // total individual turns taken
 let roundCount = 0;      // full rounds (P1+P2 each played once = 1 round)
 let lastFeverRound = -99;// round when last fever was spawned
 let feverCell = null;    // {r,c} or null
-let feverPendingForP1 = false; // when fever spawns on P1's turn
+let feverPendingForPlayer = 0; // 0 = none, 1 = spawn when P1's turn starts, 2 = spawn when P2's turn starts
 const FEVER_INTERVAL = 5; // spawn fever every N rounds (not turns)
 // Bumped every time a game starts/resets so in-flight setTimeout/async chains
 // (AI turn, reroll animation) from a previous game can detect they're stale
@@ -2411,7 +2411,7 @@ function initGame() {
   drawCards(p1Hand,[],MAX_HAND,1); drawCards(p2Hand,[],MAX_HAND,2);
   turn=1; selectedCard=null; pendingCells=[]; phase='select-card';
   slashCard=null; stealPending=null; lastPlaced={1:null,2:null};
-  turnCount=0; roundCount=0; lastFeverRound=-99; feverCell=null; feverPendingForP1=false;
+  turnCount=0; roundCount=0; lastFeverRound=-99; feverCell=null; feverPendingForPlayer=0;
 
   // update grid CSS
   document.getElementById('grid').style.gridTemplateColumns = `repeat(${COLS},var(--cell))`;
@@ -2823,16 +2823,13 @@ function doSlashNum(pnum, numIdx){
     phase='select-card'; selectedCard=null; slashCard=null; renderAll(); return;
   }
 
-  // Now commit: remove slash card from hand
-  const slashIdx=slashCard.slashHandIdx;
-  hand.splice(slashIdx,1);
-  const adjustedNumIdx = slashIdx < numIdx ? numIdx-1 : numIdx;
-  slashCard={numHandIdx:adjustedNumIdx, origVal, newVal:origVal, committed:true};
+  // Don't remove either card from hand yet — both stay in hand (like every other
+  // card type) until the attack actually resolves on a target cell, so cancelling
+  // here restores the original hand with nothing consumed.
+  slashCard={slashHandIdx:slashCard.slashHandIdx, numHandIdx:numIdx, origVal, newVal:origVal, committed:true};
 
-  selectedCard={pnum, idx:adjustedNumIdx, card:{type:'slash', value:origVal}, isSlashPlacement:true};
+  selectedCard={pnum, idx:numIdx, card:{type:'slash', value:origVal}, isSlashPlacement:true};
   phase='place-cell';
-  const deck=pnum===1?p1Deck:p2Deck;
-  drawCards(hand,deck,effectiveMaxHand(pnum),pnum);
   setLog(window.LANG==='en' ? `⚔ <b>${origVal}</b> — pick an opponent cell to attack (100% overwrite)` : `⚔ <b>${origVal}</b> で上書きするマスを選んでください（100%確定上書き）`);
   renderAll();
 }
@@ -3029,8 +3026,10 @@ function executeCard(r,c){
     G[r][c]={owner:turn,value:slashVal,blocked:false,locked:false,doubled:false,quadrupled:false,shielded:false};
     logMsg=`P${turn} が🔄リプレイス！[R${r+1},C${c+1}] の <b>${targetDisplayVal}</b> に <b>${slashVal}</b> で確定上書き！`;
     lastPlaced[turn]={type:'num',value:slashVal,r,c};
-    // Remove the num card
-    hand.splice(slashCard.numHandIdx,1);
+    // Remove both the REPLACE card and the number card it used, now that the attack committed
+    const removeIdxs=[slashCard.slashHandIdx, slashCard.numHandIdx].sort((a,b)=>b-a);
+    hand.splice(removeIdxs[0],1);
+    hand.splice(removeIdxs[1],1);
     const deckS=turn===1?p1Deck:p2Deck;
     drawCards(hand,deckS,effectiveMaxHand(turn),turn);
     slashCard=null;
@@ -3221,16 +3220,11 @@ function tickFever(){
   // Spawn new fever zone every FEVER_INTERVAL rounds (not turns)
   // Trigger on a random player's turn (50/50 P1 or P2 each round)
   if(turn === 2) {
-    // Decide this round's fever-turn randomly: 1=P1's upcoming turn triggers, 2=spawn now (P2 just ended)
     if(!feverCell && roundCount >= FEVER_INTERVAL && (roundCount - lastFeverRound) >= FEVER_INTERVAL){
-      // 50% chance: spawn right now (visible on P1's upcoming turn), 50%: spawn for P1's upcoming turn via the pending flag below
-      if(RND() < 0.5){
-        spawnFeverCell();
-        lastFeverRound=roundCount;
-      } else {
-        lastFeverRound = roundCount; // mark as triggered so P1's side spawns it
-        feverPendingForP1 = true;
-      }
+      lastFeverRound = roundCount;
+      // 50/50: appear on P1's upcoming turn (spawns immediately below), or on P2's
+      // next turn (spawns one turn later, once endTurn() flips turn back to 2)
+      feverPendingForPlayer = RND() < 0.5 ? 1 : 2;
     }
   }
 }
@@ -3251,9 +3245,9 @@ function effectiveMaxHand(pnum){
 function endTurn(){
   tickFever();
   turn=3-turn;
-  if(feverPendingForP1 && turn===1){
-    // The pending fever cell becomes visible/usable right as P1's turn starts
-    feverPendingForP1=false;
+  if(feverPendingForPlayer===turn){
+    // The pending fever cell becomes visible/usable right as this player's turn starts
+    feverPendingForPlayer=0;
     spawnFeverCell();
   }
   renderAll();
@@ -3791,9 +3785,7 @@ async function aiExecuteAction(action){
   } else if(action.type==='slash'){
     startSlash(2,action.idx);
     if(!await wait()) return;
-    const olIdx=action.idx;
-    const adjustedNum=olIdx<action.numIdx?action.numIdx-1:action.numIdx;
-    doSlashNum(2,adjustedNum);
+    doSlashNum(2,action.numIdx);
     if(!await wait()) return;
     onCellClick(action.target.r,action.target.c);
   }
