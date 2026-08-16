@@ -1261,6 +1261,90 @@ button:disabled{opacity:.25;cursor:not-allowed}
   position:fixed;bottom:18px;left:50%;transform:translateX(-50%);
   display:none;z-index:250;
 }
+
+/* ══════════════════════════════════════
+   EFFECTS (fx layer + one-shot animations)
+   ══════════════════════════════════════ */
+#fxLayer{position:fixed;inset:0;pointer-events:none;z-index:9999;overflow:visible}
+
+.fx-ghost{
+  position:fixed;pointer-events:none;display:flex;align-items:center;justify-content:center;
+  border-radius:8px;font-weight:800;font-size:14px;color:#fff;
+  box-shadow:0 6px 18px rgba(0,0,0,.45);will-change:left,top,width,height,opacity,transform;
+}
+.fx-ghost.fx-card{background:linear-gradient(145deg,#3a4257,#181b24);border:1px solid rgba(255,255,255,.28)}
+
+.fx-ring{position:fixed;pointer-events:none;border-radius:50%;border:3px solid currentColor;
+  animation:fx-ring-expand .6s cubic-bezier(.2,.7,.3,1) forwards;}
+@keyframes fx-ring-expand{
+  0%{transform:scale(.3);opacity:.9}
+  100%{transform:scale(2.3);opacity:0}
+}
+
+.fx-float-text{
+  position:fixed;pointer-events:none;font-weight:800;font-size:15px;
+  text-shadow:0 2px 6px rgba(0,0,0,.55);animation:fx-float-up .9s ease-out forwards;white-space:nowrap;
+}
+@keyframes fx-float-up{
+  0%{opacity:0;transform:translate(-50%,-50%) scale(.7)}
+  15%{opacity:1;transform:translate(-50%,-54%) scale(1.1)}
+  100%{opacity:0;transform:translate(-50%,-90%) scale(1)}
+}
+
+.fx-particle{position:fixed;pointer-events:none;border-radius:50%;
+  animation:fx-particle-burst .55s cubic-bezier(.15,.7,.3,1) forwards;}
+@keyframes fx-particle-burst{
+  0%{opacity:1;transform:translate(0,0) scale(1)}
+  100%{opacity:0;transform:translate(var(--fx-dx), var(--fx-dy)) scale(.3)}
+}
+
+.fx-dust-dot{position:fixed;pointer-events:none;border-radius:50%;
+  background:radial-gradient(circle,#fff8dc,rgba(255,248,220,0) 70%);}
+
+/* In-place cell animations, applied directly to the settled .cell element */
+.cell.fx-pop{animation:fx-cell-pop .4s cubic-bezier(.34,1.56,.64,1)}
+@keyframes fx-cell-pop{
+  0%{transform:scale(.55)}
+  60%{transform:scale(1.12)}
+  100%{transform:scale(1)}
+}
+
+.cell.fx-flip{animation:fx-cell-flip .5s cubic-bezier(.4,.1,.3,1)}
+@keyframes fx-cell-flip{
+  0%{transform:scaleX(1)}
+  45%,55%{transform:scaleX(.05)}
+  100%{transform:scaleX(1)}
+}
+
+.cell.fx-shake{animation:fx-cell-shake .4s ease}
+@keyframes fx-cell-shake{
+  0%,100%{transform:translate(0,0)}
+  20%{transform:translate(-3px,2px)}
+  40%{transform:translate(3px,-2px)}
+  60%{transform:translate(-2px,-2px)}
+  80%{transform:translate(2px,2px)}
+}
+
+.cell.fx-lock-snap{animation:fx-lock-snap .45s ease}
+@keyframes fx-lock-snap{
+  0%{box-shadow:0 0 0 0 rgba(255,255,255,.9) inset}
+  45%{box-shadow:0 0 0 6px rgba(255,255,255,0) inset}
+  100%{box-shadow:0 0 0 0 rgba(255,255,255,0) inset}
+}
+
+.cell.fx-fever-spawn{animation:fx-cell-fever .8s ease}
+@keyframes fx-cell-fever{
+  0%{box-shadow:0 0 0 0 var(--fever)}
+  50%{box-shadow:0 0 22px 6px var(--fever)}
+  100%{box-shadow:0 0 0 0 rgba(0,0,0,0)}
+}
+
+#feverNotice.fx-bounce{animation:fx-notice-bounce .5s cubic-bezier(.34,1.56,.64,1)}
+@keyframes fx-notice-bounce{
+  0%{transform:scale(.6);opacity:0}
+  60%{transform:scale(1.12);opacity:1}
+  100%{transform:scale(1);opacity:1}
+}
 </style>
 </head>
 <body>
@@ -2243,9 +2327,8 @@ function fitGridToScreen(size) {
 //   +5 ≈ 9.3%  +10 ≈ 4.6%  double ≈ 6.5% ... takeover ≈ 1.4%
 
 const NUM_PROB = (() => {
-  // weight for each value 1-9
-  const eq = (100 - 9) / 8; // ~11.375
-  const w = [0, eq,eq,eq,eq,eq,eq,eq,eq, 9]; // index 1-9
+  // weight for each value 1-9: 1-4 are now as rare as 9, 5-8 boosted a bit, 9 unchanged
+  const w = [0, 9,9,9,9, 13,13,13,13, 9]; // index 1-9
   const total = w.slice(1).reduce((a,b)=>a+b,0);
   return w.map(x => x / total); // normalized [0..1], index 0 unused
 })();
@@ -2452,13 +2535,22 @@ function fitCardTypeTags() {
   });
 }
 
+let _feverNoticeWasShown = false;
 function updateFeverNotice(){
   const el=document.getElementById('feverNotice');
   if(feverCell){
+    if(!_feverNoticeWasShown){
+      el.classList.add('fx-bounce');
+      // fx-bounce's higher specificity overrides the base pulse animation
+      // while active, so drop it once the one-shot bounce has played out.
+      setTimeout(() => el.classList.remove('fx-bounce'), 520);
+    }
     el.style.display='block';
     el.textContent=`🔥 フィーバーゾーン発動中！[R${feverCell.r+1},C${feverCell.c+1}] に置くと得点×3！`;
+    _feverNoticeWasShown = true;
   } else {
     el.style.display='none';
+    _feverNoticeWasShown = false;
   }
 }
 
@@ -2561,6 +2653,7 @@ function renderGrid() {
     for (let c=0;c<COLS;c++) {
       const cell = G[r][c];
       const div = document.createElement('div');
+      div.dataset.r = r; div.dataset.c = c;
       let cls = 'cell';
       if (cell.blocked) cls += ' blocked';
       else if (cell.owner===1) cls += ' p1-cell';
@@ -2626,6 +2719,139 @@ function renderGrid() {
     d.className='col-label';
     d.textContent=`C${c+1}`;
     cl.appendChild(d);
+  }
+}
+
+// ══════════════════════════════════════
+//  EFFECTS (fx layer)
+// ══════════════════════════════════════
+function fxLayer(){
+  let el = document.getElementById('fxLayer');
+  if(!el){ el = document.createElement('div'); el.id = 'fxLayer'; document.body.appendChild(el); }
+  return el;
+}
+function cellEl(r,c){
+  return document.querySelector(`#grid .cell[data-r="${r}"][data-c="${c}"]`);
+}
+function cellRect(r,c){
+  const el = cellEl(r,c);
+  return el ? el.getBoundingClientRect() : null;
+}
+function handCardEl(pnum, idx){
+  const hand = document.getElementById('hand'+pnum);
+  const cards = hand ? hand.querySelectorAll('.card') : null;
+  return cards ? cards[idx] : null;
+}
+
+// Adds a one-shot animation class to the (r,c) cell once the DOM for this
+// action has settled — deferred via setTimeout so it survives any redundant
+// synchronous re-render that would otherwise wipe the class before it paints.
+function fxCellClass(r, c, cls){
+  setTimeout(() => {
+    const el = cellEl(r,c);
+    if(!el) return;
+    el.classList.add(cls);
+    el.addEventListener('animationend', () => el.classList.remove(cls), {once:true});
+  }, 0);
+}
+
+function fxRingAt(rect, opts={}){
+  if(!rect) return;
+  const size = opts.size || Math.max(rect.width, rect.height) * 1.15;
+  const ring = document.createElement('div');
+  ring.className = 'fx-ring';
+  ring.style.left = (rect.left + rect.width/2 - size/2) + 'px';
+  ring.style.top = (rect.top + rect.height/2 - size/2) + 'px';
+  ring.style.width = size + 'px';
+  ring.style.height = size + 'px';
+  ring.style.color = opts.color || '#fff';
+  fxLayer().appendChild(ring);
+  setTimeout(() => ring.remove(), 650);
+}
+
+function fxFloatTextAt(rect, text, opts={}){
+  if(!rect) return;
+  const el = document.createElement('div');
+  el.className = 'fx-float-text';
+  el.textContent = text;
+  el.style.left = (rect.left + rect.width/2) + 'px';
+  el.style.top = (rect.top + rect.height*0.3) + 'px';
+  el.style.color = opts.color || '#fff';
+  fxLayer().appendChild(el);
+  setTimeout(() => el.remove(), 950);
+}
+
+function fxParticleBurst(rect, opts={}){
+  if(!rect) return;
+  const cx = rect.left + rect.width/2, cy = rect.top + rect.height/2;
+  const n = opts.count || 8;
+  const layer = fxLayer();
+  for(let i=0;i<n;i++){
+    const ang = (Math.PI*2*i/n) + (Math.random()*0.6-0.3);
+    const dist = (opts.dist||34) + Math.random()*18;
+    const dx = Math.cos(ang)*dist, dy = Math.sin(ang)*dist;
+    const p = document.createElement('div');
+    p.className = 'fx-particle';
+    const size = opts.size || (4+Math.random()*4);
+    p.style.width = size+'px'; p.style.height = size+'px';
+    p.style.left = (cx - size/2)+'px'; p.style.top = (cy - size/2)+'px';
+    p.style.background = opts.color || '#ffb35c';
+    p.style.setProperty('--fx-dx', dx+'px');
+    p.style.setProperty('--fx-dy', dy+'px');
+    layer.appendChild(p);
+    setTimeout(() => p.remove(), 600);
+  }
+}
+
+// Flying ghost clone that tweens smoothly from one rect to another.
+function fxFlyGhost(fromRect, toRect, innerHTML, opts={}){
+  if(!fromRect || !toRect) return;
+  const duration = opts.duration || 550;
+  const ghost = document.createElement('div');
+  ghost.className = 'fx-ghost ' + (opts.cls||'');
+  ghost.innerHTML = innerHTML || '';
+  Object.assign(ghost.style, {
+    left: fromRect.left+'px', top: fromRect.top+'px',
+    width: fromRect.width+'px', height: fromRect.height+'px',
+    transition: `left ${duration}ms cubic-bezier(.25,.6,.3,1), top ${duration}ms cubic-bezier(.25,.6,.3,1), width ${duration}ms, height ${duration}ms, opacity ${duration}ms, transform ${duration}ms`,
+    opacity: '1',
+    background: opts.background || '',
+  });
+  fxLayer().appendChild(ghost);
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    ghost.style.left = toRect.left+'px';
+    ghost.style.top = toRect.top+'px';
+    ghost.style.width = (opts.toWidth ?? toRect.width)+'px';
+    ghost.style.height = (opts.toHeight ?? toRect.height)+'px';
+    if(opts.fadeOut) ghost.style.opacity = '0';
+    if(opts.scaleOut) ghost.style.transform = 'scale(0.4)';
+  }));
+  setTimeout(() => ghost.remove(), duration + 60);
+  return duration;
+}
+
+// A handful of small dust motes drifting from one rect to another (drain).
+function fxDustTrail(fromRect, toRect){
+  if(!fromRect || !toRect) return;
+  const n = 6;
+  for(let i=0;i<n;i++){
+    setTimeout(() => {
+      const jitter = () => (Math.random()*16-8);
+      const fx = fromRect.left + fromRect.width/2 - 4 + jitter(), fy = fromRect.top + fromRect.height/2 - 4 + jitter();
+      const tx = toRect.left + toRect.width/2 - 4 + jitter(), ty = toRect.top + toRect.height/2 - 4 + jitter();
+      const dot = document.createElement('div');
+      dot.className = 'fx-dust-dot';
+      Object.assign(dot.style, {
+        left:fx+'px', top:fy+'px', width:'8px', height:'8px',
+        transition: 'left .55s ease-in, top .55s ease-in, opacity .55s ease-in',
+        opacity: '1',
+      });
+      fxLayer().appendChild(dot);
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        dot.style.left = tx+'px'; dot.style.top = ty+'px'; dot.style.opacity = '0.15';
+      }));
+      setTimeout(() => dot.remove(), 620);
+    }, i*45);
   }
 }
 
@@ -2852,6 +3078,10 @@ function executeTakeover(r, c){
   if(cell.blocked||cell.locked||cell.shielded||cell.owner!==opp) return;
   cell.owner=pnum;
   setLog(`P${pnum} が👑テイクオーバー：[R${r+1},C${c+1}] を奪取！`);
+  const ownerColor = getComputedStyle(document.documentElement).getPropertyValue(pnum===1?'--p1':'--p2').trim();
+  fxCellClass(r,c,'fx-flip');
+  fxRingAt(cellRect(r,c), {color: ownerColor});
+  fxFloatTextAt(cellRect(r,c), '👑', {color: ownerColor});
   const hand=pnum===1?p1Hand:p2Hand, deck=pnum===1?p1Deck:p2Deck;
   hand.splice(selectedCard.idx,1);
   drawCards(hand,deck,effectiveMaxHand(pnum),pnum);
@@ -2987,13 +3217,22 @@ function executeCard(r,c){
     const placedVal = card.value * feverMult;
     G[r][c]={owner:turn,value:placedVal,blocked:false,locked:false,doubled:false,quadrupled:false,shielded:false};
     lastPlaced[turn]={type:'num',value:placedVal,r,c};
-    if(isFever){ feverCell=null; logMsg=window.LANG==='en'?`P${turn} 🔥 FEVER! [R${r+1},C${c+1}] placed <b>${card.value}×3=${placedVal}</b>!`:`P${turn} が 🔥フィーバー！[R${r+1},C${c+1}] に <b>${card.value}×3=${placedVal}</b> を配置！`; }
+    fxCellClass(r,c,'fx-pop');
+    if(isFever){
+      feverCell=null;
+      logMsg=window.LANG==='en'?`P${turn} 🔥 FEVER! [R${r+1},C${c+1}] placed <b>${card.value}×3=${placedVal}</b>!`:`P${turn} が 🔥フィーバー！[R${r+1},C${c+1}] に <b>${card.value}×3=${placedVal}</b> を配置！`;
+      fxRingAt(cellRect(r,c), {color: getComputedStyle(document.documentElement).getPropertyValue('--fever').trim()});
+      fxParticleBurst(cellRect(r,c), {color:'#ffd23f', count:12, dist:44});
+      fxFloatTextAt(cellRect(r,c), '×3!', {color:'#ffd23f'});
+    }
     else logMsg=window.LANG==='en'?`P${turn} placed <b>${card.value}</b> at [R${r+1},C${c+1}]`:`P${turn} が [R${r+1},C${c+1}] に <b>${card.value}</b> を配置`;
   } else if(card.type==='plus5'||card.type==='plus10'){
     const addVal = card.value;
     G[r][c].value += addVal;
     lastPlaced[turn]={type:'num',value:G[r][c].value,r,c};
     logMsg=window.LANG==='en'?`P${turn} added <b>+${addVal}</b> to [R${r+1},C${c+1}] → <b>${cellDisplayValue(G[r][c])}</b>`:`P${turn} が [R${r+1},C${c+1}] に <b>+${addVal}</b> を加算！→ <b>${cellDisplayValue(G[r][c])}</b>`;
+    fxCellClass(r,c,'fx-pop');
+    fxFloatTextAt(cellRect(r,c), `+${addVal}`, {color:'#3ecf78'});
 
   } else if(card.type==='double'){
     const cell=G[r][c];
@@ -3002,22 +3241,30 @@ function executeCard(r,c){
     cell.doubled=false; cell.quadrupled=false;
     logMsg=window.LANG==='en'?`P${turn} doubled [R${r+1},C${c+1}] \u2192 <b>${before} \u2192 ${cell.value}</b>`:`P${turn} \u304c [R${r+1},C${c+1}] \u3092<b>\xd72</b>\u306b\uff01(${before} \u2192 ${cell.value})`;
     lastPlaced[turn]={type:'double',r,c};
+    fxCellClass(r,c,'fx-pop');
+    fxFloatTextAt(cellRect(r,c), '×2', {color:'#5cc8ff'});
 
   } else if(card.type==='steal'){
     G[r][c].owner=turn;
     lastPlaced[turn]={type:'steal',r,c};
     logMsg=window.LANG==='en'?`P${turn} captured [R${r+1},C${c+1}] (value <b>${G[r][c].value}</b>)!`:`P${turn} が [R${r+1},C${c+1}] の <b>${G[r][c].value}</b> を奪取！`;
+    fxCellClass(r,c,'fx-flip');
 
   } else if(card.type==='lock'){
     G[r][c].locked=true;
     lastPlaced[turn]={type:'lock',r,c};
     logMsg=window.LANG==='en'?`P${turn} locked [R${r+1},C${c+1}]! (×2 still allowed)`:`P${turn} が [R${r+1},C${c+1}] を<b>ロック</b>！（×2は引き続き可）`;
+    fxCellClass(r,c,'fx-lock-snap');
+    fxFloatTextAt(cellRect(r,c), '🔒', {color:'#fff'});
 
   } else if(card.type==='mirror'){
     const mv=lastPlaced[opp].value;
     G[r][c]={owner:turn,value:mv,blocked:false,locked:false,doubled:false,quadrupled:false,shielded:false};
     lastPlaced[turn]={type:'num',value:mv,r,c};
     logMsg=`P${turn} が🪞ミラーで [R${r+1},C${c+1}] に <b>${mv}</b> を配置！`;
+    fxCellClass(r,c,'fx-pop');
+    fxRingAt(cellRect(r,c), {color:'#f090c0'});
+    fxFloatTextAt(cellRect(r,c), '🪞', {color:'#f090c0'});
 
   } else if(card.type==='slash'){
     const slashVal = slashCard.origVal;
@@ -3026,6 +3273,9 @@ function executeCard(r,c){
     G[r][c]={owner:turn,value:slashVal,blocked:false,locked:false,doubled:false,quadrupled:false,shielded:false};
     logMsg=`P${turn} が🔄リプレイス！[R${r+1},C${c+1}] の <b>${targetDisplayVal}</b> に <b>${slashVal}</b> で確定上書き！`;
     lastPlaced[turn]={type:'num',value:slashVal,r,c};
+    fxCellClass(r,c,'fx-flip');
+    fxParticleBurst(cellRect(r,c), {color:'#f090c0', count:10, dist:38});
+    fxFloatTextAt(cellRect(r,c), `${slashVal}`, {color:'#f090c0'});
     // Remove both the REPLACE card and the number card it used, now that the attack committed
     const removeIdxs=[slashCard.slashHandIdx, slashCard.numHandIdx].sort((a,b)=>b-a);
     hand.splice(removeIdxs[0],1);
@@ -3075,6 +3325,13 @@ function executeStealCard(oppCardIdx) {
   const myHand = pnum === 1 ? p1Hand : p2Hand;
   const oppHand = opp === 1 ? p1Hand : p2Hand;
   const stolenCard = oppHand[oppCardIdx];
+  // Snapshot the source card's look + position before it's spliced away, so it
+  // can visibly fly from the opponent's hand into mine.
+  const stealSrcEl = handCardEl(opp, oppCardIdx);
+  const stealDstEl = document.getElementById('hand'+pnum);
+  if(stealSrcEl && stealDstEl){
+    fxFlyGhost(stealSrcEl.getBoundingClientRect(), stealDstEl.getBoundingClientRect(), stealSrcEl.innerHTML, {cls:'fx-card', duration:520, scaleOut:true});
+  }
   oppHand.splice(oppCardIdx, 1);
   // Remove the steal card from my hand first
   myHand.splice(cardIdx, 1);
@@ -3119,6 +3376,7 @@ function startDrain(pnum, cardIdx) {
 }
 
 function executeDrain([r1,c1],[r2,c2]) {
+  const srcRect = cellRect(r1,c1), dstRect = cellRect(r2,c2);
   const drainAmt = Math.max(1, Math.ceil(G[r1][c1].value / 2));
   G[r1][c1].value -= drainAmt;
   if(G[r1][c1].value <= 0 && G[r1][c1].owner !== turn) {
@@ -3127,6 +3385,11 @@ function executeDrain([r1,c1],[r2,c2]) {
   G[r2][c2].value += drainAmt;
   lastPlaced[turn] = {type:'drain'};
   setLog(`P${turn} が💧ドレイン！[R${r1+1},C${c1+1}] から <b>-${drainAmt}</b> を吸収→ [R${r2+1},C${c2+1}] に <b>+${drainAmt}</b>！`);
+  fxDustTrail(srcRect, dstRect);
+  fxCellClass(r1,c1,'fx-shake');
+  fxCellClass(r2,c2,'fx-pop');
+  fxFloatTextAt(srcRect, `-${drainAmt}`, {color:'#9d6cff'});
+  fxFloatTextAt(dstRect, `+${drainAmt}`, {color:'#9d6cff'});
   const hand = turn===1?p1Hand:p2Hand, deck=turn===1?p1Deck:p2Deck;
   hand.splice(selectedCard.idx,1);
   drawCards(hand,deck,effectiveMaxHand(turn),turn);
@@ -3135,11 +3398,22 @@ function executeDrain([r1,c1],[r2,c2]) {
 }
 
 function executeSwap([r1,c1],[r2,c2]){
+  const rect1 = cellRect(r1,c1), rect2 = cellRect(r2,c2);
+  const swapGhostBg = c => c.blocked ? '#444' : c.owner===1 ? 'var(--p1)' : c.owner===2 ? 'var(--p2)' : '#555';
+  const text1 = cellDisplayValue(G[r1][c1]) || '';
+  const text2 = cellDisplayValue(G[r2][c2]) || '';
+  const bg1 = swapGhostBg(G[r1][c1]), bg2 = swapGhostBg(G[r2][c2]);
   const tmp={...G[r1][c1]};
   G[r1][c1]={...G[r2][c2]};
   G[r2][c2]=tmp;
   lastPlaced[turn]={type:'swap'};
   setLog(`P${turn} が [R${r1+1},C${c1+1}]⇄[R${r2+1},C${c2+1}] をスワップ！`);
+  if(rect1 && rect2){
+    fxFlyGhost(rect1, rect2, text1, {cls:'fx-card', duration:480, background:bg1});
+    fxFlyGhost(rect2, rect1, text2, {cls:'fx-card', duration:480, background:bg2});
+  }
+  fxCellClass(r1,c1,'fx-pop');
+  fxCellClass(r2,c2,'fx-pop');
   const hand=turn===1?p1Hand:p2Hand;
   hand.splice(selectedCard.idx,1);
   const deck=turn===1?p1Deck:p2Deck;
@@ -3169,8 +3443,11 @@ function executeBomb(r, c){
   // Shuffle and pick up to 4
   for(let i=neighbours.length-1;i>0;i--){const j=Math.floor(RND()*(i+1));[neighbours[i],neighbours[j]]=[neighbours[j],neighbours[i]];}
   const targets=neighbours.slice(0,4);
+  fxRingAt(cellRect(r,c), {color:'#ff6a3d', size:120});
   targets.forEach(([nr,nc])=>{
     G[nr][nc]={owner:0,value:0,blocked:false,locked:false,doubled:false,quadrupled:false,shielded:false};
+    fxCellClass(nr,nc,'fx-shake');
+    fxParticleBurst(cellRect(nr,nc), {color:'#ff6a3d', count:10, dist:30});
   });
   // Also clear feverCell if it was bombed
   if(feverCell && targets.some(([nr,nc])=>nr===feverCell.r&&nc===feverCell.c)) feverCell=null;
@@ -3195,16 +3472,18 @@ function executeHammer(r, c){
     cell.locked = false;
     lastPlaced[turn]={type:'hammer',r,c};
     setLog(`P${turn} が🔨ハンマー！[R${r+1},C${c+1}] のロックを解除！— ターン終了`);
-    renderAll();
+    fxCellClass(r,c,'fx-lock-snap');
+    fxFloatTextAt(cellRect(r,c), '🔓', {color:'#fff'});
     endTurn();
     return;
   }
 
   // Case: destroying an enemy numbered cell — clear it, turn ends
+  fxCellClass(r,c,'fx-shake');
+  fxParticleBurst(cellRect(r,c), {color:'#b0b0b0', count:9, dist:32});
   G[r][c]={owner:0,value:0,blocked:false,locked:false,doubled:false,quadrupled:false,shielded:false};
   lastPlaced[turn]={type:'hammer',r,c};
   setLog(`P${turn} が🔨ハンマー！[R${r+1},C${c+1}] の相手マスを破壊！空きマスに戻した — ターン終了`);
-  renderAll();
   endTurn();
 }
 
@@ -3235,6 +3514,15 @@ function spawnFeverCell(){
     if(!G[r][c].blocked&&!G[r][c].owner) empties.push({r,c});
   if(empties.length>0){
     feverCell=empties[Math.floor(RND()*empties.length)];
+    const {r,c}=feverCell;
+    fxCellClass(r,c,'fx-fever-spawn');
+    setTimeout(() => {
+      const rect = cellRect(r,c);
+      if(rect){
+        fxRingAt(rect, {color: getComputedStyle(document.documentElement).getPropertyValue('--fever').trim(), size:110});
+        fxParticleBurst(rect, {color:'#ffd23f', count:10, dist:36});
+      }
+    }, 0);
   }
 }
 
