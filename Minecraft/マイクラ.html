@@ -169,6 +169,8 @@
         <div id="progress-container"><div id="progress-bar"></div></div>
         <div id="nether-indicator" style="display:none;position:fixed;top:10px;left:50%;transform:translateX(-50%);background:rgba(100,0,0,0.85);color:#ff6633;font-family:'Courier New',monospace;font-size:13px;font-weight:bold;padding:4px 14px;border:2px solid #ff3300;border-radius:4px;z-index:200;text-shadow:0 0 8px #ff2200;pointer-events:none;">🔥 THE NETHER 🔥</div>
         <div id="portal-hint" style="display:none;position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,0.75);color:#aa88ff;font-family:'Courier New',monospace;font-size:11px;padding:5px 12px;border:1px solid #6600cc;border-radius:4px;z-index:200;pointer-events:none;text-align:center;">⬛ 黒曜石で4×5のフレームを作り（内部は空にする）、🔥 火打石と打ち金で起動</div>
+        <div id="compass-hud" style="display:none;position:fixed;top:46px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,0.6);color:#ffe080;font-family:'Courier New',monospace;font-size:13px;font-weight:bold;padding:4px 14px;border:1px solid #886622;border-radius:4px;z-index:200;pointer-events:none;">🧭 --</div>
+        <div id="clock-hud" style="display:none;position:fixed;top:46px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,0.6);color:#ffffff;font-family:'Courier New',monospace;font-size:13px;font-weight:bold;padding:4px 14px;border:1px solid #888888;border-radius:4px;z-index:200;pointer-events:none;">🕐 --</div>
     </div>
     
     <div id="tooltip"></div>
@@ -411,7 +413,9 @@
             BLAZE_ROD: 282, BLAZE_POWDER: 283,
             POTION_HEALING: 284, POTION_SPEED: 285,
             // ===== 欠落していたブロック定義（バグ修正で追加） =====
-            BEDROCK: 286, VINES: 287, BOOK: 288
+            BEDROCK: 286, VINES: 287, BOOK: 288,
+            // ===== 新アイテム v5 =====
+            SHEARS: 289, GOLDEN_CARROT: 290
         };
 
         const PROPS = {
@@ -705,7 +709,10 @@
             // (ネザー/オーバーワールドの床・天井生成と、苔石・本棚レシピが参照していたが定義が欠落していた)
             [BLOCKS.BEDROCK]: { ja: '岩盤', en: 'Bedrock', color: '#3a3a3a', drop: 0, hard: 3600000, req: 'pick', minTier: 99 },
             [BLOCKS.VINES]: { ja: 'つた', en: 'Vines', isItem: true, color: '#3a6b2a' },
-            [BLOCKS.BOOK]: { ja: '本', en: 'Book', isItem: true, color: '#b08040' }
+            [BLOCKS.BOOK]: { ja: '本', en: 'Book', isItem: true, color: '#b08040' },
+            // 新アイテム v5
+            [BLOCKS.SHEARS]: { ja: 'ハサミ', en: 'Shears', isItem: true, tool: 'shears', maxDur: 238, color: '#cfcfcf' },
+            [BLOCKS.GOLDEN_CARROT]: { ja: '金のニンジン', en: 'Golden Carrot', isItem: true, foodValue: 6, color: '#ffaa33' }
         };
 
         const _ = null;
@@ -859,6 +866,10 @@
             { shape: [[BLOCKS.GLASS, BLOCKS.BLAZE_POWDER, BLOCKS.DIAMOND]], out: BLOCKS.POTION_HEALING, count: 1 },
             // 俊敏のポーション
             { shape: [[BLOCKS.GLASS, BLOCKS.BLAZE_POWDER, BLOCKS.SUGAR_CANE]], out: BLOCKS.POTION_SPEED, count: 1 },
+            // ハサミ（鉄インゴット2個・斜め配置）
+            { shape: [[_, BLOCKS.IRON_INGOT], [BLOCKS.IRON_INGOT, _]], out: BLOCKS.SHEARS, count: 1 },
+            // 金のニンジン（金の粒8個＋ニンジン）
+            { shape: [[BLOCKS.GOLD_NUGGET, BLOCKS.GOLD_NUGGET, BLOCKS.GOLD_NUGGET], [BLOCKS.GOLD_NUGGET, BLOCKS.CARROT, BLOCKS.GOLD_NUGGET], [BLOCKS.GOLD_NUGGET, BLOCKS.GOLD_NUGGET, BLOCKS.GOLD_NUGGET]], out: BLOCKS.GOLDEN_CARROT, count: 1 },
             // キャンプファイヤー
             { shape: [[_, BLOCKS.STICK, _], [BLOCKS.STICK, BLOCKS.COAL, BLOCKS.STICK], [P, P, P]], out: BLOCKS.CAMPFIRE, count: 1 },
             // ランタン
@@ -1969,16 +1980,27 @@
                 }
             }
 
-            saveMods() { 
-                if(this.worldId) {
-                    safeLocalStorageSet(`voxel_world_${this.worldId}_mods`, JSON.stringify(Array.from(this.mods.entries())));
-                    safeLocalStorageSet(`voxel_world_${this.worldId}_entities`, JSON.stringify(Array.from(this.blockEntities.entries())));
-                    safeLocalStorageSet(`voxel_world_${this.worldId}_openDoors`, JSON.stringify(Array.from(this.openDoors)));
-                    safeLocalStorageSet(`voxel_world_${this.worldId}_doorFacing`, JSON.stringify(Array.from(this.doorFacing.entries())));
-                    safeLocalStorageSet(`voxel_world_${this.worldId}_stairFacing`, JSON.stringify(Array.from(this.stairFacing.entries())));
-                }
+            // 軽量化: setBlock()は作物の成長や水/溶岩の流動など毎ティック大量に呼ばれるため、
+            // 呼び出しの度にワールド全体をJSON.stringifyしてlocalStorageへ書き込むと重くなる。
+            // dirtyフラグ+デバウンスでまとめて書き込むことで実行コストを大幅に削減する。
+            saveMods() {
+                if (!this.worldId) return;
+                this._modsDirty = true;
+                if (this._saveModsTimer) return;
+                this._saveModsTimer = setTimeout(() => this.flushMods(), 800);
             }
-            
+
+            flushMods() {
+                if (this._saveModsTimer) { clearTimeout(this._saveModsTimer); this._saveModsTimer = null; }
+                if (!this._modsDirty || !this.worldId) return;
+                this._modsDirty = false;
+                safeLocalStorageSet(`voxel_world_${this.worldId}_mods`, JSON.stringify(Array.from(this.mods.entries())));
+                safeLocalStorageSet(`voxel_world_${this.worldId}_entities`, JSON.stringify(Array.from(this.blockEntities.entries())));
+                safeLocalStorageSet(`voxel_world_${this.worldId}_openDoors`, JSON.stringify(Array.from(this.openDoors)));
+                safeLocalStorageSet(`voxel_world_${this.worldId}_doorFacing`, JSON.stringify(Array.from(this.doorFacing.entries())));
+                safeLocalStorageSet(`voxel_world_${this.worldId}_stairFacing`, JSON.stringify(Array.from(this.stairFacing.entries())));
+            }
+
             _placeVillageFurniture() {
                 const vGrid = 180;
                 for (let vgx = -1; vgx <= 1; vgx++) {
@@ -4157,6 +4179,8 @@
                     const woolBodyG = new THREE.BoxGeometry(0.75, 0.65, 1.05);
                     const woolBody = new THREE.Mesh(woolBodyG, woolMat);
                     woolBody.position.set(0, 0.2, 0); this.mesh.add(woolBody);
+                    this.woolBodyMesh = woolBody;
+                    if (this.sheared) woolBody.visible = false;
                     const sheepHeadG = new THREE.BoxGeometry(0.42, 0.42, 0.38);
                     const sheepHead = new THREE.Mesh(sheepHeadG, skinMat);
                     sheepHead.position.set(0, 0.28, 0.58); this.mesh.add(sheepHead);
@@ -4845,6 +4869,11 @@
                 }
                 // スポーン無敵中は点滅
                 this.mesh.traverse(c => { if (c.isMesh) c.visible = true; });
+                if (this.woolBodyMesh) this.woolBodyMesh.visible = !this.sheared;
+                if (this.type === 'SHEEP' && this.sheared) {
+                    this._shearRegrow -= delta;
+                    if (this._shearRegrow <= 0) this.sheared = false;
+                }
                 const distToPlayer = this.pos.distanceTo(player.camera.position);
                 const dx = player.camera.position.x - this.pos.x;
                 const dz = player.camera.position.z - this.pos.z;
@@ -5963,6 +5992,27 @@
                 }
             }
             
+            shearNearby(raycaster, playerPos, player) {
+                const maxDist = 4;
+                for (let e of this.entities) {
+                    if (e.type !== 'SHEEP' || e.sheared) continue;
+                    const dist = e.pos.distanceTo(playerPos);
+                    if (dist < maxDist) {
+                        const box = new THREE.Box3().setFromObject(e.mesh);
+                        box.expandByScalar(0.15);
+                        if (raycaster.ray.intersectsBox(box)) {
+                            const woolId = COLORED_WOOL_IDS[e.woolColorIdx || 0];
+                            player.spawnDrop(e.pos.clone().add(new THREE.Vector3(0, 0.3, 0)), woolId, 1 + Math.floor(Math.random() * 3));
+                            e.sheared = true;
+                            e._shearRegrow = 300;
+                            SoundManager.playBreak(BLOCKS.WOOL);
+                            return true;
+                        }
+                    }
+                }
+                return false;
+            }
+
             raycastAttack(raycaster, damage, playerPos, isMelee = true) {
                 const maxDist = isMelee ? 4 : 64;
                 for (let e of this.entities) {
@@ -7052,6 +7102,22 @@
                     }
                 }
 
+                if (this.keys['Mouse2']) {
+                    const shearsItem = this.ui.inv[this.ui.hotbarIdx];
+                    if (shearsItem && PROPS[shearsItem.id] && PROPS[shearsItem.id].tool === 'shears') {
+                        if (app.entityManager.shearNearby(this.raycaster, this.camera.position, this)) {
+                            this.keys['Mouse2'] = false;
+                            if (this.mode === 'survival') {
+                                if (shearsItem.dur === undefined) shearsItem.dur = PROPS[shearsItem.id].maxDur;
+                                shearsItem.dur--;
+                                if (shearsItem.dur <= 0) this.ui.inv[this.ui.hotbarIdx] = null;
+                            }
+                            this.ui.render();
+                            return;
+                        }
+                    }
+                }
+
                 const isDoorId = (id) => id === BLOCKS.DOOR || id === BLOCKS.IRON_DOOR || id === BLOCKS.BIRCH_DOOR || id === BLOCKS.ACACIA_DOOR || id === BLOCKS.JUNGLE_DOOR;
                 if (this.keys['Mouse2'] && target && isDoorId(blockId)) {
                     this.keys['Mouse2'] = false;
@@ -7565,6 +7631,12 @@
                 this.world.setBlock(pos.x, pos.y, pos.z, replacement);
                 if (this.mode === 'survival' && canDrop && PROPS[id] && PROPS[id].drop !== 0) {
                     if (id === BLOCKS.LEAVES || id === BLOCKS.BIRCH_LEAVES || id === BLOCKS.ACACIA_LEAVES || id === BLOCKS.JUNGLE_LEAVES) {
+                        const activeItem = this.ui.inv[this.ui.hotbarIdx];
+                        if (activeItem && PROPS[activeItem.id] && PROPS[activeItem.id].tool === 'shears') {
+                            // ハサミで刈ると葉ブロック自体がドロップする
+                            this.spawnDrop(pos, id, 1);
+                            return;
+                        }
                         if (Math.random() < 0.05) this.spawnDrop(pos, BLOCKS.SAPLING, 1);
                         if (id === BLOCKS.LEAVES && Math.random() < 0.02) this.spawnDrop(pos, BLOCKS.APPLE, 1);
                         return;
@@ -7999,15 +8071,21 @@
                         map: getTexture(id), transparent: true, alphaTest: 0.1 
                     }));
                     mesh.position.copy(pos);
-                    
-                    let vel = new THREE.Vector3(0,0,0);
+                    // 落下時に重ならないよう軽くばらける
+                    mesh.position.x += (Math.random() - 0.5) * 0.3;
+                    mesh.position.z += (Math.random() - 0.5) * 0.3;
+
+                    let vel;
                     if(hasVelocity) {
                         vel = this.camera.getWorldDirection(new THREE.Vector3()).multiplyScalar(8);
                         vel.y += 2 + Math.random()*2;
                         vel.x += (Math.random()-0.5)*2; vel.z += (Math.random()-0.5)*2;
+                    } else {
+                        // ブロック破壊などのドロップも重力で地面まで落下させる
+                        vel = new THREE.Vector3((Math.random()-0.5)*1.0, 1.0 + Math.random()*1.0, (Math.random()-0.5)*1.0);
                     }
                     this.world.scene.add(mesh);
-                    this.drops.push({ mesh, id, vel, pickupDelay: hasVelocity ? 1.0 : 0, age: 0 });
+                    this.drops.push({ mesh, id, vel, pickupDelay: hasVelocity ? 1.0 : 0, age: 0, landed: false });
                 }
             }
 
@@ -8017,16 +8095,16 @@
 
                 for(let i = this.drops.length - 1; i >= 0; i--) {
                     const d = this.drops[i];
-                    
+
                     d.age += delta;
-                    if (d.age > 300) { 
+                    if (d.age > 300) {
                         this.world.scene.remove(d.mesh);
                         d.mesh.geometry.dispose(); d.mesh.material.dispose();
                         this.drops.splice(i, 1);
                         continue;
                     }
 
-                    if(d.vel.lengthSq() > 0.001) {
+                    if(!d.landed) {
                         d.vel.y -= GRAVITY * delta;
                         d.mesh.position.addScaledVector(d.vel, delta);
                         let blockY = Math.floor(d.mesh.position.y);
@@ -8034,6 +8112,7 @@
                         if(bId !== BLOCKS.AIR && !PROPS[bId].isLiquid) {
                             d.mesh.position.y = blockY + 1.15;
                             d.vel.set(0,0,0);
+                            d.landed = true;
                         } else if (PROPS[bId].isLiquid) {
                             d.vel.y *= 0.5;
                         }
@@ -8822,6 +8901,9 @@
                 this.camera = new THREE.PerspectiveCamera(75, window.innerWidth/window.innerHeight, 0.1, 1000);
                 this.scene.add(this.camera); 
                 this.renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: "high-performance" });
+                // 軽量化: 高DPI端末(スマホ/Retina等)でdevicePixelRatioをそのまま使うと
+                // 描画ピクセル数が2〜3倍に膨れ上がり著しく重くなるため上限を設ける
+                this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
                 this.renderer.setSize(window.innerWidth, window.innerHeight);
                 document.body.appendChild(this.renderer.domElement);
 
@@ -8867,6 +8949,12 @@
                     this.renderWorldList();
                 });
                 window.app = this;
+
+                // ワールドデータの保存はデバウンスされているため、タブを閉じる/リロードする直前に
+                // 未保存分を確実にフラッシュしておく(セーブされないバグの防止)
+                const flushOnExit = () => { if (this.world) this.world.flushMods(); };
+                window.addEventListener('beforeunload', flushOnExit);
+                window.addEventListener('pagehide', flushOnExit);
 
                 this.renderWorldList();
             }
@@ -8982,6 +9070,7 @@
             saveAndQuit() {
                 this.player.saveStats();
                 this.world.saveMods();
+                this.world.flushMods();
                 this.ui.save();
                 location.reload();
             }
@@ -9128,8 +9217,8 @@
                 
                 this.globalTicks += delta * 20; 
 
-                this.timeOfDay += delta * 0.0025; 
-                if (this.timeOfDay > 1) this.timeOfDay = 0;
+                this.timeOfDay += delta * 0.0025;
+                if (this.timeOfDay > 1) { this.timeOfDay = 0; this.dayCount = (this.dayCount || 1) + 1; }
 
                 const angle = this.timeOfDay * Math.PI * 2;
                 this.dirLight.position.set(Math.cos(angle) * 50, Math.sin(angle) * 50, 0);
@@ -9275,6 +9364,41 @@
                             this.player._noGravity = false;
                             this.world.updateChunks(this.player);
                             this._overworldReturnNeeded = false;
+                        }
+                    }
+                }
+
+                // コンパス・時計のHUD表示（所持中のみ）
+                {
+                    const heldNav = this.player && this.ui && this.ui.inv[this.ui.hotbarIdx];
+                    const heldNavId = heldNav && !heldNav.ghost ? heldNav.id : null;
+                    const compassHud = document.getElementById('compass-hud');
+                    const clockHud = document.getElementById('clock-hud');
+                    if (compassHud) {
+                        if (heldNavId === BLOCKS.COMPASS) {
+                            const dx = 0.5 - this.camera.position.x;
+                            const dz = 0.5 - this.camera.position.z;
+                            const dist = Math.round(Math.sqrt(dx * dx + dz * dz));
+                            let bearingDeg = (Math.atan2(dx, -dz) * 180 / Math.PI + 360) % 360;
+                            const dirs = ['北', '北東', '東', '南東', '南', '南西', '西', '北西'];
+                            const dirName = dirs[Math.round(bearingDeg / 45) % 8];
+                            compassHud.textContent = `🧭 スポーン地点: ${dirName} (${dist}m)`;
+                            compassHud.style.display = 'block';
+                        } else {
+                            compassHud.style.display = 'none';
+                        }
+                    }
+                    if (clockHud) {
+                        if (heldNavId === BLOCKS.CLOCK) {
+                            const dayTicks = this.timeOfDay * 24;
+                            const hour = Math.floor((dayTicks + 6) % 24);
+                            const minute = Math.floor(((dayTicks + 6) % 1) * 60);
+                            const hh = String(hour).padStart(2, '0');
+                            const mm = String(minute).padStart(2, '0');
+                            clockHud.textContent = `🕐 ${hh}:${mm} (${this.dayCount || 1}日目)`;
+                            clockHud.style.display = 'block';
+                        } else {
+                            clockHud.style.display = 'none';
                         }
                     }
                 }
