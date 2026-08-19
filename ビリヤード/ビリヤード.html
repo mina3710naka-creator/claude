@@ -598,6 +598,12 @@ const BALL_R = 0.7;
 // 物理挙動の調整
 const SPIN_FRICTION_X = 0.95;  
 const SPIN_FRICTION_Y = 0.996; 
+// 押し（フロントスピン）／引き（バックスピン）の効き。
+// 縦回転は「有限の蓄え」として扱い、並進運動へ移した分だけ spinY から差し引く。
+// これにより1ショットで縦回転から得られる速度の総量が spinY に比例して頭打ちになり、
+// 押しが際限なく加速し続けることがなくなる。
+const SPIN_DRIVE_RATE = 0.10;  // 1フレームあたりに並進運動へ移る縦回転の割合
+const SPIN_DRIVE_GAIN = 0.018; // 縦回転1あたりに得られる速度
 const RESTITUTION = 0.975;     
 const MOUNTAIN_CLIMB_SPEED = 0.55; // この速度以上でぶつかると山を登り切れる
 const MOUNTAIN_HEIGHT = 1.1;       // 山の高さ（フォールバック値）。登っている間ボールを盛り上げる
@@ -1009,17 +1015,21 @@ class BilliardBall {
                 this.vz += dirX * curveEffect;
             }
             
+            // このステップで並進運動へ移る縦回転を取り出し、その分だけ回転を減らす。
+            // 回転が尽きれば加速も止まるため、押しでも引きでも効果は有限で頭打ちになる。
+            const consumedSpin = this.spinY * SPIN_DRIVE_RATE * dtFactor;
+            this.spinY -= consumedSpin;
+            const spinDelta = consumedSpin * SPIN_DRIVE_GAIN;
+
             let spinDriveX = 0;
             let spinDriveZ = 0;
-            let spinCoef = this.spinY < 0 ? 0.0001 : 0.022;
-
             if (speed > 0.01) {
-                spinDriveX = dirX * this.spinY * spinCoef * dtFactor;
-                spinDriveZ = dirZ * this.spinY * spinCoef * dtFactor;
+                spinDriveX = dirX * spinDelta;
+                spinDriveZ = dirZ * spinDelta;
             } else {
                 let backAngle = aimAngle;
-                spinDriveX = -Math.sin(backAngle) * this.spinY * spinCoef * dtFactor;
-                spinDriveZ = -Math.cos(backAngle) * this.spinY * spinCoef * dtFactor;
+                spinDriveX = -Math.sin(backAngle) * spinDelta;
+                spinDriveZ = -Math.cos(backAngle) * spinDelta;
             }
             this.vx += spinDriveX;
             this.vz += spinDriveZ;
