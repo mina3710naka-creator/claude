@@ -203,9 +203,9 @@ io.on('connection', (socket) => {
         if (!user) return;
         
         db.all(`
-            SELECT u.code, u.name, u.rating, u.wins, u.losses, f.status, f.is_favorite 
-            FROM friends f 
-            JOIN users u ON (f.friend_code = u.code AND f.user_code = ?) 
+            SELECT u.code, u.name, u.rating, u.wins, u.losses, f.status, f.is_favorite
+            FROM friends f
+            JOIN users u ON (f.friend_code = u.code AND f.user_code = ? AND f.status = 'accepted')
                          OR (f.user_code = u.code AND f.friend_code = ? AND f.status = 'pending')
         `, [user.code, user.code], (err, rows) => {
             if (err) return;
