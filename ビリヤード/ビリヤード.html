@@ -216,6 +216,8 @@
         #online-turn-badge { position: absolute; top: 20px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.8); border: 1px solid #555; padding: 6px 16px; border-radius: 6px; font-size: 14px; font-weight: bold; display: none; z-index: 55; white-space: nowrap; }
         #online-lobby-btn { position: absolute; bottom: 30px; left: 50%; transform: translateX(-50%); display: none; pointer-events: auto; background: #1b3a5c; border: 2px solid #4aa3ff; color: #fff; font-size: 17px; font-weight: bold; padding: 12px 30px; border-radius: 8px; cursor: pointer; z-index: 60; }
         #online-lobby-btn:hover { background: #2a5c8f; }
+        #local-menu-btn { position: absolute; bottom: 30px; left: 50%; transform: translateX(-50%); display: none; pointer-events: auto; background: #333; border: 2px solid #888; color: #fff; font-size: 17px; font-weight: bold; padding: 12px 30px; border-radius: 8px; cursor: pointer; z-index: 60; }
+        #local-menu-btn:hover { background: #555; border-color: #fff; }
     </style>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 </head>
@@ -505,6 +507,9 @@
     <div id="online-turn-badge"></div>
     <div id="online-banner"></div>
     <button id="online-lobby-btn" onclick="onlineReturnToLobby()">🏠 ロビーに戻る</button>
+
+    <!-- ローカル対戦の決着時に表示する -->
+    <button id="local-menu-btn" onclick="returnToStartMenu()">🏠 メニューに戻る</button>
 
     <div id="pocket-call-panel">
         <h3>8番指定ポケット (必須)</h3>
@@ -1196,6 +1201,8 @@ function startGame(mode) {
     };
 
     document.getElementById('start-overlay').style.display = 'none';
+    gameOverUiShown = false;
+    document.getElementById('local-menu-btn').style.display = 'none';
     
     let modeTitle = mode === '9BALL' ? '9-BALL MODE' : '8-BALL MODE';
     if (aiEnabled) modeTitle += '  🤖' + aiLevel().label;
@@ -4625,7 +4632,7 @@ function initOnlineSocket() {
     };
 
     $on('online-back-btn').onclick = () => {
-        if ($('online-random-btn').disabled) {
+        if ($on('online-random-btn').disabled) {
             socket.emit('cancel_random_match');
             resetRandomMatchUi();
         }
@@ -4980,6 +4987,25 @@ function checkAndReportGameOver() {
     $on('online-lobby-btn').style.display = 'block';
 }
 
+// スタート画面に戻る＝ページをリロードする。
+// ロビーに戻る場合と同じく、大量のグローバル状態を確実に初期化するため。
+function returnToStartMenu() {
+    location.reload();
+}
+
+// 決着時に一度だけ行うUI処理。
+// GAMEOVER はいくつもの経路から設定されるため、毎フレームの描画側から呼んで取りこぼしを防ぐ。
+let gameOverUiShown = false;
+function showGameOverUi() {
+    if (gameOverUiShown) return;
+    gameOverUiShown = true;
+    cancelAiTurn();   // 決着後にAIが撞かないよう、予約済みの思考を取り消す
+    if (!isOnlineMode) {
+        const btn = document.getElementById('local-menu-btn');
+        if (btn) btn.style.display = 'block';
+    }
+}
+
 // ロビーに戻る＝ページをリロードする。
 // このファイルは大量のグローバル状態を持つため、リロードが最も確実なリセット手段。
 function onlineReturnToLobby() {
@@ -4991,6 +5017,7 @@ function animate() {
     requestAnimationFrame(animate);
     
     if (gameState === 'GAMEOVER') {
+        showGameOverUi();
         renderer.clear(); 
         renderer.setViewport(0, 0, window.innerWidth, window.innerHeight); 
         renderer.setScissorTest(false);
