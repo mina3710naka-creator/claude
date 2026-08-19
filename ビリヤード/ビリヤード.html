@@ -117,6 +117,14 @@
         .variant-shape-btn:hover { background: #234156; border-color: #64b5f6; }
         .variant-shape-btn.selected { background: #2196F3; border-color: #fff; color: #fff; font-weight: bold; }
 
+        .ai-level-btn {
+            background: #12332c; border: 1px solid #00c896; color: #b8f0e0;
+            font-size: 12px; padding: 8px 4px; border-radius: 6px; cursor: pointer;
+            transition: all 0.15s; text-align: center;
+        }
+        .ai-level-btn:hover { background: #1b4a3f; border-color: #4fd6b0; }
+        .ai-level-btn.selected { background: #00c896; border-color: #fff; color: #06231d; font-weight: bold; }
+
         @keyframes pulse {
             0% { transform: translate(-50%, -100%) scale(1); }
             50% { transform: translate(-50%, -100%) scale(1.08); }
@@ -319,6 +327,29 @@
                     oninput="document.getElementById('val-wall').textContent=this.value;">
                 <span id="val-wall" style="color:#fff; width:20px; text-align:right;">0</span>
             </div>
+        </div>
+    </div>
+
+    <!-- AI対戦設定 -->
+    <div style="background: rgba(0,200,150,0.12); border: 2px solid #00c896; border-radius: 10px; padding: 14px 24px; width: 240px; text-align:left;">
+        <div style="display:flex; align-items:center; gap:10px; margin-bottom:8px;">
+            <input type="checkbox" id="ai-mode-toggle" style="width:18px;height:18px;cursor:pointer; accent-color:#00c896;" onchange="onAiToggleChange()">
+            <label for="ai-mode-toggle" style="color:#4fd6b0; font-weight:bold; font-size:16px; cursor:pointer;">🤖 AI対戦（CPU）</label>
+        </div>
+        <div style="color:#ccc; font-size:11px; line-height:1.6;">
+            Player 2 をコンピュータが操作します。<br>
+            狙える「的球 × ポケット」の組み合わせをすべて調べ、手球と的球の通り道が
+            空いているものの中から最も決めやすい一撃を選んで撞きます。
+            フリーボールの置き場所も自分で決めます。
+        </div>
+        <div id="ai-difficulty-select" style="display:none; flex-direction:column; gap:6px; margin-top:10px; border-top:1px solid #0a5c48; padding-top:8px;">
+            <div style="color:#4fd6b0; font-size:12px;">強さ:</div>
+            <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:5px;">
+                <button type="button" class="ai-level-btn" data-level="EASY" onclick="selectAiLevel('EASY')">やさしい</button>
+                <button type="button" class="ai-level-btn selected" data-level="NORMAL" onclick="selectAiLevel('NORMAL')">ふつう</button>
+                <button type="button" class="ai-level-btn" data-level="HARD" onclick="selectAiLevel('HARD')">つよい</button>
+            </div>
+            <div id="ai-level-desc" style="color:#999; font-size:11px; line-height:1.5;"></div>
         </div>
     </div>
 
@@ -906,7 +937,7 @@ function updateSkillUiVisibility() {
     const btn = document.getElementById('skill-btn');
     if (!btn) return;
     const chargesLeft = playerSkillCharges[currentPlayer] || 0;
-    const canUseSkill = skillModeEnabled && gameState === 'PLAYING' && !shotInProgress &&
+    const canUseSkill = skillModeEnabled && gameState === 'PLAYING' && !shotInProgress && !isAiTurn() &&
         chargesLeft > 0 && !activeShotSkill && !cloneSkill.active &&
         obstacleSkillArmedTiming === null && !obstaclePlacementRemaining;
     btn.style.display = canUseSkill ? 'block' : 'none';
@@ -1140,6 +1171,10 @@ function startGame(mode) {
     gameMode = mode;
     bombModeEnabled = document.getElementById('bomb-mode-toggle').checked;
 
+    // AI対戦設定の確定（オンライン対戦とは併用しない）
+    cancelAiTurn();
+    aiEnabled = document.getElementById('ai-mode-toggle').checked;
+
     // ポケットの大きさを確定（壁・クッションの位置や長さはPOCKET_RADIUSを元に自動計算される）
     const pocketScale = parseFloat(document.getElementById('pocket-size-slider-ingame').value) || 1.0;
     POCKET_RADIUS = POCKET_RADIUS_BASE * pocketScale;
@@ -1163,6 +1198,7 @@ function startGame(mode) {
     document.getElementById('start-overlay').style.display = 'none';
     
     let modeTitle = mode === '9BALL' ? '9-BALL MODE' : '8-BALL MODE';
+    if (aiEnabled) modeTitle += '  🤖' + aiLevel().label;
     if (bombModeEnabled) modeTitle += '  💣';
     if (skillModeEnabled) modeTitle += '  🎯';
     if (ACTIVE_VARIANT_SHAPE) {
@@ -1286,6 +1322,7 @@ function init() {
         if (e.key === 'ArrowDown' && areBallsStopped()) {
             // オンライン：相手の手番中はエイム視点に入れない（↑キーの俯瞰は自由）
             if (isOnlineMode && !isMyTurn()) return;
+            if (isAiTurn()) return;   // AIの手番も同様（観戦のみ）
             if (cloneSkill.active && cloneSkill.shotsTaken <= cloneSkill.totalRequired) {
                 openCloneShotPanel();
                 return;
@@ -1972,12 +2009,9 @@ function confirmForesight() {
 // Ball.update() の減速（床面摩擦＋空気抵抗）を updatePhysics() と同じサブステップ幅で積分し、
 // 停止判定（STOP_THRESHOLD）に達するまでに進む総距離を求める。
 // 初速は shoot() と同じ換算式 shotPower * 0.038 を使い、shotPower にマックス値（maxPower）を入れる。
-let _maxPowerTravelCache = { power: -1, dist: 0 };
-function getMaxPowerTravelDistance() {
-    if (_maxPowerTravelCache.power === maxPower) return _maxPowerTravelCache.dist;
-
+function simulateRollDistance(power) {
     const dt = 1 / 8;                 // updatePhysics() の subSteps と同じ刻み幅
-    let v = maxPower * 0.038;         // マックスパワー時の初速
+    let v = power * 0.038;            // shoot() と同じ初速換算
     let dist = 0;
     for (let i = 0; i < 200000 && v > 0; i++) {
         dist += v * dt;
@@ -1992,9 +2026,25 @@ function getMaxPowerTravelDistance() {
         v = v * airDragFactor * friction;
         if (v < STOP_THRESHOLD) break;
     }
-
-    _maxPowerTravelCache = { power: maxPower, dist };
     return dist;
+}
+
+let _maxPowerTravelCache = { power: -1, dist: 0 };
+function getMaxPowerTravelDistance() {
+    if (_maxPowerTravelCache.power === maxPower) return _maxPowerTravelCache.dist;
+    _maxPowerTravelCache = { power: maxPower, dist: simulateRollDistance(maxPower) };
+    return _maxPowerTravelCache.dist;
+}
+
+// 指定の距離だけ転がすのに必要なパワーを二分探索で求める（AIのパワー決定に使用）
+function powerForRollDistance(dist) {
+    if (dist >= getMaxPowerTravelDistance()) return maxPower;
+    let lo = 0, hi = maxPower;
+    for (let i = 0; i < 24; i++) {
+        const mid = (lo + hi) / 2;
+        if (simulateRollDistance(mid) < dist) lo = mid; else hi = mid;
+    }
+    return hi;
 }
 
 // 壁との最初の交差を調べる（千里眼のシンプル版・高度版共通で使用）
@@ -2533,7 +2583,7 @@ function updateGameUI() {
     if (gameState === 'GAMEOVER') return;
     updateSkillUiVisibility();
 
-    const playerText = `Player ${currentPlayer}`;
+    const playerText = (aiEnabled && currentPlayer === AI_PLAYER_NUM) ? '🤖 AI' : `Player ${currentPlayer}`;
     const playerColor = currentPlayer === 1 ? '#4CAF50' : '#2196F3';
 
     document.getElementById('player-turn').innerText = playerText;
@@ -2680,22 +2730,7 @@ function onMouseDown(e) {
                 targetZ = Math.max(-BOUNDS_Z, Math.min(BOUNDS_Z, pt.z));
             }
             
-            let collision = balls.some(b => b !== cueBall && b.active && Math.hypot(b.mesh.position.x - targetX, b.mesh.position.z - targetZ) < BALL_R * 2.1);
-            let insideTable = currentTablePolygon ? pointInPolygon(targetX, targetZ, currentTablePolygon) : true;
-            let onObstacle = obstacles.some(o => {
-                if (o.type === 'wall') {
-                    const segX = o.x2 - o.x1, segZ = o.z2 - o.z1;
-                    const lenSq = segX * segX + segZ * segZ;
-                    if (lenSq === 0) return false;
-                    let t = ((targetX - o.x1) * segX + (targetZ - o.z1) * segZ) / lenSq;
-                    t = Math.max(0, Math.min(1, t));
-                    const cx = o.x1 + t * segX, cz = o.z1 + t * segZ;
-                    return Math.hypot(targetX - cx, targetZ - cz) < BALL_R + 0.6;
-                }
-                const oR = o.radius || 2;
-                return Math.hypot(o.x - targetX, o.z - targetZ) < oR + BALL_R + 0.3;
-            });
-            if (!collision && insideTable && !onObstacle) {
+            if (isValidCueBallSpot(targetX, targetZ)) {
                 cueBall.mesh.position.set(targetX, BALL_R, targetZ);
                 cueBall.isFalling = false;
                 cueBall.mesh.position.y = BALL_R;
@@ -2711,6 +2746,8 @@ function onMouseDown(e) {
         }
         return;
     }
+
+    if (isAiTurn()) return;   // AIの手番：狙いも手球配置も人間は操作できない
 
     if (viewMode !== 'AIMING') return;
     if (cloneSkill.active) {
@@ -2742,6 +2779,7 @@ function onMouseMove(e) {
         if (intersects.length > 0) updateWallRotationPreview(intersects[0].point.x, intersects[0].point.z);
         return;
     }
+    if (isAiTurn()) return;   // AIの手番：撞点の指定は人間にはできない
     if (!isCharging || viewMode !== 'AIMING') return;
     mouse.x = (e.clientX / window.innerWidth) * 2 - 1; mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
     raycaster.setFromCamera(mouse, camera);
@@ -2770,6 +2808,7 @@ function updateSpinFromHit(hitPoint) {
 
 function onMouseUp() {
     if (isOnlineMode && !isMyTurn()) return; // オンライン：相手の手番中は操作不可
+    if (isAiTurn() && !aiShooting) return;   // AIの手番：AI自身の呼び出し以外は受け付けない
     if (!isCharging) return;
     isCharging = false; hitMarker.visible = false;
     document.getElementById('power-container').style.display = 'none';
@@ -2841,6 +2880,33 @@ function onMouseUp() {
     shotPower = 0; document.getElementById('power-bar').style.width = '0%';
 }
 
+// フリーボールで手球を置ける位置か。人間のクリック配置とAIの配置で同じ規則を使う。
+function isValidCueBallSpot(x, z) {
+    const collision = balls.some(b => b !== cueBall && b.active &&
+        Math.hypot(b.mesh.position.x - x, b.mesh.position.z - z) < BALL_R * 2.1);
+    if (collision) return false;
+
+    if (currentTablePolygon) {
+        if (!pointInPolygon(x, z, currentTablePolygon)) return false;
+    } else if (Math.abs(x) > BOUNDS_X || Math.abs(z) > BOUNDS_Z) {
+        return false;
+    }
+
+    return !obstacles.some(o => {
+        if (o.type === 'wall') {
+            const segX = o.x2 - o.x1, segZ = o.z2 - o.z1;
+            const lenSq = segX * segX + segZ * segZ;
+            if (lenSq === 0) return false;
+            let t = ((x - o.x1) * segX + (z - o.z1) * segZ) / lenSq;
+            t = Math.max(0, Math.min(1, t));
+            const cx = o.x1 + t * segX, cz = o.z1 + t * segZ;
+            return Math.hypot(x - cx, z - cz) < BALL_R + 0.6;
+        }
+        const oR = o.radius || 2;
+        return Math.hypot(o.x - x, o.z - z) < oR + BALL_R + 0.3;
+    });
+}
+
 function startFreeBall() {
     isFreeBallMode = true;
     cueBall.active = true;
@@ -2853,6 +2919,355 @@ function startFreeBall() {
     viewMode = 'OVERVIEW';
     document.getElementById('status').innerText = "視点: 俯瞰 (FREE BALL)";
     triggerUiTimer();
+}
+
+// ===================================================================
+// AI（CPU）対戦ロジック
+// ===================================================================
+// 狙える「的球 × ポケット」の組み合わせを総当たりで調べ、手球と的球それぞれの
+// 通り道が空いているものの中から最も決めやすい一撃を選ぶ（ゴーストボール法）。
+// 物理シミュレーションは回さず幾何計算だけで判断するため、1手の思考は一瞬で終わる。
+
+const AI_LEVELS = {
+    EASY:   { label: 'やさしい', aimError: 0.045, powerError: 0.22, thinkMs: 1100, spotPick: 10,
+              desc: '狙いが甘く、力加減もばらつきます。' },
+    NORMAL: { label: 'ふつう',   aimError: 0.017, powerError: 0.10, thinkMs: 800,  spotPick: 3,
+              desc: '素直に一番決めやすい球を狙ってきます。' },
+    HARD:   { label: 'つよい',   aimError: 0.005, powerError: 0.04, thinkMs: 550,  spotPick: 1,
+              desc: 'ほぼ狙い通りに撞き、フリーボールの置き場所も吟味します。' }
+};
+
+const AI_PLAYER_NUM = 2;     // AIが担当するプレイヤー番号
+let aiEnabled = false;       // AI対戦かどうか
+let aiLevelKey = 'NORMAL';
+let aiActing = false;        // AIの手番処理が進行中
+let aiShooting = false;      // AI自身がonMouseUpを呼んでいる最中
+let aiTimer = null;          // 思考待ちのタイマー
+
+function aiLevel() { return AI_LEVELS[aiLevelKey] || AI_LEVELS.NORMAL; }
+
+// AIの手番か。人間の操作を止める判定に使う。
+function isAiTurn() {
+    return aiEnabled && gameState === 'PLAYING' && currentPlayer === AI_PLAYER_NUM;
+}
+
+function cancelAiTurn() {
+    if (aiTimer !== null) { clearTimeout(aiTimer); aiTimer = null; }
+    aiActing = false;
+    aiShooting = false;
+}
+
+// ----- スタート画面のUI -----
+function onAiToggleChange() {
+    aiEnabled = document.getElementById('ai-mode-toggle').checked;
+    document.getElementById('ai-difficulty-select').style.display = aiEnabled ? 'flex' : 'none';
+    selectAiLevel(aiLevelKey);
+    fitStartScreen();
+}
+function selectAiLevel(key) {
+    aiLevelKey = key;
+    document.querySelectorAll('.ai-level-btn').forEach(btn => {
+        btn.classList.toggle('selected', btn.dataset.level === key);
+    });
+    const desc = document.getElementById('ai-level-desc');
+    if (desc) desc.innerText = aiLevel().desc;
+}
+
+// ----- 幾何ヘルパー -----
+
+// 2本の線分が交差するか
+function aiSegmentsCross(ax, az, bx, bz, cx, cz, dx, dz) {
+    const s1 = (bx - ax) * (cz - az) - (bz - az) * (cx - ax);
+    const s2 = (bx - ax) * (dz - az) - (bz - az) * (dx - ax);
+    const s3 = (dx - cx) * (az - cz) - (dz - cz) * (ax - cx);
+    const s4 = (dx - cx) * (bz - cz) - (dz - cz) * (bx - cx);
+    return ((s1 > 0) !== (s2 > 0)) && ((s3 > 0) !== (s4 > 0));
+}
+
+// (ax,az) から (bx,bz) へ球が転がるとき、ignore 以外の球や障害物に遮られるか。
+// ボム・ボールも balls に含まれるため、そのまま遮蔽物として扱われる。
+function aiPathBlocked(ax, az, bx, bz, ignore) {
+    const dx = bx - ax, dz = bz - az;
+    const len = Math.hypot(dx, dz);
+    if (len < 1e-6) return false;
+    const ux = dx / len, uz = dz / len;
+
+    for (const b of balls) {
+        if (!b.active || b.isFalling || ignore.indexOf(b) >= 0) continue;
+        const px = b.mesh.position.x - ax, pz = b.mesh.position.z - az;
+        const along = px * ux + pz * uz;
+        if (along <= 0 || along >= len) continue;
+        if (Math.abs(px * uz - pz * ux) < BALL_R * 2) return true;
+    }
+
+    for (const o of obstacles) {
+        if (o.type === 'mountain') continue;   // 山は登って越えられるので遮蔽物にしない
+        if (o.type === 'wall') {
+            if (aiSegmentsCross(ax, az, bx, bz, o.x1, o.z1, o.x2, o.z2)) return true;
+        } else {
+            const px = o.x - ax, pz = o.z - az;
+            const along = px * ux + pz * uz;
+            if (along <= 0 || along >= len) continue;
+            if (Math.abs(px * uz - pz * ux) < (o.radius || 2) + BALL_R) return true;
+        }
+    }
+    return false;
+}
+
+// shoot() は vx = -sin(aimAngle), vz = -cos(aimAngle) で撞くので、
+// 進みたい向きから逆算した角度を返す。
+function aiAngleToward(fromX, fromZ, toX, toZ) {
+    return Math.atan2(-(toX - fromX), -(toZ - fromZ));
+}
+
+// ----- 狙う球の候補 -----
+function aiLegalTargets() {
+    const objs = balls.filter(b => b.active && !b.isFalling && !b.isCue && !b.isBomb && !b.isClone);
+    if (gameMode === '9BALL') {
+        const lowest = getLowestTargetBall();
+        return objs.filter(b => b.num === lowest);
+    }
+    const group = playerGroup[AI_PLAYER_NUM];
+    if (!group) return objs.filter(b => b.num !== 8);   // グループ未確定：8番以外ならどれでもよい
+    const own = objs.filter(b => group === 'LOW' ? b.num <= 7 : b.num >= 9);
+    return own.length ? own : objs.filter(b => b.num === 8);
+}
+
+// ----- 一撃の選択 -----
+// 手球が (cx,cz) にあると仮定して、最も決めやすい一撃を返す（無ければ null）
+function aiFindBestShot(cx, cz) {
+    const shooter = getShooterBall();
+    const targets = aiLegalTargets();
+    let best = null;
+
+    for (const t of targets) {
+        const tx = t.mesh.position.x, tz = t.mesh.position.z;
+
+        for (let pi = 0; pi < pockets.length; pi++) {
+            const pocket = pockets[pi];
+            let pdx = pocket.x - tx, pdz = pocket.z - tz;
+            const objDist = Math.hypot(pdx, pdz);
+            if (objDist < 1e-6) continue;
+            pdx /= objDist; pdz /= objDist;
+
+            // ゴーストボール＝手球の中心がここへ来た瞬間に的球がポケット方向へ出る位置
+            const gx = tx - pdx * BALL_R * 2, gz = tz - pdz * BALL_R * 2;
+
+            let cdx = gx - cx, cdz = gz - cz;
+            const cueDist = Math.hypot(cdx, cdz);
+            if (cueDist < BALL_R * 0.5) continue;
+            cdx /= cueDist; cdz /= cueDist;
+
+            // カット角の余弦。1に近いほど真っすぐで決めやすい
+            const cutCos = cdx * pdx + cdz * pdz;
+            if (cutCos < 0.2) continue;   // 約78度より深いカットは狙わない
+
+            if (aiPathBlocked(cx, cz, gx, gz, [shooter, t])) continue;
+            if (aiPathBlocked(tx, tz, pocket.x, pocket.z, [shooter, t])) continue;
+
+            // 真っすぐ撞くほど手球は的球を追ってしまうので、的球がポケットに近いほど
+            // 手球もそのまま落ちる（スクラッチ）危険がある。その分を減点する。
+            const scratchRisk = Math.max(0, cutCos - 0.85) / 0.15 * Math.max(0, 1 - objDist / 14);
+
+            // 決めやすさ：カットが浅く、手球からも的球からも距離が短いほど高い
+            const score = cutCos * 120 - cueDist * 0.6 - objDist * 1.2 - scratchRisk * 80;
+            if (!best || score > best.score) {
+                best = { score, ball: t, pocketIdx: pi, aimX: gx, aimZ: gz, cutCos, cueDist, objDist };
+            }
+        }
+    }
+    return best;
+}
+
+// 一枚クッションで的球に当てる道を探す。真っすぐでは当てられない配置でも、
+// 壁に反射させれば合法な接触になることが多い。
+// （反射位置が単純に求まらない変則テーブルでは使わない）
+function aiFindBankContact(cx, cz) {
+    if (currentTablePolygon) return null;
+    const shooter = getShooterBall();
+    const targets = aiLegalTargets();
+    let best = null;
+
+    const rails = [
+        { axis: 'x', value: -BOUNDS_X }, { axis: 'x', value: BOUNDS_X },
+        { axis: 'z', value: -BOUNDS_Z }, { axis: 'z', value: BOUNDS_Z }
+    ];
+
+    for (const t of targets) {
+        const tx = t.mesh.position.x, tz = t.mesh.position.z;
+
+        for (const rail of rails) {
+            // 的球を壁の向こう側へ鏡像として写し、手球からその点へ真っすぐ引いた線が
+            // 壁と交わるところが反射点になる。
+            let mx = tx, mz = tz;
+            if (rail.axis === 'x') mx = 2 * rail.value - tx; else mz = 2 * rail.value - tz;
+
+            const dx = mx - cx, dz = mz - cz;
+            let ratio;
+            if (rail.axis === 'x') {
+                if (Math.abs(dx) < 1e-6) continue;
+                ratio = (rail.value - cx) / dx;
+            } else {
+                if (Math.abs(dz) < 1e-6) continue;
+                ratio = (rail.value - cz) / dz;
+            }
+            if (ratio <= 0.02 || ratio >= 0.98) continue;
+
+            const rx = cx + dx * ratio, rz = cz + dz * ratio;
+            if (Math.abs(rx) > BOUNDS_X + 0.01 || Math.abs(rz) > BOUNDS_Z + 0.01) continue;
+            // 反射点がポケットの穴だと壁がないので跳ね返らない
+            if (pockets.some(pk => Math.hypot(pk.x - rx, pk.z - rz) < POCKET_RADIUS + BALL_R)) continue;
+
+            if (aiPathBlocked(cx, cz, rx, rz, [shooter, t])) continue;
+            if (aiPathBlocked(rx, rz, tx, tz, [shooter, t])) continue;
+
+            const dist = Math.hypot(rx - cx, rz - cz) + Math.hypot(tx - rx, tz - rz);
+            if (!best || dist < best.dist) best = { ball: t, aimX: rx, aimZ: rz, dist };
+        }
+    }
+    return best;
+}
+
+// 決められる球が無いときの逃げ。ノーヒット・誤球のファウルを避けることだけを考える。
+// 的球の中心を狙うと途中の球に先に当たってしまう配置でも、
+// 的球の周囲のどこに当てるかを変えれば合法な接触になることが多いので、
+// 接点を少しずつずらしながら手球の通り道が空いている当て方を探す。
+function aiSafetyShot(cx, cz) {
+    const shooter = getShooterBall();
+    const targets = aiLegalTargets();
+    let pick = null;
+
+    for (const t of targets) {
+        const tx = t.mesh.position.x, tz = t.mesh.position.z;
+        const toCenter = Math.hypot(tx - cx, tz - cz);
+
+        for (let k = 0; k < 36; k++) {
+            const a = (k / 36) * Math.PI * 2;
+            const gx = tx + Math.cos(a) * BALL_R * 2;
+            const gz = tz + Math.sin(a) * BALL_R * 2;
+
+            const dist = Math.hypot(gx - cx, gz - cz);
+            if (dist >= toCenter) continue;   // 手球から見て的球の手前側の接点だけ
+            if (aiPathBlocked(cx, cz, gx, gz, [shooter, t])) continue;
+
+            if (!pick || dist < pick.dist) pick = { ball: t, aimX: gx, aimZ: gz, dist };
+        }
+    }
+    if (pick) return pick;
+
+    // 真っすぐでは当てられない：壁に反射させる道を探す
+    pick = aiFindBankContact(cx, cz);
+    if (pick) return pick;
+
+    // それも無ければ、せめて一番近い的球の中心へ真っすぐ撞く
+    for (const t of targets) {
+        const tx = t.mesh.position.x, tz = t.mesh.position.z;
+        const dist = Math.hypot(tx - cx, tz - cz);
+        if (!pick || dist < pick.dist) pick = { ball: t, aimX: tx, aimZ: tz, dist };
+    }
+    return pick;
+}
+
+// ----- フリーボールの配置 -----
+// 置ける場所を格子状に試し、最も良い一撃が作れる位置を選ぶ。
+// 強さが低いほど best 以外の候補も選ぶので、置き場所も甘くなる。
+function aiPlaceFreeBall() {
+    const spots = [];
+    const stepX = TABLE_W / 12, stepZ = TABLE_L / 20;
+    for (let x = -BOUNDS_X; x <= BOUNDS_X; x += stepX) {
+        for (let z = -BOUNDS_Z; z <= BOUNDS_Z; z += stepZ) {
+            if (!isValidCueBallSpot(x, z)) continue;
+            const shot = aiFindBestShot(x, z);
+            spots.push({ x, z, score: shot ? shot.score : -1e6 });
+        }
+    }
+    if (!spots.length) return false;
+
+    spots.sort((a, b) => b.score - a.score);
+    const pool = Math.min(aiLevel().spotPick, spots.length);
+    const spot = spots[Math.floor(Math.random() * pool)];
+
+    cueBall.mesh.position.set(spot.x, BALL_R, spot.z);
+    cueBall.mesh.position.y = BALL_R;
+    cueBall.isFalling = false;
+    cueBall.vx = cueBall.vz = cueBall.spinX = cueBall.spinY = 0;
+    return true;
+}
+
+// ----- 手番の実行 -----
+function aiPlayTurn() {
+    aiTimer = null;
+    if (!isAiTurn() || shotInProgress || !areBallsStopped() || obstaclePlacingPlayer !== null) {
+        aiActing = false;
+        return;
+    }
+
+    if (isFreeBallMode) {
+        aiPlaceFreeBall();
+        if (cueBall.labelEl) cueBall.labelEl.classList.remove('freeball');
+        cueBall.setLabelText();
+    }
+
+    const cx = cueBall.mesh.position.x, cz = cueBall.mesh.position.z;
+    const lv = aiLevel();
+    let angle, power, message;
+
+    const shot = aiFindBestShot(cx, cz);
+    if (shot) {
+        angle = aiAngleToward(cx, cz, shot.aimX, shot.aimZ);
+        // 手球はゴーストボールまで、的球はそこからポケットまで転がる必要がある。
+        // カットが深いほど的球へ渡る勢いが減るので、その分を割り増しする。
+        const need = shot.cueDist + (shot.objDist / Math.max(0.3, shot.cutCos)) * 1.7 + 6;
+        power = powerForRollDistance(need);
+        if (gameMode === '8BALL') selectCalledPocket(shot.pocketIdx);
+        message = `🤖 AI：${shot.ball.num}番を「${pockets[shot.pocketIdx].name}」へ狙います。`;
+    } else {
+        const safe = aiSafetyShot(cx, cz);
+        if (safe) {
+            angle = aiAngleToward(cx, cz, safe.aimX, safe.aimZ);
+            power = powerForRollDistance(safe.dist + 12);
+            message = `🤖 AI：決められる球がないので、${safe.ball.num}番へ当てにいきます。`;
+        } else {
+            // 狙える的球が1つも無い状態（通常は決着しているので起こらない）。
+            // 盤面が止まったままにならないよう、とにかく撞いて手番を進める。
+            angle = aimAngle;
+            power = maxPower * 0.3;
+            message = '🤖 AI：狙える的球がありません。';
+        }
+    }
+
+    // 強さに応じて狙いと力加減をばらつかせる
+    angle += (Math.random() - 0.5) * 2 * lv.aimError;
+    power *= 1 + (Math.random() - 0.5) * 2 * lv.powerError;
+    power = Math.max(maxPower * 0.12, Math.min(maxPower, power));
+
+    setGameMessage(message, false);
+    aiExecuteShot(angle, power);
+}
+
+// ショットは人間と同じ経路（onMouseUp）を通す。
+// スキルの後片付け・フリーボール解除・UI更新といった処理を二重に持たないため。
+function aiExecuteShot(angle, power) {
+    aimAngle = angle;
+    resetSpinVisual();          // AIはひねりを使わない（spinOffset を 0 に戻す）
+    shotPower = power;
+    isCharging = true;
+    aiShooting = true;
+    onMouseUp();
+    aiShooting = false;
+    aiActing = false;
+}
+
+// 毎フレーム呼ばれ、AIの手番になったら思考時間をおいて1手を実行する
+function maybeScheduleAiTurn() {
+    if (!isAiTurn() || aiActing || aiTimer !== null) return;
+    if (shotInProgress || !areBallsStopped()) return;
+    if (obstaclePlacingPlayer !== null) return;   // 人間が壁を設置し終わるまで待つ
+    if (isAnyPanelOpen()) return;
+
+    aiActing = true;
+    setGameMessage('🤖 AIが考えています…', false);
+    aiTimer = setTimeout(aiPlayTurn, aiLevel().thinkMs);
 }
 
 function evaluateShot() {
@@ -4383,6 +4798,8 @@ function onlineHostChooseMode(mode) {
 // ===== オンライン対戦を開始する =====
 function beginOnlineGame(mode, iAmHost) {
     isOnlineMode = true;
+    cancelAiTurn();
+    aiEnabled = false;   // オンライン対戦中はAIを使わない
     onlineMatchId = window.currentMatchId;
     onlineMyPlayerNum = iAmHost ? 1 : 2;
     onlineGameOverReported = false;
@@ -4584,10 +5001,12 @@ function animate() {
         return;
     }
 
-    if (keys['A_KEY']) aimAngle += 0.03;      
-    if (keys['D_KEY']) aimAngle -= 0.03;      
-    if (keys['ArrowLeft']) aimAngle += 0.0035;  
-    if (keys['ArrowRight']) aimAngle -= 0.0035; 
+    if (!isAiTurn()) {
+        if (keys['A_KEY']) aimAngle += 0.03;      
+        if (keys['D_KEY']) aimAngle -= 0.03;      
+        if (keys['ArrowLeft']) aimAngle += 0.0035;  
+        if (keys['ArrowRight']) aimAngle -= 0.0035; 
+    }
     
     if (viewMode === 'AIMING') {
         if (keys['W_KEY']) aimElevation = Math.min(1.5, aimElevation + 0.02); 
@@ -4622,6 +5041,9 @@ function animate() {
             // ショット確定後の権威データを相手へ送信（既存ロジックの結果をそのまま転送）
             if (isOnlineMode) broadcastTurnEndState();
         }
+
+        // AIの手番になっていれば、思考時間をおいて1手を実行する
+        maybeScheduleAiTurn();
     }
 
     // スキル関連UI（ボタンの表示/非表示・残り回数表示）は毎フレーム同期し、
