@@ -268,21 +268,21 @@
                 <span style="color:#ffaa44; width:42px;">💣 個数</span>
                 <input type="range" id="start-slider-count" min="1" max="10" step="1" value="1"
                     style="flex:1; accent-color:#ff6600; cursor:pointer;"
-                    oninput="document.getElementById('start-val-count').textContent=this.value; var ig=document.getElementById('slider-count'); if(ig){ig.value=this.value; document.getElementById('val-count').textContent=this.value;} BOMB_COUNT=parseInt(this.value);">
+                    oninput="document.getElementById('start-val-count').textContent=this.value; BOMB_COUNT=parseInt(this.value);">
                 <span id="start-val-count" style="color:#fff; width:28px; text-align:right;">1</span>
             </div>
             <div style="display:flex; align-items:center; gap:6px; font-size:12px;">
                 <span style="color:#ffaa44; width:42px;">💥 威力</span>
                 <input type="range" id="start-slider-force" min="0.2" max="3" step="0.1" value="1.5"
                     style="flex:1; accent-color:#ff6600; cursor:pointer;"
-                    oninput="document.getElementById('start-val-force').textContent=this.value; document.getElementById('slider-force').value=this.value; document.getElementById('val-force').textContent=this.value; BOMB_FORCE=parseFloat(this.value);">
+                    oninput="document.getElementById('start-val-force').textContent=this.value; BOMB_FORCE=parseFloat(this.value);">
                 <span id="start-val-force" style="color:#fff; width:28px; text-align:right;">1.5</span>
             </div>
             <div style="display:flex; align-items:center; gap:6px; font-size:12px;">
                 <span style="color:#ffaa44; width:42px;">🔴 範囲</span>
                 <input type="range" id="start-slider-radius" min="1" max="25" step="1" value="8"
                     style="flex:1; accent-color:#ff6600; cursor:pointer;"
-                    oninput="document.getElementById('start-val-radius').textContent=this.value; document.getElementById('slider-radius').value=this.value; document.getElementById('val-radius').textContent=this.value; BOMB_RADIUS=parseFloat(this.value);">
+                    oninput="document.getElementById('start-val-radius').textContent=this.value; BOMB_RADIUS=parseFloat(this.value);">
                 <span id="start-val-radius" style="color:#fff; width:28px; text-align:right;">8</span>
             </div>
         </div>
@@ -333,7 +333,7 @@
     </div>
 
     <!-- AI対戦設定 -->
-    <div style="background: rgba(0,200,150,0.12); border: 2px solid #00c896; border-radius: 10px; padding: 14px 24px; width: 240px; text-align:left;">
+    <div id="ai-settings-card" style="background: rgba(0,200,150,0.12); border: 2px solid #00c896; border-radius: 10px; padding: 14px 24px; width: 240px; text-align:left;">
         <div style="display:flex; align-items:center; gap:10px; margin-bottom:8px;">
             <input type="checkbox" id="ai-mode-toggle" style="width:18px;height:18px;cursor:pointer; accent-color:#00c896;" onchange="onAiToggleChange()">
             <label for="ai-mode-toggle" style="color:#4fd6b0; font-weight:bold; font-size:16px; cursor:pointer;">🤖 AI対戦（CPU）</label>
@@ -359,8 +359,11 @@
 
     <button class="menu-btn" onclick="startGame('9BALL')">9-Ball</button>
     <button class="menu-btn" onclick="startGame('8BALL')">8-Ball</button>
-    <button class="menu-btn" onclick="openOnlineMenu()" style="background:#1b3a5c; border-color:#4aa3ff;">🌐 オンライン対戦</button>
+    <button class="menu-btn" id="online-menu-btn" onclick="openOnlineMenu()" style="background:#1b3a5c; border-color:#4aa3ff;">🌐 オンライン対戦</button>
 </div>
+
+    <!-- オンライン対戦のマッチが成立した際、通常の設定画面の上に重ねて出す案内バナー -->
+    <div id="online-setup-banner" style="display:none; position:absolute; top:16px; left:50%; transform:translateX(-50%); background:#1b3a5c; border:2px solid #4aa3ff; border-radius:8px; padding:10px 20px; color:#cfe8ff; font-size:14px; font-weight:bold; text-align:center; z-index:1001; max-width:90vw;"></div>
 
     <!-- スタート画面の歯車ボタン -->
     <div style="position:absolute; top:16px; right:16px; width:38px; height:38px; background:rgba(255,255,255,0.1); border:1px solid #555; border-radius:8px; color:#ccc; font-size:22px; display:flex; align-items:center; justify-content:center; cursor:pointer; transition:background 0.2s;" onclick="openSettings()" onmouseover="this.style.background='rgba(255,255,255,0.2)'" onmouseout="this.style.background='rgba(255,255,255,0.1)'" title="設定">⚙️</div>
@@ -397,8 +400,9 @@
 
         <button class="menu-btn online-btn secondary" id="online-back-btn">戻る</button>
         <div class="online-note">
-            ※オンライン対戦は「通常テーブルの 9-Ball / 8-Ball」のみ対応です。<br>
-            💣ボム・🎯スキル・🔷変則テーブルは自動的にOFFになります。<br>
+            ※対戦相手が見つかったら、続けてモードと特別ルール（💣ボム・🎯スキル・🔷変則テーブル）を
+            スタート画面でお互い別々に選びます。どちらのルールを使うか、どちらが先攻かは
+            それぞれサーバーがランダムに決めます。<br>
             ※自分の手番のときだけ操作できます（相手の手番は観戦モード）。<br>
             ※フレンドと対戦するには、お互いが同じサーバーURLにログインしている必要があります。
         </div>
@@ -416,16 +420,12 @@
 </div>
 
 <!-- ===== オンライン対戦：マッチロビー ===== -->
+<!-- モード・特別ルールの選択自体は通常のスタート画面（start-overlay）で行う。
+     このオーバーレイは「自分の準備が完了し、相手を待っている間」だけ表示する。 -->
 <div id="online-lobby-overlay" class="online-overlay">
     <div class="online-card">
         <h2 id="online-vs-text">対戦相手が見つかりました！</h2>
-        <div id="online-host-select" style="display:none;">
-            <p style="color:#ccc; font-size:13px;">あなたがホストです。ゲームモードを選んでください。</p>
-            <button class="menu-btn online-btn" onclick="onlineHostChooseMode('9BALL')">9-Ball</button>
-            <button class="menu-btn online-btn" onclick="onlineHostChooseMode('8BALL')">8-Ball</button>
-        </div>
-        <div id="online-guest-wait" style="display:none; color:#FFC107; font-weight:bold; font-size:15px; padding:16px 0;">ホストがモードを選択中…</div>
-        <div id="online-host-wait" style="display:none; color:#FFC107; font-weight:bold; font-size:15px; padding:16px 0;">相手の準備を待っています…</div>
+        <div id="online-host-wait" style="color:#FFC107; font-weight:bold; font-size:15px; padding:16px 0;">✅ 準備完了。相手の準備を待っています…</div>
     </div>
 </div>
 
@@ -458,33 +458,6 @@
             <div class="toggle-container">
                 <input type="checkbox" id="ui-display-switch" checked style="cursor:pointer;">
                 <label for="ui-display-switch">情報UIを表示する</label>
-            </div>
-            <div class="toggle-container" id="bomb-toggle-row" style="display:none;">
-                <input type="checkbox" id="bomb-mode-ingame" style="cursor:pointer; accent-color:#ff6600;">
-                <label for="bomb-mode-ingame" style="color:#ff9933;">💣 ボム・プール: <span id="bomb-switch-status" style="font-weight:bold; color:#FF5252;">OFF</span></label>
-            </div>
-            <div id="bomb-sliders" style="display:none; flex-direction:column; gap:6px; padding-top:4px; border-top:1px solid #444;">
-                <div style="display:flex; align-items:center; gap:6px; font-size:12px;">
-                    <span style="color:#ffaa44; width:42px;">💣 個数</span>
-                    <input type="range" id="slider-count" min="1" max="10" step="1" value="1"
-                        style="flex:1; accent-color:#ff6600; cursor:pointer;"
-                        oninput="document.getElementById('val-count').textContent=this.value; var s=document.getElementById('start-slider-count'); if(s){s.value=this.value; document.getElementById('start-val-count').textContent=this.value;} BOMB_COUNT=parseInt(this.value); syncBombCount();">
-                    <span id="val-count" style="color:#fff; width:28px; text-align:right;">1</span>
-                </div>
-                <div style="display:flex; align-items:center; gap:6px; font-size:12px;">
-                    <span style="color:#ffaa44; width:42px;">💥 威力</span>
-                    <input type="range" id="slider-force" min="0.2" max="3" step="0.1" value="1.5"
-                        style="flex:1; accent-color:#ff6600; cursor:pointer;"
-                        oninput="document.getElementById('val-force').textContent=this.value; var s=document.getElementById('start-slider-force'); if(s){s.value=this.value; document.getElementById('start-val-force').textContent=this.value;} BOMB_FORCE=parseFloat(this.value);">
-                    <span id="val-force" style="color:#fff; width:28px; text-align:right;">1.5</span>
-                </div>
-                <div style="display:flex; align-items:center; gap:6px; font-size:12px;">
-                    <span style="color:#ffaa44; width:42px;">🔴 範囲</span>
-                    <input type="range" id="slider-radius" min="1" max="25" step="1" value="8"
-                        style="flex:1; accent-color:#ff6600; cursor:pointer;"
-                        oninput="document.getElementById('val-radius').textContent=this.value; var s=document.getElementById('start-slider-radius'); if(s){s.value=this.value; document.getElementById('start-val-radius').textContent=this.value;} BOMB_RADIUS=parseFloat(this.value);">
-                    <span id="val-radius" style="color:#fff; width:28px; text-align:right;">8</span>
-                </div>
             </div>
         </div>
     </div>
@@ -705,9 +678,87 @@ let lastBallSyncEmitTs = 0;         // ショット中のボール位置送信�
 const BALL_SYNC_INTERVAL_MS = 30;   // ボール位置の送信間隔（約33回/秒）
 let onlineMyCode = '';
 let onlineOpponentCode = '';
-let onlineIAmHost = false;
-let onlineChosenMode = null;        // ホストが選んだ '9BALL' / '8BALL'
+let onlineMatchPending = false;      // マッチ成立後、自分がモード・ルールを決定するまで true
 let onlineLoggedIn = false;
+
+// オンライン対戦で使う盤面の種。null のときはローカル扱いで毎回ランダム。
+let pendingBoardSeed = null;
+
+// ===== 特別ルール（ボム／スキル／変則テーブル／ポケットサイズ）の受け渡し =====
+// スタート画面の設定をそのまま1つのオブジェクトにまとめる。
+// オンラインでは両者がこれを送り合い、抽選で選ばれた側の設定を双方が適用する。
+function collectRuleSettings() {
+    const num = (id, fallback) => {
+        const el = document.getElementById(id);
+        const v = el ? parseFloat(el.value) : NaN;
+        return isNaN(v) ? fallback : v;
+    };
+    const checked = (id) => { const el = document.getElementById(id); return !!(el && el.checked); };
+    return {
+        bomb: checked('bomb-mode-toggle'),
+        bombCount: num('start-slider-count', 1),
+        bombForce: num('start-slider-force', 1.5),
+        bombRadius: num('start-slider-radius', 8),
+        skill: checked('skill-mode-toggle'),
+        skillCharges: num('skill-charges-slider', 3),
+        variant: checked('variant-mode-toggle'),
+        variantShape: variantShapeKey,
+        obMountain: num('obstacle-mountain', 0),
+        obBumper: num('obstacle-bumper', 0),
+        obWall: num('obstacle-wall', 0),
+        pocketScale: num('pocket-size-slider-ingame', 1.0)
+    };
+}
+
+// 受け取ったルールをスタート画面の各コントロールへ書き戻す。
+// startGame() はこれらのコントロールを読んで初期化するので、
+// こうしておけば以降の起動処理は普段どおりのまま流用できる。
+function applyRuleSettings(r) {
+    if (!r) return;
+    const setVal = (id, value, labelId, labelText) => {
+        const el = document.getElementById(id);
+        if (el) el.value = value;
+        const lb = labelId && document.getElementById(labelId);
+        if (lb) lb.textContent = labelText !== undefined ? labelText : value;
+    };
+    const setChecked = (id, value) => { const el = document.getElementById(id); if (el) el.checked = !!value; };
+
+    setChecked('bomb-mode-toggle', r.bomb);
+    setVal('start-slider-count', r.bombCount, 'start-val-count');
+    setVal('start-slider-force', r.bombForce, 'start-val-force');
+    setVal('start-slider-radius', r.bombRadius, 'start-val-radius');
+    BOMB_COUNT = r.bombCount; BOMB_FORCE = r.bombForce; BOMB_RADIUS = r.bombRadius;
+
+    setChecked('skill-mode-toggle', r.skill);
+    setVal('skill-charges-slider', r.skillCharges, 'skill-charges-val');
+    skillChargesSetting = r.skillCharges;
+
+    setChecked('variant-mode-toggle', r.variant);
+    onVariantToggleChange();
+    selectVariantShape(r.variantShape || 'NONE');
+    setVal('obstacle-mountain', r.obMountain, 'val-mountain');
+    setVal('obstacle-bumper', r.obBumper, 'val-bumper');
+    setVal('obstacle-wall', r.obWall, 'val-wall');
+
+    setVal('pocket-size-slider-ingame', r.pocketScale, 'pocket-size-val-ingame',
+           Math.round(r.pocketScale * 100) + '%');
+}
+
+// ルール内容を1行の文章にする（対戦開始時の案内用）
+function describeRules(r) {
+    if (!r) return '特別ルールなし';
+    const parts = [];
+    if (r.bomb) parts.push(`💣ボム×${r.bombCount}`);
+    if (r.skill) parts.push(`🎯スキル×${r.skillCharges}`);
+    if (r.variant) {
+        const shapeLabel = (r.variantShape && r.variantShape !== 'NONE' && VARIANT_SHAPES[r.variantShape])
+            ? VARIANT_SHAPES[r.variantShape].label : '通常テーブル';
+        const obCount = (r.obMountain || 0) + (r.obBumper || 0) + (r.obWall || 0);
+        parts.push(`🔷${shapeLabel}${obCount ? `＋障害物${obCount}個` : ''}`);
+    }
+    if (Math.abs(r.pocketScale - 1.0) > 0.001) parts.push(`🕳️ポケット${Math.round(r.pocketScale * 100)}%`);
+    return parts.length ? parts.join(' / ') : '特別ルールなし';
+}
 
 // オンライン時、自分の手番かどうか（ローカルプレイでは常に true）
 function isMyTurn() { return !isOnlineMode || currentPlayer === onlineMyPlayerNum; }
@@ -722,6 +773,20 @@ let bombBall = null;           // 爆発処理用：現在爆発中のボム
 // isFirstContact は廃止。firstHitBall === null で代替判定
 let bombExploding = false;     // 爆発アニメーション中フラグ
 let pendingFoulAfterBomb = false; // 爆発後ファウル確定フラグ
+
+// ===== 盤面生成用の擬似乱数（mulberry32）=====
+// 障害物とボムの配置は「同じ種なら必ず同じ数列」になる必要がある。
+// オンライン対戦では両クライアントが同じ種を使うことで、初期盤面が完全に一致する。
+// 演出・効果音・AIのばらつきなど、盤面に影響しないランダムは従来どおり Math.random() のまま。
+let _boardRngState = 1;
+function setBoardSeed(seed) { _boardRngState = (seed >>> 0) || 1; }
+function boardRandom() {
+    _boardRngState = (_boardRngState + 0x6D2B79F5) >>> 0;
+    let t = _boardRngState;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
 
 let pockets = [
     { x: -TABLE_W/2, z: -TABLE_L/2, name: "左上 (コーナー)" }, 
@@ -1173,7 +1238,15 @@ function updateLabelsDepthOrder() {
 }
 
 function startGame(mode) {
+    // オンラインのマッチ準備中は、9-Ball/8-Ballボタンは「このモード・ルールで準備完了」の意味になる。
+    // 実際のゲーム開始は、相手の準備も揃ってサーバーから抽選結果が届いてから beginOnlineGame() が行う。
+    if (onlineMatchPending) { onlineSubmitReady(mode); return; }
+
     gameMode = mode;
+
+    // 障害物とボムの配置に使う種。オンラインでは抽選で決めた種を両者が使うため
+    // 初期盤面が完全に一致する。ローカルでは毎回違う盤面になる。
+    setBoardSeed(pendingBoardSeed !== null ? pendingBoardSeed : (Date.now() ^ Math.floor(Math.random() * 0xffffffff)) >>> 0);
     bombModeEnabled = document.getElementById('bomb-mode-toggle').checked;
 
     // AI対戦設定の確定（オンライン対戦とは併用しない）
@@ -1215,56 +1288,7 @@ function startGame(mode) {
     }
     document.getElementById('game-mode-title').innerText = modeTitle;
 
-    // ゲーム内ボムトグルの初期化
-    const bombToggleRow = document.getElementById('bomb-toggle-row');
-    const bombIngame = document.getElementById('bomb-mode-ingame');
-    bombToggleRow.style.display = 'flex';
-    bombIngame.checked = bombModeEnabled;
-    updateBombToggleStatus();
-
-    const bombSliders = document.getElementById('bomb-sliders');
-    const sliderForce  = document.getElementById('slider-force');
-    const sliderRadius = document.getElementById('slider-radius');
-    const valForce     = document.getElementById('val-force');
-    const valRadius    = document.getElementById('val-radius');
-
-    function syncBombSliders() {
-        bombSliders.style.display = bombModeEnabled ? 'flex' : 'none';
-    }
-    syncBombSliders();
-
-    bombIngame.addEventListener('change', () => {
-        bombModeEnabled = bombIngame.checked;
-        updateBombToggleStatus();
-        syncBombSliders();
-        if (bombModeEnabled && bombBalls.length === 0) {
-            spawnBombBall();
-        } else if (!bombModeEnabled && bombBalls.length > 0) {
-            removeBombBall();
-        }
-    });
-
-    sliderForce.addEventListener('input', () => {
-        BOMB_FORCE = parseFloat(sliderForce.value);
-        valForce.innerText = BOMB_FORCE.toFixed(1);
-    });
-    sliderRadius.addEventListener('input', () => {
-        BOMB_RADIUS = parseInt(sliderRadius.value);
-        valRadius.innerText = BOMB_RADIUS;
-    });
-
     init();
-}
-
-function updateBombToggleStatus() {
-    const status = document.getElementById('bomb-switch-status');
-    if (bombModeEnabled) {
-        status.innerText = 'ON 💥';
-        status.style.color = '#ff9933';
-    } else {
-        status.innerText = 'OFF';
-        status.style.color = '#888';
-    }
 }
 
 function init() {
@@ -1773,8 +1797,8 @@ function generateObstacles(poly, pocketList, rackInfo) {
 
     function placeCircleObstacle(type, radius) {
         for (let attempt = 0; attempt < 200; attempt++) {
-            const x = minX + margin + Math.random() * (maxX - minX - margin * 2);
-            const z = minZ + margin + Math.random() * (maxZ - minZ - margin * 2);
+            const x = minX + margin + boardRandom() * (maxX - minX - margin * 2);
+            const z = minZ + margin + boardRandom() * (maxZ - minZ - margin * 2);
             if (isSafeSpot(x, z, radius)) {
                 const entry = { type, x, z, radius };
                 if (type === 'mountain') entry.height = radius * 0.5;
@@ -1786,10 +1810,10 @@ function generateObstacles(poly, pocketList, rackInfo) {
 
     function placeWallObstacle() {
         for (let attempt = 0; attempt < 200; attempt++) {
-            const x = minX + margin + Math.random() * (maxX - minX - margin * 2);
-            const z = minZ + margin + Math.random() * (maxZ - minZ - margin * 2);
-            const len = 4 + Math.random() * 3;
-            const angle = Math.random() * Math.PI;
+            const x = minX + margin + boardRandom() * (maxX - minX - margin * 2);
+            const z = minZ + margin + boardRandom() * (maxZ - minZ - margin * 2);
+            const len = 4 + boardRandom() * 3;
+            const angle = boardRandom() * Math.PI;
             const x1 = x - Math.cos(angle) * len / 2, z1 = z - Math.sin(angle) * len / 2;
             const x2 = x + Math.cos(angle) * len / 2, z2 = z + Math.sin(angle) * len / 2;
             if (isSafeSpot(x1, z1, 0.6) && isSafeSpot(x2, z2, 0.6) && isSafeSpot(x, z, 0.6)) {
@@ -3565,24 +3589,6 @@ function removeBombBall() {
     bombBall = null;
 }
 
-// ゲーム中にボム個数が変わったとき同期する
-function syncBombCount() {
-    if (!bombModeEnabled) return;
-    const current = bombBalls.filter(b => b.active).length + bombBalls.filter(b => !b.active).length;
-    const diff = BOMB_COUNT - bombBalls.length;
-    if (diff > 0) {
-        for (let i = 0; i < diff; i++) spawnOneBomb();
-    } else if (diff < 0) {
-        const excess = bombBalls.splice(diff); // 末尾から削除
-        excess.forEach(b => {
-            if (b.mesh) scene.remove(b.mesh);
-            if (b.labelEl) b.labelEl.remove();
-            const idx = balls.indexOf(b);
-            if (idx !== -1) balls.splice(idx, 1);
-        });
-    }
-}
-
 // 安全なランダム座標を探す
 function findSafeBombPosition() {
     const margin = BALL_R * 2.5;
@@ -3591,8 +3597,8 @@ function findSafeBombPosition() {
     let attempts = 0;
     while (attempts < 300) {
         attempts++;
-        const x = (Math.random() * 2 - 1) * maxX;
-        const z = (Math.random() * 2 - 1) * maxZ;
+        const x = (boardRandom() * 2 - 1) * maxX;
+        const z = (boardRandom() * 2 - 1) * maxZ;
 
         // 変則テーブルの場合は、テーブルの形（ポリゴン）の内側かどうかも確認する
         if (currentTablePolygon && !pointInPolygon(x, z, currentTablePolygon)) continue;
@@ -4518,10 +4524,14 @@ function soundCushionThrottled(speed) {
 // この方式なら、ファウル判定・8ボールのグループ確定・9ボールの勝利条件など
 // 既存のシングルプレイ用ロジックを一切書き換えずにオンライン対戦へ流用できる。
 //
-// オンライン対戦の対応範囲は「通常テーブルの 9-Ball / 8-Ball」のみ。
-// ボム／スキル／変則テーブルは Math.random() で盤面を生成するため両者の盤面が
-// 一致しなくなる。よってオンライン時は強制OFFにする（ローカルプレイは従来通り）。
+// ボム／スキル／変則テーブルは対応済み。障害物・ボムの初期配置に使う乱数は
+// boardRandom()（種で再現できる擬似乱数）に切り替えてあり、マッチ成立時に
+// サーバーが両者へ同じ種を配るため、初期盤面は完全に一致する。
+// どちらのルール設定を採用するか、どちらが先攻かは、それぞれ独立にサーバーが抽選する
+// （collectRuleSettings / applyRuleSettings / describeRules と、
+//  server.js の match_ready ハンドラを参照）。
 // =====================================================================
+
 
 const ONLINE_LS_NAME = 'billiards_online_name';
 const ONLINE_LS_CODE = 'billiards_online_code';
@@ -4725,34 +4735,25 @@ function initOnlineSocket() {
         window.currentMatchId = data.matchId;
         onlineOpponentName = data.opponentName || '相手';
         onlineOpponentCode = data.opponentCode || '';
-        // ホストの決定は「コードの文字列比較」。両クライアントで同じ結果になり、
-        // サーバー内部の p1/p2 とは無関係に対称・決定的に決まる。
-        onlineIAmHost = String(onlineMyCode) < String(onlineOpponentCode);
-        onlineChosenMode = null;
 
         resetRandomMatchUi();
         $on('challenge-overlay').classList.remove('show');
-
         closeOnlineMenu();
-        $on('online-lobby-overlay').classList.add('show');
-        $on('online-vs-text').textContent = `VS ${onlineOpponentName}`;
-        $on('online-host-select').style.display = onlineIAmHost ? 'block' : 'none';
-        $on('online-guest-wait').style.display = onlineIAmHost ? 'none' : 'block';
-        $on('online-host-wait').style.display = 'none';
 
-        // ゲストはモード選択をしないので、すぐに準備完了を送ってサーバー側の同期を待たせない
-        if (!onlineIAmHost) {
-            socket.emit('match_ready', { matchId: window.currentMatchId, gameType: 'guest_waiting' });
-        }
+        // モード・特別ルールの選択は、両者とも通常のスタート画面（start-overlay）で行う。
+        // 先行・採用ルールはどちらもサーバーが抽選するため、ホスト／ゲストの区別はもう無い。
+        onlineMatchPending = true;
+        setOnlineSetupUi(true, `🌐 VS ${onlineOpponentName}：モードと特別ルールを選んで「9-Ball」または「8-Ball」を押してください。`);
     });
 
-    // ===== 両者準備完了 → ゲーム開始 =====
+    // ===== 両者準備完了 → 先行・採用ルールの抽選結果を受け取ってゲーム開始 =====
     socket.on('start_countdown', (data) => {
-        // ホストは自分が選んだモード、ゲストは相手（ホスト）が送ったモードを使う
-        let mode = onlineIAmHost ? onlineChosenMode : (data && data.opponentType);
+        if (!data) return;
+        let mode = data.mode;
         if (mode !== '9BALL' && mode !== '8BALL') mode = '9BALL';
+        onlineMatchPending = false;
         $on('online-lobby-overlay').classList.remove('show');
-        beginOnlineGame(mode, onlineIAmHost);
+        beginOnlineGame(mode, !!data.youAreFirst, data.rules, data.boardSeed);
     });
 
     // ===== 相手からのアクション受信 =====
@@ -4793,46 +4794,49 @@ function initOnlineSocket() {
     });
 }
 
-// ホストがモードを選択したときに呼ばれる
-function onlineHostChooseMode(mode) {
+// オンラインのマッチ準備中、スタート画面のうちAI対戦カードとオンライン対戦ボタンを隠す。
+// （AIはオンラインでは使えず、二重にマッチングへ入ってしまうのも防ぐ）
+function setOnlineSetupUi(active, bannerText) {
+    const banner = $on('online-setup-banner');
+    if (banner) { banner.style.display = active ? 'block' : 'none'; banner.textContent = bannerText || ''; }
+    const aiCard = $on('ai-settings-card');
+    if (aiCard) aiCard.style.display = active ? 'none' : '';
+    const onlineBtn = $on('online-menu-btn');
+    if (onlineBtn) onlineBtn.style.display = active ? 'none' : '';
+}
+
+// スタート画面で「9-Ball」または「8-Ball」を押したときに呼ばれる（startGame内から分岐）。
+// 自分が選んだモードと特別ルール設定をサーバーへ送り、相手の準備を待つ。
+function onlineSubmitReady(mode) {
     if (!window.socket || !window.currentMatchId) return;
-    onlineChosenMode = mode;
-    $on('online-host-select').style.display = 'none';
-    $on('online-host-wait').style.display = 'block';
-    window.socket.emit('match_ready', { matchId: window.currentMatchId, gameType: mode });
+    window.socket.emit('match_ready', {
+        matchId: window.currentMatchId,
+        gameType: mode,
+        rules: collectRuleSettings()
+    });
+    setOnlineSetupUi(false);
+    $on('online-lobby-overlay').classList.add('show');
 }
 
 // ===== オンライン対戦を開始する =====
-function beginOnlineGame(mode, iAmHost) {
+// mode/rules はサーバーが抽選で選んだ側の設定（自分のものとは限らない）。
+// iAmFirst はサーバーが独立に抽選した「自分が先攻か」。
+// boardSeed は障害物・ボムの初期配置に使う共有の種で、両者の初期盤面を完全に一致させる。
+function beginOnlineGame(mode, iAmFirst, rules, boardSeed) {
     isOnlineMode = true;
     cancelAiTurn();
     aiEnabled = false;   // オンライン対戦中はAIを使わない
+    const aiToggle = $on('ai-mode-toggle');
+    if (aiToggle) aiToggle.checked = false;   // ローカル対戦用の設定を汚さない
     onlineMatchId = window.currentMatchId;
-    onlineMyPlayerNum = iAmHost ? 1 : 2;
+    onlineMyPlayerNum = iAmFirst ? 1 : 2;
     onlineGameOverReported = false;
     lastGameOverWinner = null;
     lastBallSyncEmitTs = 0;
 
-    // ===== オンライン非対応モードを強制OFF =====
-    // （いずれも Math.random() で盤面を生成するため、両者の盤面が一致しなくなる）
-    const bombToggle = $on('bomb-mode-toggle');
-    if (bombToggle) bombToggle.checked = false;
-    bombModeEnabled = false;
-    const skillToggle = $on('skill-mode-toggle');
-    if (skillToggle) skillToggle.checked = false;
-    skillModeEnabled = false;
-    const variantToggle = $on('variant-mode-toggle');
-    if (variantToggle) { variantToggle.checked = false; onVariantToggleChange(); }
-    variantModeEnabled = false;
-    ACTIVE_VARIANT_SHAPE = null;
-
-    // ポケットサイズも両者で必ず一致させる（テーブル形状が変わってしまうため）
-    const pocketSlider = $on('pocket-size-slider-ingame');
-    if (pocketSlider) {
-        pocketSlider.value = '1.0';
-        const lbl = $on('pocket-size-val-ingame');
-        if (lbl) lbl.textContent = '100%';
-    }
+    // 特別ルールは抽選で選ばれた側の設定をそのまま適用する（両者の設定を混ぜない）
+    applyRuleSettings(rules);
+    pendingBoardSeed = boardSeed;
 
     // オンラインでは必ず手番が交代する必要があるため、ユーザー交代はON固定
     const turnSwitch = $on('turn-switch');
@@ -4840,17 +4844,19 @@ function beginOnlineGame(mode, iAmHost) {
     const turnStatus = $on('turn-switch-status');
     if (turnStatus) { turnStatus.innerText = 'ON (オンライン固定)'; }
 
+    setOnlineSetupUi(false);
     closeOnlineMenu();
     $on('online-lobby-overlay').classList.remove('show');
     showOnlineBanner(null);
     $on('online-lobby-btn').style.display = 'none';
 
     // 既存の起動パイプライン（startGame → init → createBalls3D → animate）をそのまま使う。
-    // createBalls3D() は完全に決定的なので、同じ mode かつ特殊モードOFFであれば
-    // 両クライアントの初期配置は同一になり、初期同期は一切不要。
+    // createBalls3D() は完全に決定的で、盤面生成の乱数も種を共有しているため、
+    // 同じ mode・同じルール・同じ種であれば両クライアントの初期盤面は完全に一致し、初期同期は不要。
     startGame(mode);
+    pendingBoardSeed = null;   // 消費済み。以降のローカル対戦は毎回ランダムな種に戻す
 
-    setGameMessage(`オンライン対戦開始！ あなたは Player ${onlineMyPlayerNum} です（VS ${onlineOpponentName}）。`, false);
+    setGameMessage(`オンライン対戦開始！ あなたは Player ${onlineMyPlayerNum} です（VS ${onlineOpponentName}）。適用ルール: ${describeRules(rules)}`, false);
     updateOnlineTurnBadge();
     triggerUiTimer();
 }

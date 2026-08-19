@@ -436,14 +436,39 @@ io.on('connection', (socket) => {
         io.emit('friends_data_update');
     });
 
+    // クライアントから届く特別ルール設定を検証・正規化する。
+    // 型やレンジを外れた値（改造クライアントからの不正値を含む）が相手側に
+    // そのまま渡って盤面生成やUIを壊すことがないよう、ここで必ず素通しせず作り直す。
+    function sanitizeRules(r) {
+        r = r || {};
+        const num = (v, lo, hi, def) => { v = Number(v); return (Number.isFinite(v) && v >= lo && v <= hi) ? v : def; };
+        const bool = (v) => !!v;
+        const shapes = ['NONE', 'L_SHAPE', 'T_SHAPE', 'CROSS', 'HEXAGON', 'OCTAGON', 'STAR'];
+        return {
+            bomb: bool(r.bomb),
+            bombCount: num(r.bombCount, 1, 10, 1),
+            bombForce: num(r.bombForce, 0.2, 3, 1.5),
+            bombRadius: num(r.bombRadius, 1, 25, 8),
+            skill: bool(r.skill),
+            skillCharges: num(r.skillCharges, 1, 10, 3),
+            variant: bool(r.variant),
+            variantShape: shapes.includes(r.variantShape) ? r.variantShape : 'NONE',
+            obMountain: num(r.obMountain, 0, 5, 0),
+            obBumper: num(r.obBumper, 0, 5, 0),
+            obWall: num(r.obWall, 0, 5, 0),
+            pocketScale: num(r.pocketScale, 0.6, 1.6, 1.0)
+        };
+    }
+
     socket.on('match_ready', (data) => {
-        const { matchId, gameType } = data;
+        const { matchId, gameType, rules } = data;
         const match = activeMatches[matchId];
         if (!match) return;
+        const mode = (gameType === '8BALL') ? '8BALL' : '9BALL';
 
         const user = onlineUsers[socket.id];
-        if (match.p1 === user.code) { match.p1Ready = true; match.p1Type = gameType; }
-        if (match.p2 === user.code) { match.p2Ready = true; match.p2Type = gameType; }
+        if (match.p1 === user.code) { match.p1Ready = true; match.p1Type = mode; match.p1Rules = sanitizeRules(rules); }
+        if (match.p2 === user.code) { match.p2Ready = true; match.p2Type = mode; match.p2Rules = sanitizeRules(rules); }
 
         if (match.p1Ready && match.p2Ready) {
             // DBにマッチ情報を初期登録 (winner_codeはNULL) - startedAtを記録しておく
@@ -457,8 +482,24 @@ io.on('connection', (socket) => {
                 }
             });
 
-            io.to(socketMap[match.p1]).emit('start_countdown', { opponentType: match.p2Type, opponentName: onlineUsers[socketMap[match.p2]].name });
-            io.to(socketMap[match.p2]).emit('start_countdown', { opponentType: match.p1Type, opponentName: onlineUsers[socketMap[match.p1]].name });
+            // どちらが先攻か、どちらのルール設定を採用するかを、それぞれ独立にサーバー側で抽選する。
+            // クライアント同士で別々に乱数を引くと通信のタイミング次第で結果がずれてしまうため、
+            // 権威となるサーバーが一度だけ決め、両者へ同じ結果を配信する。
+            const p1First = Math.random() < 0.5;
+            const p1Rules = Math.random() < 0.5;
+            const chosenMode = p1Rules ? match.p1Type : match.p2Type;
+            const chosenRules = p1Rules ? match.p1Rules : match.p2Rules;
+            // 障害物・ボムの初期配置に使う種も共有し、両者の初期盤面を完全に一致させる。
+            const boardSeed = Math.floor(Math.random() * 0xffffffff);
+
+            io.to(socketMap[match.p1]).emit('start_countdown', {
+                youAreFirst: p1First, mode: chosenMode, rules: chosenRules, boardSeed,
+                opponentName: onlineUsers[socketMap[match.p2]].name
+            });
+            io.to(socketMap[match.p2]).emit('start_countdown', {
+                youAreFirst: !p1First, mode: chosenMode, rules: chosenRules, boardSeed,
+                opponentName: onlineUsers[socketMap[match.p1]].name
+            });
         }
     });
 
