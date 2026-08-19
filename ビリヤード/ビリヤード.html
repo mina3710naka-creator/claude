@@ -1949,6 +1949,35 @@ function confirmForesight() {
     setGameMessage(`🔮 千里眼を発動しました。エイム方向に合わせて予測軌道が常に表示されます。`, false);
 }
 
+// ===== 千里眼：マックスパワーで撞いた場合に手球が転がりきる距離を、実際の物理から算出 =====
+// Ball.update() の減速（床面摩擦＋空気抵抗）を updatePhysics() と同じサブステップ幅で積分し、
+// 停止判定（STOP_THRESHOLD）に達するまでに進む総距離を求める。
+// 初速は shoot() と同じ換算式 shotPower * 0.038 を使い、shotPower にマックス値（maxPower）を入れる。
+let _maxPowerTravelCache = { power: -1, dist: 0 };
+function getMaxPowerTravelDistance() {
+    if (_maxPowerTravelCache.power === maxPower) return _maxPowerTravelCache.dist;
+
+    const dt = 1 / 8;                 // updatePhysics() の subSteps と同じ刻み幅
+    let v = maxPower * 0.038;         // マックスパワー時の初速
+    let dist = 0;
+    for (let i = 0; i < 200000 && v > 0; i++) {
+        dist += v * dt;
+
+        // 床面摩擦（低速ほど強く効く）
+        let friction = v > 0.08 ? 0.994 : THREE.MathUtils.lerp(0.980, 0.994, v / 0.08);
+        friction = Math.pow(friction, dt);
+
+        // 空気抵抗（速度の2乗に比例）
+        const airDragFactor = Math.max(0, 1.0 - (AIR_DRAG_COEF * v * v * dt) / v);
+
+        v = v * airDragFactor * friction;
+        if (v < STOP_THRESHOLD) break;
+    }
+
+    _maxPowerTravelCache = { power: maxPower, dist };
+    return dist;
+}
+
 // 壁との最初の交差を調べる（千里眼のシンプル版・高度版共通で使用）
 function raycastWalls(px, pz, dx, dz, wallsList) {
     let closestT = Infinity, hitWall = null, hitPoint = null;
@@ -1984,7 +2013,11 @@ function computeForesightPath(startX, startZ, angle, jitter) {
     let px = startX, pz = startZ;
     let targetPoints = null;
 
-    for (let bounce = 0; bounce < 8; bounce++) {
+    // マックスパワーで撞いた場合に手球が転がりきる距離。この長さ分だけ赤い線を伸ばす。
+    let remaining = getMaxPowerTravelDistance();
+
+    // 距離を使い切るまで反射を追えるよう、反射回数の上限は十分に大きく取る。
+    for (let bounce = 0; bounce < 64 && remaining > 1e-4; bounce++) {
         const wallHit = raycastWalls(px, pz, dx, dz, tableWalls);
 
         // 的球との衝突判定（手球の中心が「2×球半径」まで近づいた瞬間＝衝突）。すでに当てた球は無視して先へ進む。
@@ -2051,6 +2084,15 @@ function computeForesightPath(startX, startZ, angle, jitter) {
         // 最も近い衝突を選択（球・障害物・クッションの中から）
         const minT = Math.min(ballT, wallHit.t, obstacleT);
 
+        // 次の衝突までの距離より残り走行距離のほうが短ければ、そこで手球は止まる。
+        // （dx, dz は単位ベクトルなので minT はそのまま距離として扱える）
+        if (!(minT < remaining)) {
+            points.push(new THREE.Vector3(px + dx * remaining, BALL_R + 0.05, pz + dz * remaining));
+            remaining = 0;
+            break;
+        }
+        remaining -= minT;
+
         if (ballT === minT && ballT < Infinity) {
             alreadyHit.add(hitBall);
             points.push(new THREE.Vector3(hitCenter.x, BALL_R + 0.05, hitCenter.z));
@@ -2093,7 +2135,7 @@ function computeForesightPath(startX, startZ, angle, jitter) {
         px = wallHit.point.x; pz = wallHit.point.z;
     }
     if (points.length === 1) {
-        points.push(new THREE.Vector3(px + dx * 20, BALL_R + 0.05, pz + dz * 20));
+        points.push(new THREE.Vector3(px + dx * remaining, BALL_R + 0.05, pz + dz * remaining));
     }
     return { points, targetPoints };
 }
