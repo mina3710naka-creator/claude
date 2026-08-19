@@ -514,7 +514,7 @@
             <button class="skill-option-btn" onclick="selectSkillOption('MAGNUM')">🧲 マグナム</button>
             <button class="skill-option-btn" onclick="selectSkillOption('PHASE')">👻 すり抜け</button>
             <button class="skill-option-btn" onclick="selectSkillOption('FORESIGHT')">🔮 千里眼</button>
-            <button class="skill-option-btn" onclick="selectSkillOption('CLONE')">🫧 増殖</button>
+            <button class="skill-option-btn" id="skill-option-clone-btn" onclick="selectSkillOption('CLONE')">🫧 増殖</button>
             <button class="skill-option-btn" onclick="selectSkillOption('OBSTACLE')">🧱 障害物</button>
         </div>
 
@@ -572,8 +572,11 @@
                 相手のターン：相手がショットを打ち終わった直後に、手球から2個分以上離れた場所に壁を1個設置できます。<br>
                 設置は2ステップ：1回目のクリックで場所を決め、マウスを動かして向きを調整し、2回目のクリックで確定します。
             </p>
+            <p id="obstacle-online-note" style="display:none; color:#FFC107; font-size:11px; line-height:1.5;">
+                ※オンライン対戦では「自分のターン」設置のみ使用できます。
+            </p>
             <button class="skill-confirm-btn" onclick="confirmObstacleSkill('OWN')">✅ 自分のターン（今すぐ2個）</button>
-            <button class="skill-confirm-btn" onclick="confirmObstacleSkill('OPPONENT')" style="margin-top:6px;">⏳ 相手のターン（後で1個）</button>
+            <button class="skill-confirm-btn" id="obstacle-opponent-btn" onclick="confirmObstacleSkill('OPPONENT')" style="margin-top:6px;">⏳ 相手のターン（後で1個）</button>
         </div>
 
         <button class="skill-confirm-btn" style="background:#555; margin-top:10px;" onclick="closeSkillPanel()">キャンセル</button>
@@ -1008,6 +1011,7 @@ function updateSkillUiVisibility() {
     if (!btn) return;
     const chargesLeft = playerSkillCharges[currentPlayer] || 0;
     const canUseSkill = skillModeEnabled && gameState === 'PLAYING' && !shotInProgress && !isAiTurn() &&
+        (!isOnlineMode || isMyTurn()) &&
         chargesLeft > 0 && !activeShotSkill && !cloneSkill.active &&
         obstacleSkillArmedTiming === null && !obstaclePlacementRemaining;
     btn.style.display = canUseSkill ? 'block' : 'none';
@@ -1984,12 +1988,31 @@ function rebuildPocketCallPanel() {
 // ===================================================================
 
 function openSkillPanel() {
+    if (isOnlineMode && !isMyTurn()) return; // オンライン：相手の手番中はスキルを使えない
     if ((playerSkillCharges[currentPlayer] || 0) <= 0) return;
     document.getElementById('skill-panel').style.display = 'flex';
     document.getElementById('skill-select-list').style.display = 'grid';
     ['magnum', 'phase', 'foresight', 'clone', 'obstacle'].forEach(k => {
         document.getElementById(`skill-config-${k}`).style.display = 'none';
     });
+    updateOnlineSkillRestrictions();
+}
+
+// オンラインでは「増殖」と、障害物スキルの「相手のターン設置」を使用不可にする。
+// ・増殖：ショット中に手球以外の球を balls 配列へ動的に追加する。オンライン同期は
+//   balls配列のインデックスで両クライアントを対応付けているため、
+//   片方だけ球が増えた瞬間に配列がずれて全く別の球を動かしてしまう。
+// ・障害物の「相手のターン設置」：手番ではない側のプレイヤーが盤面を操作する
+//   必要があるが、オンライン対戦は「自分の手番のときだけ操作できる」設計を
+//   前提にしている（shooter-authoritative方式）ため両立できない。
+// どちらもローカル対戦（同一画面での対戦）では従来どおり使用できる。
+function updateOnlineSkillRestrictions() {
+    const cloneBtn = document.getElementById('skill-option-clone-btn');
+    if (cloneBtn) cloneBtn.style.display = isOnlineMode ? 'none' : '';
+    const oppBtn = document.getElementById('obstacle-opponent-btn');
+    if (oppBtn) oppBtn.style.display = isOnlineMode ? 'none' : '';
+    const oppNote = document.getElementById('obstacle-online-note');
+    if (oppNote) oppNote.style.display = isOnlineMode ? 'block' : 'none';
 }
 function closeSkillPanel() {
     document.getElementById('skill-panel').style.display = 'none';
@@ -2402,6 +2425,7 @@ function clearForesightLine() {
 
 // ----- 増殖 -----
 function confirmClone() {
+    if (isOnlineMode) return; // オンライン非対応（balls配列の同期が崩れるため）
     const n = parseInt(document.getElementById('clone-count').value) || 3;
     useSkillCharge();
     closeSkillPanel();
@@ -2527,6 +2551,7 @@ function triggerMagnumExplosion(x, z) {
 
 
 function confirmObstacleSkill(timing) {
+    if (isOnlineMode && timing === 'OPPONENT') return; // オンライン非対応
     useSkillCharge();
     closeSkillPanel();
     if (timing === 'OWN') {
@@ -4762,6 +4787,7 @@ function initOnlineSocket() {
         if (data.action === 'ball_sync') {
             if (isMyTurn()) return; // 自分の手番中の受信は無視（権威は自分側）
             applyOnlineBallSnapshot(data.payload.b);
+            applyOnlineSkillWalls(data.payload.w);
         } else if (data.action === 'turn_result') {
             applyOnlineTurnResult(data.payload);
         }
@@ -4870,8 +4896,54 @@ function broadcastBallSnapshot(force) {
     window.socket.emit('game_action', {
         matchId: onlineMatchId,
         action: 'ball_sync',
-        payload: { b: serializeBalls() },
+        payload: { b: serializeBalls(), w: serializeSkillWalls() },
         gameType: 'billiards'
+    });
+}
+
+// スキル「障害物」で設置した壁を送受信用に変換する。
+// この壁は最短1ショットで消える一時的なもの（decaySkillWalls参照）なので、
+// 増分同期ではなく「受信のたびに権威側の状態でまるごと作り直す」方式にする。
+// こうしておけば、途中の1メッセージを取りこぼしても次の更新で必ず追いつく。
+function serializeSkillWalls() {
+    return skillWalls.map(sw => {
+        const o = sw.obstacle;
+        return [o.x, o.z, o.radius, o.x1, o.z1, o.x2, o.z2, o.turnsLeft];
+    });
+}
+
+let _lastAppliedSkillWallsKey = null;
+function applyOnlineSkillWalls(rows) {
+    rows = rows || [];
+    const key = JSON.stringify(rows);
+    if (key === _lastAppliedSkillWallsKey) return; // 変化が無ければ作り直さない
+    _lastAppliedSkillWallsKey = key;
+
+    skillWalls.forEach(sw => {
+        scene.remove(sw.mesh);
+        sw.mesh.geometry.dispose();
+        sw.mesh.material.dispose();
+        const oi = obstacles.indexOf(sw.obstacle);
+        if (oi >= 0) obstacles.splice(oi, 1);
+    });
+    skillWalls = [];
+
+    rows.forEach(row => {
+        const [x, z, radius, x1, z1, x2, z2, turnsLeft] = row;
+        const wallObj = { type: 'wall', x, z, radius, x1, z1, x2, z2, isSkillWall: true, turnsLeft };
+        obstacles.push(wallObj);
+
+        const len = Math.hypot(x2 - x1, z2 - z1);
+        const angle = Math.atan2(x2 - x1, z2 - z1);
+        const box = new THREE.Mesh(
+            new THREE.BoxGeometry(0.9, 1.0, len),
+            new THREE.MeshStandardMaterial({ color: 0x8020c0, roughness: 0.5, emissive: 0x2a0640, transparent: true, opacity: 0.85 })
+        );
+        box.position.set(x, 0.5, z);
+        box.rotation.y = angle;
+        box.castShadow = true; box.receiveShadow = true;
+        scene.add(box);
+        skillWalls.push({ mesh: box, obstacle: wallObj });
     });
 }
 
@@ -4913,11 +4985,15 @@ function broadcastTurnEndState() {
     if (!isOnlineMode || !window.socket || !onlineMatchId) return;
     const payload = {
         b: serializeBalls(),
+        w: serializeSkillWalls(),
         currentPlayer: currentPlayer,
         gameState: gameState,
         playerGroup: { 1: playerGroup[1], 2: playerGroup[2] },
         calledPocket: calledPocket,
         isFreeBallMode: isFreeBallMode,
+        // スキルの残り使用回数。使う側（自分の手番）のクライアントでしか減らせないため、
+        // ターンの終わりに必ずここで両者の値を送って相手側の表示・判定を追いつかせる。
+        playerSkillCharges: { 1: playerSkillCharges[1], 2: playerSkillCharges[2] },
         message: { text: lastGameMessageText, isFoul: lastGameMessageWasFoul },
         winner: gameState === 'GAMEOVER' ? lastGameOverWinner : null
     };
@@ -4934,6 +5010,8 @@ function broadcastTurnEndState() {
 function applyOnlineTurnResult(p) {
     if (!p) return;
     applyOnlineBallSnapshot(p.b);
+    applyOnlineSkillWalls(p.w);
+    if (p.playerSkillCharges) playerSkillCharges = { 1: p.playerSkillCharges[1], 2: p.playerSkillCharges[2] };
 
     currentPlayer = p.currentPlayer;
     gameState = p.gameState;
