@@ -3816,6 +3816,15 @@ function aiBestTakeover(){
   return best;
 }
 
+// Diminishing preference for repeatedly boosting an already-strong cell (used by
+// plus5/plus10/double/drain below). Decays toward a low floor rather than a fixed
+// constant, so the AI actually stops re-stacking bonuses onto one cell instead of
+// just slowing down — without this the AI would keep boosting its single biggest
+// cell forever, since a bigger cell always scored highest for boosting it further.
+function aiSnowballGuard(curVal){
+  return Math.max(0.06, 1 - curVal / 35);
+}
+
 // ── Level-aware card evaluator ─────────────────────────────────────
 // Returns {score, action} or null for each card
 function aiEvalCard(card, idx, hand, level){
@@ -3834,7 +3843,8 @@ function aiEvalCard(card, idx, hand, level){
     for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++){
       const cell = G[r][c];
       if(cell.blocked || cell.owner !== 2) continue;
-      const s2 = aiEvalPlace(r, c, cellDisplayValue(cell) + card.value) + 8;
+      const curVal = cellDisplayValue(cell);
+      const s2 = (aiEvalPlace(r, c, Math.min(curVal + card.value, 40)) + 8) * aiSnowballGuard(curVal);
       if(s2 > bestScore2){ bestScore2=s2; bestTarget={r,c}; }
     }
     if(bestTarget){
@@ -3860,7 +3870,7 @@ function aiEvalCard(card, idx, hand, level){
     const t = aiBestDoubleTarget();
     if(t){
       const raw = cellDisplayValue(G[t.r][t.c]);
-      score = raw * (level >= 3 ? 2.2 : 1.6) + (level >= 3 ? 8 : 4);
+      score = (Math.min(raw, 40) * (level >= 3 ? 2.2 : 1.6) + (level >= 3 ? 8 : 4)) * aiSnowballGuard(raw);
       action = {type:'double', idx, target:t};
     }
   } else if(card.type === 'takeover'){
@@ -3959,7 +3969,8 @@ function aiEvalCard(card, idx, hand, level){
     for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++){
       const cell = G[r][c];
       if(cell.blocked || cell.owner!==2) continue;
-      const s = aiEvalPlace(r,c,cellDisplayValue(cell)+5);
+      const dstVal = cellDisplayValue(cell);
+      const s = aiEvalPlace(r,c,Math.min(dstVal+5, 40)) * aiSnowballGuard(dstVal);
       if(s > bestDstScore){ bestDstScore=s; bestDst={r,c}; }
     }
     if(bestSrc && bestDst){
@@ -3984,6 +3995,10 @@ function aiEvalCard(card, idx, hand, level){
     }
   }
 
+  // Safety cap: keep every card type's score on a comparable scale so no single
+  // formula can numerically dominate the comparison just because it fed off an
+  // already-inflated cell value.
+  if(action) score = Math.min(score, 60);
   return action ? {score, action} : null;
 }
 
