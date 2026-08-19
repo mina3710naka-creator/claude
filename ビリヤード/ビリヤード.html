@@ -1842,6 +1842,9 @@ function createBalls3D() {
     };
     
     const startZ = apexZ, spacing = BALL_R * 2.055;
+    // 行方向の間隔は正三角形の高さ（横間隔 × √3/2）。列方向と同じ値にすると縦に伸びた形になり、
+    // 隣の行の球との距離が球の直径を超えて隙間ができてしまう。
+    const rowSpacing = spacing * Math.sqrt(3) / 2;
 
     if (gameMode === '9BALL') {
         const rackPos = [
@@ -1852,7 +1855,7 @@ function createBalls3D() {
             {dx:0, dz:-4, num:8}
         ];
         rackPos.forEach(p => {
-            balls.push(new BilliardBall(rackX + p.dx * spacing, startZ + p.dz * spacing, colors[p.num], false, p.num));
+            balls.push(new BilliardBall(rackX + p.dx * spacing, startZ + p.dz * rowSpacing, colors[p.num], false, p.num));
         });
     } else {
         const rackPos8 = [
@@ -1863,7 +1866,7 @@ function createBalls3D() {
             {dx:-2, dz:-4, num:13}, {dx:-1, dz:-4, num:6}, {dx:0, dz:-4, num:14}, {dx:1, dz:-4, num:7}, {dx:2, dz:-4, num:15}
         ];
         rackPos8.forEach(p => {
-            balls.push(new BilliardBall(rackX + p.dx * spacing, startZ + p.dz * spacing, colors[p.num], false, p.num));
+            balls.push(new BilliardBall(rackX + p.dx * spacing, startZ + p.dz * rowSpacing, colors[p.num], false, p.num));
         });
     }
 }
