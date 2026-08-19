@@ -604,7 +604,15 @@ const SPIN_FRICTION_Y = 0.996;
 // 押しが際限なく加速し続けることがなくなる。
 const SPIN_DRIVE_RATE = 0.10;  // 1フレームあたりに並進運動へ移る縦回転の割合
 const SPIN_DRIVE_GAIN = 0.018; // 縦回転1あたりに得られる速度
-const RESTITUTION = 0.975;     
+const RESTITUTION = 0.975;     // クッション（レール）用
+// 球同士の反発。クッションより高くして、当たった勢いが相手の球へ伝わりやすくする。
+const BALL_RESTITUTION = 0.99;      // 的球どうし
+const BALL_RESTITUTION_CUE = 0.995; // 手球が絡む強い当たり
+// 密集した球が押し合ったまま固まらないよう、離れる向きに加える反発。
+// 基準値に加えて衝突の強さ（p）に比例する分を足すので、ブレイクのような強い当たりほど大きく弾け、
+// 軽く触れただけの球は従来どおりほとんど動かない。
+const CLUSTER_POP_BASE = 0.015;
+const CLUSTER_POP_GAIN = 0.10;
 const MOUNTAIN_CLIMB_SPEED = 0.55; // この速度以上でぶつかると山を登り切れる
 const MOUNTAIN_HEIGHT = 1.1;       // 山の高さ（フォールバック値）。登っている間ボールを盛り上げる
 const POCKET_RADIUS_BASE = 1.95;
@@ -622,9 +630,9 @@ let aimElevation = 0.05;
 let isCharging = false;
 let shotPower = 0;
 
-let maxPower = 48;            
+let maxPower = 60;            
 let powerDirection = 1;
-let chargeSpeed = 0.45; 
+let chargeSpeed = 0.5625; // maxPower に比例させ、パワーバーが振り切るまでの時間は従来どおりに保つ
 
 let spinOffset = new THREE.Vector2();
 const raycaster = new THREE.Raycaster();
@@ -3520,14 +3528,14 @@ function updatePhysicsSingleStep(dtFactor, skipVisualUpdate = false) {
                 
                 let kx = b1.vx - b2.vx, kz = b1.vz - b2.vz;
                 
-                let currentRestitution = RESTITUTION;
+                let currentRestitution = BALL_RESTITUTION;
                 if((b1.isCue || b2.isCue) && Math.abs(nx * kx + nz * kz) > 0.1) {
-                    currentRestitution = 0.985;
+                    currentRestitution = BALL_RESTITUTION_CUE;
                 }
                 let p = (nx * kx + nz * kz) * currentRestitution;
                 
                 let residualFactor = 0.05; 
-                let clusterPop = 0.015; 
+                let clusterPop = CLUSTER_POP_BASE + Math.abs(p) * CLUSTER_POP_GAIN; 
                 
                 if (b1.isCue) {
                     // ===== スキル「マグナム」：質量比に応じた正しい非等質量衝突（質量1なら従来と完全に同じ結果になる） =====
