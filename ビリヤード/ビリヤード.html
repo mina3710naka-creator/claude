@@ -666,6 +666,7 @@ let lastGameOverWinner = null;      // GAMEOVER時の勝者（1 or 2）
 let lastGameMessageText = '';       // 直近の setGameMessage の本文
 let lastGameMessageWasFoul = false; // 直近の setGameMessage の isFoul フラグ
 let lastBallSyncEmitTs = 0;         // ショット中のボール位置送信スロットル用
+const BALL_SYNC_INTERVAL_MS = 30;   // ボール位置の送信間隔（約33回/秒）
 let onlineMyCode = '';
 let onlineOpponentCode = '';
 let onlineIAmHost = false;
@@ -951,6 +952,7 @@ class BilliardBall {
         this.isMoving = false; // 高速化用の移動フラグ
         this.mass = 1;         // スキル「マグナム」用（通常は1）
         this.isClone = false;  // スキル「増殖」用の分身手玉フラグ
+        this._labelGroupClass = null; // ラベルに現在あてているグループ表示（DOM更新の要否判定用）
         
         const geometry = new THREE.SphereGeometry(BALL_R, 32, 32);
         const material = new THREE.MeshStandardMaterial({ map: createBallTexture(colorStr, num), roughness: 0.12, metalness: 0.1 });
@@ -1067,30 +1069,26 @@ class BilliardBall {
             this.isMoving = false;
         }
 
-        if (!skipVisualUpdate) {
-            this.updateLabelVisuals();
-        }
     }
 
     updateLabelVisuals() {
         if (!this.active || this.isCue) return;
-        
-        this.labelEl.classList.remove('low-group', 'high-group', 'my-target');
 
+        // 現在あてはまるグループ表示を求める（該当なしは空文字）
+        let cls = '';
         if (gameMode === '8BALL') {
-            if (this.num >= 1 && this.num <= 7) {
-                this.labelEl.classList.add('low-group');
-            } else if (this.num >= 9 && this.num <= 15) {
-                this.labelEl.classList.add('high-group');
-            } else if (this.num === 8) {
-                if (is8BallTargetNow()) {
-                    this.labelEl.classList.add('my-target');
-                }
-            }
-        } else {
-            let minTarget = getLowestTargetBall();
-            if (this.num === minTarget) this.labelEl.classList.add('my-target');
+            if (this.num >= 1 && this.num <= 7) cls = 'low-group';
+            else if (this.num >= 9 && this.num <= 15) cls = 'high-group';
+            else if (this.num === 8 && is8BallTargetNow()) cls = 'my-target';
+        } else if (this.num === getLowestTargetBall()) {
+            cls = 'my-target';
         }
+
+        // 毎フレーム呼ばれるため、変化がないときはDOMに触れない
+        if (this._labelGroupClass === cls) return;
+        this.labelEl.classList.remove('low-group', 'high-group', 'my-target');
+        if (cls) this.labelEl.classList.add(cls);
+        this._labelGroupClass = cls;
     }
 
     projectLabelPosition() {
@@ -4437,7 +4435,7 @@ function beginOnlineGame(mode, iAmHost) {
 function broadcastBallSnapshot(force) {
     if (!isOnlineMode || !window.socket || !onlineMatchId) return;
     const now = performance.now();
-    if (!force && now - lastBallSyncEmitTs < 70) return;
+    if (!force && now - lastBallSyncEmitTs < BALL_SYNC_INTERVAL_MS) return;
     lastBallSyncEmitTs = now;
     window.socket.emit('game_action', {
         matchId: onlineMatchId,
@@ -4671,7 +4669,11 @@ function animate() {
         });
     }
 
-    balls.forEach(b => { if (!b.isBomb && b.projectLabelPosition) b.projectLabelPosition(); });
+    balls.forEach(b => {
+        if (b.isBomb || !b.projectLabelPosition) return;
+        b.updateLabelVisuals();
+        b.projectLabelPosition();
+    });
     projectBombLabel();
     updateLabelsDepthOrder();
 
