@@ -77,6 +77,21 @@
   .stat-box .v{font-size:1.2rem; font-weight:800; color:var(--cyan);}
   .stat-box .l{font-size:.68rem; color:var(--sub); margin-top:2px;}
 
+  .list-row{display:flex; align-items:center; gap:10px; padding:9px 4px; border-bottom:1px solid var(--panel-border); font-size:.85rem;}
+  .list-row:last-child{border-bottom:none;}
+  .list-row .pos{width:26px; flex-shrink:0; font-weight:800; color:var(--sub); text-align:center;}
+  .list-row.me{ background:rgba(56,189,248,.08); border-radius:8px; }
+  .list-row .name{flex:1; font-weight:700; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .list-row .value{font-weight:800; color:var(--cyan); font-variant-numeric:tabular-nums;}
+  .list-row .sub{font-size:.68rem; color:var(--sub); margin-left:8px;}
+  .empty-note{text-align:center; color:var(--sub); font-size:.8rem; padding:20px 0;}
+  .tab-row{display:flex; gap:6px; flex-wrap:wrap; margin-bottom:14px;}
+  .tab-row button{padding:7px 12px; border-radius:999px; border:1px solid var(--panel-border); background:rgba(255,255,255,.02); color:var(--sub); font-weight:700; font-size:.76rem; cursor:pointer;}
+  .tab-row button.active{ color:#fff; border-color:var(--cyan); background:rgba(56,189,248,.15); }
+  .replay-actions{display:flex; gap:8px; margin-top:6px;}
+  .replay-actions button{flex:1; padding:8px; border-radius:8px; border:1px solid var(--panel-border); background:rgba(255,255,255,.03); color:var(--text); font-weight:700; font-size:.76rem; cursor:pointer;}
+  .replay-actions button:hover{background:rgba(255,255,255,.08);}
+
   .section-label{font-size:.72rem; color:var(--sub); letter-spacing:.07em; margin:0 0 9px; text-transform:uppercase;}
 
   .seg{display:flex; gap:8px; margin-bottom:16px;}
@@ -278,7 +293,7 @@
     <div class="btn primary" id="btn-go-solo">
       <div>
         <div>ソロモード：合体スコアアタック</div>
-        <div style="font-size:.7rem; color:var(--sub); font-weight:400; margin-top:3px;">積み上げて自己ベストに挑戦</div>
+        <div style="font-size:.7rem; color:var(--sub); font-weight:400; margin-top:3px;">マラソン／タイムアタック／ウルトラなど5モード</div>
       </div>
       <span class="arrow">→</span>
     </div>
@@ -286,13 +301,23 @@
     <div class="btn versus" id="btn-go-versus">
       <div>
         <div>対戦モード：おじゃま合戦</div>
-        <div style="font-size:.7rem; color:var(--sub); font-weight:400; margin-top:3px;">1台のキーボードで2人対戦</div>
+        <div style="font-size:.7rem; color:var(--sub); font-weight:400; margin-top:3px;">2人対戦／CPU対戦／オンライン対戦</div>
       </div>
       <span class="arrow">→</span>
     </div>
 
+    <div class="btn small ghost" id="btn-go-ranking">
+      <div>ランキング</div>
+      <span class="arrow">→</span>
+    </div>
+
+    <div class="btn small ghost" id="btn-go-replays">
+      <div>リプレイ</div>
+      <span class="arrow">→</span>
+    </div>
+
     <div class="btn small ghost" id="btn-go-settings">
-      <div>設定（難易度・運ゲーモード・サウンド）</div>
+      <div>設定（難易度・運ゲーモード・サウンド・プレイヤー名）</div>
       <span class="arrow">→</span>
     </div>
 
@@ -332,6 +357,44 @@
     </div>
   </div>
 
+  <!-- ===== SOLO MODE SELECT ===== -->
+  <div class="screen" id="screen-mode-select">
+    <div class="panel">
+      <p class="section-label">ソロモードを選択</p>
+      <div class="btn small" data-mode="marathon">
+        <div><div>マラソン</div><div style="font-size:.7rem; color:var(--sub); font-weight:400; margin-top:3px;">合体を重ねてレベルアップ。上端に達するまで挑戦。</div></div>
+        <span class="arrow">→</span>
+      </div>
+      <div class="btn small" data-mode="free_marathon">
+        <div><div>フリーマラソン</div><div style="font-size:.7rem; color:var(--sub); font-weight:400; margin-top:3px;">速度は変化しない。じっくり積み上げ勝負。</div></div>
+        <span class="arrow">→</span>
+      </div>
+      <div class="btn small" data-mode="master">
+        <div><div>マスター</div><div style="font-size:.7rem; color:var(--sub); font-weight:400; margin-top:3px;">最初から最高速。上級者向け。</div></div>
+        <span class="arrow">→</span>
+      </div>
+      <div class="btn small" data-mode="time">
+        <div><div>タイムアタック</div><div style="font-size:.7rem; color:var(--sub); font-weight:400; margin-top:3px;">目標のポップ数に最速で到達。タイムを競う。</div></div>
+        <span class="arrow">→</span>
+      </div>
+      <div class="btn small" data-mode="ultra">
+        <div><div>ウルトラ</div><div style="font-size:.7rem; color:var(--sub); font-weight:400; margin-top:3px;">3分間でどれだけスコアを稼げるか。</div></div>
+        <span class="arrow">→</span>
+      </div>
+    </div>
+    <div class="panel" id="time-goal-panel">
+      <p class="section-label">タイムアタックの目標ポップ数</p>
+      <div class="seg" id="seg-timegoal">
+        <button data-v="10">10</button>
+        <button data-v="20">20</button>
+        <button data-v="40">40</button>
+      </div>
+    </div>
+    <div class="btn small ghost" id="btn-mode-select-back">
+      <div>← メニューに戻る</div>
+    </div>
+  </div>
+
   <!-- ===== SETTINGS ===== -->
   <div class="screen" id="screen-settings">
     <div class="panel">
@@ -342,6 +405,9 @@
         <button data-v="hard">むずかしい</button>
       </div>
       <p style="font-size:.72rem; color:var(--sub); margin:-8px 0 16px;">レベルが上がるとここからさらに落下速度が増していきます。</p>
+
+      <p class="section-label">プレイヤー名（ランキング・オンライン対戦で使用）</p>
+      <input type="text" id="input-player-name" maxlength="12" placeholder="名無し" style="width:100%; padding:10px 12px; margin-bottom:16px; background:rgba(255,255,255,.04); border:1px solid var(--panel-border); border-radius:10px; color:var(--text); font-size:.9rem;">
 
       <p class="section-label">その他</p>
       <div class="toggle-row">
@@ -368,6 +434,75 @@
 
     <div class="btn small ghost" id="btn-settings-back">
       <div>← メニューに戻る</div>
+    </div>
+  </div>
+
+  <!-- ===== RANKING ===== -->
+  <div class="screen" id="screen-ranking">
+    <div class="panel">
+      <p class="section-label">モード</p>
+      <div class="tab-row" id="rank-mode-tabs"></div>
+      <p class="section-label">難易度</p>
+      <div class="tab-row" id="rank-diff-tabs"></div>
+      <div class="tab-row" id="rank-source-tabs">
+        <button data-src="local" class="active">端末内ランキング</button>
+        <button data-src="world">世界ランキング</button>
+      </div>
+      <div id="rank-list"></div>
+    </div>
+    <div class="btn small ghost" id="btn-ranking-back">
+      <div>← メニューに戻る</div>
+    </div>
+  </div>
+
+  <!-- ===== REPLAY LIST ===== -->
+  <div class="screen" id="screen-replays">
+    <div class="panel">
+      <p class="section-label">保存済みリプレイ（最新8件）</p>
+      <div id="replay-list"></div>
+    </div>
+    <div class="btn small ghost" id="btn-replays-back">
+      <div>← メニューに戻る</div>
+    </div>
+  </div>
+
+  <!-- ===== REPLAY VIEWER ===== -->
+  <div class="screen" id="screen-replay-view">
+    <div class="game-header">
+      <span class="mode-badge" id="replay-view-badge">リプレイ</span>
+      <span class="mode-badge" id="replay-view-time">0:00.00</span>
+    </div>
+    <div class="arena">
+      <div class="side">
+        <div class="side-head">
+          <span class="side-name p1">SCORE</span>
+          <span class="lvl-badge" id="replay-level">Lv.1</span>
+          <span class="side-metrics"><span class="side-score" id="replay-score">0</span></span>
+        </div>
+        <div class="side-chain" id="replay-chain">&nbsp;</div>
+        <div class="board-row">
+          <div class="flank">
+            <div class="mini-label">HOLD</div>
+            <div class="mini-box hold-box" id="replay-hold"></div>
+          </div>
+          <div class="board-wrap">
+            <div class="board" id="replay-board">
+              <div class="notice" id="replay-notice"></div>
+            </div>
+          </div>
+          <div class="flank">
+            <div class="mini-label">NEXT</div>
+            <div class="mini-box next-box" id="replay-next"></div>
+          </div>
+        </div>
+        <div class="replay-actions">
+          <button id="btn-replay-playpause">⏸ 一時停止</button>
+          <button id="btn-replay-speed">1x速度</button>
+        </div>
+      </div>
+    </div>
+    <div class="btn small ghost" id="btn-replay-view-back">
+      <div>← リプレイ一覧に戻る</div>
     </div>
   </div>
 
@@ -408,17 +543,73 @@
     </div>
   </div>
 
+  <!-- ===== VERSUS SETUP ===== -->
+  <div class="screen" id="screen-versus-setup">
+    <div class="panel">
+      <p class="section-label">対戦相手</p>
+      <div class="btn small" id="btn-vs-local">
+        <div><div>ローカル2人対戦</div><div style="font-size:.7rem; color:var(--sub); font-weight:400; margin-top:3px;">1台のキーボードを共有</div></div>
+        <span class="arrow">→</span>
+      </div>
+      <div class="btn small" id="btn-vs-ai">
+        <div><div>CPU対戦</div><div style="font-size:.7rem; color:var(--sub); font-weight:400; margin-top:3px;">相手がいなくても練習できる</div></div>
+        <span class="arrow">→</span>
+      </div>
+      <div class="btn small" id="btn-vs-online">
+        <div><div>オンライン対戦</div><div style="font-size:.7rem; color:var(--sub); font-weight:400; margin-top:3px;">ランダムな相手とリアルタイム対戦</div></div>
+        <span class="arrow">→</span>
+      </div>
+    </div>
+    <div class="panel" id="ai-diff-panel" style="display:none;">
+      <p class="section-label">CPUの強さ</p>
+      <div class="seg" id="seg-ai-diff">
+        <button data-v="easy">弱い</button>
+        <button data-v="normal">普通</button>
+        <button data-v="hard">強い</button>
+      </div>
+      <div class="btn primary" id="btn-vs-ai-start" style="margin-bottom:0;">
+        <div>CPU対戦を開始</div><span class="arrow">→</span>
+      </div>
+    </div>
+    <div class="btn small ghost" id="btn-versus-setup-back">
+      <div>← メニューに戻る</div>
+    </div>
+  </div>
+
+  <!-- ===== ONLINE LOBBY ===== -->
+  <div class="screen" id="screen-online-lobby">
+    <div class="panel">
+      <p class="section-label">オンラインログイン</p>
+      <p style="font-size:.75rem; color:var(--sub); margin:0 0 12px;">名前とコード（好きな文字列でOK、既存のコードなら他のゲームのアカウントでもログインできます）を入力してください。</p>
+      <input type="text" id="online-name-input" maxlength="16" placeholder="名前" style="width:100%; padding:10px 12px; margin-bottom:10px; background:rgba(255,255,255,.04); border:1px solid var(--panel-border); border-radius:10px; color:var(--text); font-size:.9rem;">
+      <input type="text" id="online-code-input" maxlength="24" placeholder="コード" style="width:100%; padding:10px 12px; margin-bottom:12px; background:rgba(255,255,255,.04); border:1px solid var(--panel-border); border-radius:10px; color:var(--text); font-size:.9rem;">
+      <div class="btn primary" id="btn-online-login" style="margin-bottom:0;"><div>ログイン</div><span class="arrow">→</span></div>
+      <p id="online-login-status" style="font-size:.75rem; color:var(--sub); margin:10px 0 0;"></p>
+    </div>
+    <div class="panel" id="online-match-panel" style="display:none;">
+      <p class="section-label">ステータス: <span id="online-status-text">ログイン済み</span></p>
+      <div class="btn primary" id="btn-online-random" style="margin-bottom:10px;"><div>ランダムマッチを探す</div><span class="arrow">→</span></div>
+      <div id="online-matching-status" style="display:none; text-align:center; padding:10px 0;">
+        <p style="color:var(--sub); font-size:.85rem;">対戦相手を探しています…</p>
+        <div class="btn small ghost" id="btn-online-cancel" style="margin:8px 0 0;"><div>キャンセル</div></div>
+      </div>
+    </div>
+    <div class="btn small ghost" id="btn-online-lobby-back">
+      <div>← メニューに戻る</div>
+    </div>
+  </div>
+
   <!-- ===== VERSUS GAME ===== -->
   <div class="screen" id="screen-versus">
     <div class="game-header">
       <span class="mode-badge" id="vs-mode-badge">おじゃま合戦</span>
       <button class="icon-btn" id="btn-pause-versus" title="一時停止 (Esc)">❚❚</button>
-      <span class="mode-badge">P1 <span id="vs-tally-p1">0</span>勝 - <span id="vs-tally-p2">0</span>勝 P2</span>
+      <span class="mode-badge" id="vs-mode-tally">P1 <span id="vs-tally-p1">0</span>勝 - <span id="vs-tally-p2">0</span>勝 P2</span>
     </div>
     <div class="arena">
       <div class="side">
         <div class="side-head">
-          <span class="side-name p1">プレイヤー1</span>
+          <span class="side-name p1" id="vs-name-p1">プレイヤー1</span>
           <span class="lvl-badge" id="vs-level-p1">Lv.1</span>
           <span class="side-metrics">
             <span class="side-score" id="vs-score-p1">0</span>
@@ -445,7 +636,7 @@
       </div>
       <div class="side">
         <div class="side-head">
-          <span class="side-name p2">プレイヤー2</span>
+          <span class="side-name p2" id="vs-name-p2">プレイヤー2</span>
           <span class="lvl-badge" id="vs-level-p2">Lv.1</span>
           <span class="side-metrics">
             <span class="side-score" id="vs-score-p2">0</span>
@@ -468,7 +659,7 @@
             <div class="mini-box next-box" id="vs-next-p2"></div>
           </div>
         </div>
-        <div class="keymap-hint">← → / ↓ / Z X / ↑ / Shift</div>
+        <div class="keymap-hint" id="vs-keymap-p2">← → / ↓ / Z X / ↑ / Shift</div>
       </div>
     </div>
   </div>
@@ -499,6 +690,7 @@
 </div>
 <div class="toast" id="toast"></div>
 
+<script src="/socket.io/socket.io.js"></script>
 <script>
 (function(){
   "use strict";
@@ -545,24 +737,85 @@
 
   var ORIENT = [ {dx:0,dy:-1}, {dx:1,dy:0}, {dx:0,dy:1}, {dx:-1,dy:0} ]; // up, right, down, left
 
+  var MODES = {
+    marathon:      { label:'マラソン',       badge:'マラソン',       desc:'合体を重ねてレベルアップ。上端に達するまで挑戦。', worldMode:'mergechain_marathon' },
+    free_marathon: { label:'フリーマラソン', badge:'フリーマラソン', desc:'速度は変化しない。じっくり積み上げ勝負。',       worldMode:'mergechain_free_marathon' },
+    master:        { label:'マスター',       badge:'マスター',       desc:'最初から最高速。上級者向け。',                   worldMode:'mergechain_master' },
+    time:          { label:'タイムアタック', badge:'タイムアタック', desc:'目標のポップ数に最速で到達。タイムを競う。',     worldMode:'mergechain_time', lowerIsBetter:true },
+    ultra:         { label:'ウルトラ',       badge:'ウルトラ',       desc:'3分間でどれだけスコアを稼げるか。',              worldMode:'mergechain_ultra' }
+  };
+  var TIME_ATTACK_GOALS = [10, 20, 40];
+  var ULTRA_DURATION_MS = 3*60*1000;
+
+  /* ============ seeded RNG (deterministic piece sequence for replay & online fairness) ============ */
+  function makeRng(seed){
+    var s = seed >>> 0;
+    return function(){
+      s |= 0; s = (s + 0x6D2B79F5) | 0;
+      var t = Math.imul(s ^ (s >>> 15), 1 | s);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function randomSeed(){ return (Date.now() ^ Math.floor(Math.random()*0xffffffff)) >>> 0; }
+
   /* ============ persistence ============ */
-  var SETTINGS_KEY = 'mergeChain_settings_v2';
+  var SETTINGS_KEY = 'mergeChain_settings_v3';
   var RECORDS_KEY = 'mergeChain_records_v2';
+  var RANKINGS_KEY = 'mergeChain_rankings_v1';
+  var REPLAYS_KEY = 'mergeChain_replays_v1';
+  var MAX_REPLAYS = 8;
 
   function loadSettings(){
     try{ var s = JSON.parse(localStorage.getItem(SETTINGS_KEY)); if(s && s.difficulty) return s; }catch(e){}
-    return { difficulty:'normal', luck:false, mute:false };
+    return { difficulty:'normal', luck:false, mute:false, playerName:'', timeAttackGoal:20 };
   }
   function saveSettings(s){ localStorage.setItem(SETTINGS_KEY, JSON.stringify(s)); }
   function loadRecords(){
     try{ var r = JSON.parse(localStorage.getItem(RECORDS_KEY)); if(r) return r; }catch(e){}
-    return { solo:{}, versus:{ p1Wins:0, p2Wins:0, draws:0, matches:0 } };
+    return { solo:{}, versus:{ p1Wins:0, p2Wins:0, draws:0, matches:0, aiWins:0, aiLosses:0 } };
   }
   function saveRecords(r){ localStorage.setItem(RECORDS_KEY, JSON.stringify(r)); }
+  function loadRankings(){
+    try{ var r = JSON.parse(localStorage.getItem(RANKINGS_KEY)); if(r) return r; }catch(e){}
+    return {};
+  }
+  function saveRankings(r){ localStorage.setItem(RANKINGS_KEY, JSON.stringify(r)); }
+  function loadReplays(){
+    try{ var r = JSON.parse(localStorage.getItem(REPLAYS_KEY)); if(Array.isArray(r)) return r; }catch(e){}
+    return [];
+  }
+  function saveReplays(r){ localStorage.setItem(REPLAYS_KEY, JSON.stringify(r)); }
 
   var settings = loadSettings();
   var records = loadRecords();
+  var rankings = loadRankings();
+  var replays = loadReplays();
   function recordKey(){ return settings.difficulty + '_' + (settings.luck ? 'luck' : 'normal'); }
+  function rankingKey(mode, difficulty, luck){ return mode + '_' + difficulty + '_' + (luck ? 'luck' : 'normal'); }
+
+  function qualifiesForRanking(mode, difficulty, luck, value){
+    var list = rankings[rankingKey(mode, difficulty, luck)] || [];
+    if(list.length < 10) return true;
+    var lowerBetter = !!(MODES[mode] && MODES[mode].lowerIsBetter);
+    var worst = list[list.length-1].value;
+    return lowerBetter ? value < worst : value > worst;
+  }
+  function addRankingEntry(mode, difficulty, luck, name, value, extra){
+    var key = rankingKey(mode, difficulty, luck);
+    var list = rankings[key] || [];
+    list.push({ name: (name||'名無し').slice(0,12), value: value, date: Date.now(), extra: extra||{} });
+    var lowerBetter = !!(MODES[mode] && MODES[mode].lowerIsBetter);
+    list.sort(function(a,b){ return lowerBetter ? a.value-b.value : b.value-a.value; });
+    rankings[key] = list.slice(0,10);
+    saveRankings(rankings);
+  }
+  function formatTimeMs(ms){
+    var s = Math.floor(ms/1000), m = Math.floor(s/60);
+    s = s % 60;
+    var cs = Math.floor((ms%1000)/10);
+    return (m>0 ? m+':'+(s<10?'0':'')+s : s) + '.' + (cs<10?'0':'') + cs;
+  }
 
   /* ============ audio ============ */
   var actx = null;
@@ -588,6 +841,15 @@
   function sfxCount(){ beep(440,.1,'sine',.05); }
   function sfxGo(){ beep(880,.18,'triangle',.08); }
   function sfxShower(){ beep(600,.08,'triangle',.06); setTimeout(function(){beep(400,.12,'triangle',.06);},90); }
+  function sfxSuccess(){ beep(520,.1,'triangle',.07); setTimeout(function(){beep(780,.12,'triangle',.07);},100); setTimeout(function(){beep(1040,.18,'triangle',.07);},200); }
+  function sfxTimeUp(){ beep(300,.2,'sawtooth',.07); }
+
+  /* ============ world ranking / replay stubs (real implementations defined further below) ============ */
+  var onlineMyCode = null;
+  function submitWorldRecord(mode, value, score, chain, lowerIsBetter){ /* implemented in the online section below */ }
+  function requestWorldRanking(mode, lowerIsBetter){ renderWorldRanking({ mode:mode, top:[], myRank:null, myData:null }); }
+  function openReplay(entry){ /* implemented in the replay section below */ }
+  function stopReplay(){ /* implemented in the replay section below */ }
 
   /* ============ toast ============ */
   var toastEl = document.getElementById('toast');
@@ -640,11 +902,24 @@
     this.lastShowerAt = 0;
     this.ghostPivotEl = null;
     this.ghostSubEl = null;
+    this.mode = 'marathon';
+    this.seed = 0;
+    this.rng = Math.random;
+    this.recording = null;
+    this.recordStartTime = 0;
+    this.timeElapsedMs = 0;
+    this.timeLimitMs = 0;
+    this.goalPops = 0;
+    this.popCount = 0;
+    this.endReason = null;
+    this.ai = null;
   }
 
   Board.prototype.spawnMax = function(){ return DIFF[settings.difficulty].spawnMax; };
   Board.prototype.gravityInterval = function(){
     var base = DIFF[settings.difficulty].gravity;
+    if(this.mode === 'master') return GRAVITY_MIN;
+    if(this.mode === 'free_marathon') return base;
     return Math.max(GRAVITY_MIN, base - (this.level-1)*GRAVITY_LEVEL_STEP);
   };
 
@@ -670,6 +945,9 @@
     this.softDropping = false;
     this.dasDir = 0;
     this.lastShowerAt = Date.now();
+    this.timeElapsedMs = 0;
+    this.popCount = 0;
+    this.endReason = null;
     this.boardEl.classList.remove('danger');
     this.updateScoreHud();
     this.updateLevelHud();
@@ -678,22 +956,41 @@
     this.hideGhost();
   };
 
-  Board.prototype.start = function(){
+  // opts: { mode, seed, record, difficulty (defaults to settings.difficulty) }
+  Board.prototype.start = function(opts){
+    opts = opts || {};
+    this.mode = opts.mode || 'marathon';
+    this.seed = (opts.seed !== undefined && opts.seed !== null) ? opts.seed : randomSeed();
+    this.rng = makeRng(this.seed);
+    this.recording = opts.record ? [] : null;
+    this.recordStartTime = Date.now();
     this.reset();
+    if(this.mode === 'ultra') this.timeLimitMs = ULTRA_DURATION_MS;
+    if(this.mode === 'time') this.goalPops = opts.goalPops || settings.timeAttackGoal || 20;
     for(var i=0;i<QUEUE_SIZE;i++) this.nextQueue.push(this.randomPiece());
     this.renderNext();
     this.state = 'spawning';
     this.spawnTimer = SPAWN_DELAY;
   };
 
+  Board.prototype.recordInput = function(type){
+    if(!this.recording) return;
+    this.recording.push([Date.now() - this.recordStartTime, type]);
+  };
+
+  Board.prototype.shuffleArray = function(arr){
+    for(var i=arr.length-1;i>0;i--){
+      var j = Math.floor(this.rng()*(i+1));
+      var t = arr[i]; arr[i]=arr[j]; arr[j]=t;
+    }
+    return arr;
+  };
+
   Board.prototype.refillBag = function(){
     var n = this.spawnMax();
     var bag = [];
     for(var i=1;i<=n;i++) bag.push(i);
-    for(var i=bag.length-1;i>0;i--){
-      var j = Math.floor(Math.random()*(i+1));
-      var t = bag[i]; bag[i]=bag[j]; bag[j]=t;
-    }
+    this.shuffleArray(bag);
     this.numberBag = bag;
   };
 
@@ -706,8 +1003,9 @@
     var d1 = { number:this.randomNumber(), type:'normal', bonus:false };
     var d2 = { number:this.randomNumber(), type:'normal', bonus:false };
     if(settings.luck){
+      var self = this;
       [d1,d2].forEach(function(d){
-        var r = Math.random();
+        var r = self.rng();
         if(r < WILD_CHANCE) d.type = 'wild';
         else if(r < WILD_CHANCE + BONUS_CHANCE) d.bonus = true;
       });
@@ -897,6 +1195,7 @@
     this.canHold = false;
     sfxHold();
     this.renderHold();
+    this.recordInput('hold');
     this.spawnPieceFromPair(toSpawn);
   };
 
@@ -914,6 +1213,7 @@
       this.positionEl(p.sub.el, p.sub.row, p.sub.col);
       if(this.state==='locking' && this.canFallOneMore()) { this.state='falling'; }
       this.updateGhost();
+      this.recordInput(dir<0 ? 'left' : 'right');
     }
   };
 
@@ -941,6 +1241,7 @@
         this.positionEl(p.sub.el, p.sub.row, p.sub.col);
         if(this.state==='locking' && this.canFallOneMore()){ this.state='falling'; }
         this.updateGhost();
+        this.recordInput((dir||1) > 0 ? 'rotateCW' : 'rotateCCW');
         return;
       }
     }
@@ -963,6 +1264,7 @@
 
   Board.prototype.hardDrop = function(){
     if(this.state!=='falling' && this.state!=='locking') return;
+    this.recordInput('drop');
     var guard = 0;
     while(this.canFallOneMore() && guard < ROWS+2){
       this.piece.pivot.row++; this.piece.sub.row++;
@@ -1063,6 +1365,7 @@
           removeSet[survivor.id] = survivor;
           scoreDelta += MAX_NUMBER * 40 * power * (bonusHit?2:1);
           self.hadMaxClearThisPiece = true;
+          self.popCount++;
           self.neighborsOf(survivor, grid).forEach(function(nb){ if(nb.type==='garbage') removeSet[nb.id]=nb; });
           self.neighborsOf(loser, grid).forEach(function(nb){ if(nb.type==='garbage') removeSet[nb.id]=nb; });
           self.burst(survivor.row, survivor.col, colorForNumber(MAX_NUMBER), true);
@@ -1149,18 +1452,20 @@
     el.classList.add('show');
   };
 
+  function directIdBoard(id){ return id==='solo' || id==='replay'; }
+
   Board.prototype.setChainText = function(t){
-    var el = document.getElementById(this.id==='solo' ? 'solo-chain' : ('vs-chain-' + this.id));
+    var el = document.getElementById(directIdBoard(this.id) ? this.id+'-chain' : ('vs-chain-' + this.id));
     if(el) el.innerHTML = t || '&nbsp;';
   };
 
   Board.prototype.updateScoreHud = function(){
-    var el = document.getElementById(this.id==='solo' ? 'solo-score' : ('vs-score-' + this.id));
+    var el = document.getElementById(directIdBoard(this.id) ? this.id+'-score' : ('vs-score-' + this.id));
     if(el) el.textContent = Math.round(this.displayScore);
   };
 
   Board.prototype.updateLevelHud = function(){
-    var el = document.getElementById(this.id==='solo' ? 'solo-level' : ('vs-level-' + this.id));
+    var el = document.getElementById(directIdBoard(this.id) ? this.id+'-level' : ('vs-level-' + this.id));
     if(el) el.textContent = 'Lv.' + this.level;
   };
 
@@ -1203,6 +1508,10 @@
     this.pendingChainScore = 0;
     this.updateScoreHud();
     this.updateDanger();
+    if(this.mode === 'time' && this.popCount >= this.goalPops){
+      this.finish('goal');
+      return;
+    }
     if(this.onResolved) this.onResolved(result);
     else this.proceedToSpawnOrGarbageDrop(0);
   };
@@ -1218,7 +1527,7 @@
     var band = 0, idx = 0;
     while(n>0){
       if(idx===0){
-        order.sort(function(){ return Math.random()-0.5; });
+        this.shuffleArray(order);
       }
       var col = order[idx];
       var b = { id: nextUid(), row: -1-band, col: col, number:null, type:'garbage', bonus:false, el: this.makeEl({type:'garbage'}) };
@@ -1251,25 +1560,39 @@
     if(this.state==='gameover' || this.state==='resolving') return;
     var now = Date.now();
     if(now - this.lastShowerAt < GARBAGE_SHOWER_MIN_GAP) return;
-    if(Math.random() < GARBAGE_SHOWER_CHANCE){
+    if(this.rng() < GARBAGE_SHOWER_CHANCE){
       this.lastShowerAt = now;
-      var n = 2 + Math.floor(Math.random()*3);
+      var n = 2 + Math.floor(this.rng()*3);
       showToast('⚠ おじゃまシャワー！');
       sfxShower();
       this.dropGarbageBlocks(n);
     }
   };
 
-  Board.prototype.triggerGameOver = function(){
+  Board.prototype.triggerGameOver = function(){ this.finish('topout'); };
+
+  Board.prototype.finish = function(reason){
+    if(this.state === 'gameover') return;
     this.state = 'gameover';
+    this.endReason = reason;
     this.hideGhost();
-    sfxGameOver();
-    if(this.onGameOver) this.onGameOver();
+    if(reason === 'topout') sfxGameOver();
+    else if(reason === 'timeup') sfxTimeUp();
+    else sfxSuccess();
+    if(this.onGameOver) this.onGameOver(reason);
   };
 
   /* ---- main update loop ---- */
   Board.prototype.update = function(dt){
     this.tickDisplayScore(dt);
+    if(this.state !== 'gameover' && this.state !== 'idle'){
+      this.timeElapsedMs += dt;
+      if(this.mode === 'ultra' && this.timeElapsedMs >= this.timeLimitMs){
+        this.finish('timeup');
+        return;
+      }
+    }
+    if(this.ai) this.ai.update(dt);
     if(this.state==='falling'){
       this.fallAccum += dt;
       var interval = this.softDropping ? SOFT_INTERVAL : this.gravityInterval();
@@ -1310,9 +1633,167 @@
     }
   };
 
+  /* ============ replay playback ============ */
+  function PlaybackController(board, log){
+    this.board = board;
+    this.log = log || [];
+    this.idx = 0;
+    this.elapsed = 0;
+    this.speed = 1;
+    this.playing = true;
+  }
+  PlaybackController.prototype.tick = function(dt){
+    if(!this.playing) return;
+    this.elapsed += dt * this.speed;
+    var guard = 0;
+    while(this.idx < this.log.length && this.log[this.idx][0] <= this.elapsed && guard < 200){
+      this.apply(this.log[this.idx][1]);
+      this.idx++;
+      guard++;
+    }
+  };
+  PlaybackController.prototype.apply = function(type){
+    var b = this.board;
+    if(type==='left') b.movePiece(-1);
+    else if(type==='right') b.movePiece(1);
+    else if(type==='rotateCW') b.rotatePiece(1);
+    else if(type==='rotateCCW') b.rotatePiece(-1);
+    else if(type==='drop') b.hardDrop();
+    else if(type==='hold') b.holdSwap();
+    else if(type==='softstart') b.softDropping = true;
+    else if(type==='softstop') b.softDropping = false;
+  };
+
+  /* ============ AI opponent ============ */
+  var AI_TUNING = {
+    easy:   { thinkMs:[380,650], actionMs:170, mistakeChance:0.35 },
+    normal: { thinkMs:[220,420], actionMs:120, mistakeChance:0.12 },
+    hard:   { thinkMs:[90,220],  actionMs:70,  mistakeChance:0.02 }
+  };
+
+  function AIController(board, difficulty){
+    this.board = board;
+    this.tuning = AI_TUNING[difficulty] || AI_TUNING.normal;
+    this.plan = null;
+    this.planIdx = 0;
+    this.actionTimer = 0;
+    this.thinkTimer = 0;
+  }
+
+  AIController.prototype.update = function(dt){
+    var b = this.board;
+    if(b.state==='gameover'){ this.plan = null; return; }
+    if(!b.piece || b.state==='resolving' || b.state==='spawning'){ this.plan = null; return; }
+    if(!this.plan){
+      this.thinkTimer -= dt;
+      if(this.thinkTimer > 0) return;
+      this.plan = this.computePlan();
+      this.planIdx = 0;
+      this.actionTimer = this.tuning.actionMs;
+      return;
+    }
+    this.actionTimer -= dt;
+    if(this.actionTimer > 0) return;
+    if(this.planIdx >= this.plan.length){ this.plan = null; return; }
+    var act = this.plan[this.planIdx++];
+    if(act==='rotate') b.rotatePiece(1);
+    else if(act==='left') b.movePiece(-1);
+    else if(act==='right') b.movePiece(1);
+    else if(act==='drop'){
+      b.hardDrop();
+      this.plan = null;
+      var range = this.tuning.thinkMs;
+      this.thinkTimer = range[0] + Math.random()*(range[1]-range[0]);
+      return;
+    }
+    this.actionTimer = this.tuning.actionMs;
+  };
+
+  // One-ply heuristic: try every (rotation, column) placement for the current piece,
+  // simulate where it lands, and score by immediate merge potential + resulting board shape.
+  AIController.prototype.computePlan = function(){
+    var b = this.board;
+    var p = b.piece;
+    if(!p) return ['drop'];
+    var bestScore = -Infinity, best = null;
+    var baseGrid = b.buildGrid();
+    var heights = this.columnHeights(baseGrid);
+
+    for(var orient=0; orient<4; orient++){
+      var o = ORIENT[orient];
+      for(var col=0; col<COLS; col++){
+        var subCol = col + o.dx;
+        if(subCol<0 || subCol>=COLS) continue;
+        var pivotRow = -1, subRow = -1 + o.dy;
+        var guard = 0;
+        while(b.cellFree(baseGrid, pivotRow+1, col) && b.cellFree(baseGrid, subRow+1, subCol) && guard<ROWS+2){
+          pivotRow++; subRow++; guard++;
+        }
+        if(pivotRow < 0 || subRow < 0) continue; // can't actually enter the board here
+        var score = this.evaluatePlacement(baseGrid, heights, pivotRow, col, subRow, subCol, p);
+        if(this.tuning.mistakeChance > 0 && Math.random() < this.tuning.mistakeChance) score += (Math.random()-0.5) * 400;
+        if(score > bestScore){ bestScore = score; best = { orient:orient, col:col }; }
+      }
+    }
+    if(!best) return ['drop'];
+
+    var actions = [];
+    var diff = (best.orient - p.orientation + 4) % 4;
+    for(var i=0;i<diff;i++) actions.push('rotate');
+    var moveDiff = best.col - p.pivot.col;
+    for(var i=0;i<Math.abs(moveDiff);i++) actions.push(moveDiff>0 ? 'right' : 'left');
+    actions.push('drop');
+    return actions;
+  };
+
+  AIController.prototype.columnHeights = function(grid){
+    var heights = [];
+    for(var c=0;c<COLS;c++){
+      var h = 0;
+      for(var r=0;r<ROWS;r++){ if(grid[r][c]){ h = ROWS-r; break; } }
+      heights.push(h);
+    }
+    return heights;
+  };
+
+  AIController.prototype.evaluatePlacement = function(grid, heights, pivotRow, col, subRow, subCol, p){
+    var self = this;
+    function numAt(r,c){
+      if(r===pivotRow && c===col) return { number:p.pivot.number, type:p.pivot.type };
+      if(r===subRow && c===subCol) return { number:p.sub.number, type:p.sub.type };
+      var b = grid[r] && grid[r][c];
+      return b ? { number:b.number, type:b.type } : null;
+    }
+    function matches(a,b){
+      if(!a || !b) return false;
+      if(a.type==='wild' || b.type==='wild') return true;
+      return a.number === b.number;
+    }
+    var mergeScore = 0;
+    [[pivotRow,col],[subRow,subCol]].forEach(function(cell){
+      var r=cell[0], c=cell[1];
+      var here = numAt(r,c);
+      [[r-1,c],[r+1,c],[r,c-1],[r,c+1]].forEach(function(n){
+        if(n[0]===pivotRow && n[1]===col) return;
+        if(n[0]===subRow && n[1]===subCol) return;
+        var nb = numAt(n[0], n[1]);
+        if(matches(here, nb)) mergeScore += 100 + (here.number||1)*20;
+      });
+    });
+    var newHeights = heights.slice();
+    newHeights[col] = Math.max(newHeights[col], ROWS-pivotRow);
+    newHeights[subCol] = Math.max(newHeights[subCol], ROWS-subRow);
+    var maxH = Math.max.apply(null, newHeights);
+    var bump = 0;
+    for(var i=0;i<newHeights.length-1;i++) bump += Math.abs(newHeights[i]-newHeights[i+1]);
+    var centerBias = -Math.abs(col - (COLS-1)/2) * 2;
+    return mergeScore - maxH*14 - bump*4 + centerBias;
+  };
+
   /* ============ input ============ */
   var activeBoards = []; // {board, keys:{left,right,down,rotateCW,rotateCCW,drop,hold}}
   var paused = false;
+  var activePlayback = null;
 
   function keyDownForBoard(entry, code, repeat){
     var k = entry.keys;
@@ -1325,7 +1806,7 @@
       if(!repeat){ b.movePiece(1); b.dasDir=1; b.dasTimer=DAS_DELAY; b.dasFirstDone=false; }
       return true;
     }
-    if(code === k.down){ b.softDropping = true; return true; }
+    if(code === k.down){ if(!b.softDropping) b.recordInput('softstart'); b.softDropping = true; return true; }
     if(code === k.rotateCW){ if(!repeat) b.rotatePiece(1); return true; }
     if(k.rotateCCW && code === k.rotateCCW){ if(!repeat) b.rotatePiece(-1); return true; }
     if(code === k.drop){ if(!repeat) b.hardDrop(); return true; }
@@ -1338,7 +1819,7 @@
     var b = entry.board;
     if(code === k.left && b.dasDir===-1) b.dasDir = 0;
     if(code === k.right && b.dasDir===1) b.dasDir = 0;
-    if(code === k.down) b.softDropping = false;
+    if(code === k.down){ if(b.softDropping) b.recordInput('softstop'); b.softDropping = false; }
   }
 
   document.addEventListener('keydown', function(e){
@@ -1367,7 +1848,19 @@
     var dt = Math.min(80, ts - lastTs);
     lastTs = ts;
     if(!paused){
-      activeBoards.forEach(function(entry){ entry.board.update(dt); });
+      // activeBoards may list the same board twice (e.g. solo mode accepting both P1
+      // and P2 keymaps on one board) — dedupe so update(dt) never runs twice per frame.
+      var tickedBoards = [];
+      activeBoards.forEach(function(entry){
+        if(tickedBoards.indexOf(entry.board) === -1){
+          tickedBoards.push(entry.board);
+          entry.board.update(dt);
+        }
+      });
+    }
+    if(activePlayback && activePlayback.playing){
+      activePlayback.tick(dt);
+      activePlayback.board.update(dt);
     }
     requestAnimationFrame(gameLoop);
   }
@@ -1396,8 +1889,16 @@
   document.getElementById('btn-resume').addEventListener('click', togglePause);
   document.getElementById('btn-pause-solo').addEventListener('click', function(){ if(isGameScreenActive()) togglePause(); });
   document.getElementById('btn-pause-versus').addEventListener('click', function(){ if(isGameScreenActive()) togglePause(); });
+  function leaveOnlineIfNeeded(){
+    if(vsIsOnline){
+      if(socket) socket.emit('return_to_lobby');
+      clearInterval(onlineSyncInterval);
+      vsIsOnline = false;
+    }
+  }
   document.getElementById('btn-pause-quit').addEventListener('click', function(){
     forceUnpause();
+    leaveOnlineIfNeeded();
     activeBoards = [];
     renderMenuStats();
     showScreen('screen-menu');
@@ -1432,56 +1933,159 @@
 
   /* ============ SOLO ============ */
   var soloBoard = new Board('solo', document.getElementById('solo-board'), document.getElementById('solo-next'), document.getElementById('solo-hold'), document.getElementById('solo-notice'));
+  var currentSoloMode = 'marathon';
+
+  function saveReplayEntry(mode, board){
+    if(!board.recording || !board.recording.length) return null;
+    var entry = {
+      id: 'r' + Date.now(),
+      mode: mode, difficulty: settings.difficulty, luck: settings.luck,
+      seed: board.seed, log: board.recording, goalPops: board.goalPops,
+      score: board.score, chain: board.maxChain, level: board.level,
+      timeMs: board.timeElapsedMs, endReason: board.endReason, date: Date.now()
+    };
+    replays.unshift(entry);
+    replays = replays.slice(0, MAX_REPLAYS);
+    saveReplays(replays);
+    return entry;
+  }
 
   function updateSoloBadge(){
     var badge = document.getElementById('solo-mode-badge');
     var names = {easy:'かんたん', normal:'ふつう', hard:'むずかしい'};
-    badge.textContent = '合体スコアアタック・' + names[settings.difficulty] + (settings.luck ? '・運ゲー' : '');
+    var modeInfo = MODES[currentSoloMode];
+    badge.textContent = modeInfo.badge + '・' + names[settings.difficulty] + (settings.luck ? '・運ゲー' : '');
     badge.className = 'mode-badge' + (settings.luck ? ' luck' : '');
-    var best = records.solo[recordKey()];
-    document.getElementById('solo-best-inline').textContent = best ? best.score : 0;
+    var best = (rankings[rankingKey(currentSoloMode, settings.difficulty, settings.luck)] || [])[0];
+    var bestText = '-';
+    if(best) bestText = modeInfo.lowerIsBetter ? formatTimeMs(best.value) : best.value;
+    document.getElementById('solo-best-inline').textContent = bestText;
   }
 
-  function startSolo(){
+  function startSolo(mode){
+    currentSoloMode = mode;
     showScreen('screen-solo');
     forceUnpause();
     updateSoloBadge();
     soloBoard.onResolved = function(result){ soloBoard.proceedToSpawnOrGarbageDrop(0); };
-    soloBoard.onGameOver = function(){ finishSolo(); };
+    soloBoard.onGameOver = function(reason){ finishSolo(reason); };
     activeBoards = [
       { board: soloBoard, keys: P1_KEYS },
       { board: soloBoard, keys: P2_KEYS }
     ];
-    runCountdown(function(){ soloBoard.start(); });
+    runCountdown(function(){ soloBoard.start({ mode: mode, record: true, goalPops: settings.timeAttackGoal }); });
   }
 
-  function finishSolo(){
+  function finishSolo(reason){
     activeBoards = [];
-    var key = recordKey();
-    var prev = records.solo[key];
-    var isNewScore = !prev || soloBoard.score > prev.score;
-    var isNewChain = !prev || soloBoard.maxChain > prev.chain;
-    var isNewLevel = !prev || soloBoard.level > (prev.level||1);
-    records.solo[key] = {
-      score: Math.max(soloBoard.score, prev ? prev.score : 0),
-      chain: Math.max(soloBoard.maxChain, prev ? prev.chain : 0),
-      level: Math.max(soloBoard.level, prev ? (prev.level||1) : 1)
-    };
-    saveRecords(records);
+    var mode = currentSoloMode;
+    var modeInfo = MODES[mode];
+    var lowerBetter = !!modeInfo.lowerIsBetter;
+    var succeeded = (mode !== 'time') || (reason === 'goal');
+    var value = lowerBetter ? soloBoard.timeElapsedMs : soloBoard.score;
+    var qualifies = succeeded && qualifiesForRanking(mode, settings.difficulty, settings.luck, value);
+    var replayEntry = saveReplayEntry(mode, soloBoard);
+
+    var titleText = 'ゲームオーバー';
+    if(mode === 'time') titleText = succeeded ? 'クリア！' : '未達成…（上端に到達）';
+    else if(mode === 'ultra' && reason === 'timeup') titleText = 'タイムアップ！';
+
+    var diffNames = {easy:'かんたん',normal:'ふつう',hard:'むずかしい'};
+    var statRows =
+      '<div class="stat-box"><div class="v">' + (lowerBetter ? formatTimeMs(value) : soloBoard.score) + '</div><div class="l">' + (lowerBetter?'タイム':'スコア') + '</div></div>' +
+      '<div class="stat-box"><div class="v">' + soloBoard.maxChain + '</div><div class="l">最大連鎖</div></div>' +
+      '<div class="stat-box"><div class="v">Lv.' + soloBoard.level + '</div><div class="l">到達レベル</div></div>';
+    if(mode === 'time'){
+      statRows += '<div class="stat-box"><div class="v">' + soloBoard.popCount + '/' + soloBoard.goalPops + '</div><div class="l">ポップ数</div></div>';
+    }
 
     var panel = document.getElementById('result-panel');
     panel.innerHTML =
-      '<div class="result-title">ゲームオーバー' + (isNewScore ? '<span class="record-flag">NEW RECORD</span>' : '') + '</div>' +
-      '<div class="result-sub">難易度: ' + ({easy:'かんたん',normal:'ふつう',hard:'むずかしい'})[settings.difficulty] + (settings.luck?'　/　運ゲーモード ON':'　/　運ゲーモード OFF') + '</div>' +
-      '<div class="stat-grid">' +
-        '<div class="stat-box"><div class="v">' + soloBoard.score + '</div><div class="l">スコア</div></div>' +
-        '<div class="stat-box"><div class="v">' + soloBoard.maxChain + '</div><div class="l">最大連鎖' + (isNewChain?' 🏆':'') + '</div></div>' +
-        '<div class="stat-box"><div class="v">Lv.' + soloBoard.level + '</div><div class="l">到達レベル' + (isNewLevel?' 🏆':'') + '</div></div>' +
-      '</div>';
+      '<div class="result-title">' + titleText + (qualifies ? '<span class="record-flag">RANK IN!</span>' : '') + '</div>' +
+      '<div class="result-sub">' + modeInfo.label + '　/　難易度: ' + diffNames[settings.difficulty] + (settings.luck?'　/　運ゲーモード ON':'　/　運ゲーモード OFF') + '</div>' +
+      '<div class="stat-grid">' + statRows + '</div>' +
+      (qualifies ?
+        '<div class="panel" style="margin-top:14px;">' +
+          '<p class="section-label">ランキングに登録</p>' +
+          '<input type="text" id="rank-name-input" maxlength="12" value="' + (settings.playerName||'').replace(/"/g,'&quot;') + '" placeholder="名無し" style="width:100%; padding:10px 12px; margin-bottom:10px; background:rgba(255,255,255,.04); border:1px solid var(--panel-border); border-radius:10px; color:var(--text); font-size:.9rem;">' +
+          '<div class="btn small primary" id="btn-rank-submit" style="margin-bottom:0;"><div>登録する</div><span class="arrow">→</span></div>' +
+        '</div>' : '') +
+      (replayEntry ?
+        '<div class="btn small ghost" id="btn-save-replay-note" style="margin-top:14px; cursor:default;"><div>💾 このプレイをリプレイに保存しました</div></div>' : '');
     showScreen('screen-result');
     lastResultAction = 'solo';
     renderMenuStats();
+
+    if(qualifies){
+      document.getElementById('btn-rank-submit').addEventListener('click', function(){
+        var input = document.getElementById('rank-name-input');
+        var name = input.value.trim() || '名無し';
+        settings.playerName = name;
+        saveSettings(settings);
+        addRankingEntry(mode, settings.difficulty, settings.luck, name, value, { chain: soloBoard.maxChain, level: soloBoard.level });
+        submitWorldRecord(modeInfo.worldMode, value, soloBoard.score, soloBoard.maxChain, !!lowerBetter);
+        updateSoloBadge();
+        renderMenuStats();
+        var btn = document.getElementById('btn-rank-submit');
+        btn.innerHTML = '<div>登録しました ✓</div>';
+        btn.style.pointerEvents = 'none';
+        btn.style.opacity = '.7';
+      });
+    }
   }
+
+  /* ============ REPLAY VIEWER ============ */
+  var replayBoard = new Board('replay', document.getElementById('replay-board'), document.getElementById('replay-next'), document.getElementById('replay-hold'), document.getElementById('replay-notice'));
+  var replayTimeInterval = null;
+  var replaySettingsBackup = null;
+
+  function updateReplayTimeHud(){
+    var el = document.getElementById('replay-view-time');
+    if(el) el.textContent = formatTimeMs(replayBoard.timeElapsedMs);
+  }
+
+  function openReplay(entry){
+    showScreen('screen-replay-view');
+    document.getElementById('replay-view-badge').textContent = MODES[entry.mode].label + '・' + {easy:'かんたん',normal:'ふつう',hard:'むずかしい'}[entry.difficulty];
+    // Swap global settings to the replay's own luck/difficulty for its whole viewing
+    // session (spawnMax()/randomPiece() read the global settings on every future spawn,
+    // not just at start()) — restored in stopReplay() when the viewer closes.
+    replaySettingsBackup = { luck: settings.luck, difficulty: settings.difficulty };
+    settings.luck = entry.luck; settings.difficulty = entry.difficulty;
+    replayBoard.onGameOver = function(){ /* let it just sit on the final frame */ };
+    replayBoard.onResolved = function(result){ replayBoard.proceedToSpawnOrGarbageDrop(0); };
+    replayBoard.start({ mode: entry.mode, seed: entry.seed, record: false, goalPops: entry.goalPops });
+    activePlayback = new PlaybackController(replayBoard, entry.log);
+    document.getElementById('btn-replay-playpause').textContent = '⏸ 一時停止';
+    document.getElementById('btn-replay-speed').textContent = '1x速度';
+    activePlayback.speed = 1;
+    clearInterval(replayTimeInterval);
+    replayTimeInterval = setInterval(updateReplayTimeHud, 100);
+  }
+
+  function stopReplay(){
+    activePlayback = null;
+    clearInterval(replayTimeInterval);
+    replayTimeInterval = null;
+    if(replaySettingsBackup){
+      settings.luck = replaySettingsBackup.luck;
+      settings.difficulty = replaySettingsBackup.difficulty;
+      replaySettingsBackup = null;
+    }
+  }
+
+  document.getElementById('btn-replay-playpause').addEventListener('click', function(){
+    if(!activePlayback) return;
+    activePlayback.playing = !activePlayback.playing;
+    this.textContent = activePlayback.playing ? '⏸ 一時停止' : '▶ 再生';
+  });
+  document.getElementById('btn-replay-speed').addEventListener('click', function(){
+    if(!activePlayback) return;
+    var speeds = [1,2,4,0.5];
+    var idx = speeds.indexOf(activePlayback.speed);
+    activePlayback.speed = speeds[(idx+1) % speeds.length];
+    this.textContent = activePlayback.speed + 'x速度';
+  });
 
   /* ============ VERSUS ============ */
   var vsBoardP1 = new Board('p1', document.getElementById('vs-board-p1'), document.getElementById('vs-next-p1'), document.getElementById('vs-hold-p1'), document.getElementById('vs-notice-p1'));
@@ -1513,13 +2117,28 @@
   function updateVsBadge(){
     var badge = document.getElementById('vs-mode-badge');
     var names = {easy:'かんたん', normal:'ふつう', hard:'むずかしい'};
-    badge.textContent = 'おじゃま合戦・' + names[settings.difficulty] + (settings.luck ? '・運ゲー' : '');
+    var tallyEl = document.getElementById('vs-mode-tally');
+    if(vsIsAi){
+      badge.textContent = 'CPU対戦・' + names[settings.difficulty] + (settings.luck ? '・運ゲー' : '');
+      if(tallyEl) tallyEl.innerHTML = 'あなた <span id="vs-tally-p1">0</span>勝 - <span id="vs-tally-p2">0</span>勝 CPU';
+    } else {
+      badge.textContent = 'おじゃま合戦・' + names[settings.difficulty] + (settings.luck ? '・運ゲー' : '');
+      if(tallyEl) tallyEl.innerHTML = 'P1 <span id="vs-tally-p1">0</span>勝 - <span id="vs-tally-p2">0</span>勝 P2';
+    }
     badge.className = 'mode-badge' + (settings.luck ? ' luck' : '');
-    document.getElementById('vs-tally-p1').textContent = records.versus.p1Wins;
-    document.getElementById('vs-tally-p2').textContent = records.versus.p2Wins;
+    document.getElementById('vs-tally-p1').textContent = vsIsAi ? (records.versus.aiWins||0) : records.versus.p1Wins;
+    document.getElementById('vs-tally-p2').textContent = vsIsAi ? (records.versus.aiLosses||0) : records.versus.p2Wins;
+    document.getElementById('vs-name-p1').textContent = 'プレイヤー1';
+    document.getElementById('vs-name-p2').textContent = vsIsAi ? 'CPU' : 'プレイヤー2';
+    document.getElementById('vs-keymap-p2').textContent = vsIsAi ? 'CPUが自動プレイします' : '← → 移動 / ↓ ソフト / Z X 回転 / ↑ ハード / Shift ホールド';
   }
 
-  function startVersus(){
+  var vsIsAi = false;
+  var vsAiDifficulty = 'normal';
+
+  function startVersus(aiDifficulty){
+    vsIsAi = !!aiDifficulty;
+    vsAiDifficulty = aiDifficulty || 'normal';
     showScreen('screen-versus');
     forceUnpause();
     updateVsBadge();
@@ -1531,14 +2150,18 @@
     vsBoardP2.onResolved = makeVsResolvedHandler(vsBoardP2, vsBoardP1, 'p1', 'p2');
     vsBoardP1.onGameOver = function(){ handleVsGameOver('p1'); };
     vsBoardP2.onGameOver = function(){ handleVsGameOver('p2'); };
+    vsBoardP2.ai = null;
 
+    // vsBoardP2 always stays in activeBoards so it keeps ticking (gravity/AI) each frame;
+    // in AI mode it just gets an empty keymap so no keyboard code can ever match it.
     activeBoards = [
       { board: vsBoardP1, keys: P1_KEYS },
-      { board: vsBoardP2, keys: P2_KEYS }
+      { board: vsBoardP2, keys: vsIsAi ? {} : P2_KEYS }
     ];
     runCountdown(function(){
       vsBoardP1.start();
       vsBoardP2.start();
+      if(vsIsAi) vsBoardP2.ai = new AIController(vsBoardP2, vsAiDifficulty);
     });
   }
 
@@ -1548,41 +2171,257 @@
     activeBoards = [];
     var winnerId = loserId==='p1' ? 'p2' : 'p1';
     records.versus.matches++;
-    if(winnerId==='p1') records.versus.p1Wins++; else records.versus.p2Wins++;
+    if(vsIsAi){
+      if(winnerId==='p1') records.versus.aiWins = (records.versus.aiWins||0)+1;
+      else records.versus.aiLosses = (records.versus.aiLosses||0)+1;
+    } else {
+      if(winnerId==='p1') records.versus.p1Wins++; else records.versus.p2Wins++;
+    }
     saveRecords(records);
 
     var s1 = vsBoardP1.score, s2 = vsBoardP2.score;
-    var resultText = (winnerId==='p1' ? 'プレイヤー1' : 'プレイヤー2') + ' の勝利！';
+    var p2Label = vsIsAi ? 'CPU' : 'プレイヤー2';
+    var resultText = (winnerId==='p1' ? (vsIsAi?'あなた':'プレイヤー1') : p2Label) + ' の勝利！';
     var winnerClassP1 = winnerId==='p1' ? 'winner' : '';
     var winnerClassP2 = winnerId==='p2' ? 'winner' : '';
+    var tallyLine = vsIsAi
+      ? ((records.versus.aiWins||0) + ' 勝 - ' + (records.versus.aiLosses||0) + ' 敗　（対CPU通算）')
+      : (records.versus.p1Wins + ' 勝 - ' + records.versus.draws + ' 分 - ' + records.versus.p2Wins + ' 勝');
 
     var panel = document.getElementById('result-panel');
     panel.innerHTML =
       '<div class="result-title">' + resultText + '</div>' +
       '<div class="result-sub">難易度: ' + ({easy:'かんたん',normal:'ふつう',hard:'むずかしい'})[settings.difficulty] + (settings.luck?'　/　運ゲーモード ON':'　/　運ゲーモード OFF') + '（先に積みあがった方が敗北）</div>' +
       '<div class="vs-compare">' +
-        '<div class="vside ' + winnerClassP1 + '"><div class="name" style="color:var(--cyan); font-weight:700; font-size:.85rem;">プレイヤー1</div><div class="num">' + s1 + '</div></div>' +
+        '<div class="vside ' + winnerClassP1 + '"><div class="name" style="color:var(--cyan); font-weight:700; font-size:.85rem;">' + (vsIsAi?'あなた':'プレイヤー1') + '</div><div class="num">' + s1 + '</div></div>' +
         '<div class="vslabel">VS</div>' +
-        '<div class="vside ' + winnerClassP2 + '"><div class="name" style="color:var(--purple); font-weight:700; font-size:.85rem;">プレイヤー2</div><div class="num">' + s2 + '</div></div>' +
+        '<div class="vside ' + winnerClassP2 + '"><div class="name" style="color:var(--purple); font-weight:700; font-size:.85rem;">' + p2Label + '</div><div class="num">' + s2 + '</div></div>' +
       '</div>' +
       '<div class="stat-grid">' +
-        '<div class="stat-box"><div class="v">' + vsBoardP1.maxChain + '</div><div class="l">P1 最大連鎖</div></div>' +
-        '<div class="stat-box"><div class="v">' + vsBoardP2.maxChain + '</div><div class="l">P2 最大連鎖</div></div>' +
+        '<div class="stat-box"><div class="v">' + vsBoardP1.maxChain + '</div><div class="l">' + (vsIsAi?'あなた':'P1') + ' 最大連鎖</div></div>' +
+        '<div class="stat-box"><div class="v">' + vsBoardP2.maxChain + '</div><div class="l">' + p2Label + ' 最大連鎖</div></div>' +
       '</div>' +
-      '<div class="stat-box" style="margin-top:10px;"><div class="v" style="font-size:1rem;">' + records.versus.p1Wins + ' 勝 - ' + records.versus.draws + ' 分 - ' + records.versus.p2Wins + ' 勝</div><div class="l">通算成績（P1 - 引分 - P2）</div></div>';
+      '<div class="stat-box" style="margin-top:10px;"><div class="v" style="font-size:1rem;">' + tallyLine + '</div><div class="l">通算成績</div></div>';
     showScreen('screen-result');
-    lastResultAction = 'versus';
+    lastResultAction = vsIsAi ? 'versus-ai' : 'versus';
     renderMenuStats();
   }
 
+  /* ============ online multiplayer ============ */
+  var ONLINE_LS_NAME = 'mergeChain_online_name';
+  var ONLINE_LS_CODE = 'mergeChain_online_code';
+  var socket = null;
+  var onlineLoggedIn = false;
+  var onlineMyName = '';
+  var onlineMatchId = null;
+  var onlineOpponentName = '';
+  var vsIsOnline = false;
+
+  Board.prototype.getSnapshot = function(){
+    return {
+      blocks: this.blocks.map(function(b){ return [b.row, b.col, b.number, b.type, b.bonus?1:0]; }),
+      score: this.score, level: this.level, chain: this.maxChain
+    };
+  };
+  Board.prototype.renderMirrorSnapshot = function(snapshot){
+    if(!snapshot) return;
+    this.boardEl.querySelectorAll('.blk').forEach(function(el){ el.remove(); });
+    this.blocks = [];
+    var self = this;
+    (snapshot.blocks||[]).forEach(function(b){
+      var d = { number:b[2], type:b[3], bonus: !!b[4] };
+      var el = self.makeEl(d);
+      self.positionEl(el, b[0], b[1]);
+      self.blocks.push({ id: nextUid(), row:b[0], col:b[1], number:b[2], type:b[3], bonus:!!b[4], el:el });
+    });
+    this.score = snapshot.score||0;
+    this.displayScore = this.score;
+    this.level = snapshot.level||1;
+    this.maxChain = snapshot.chain||0;
+    this.updateScoreHud();
+    this.updateLevelHud();
+  };
+
+  function initOnlineSocket(){
+    if(window.socket) return;
+    if(typeof io !== 'function'){
+      document.getElementById('online-login-status').textContent = 'サーバーに接続できません（node server.js 経由でこのページを開いてください）';
+      return;
+    }
+    window.socket = io();
+    socket = window.socket;
+
+    document.getElementById('online-name-input').value = localStorage.getItem(ONLINE_LS_NAME) || '';
+    document.getElementById('online-code-input').value = localStorage.getItem(ONLINE_LS_CODE) || '';
+
+    socket.on('connect', function(){
+      var n = localStorage.getItem(ONLINE_LS_NAME), c = localStorage.getItem(ONLINE_LS_CODE);
+      if(n && c) doOnlineLogin(n, c, true);
+    });
+    socket.on('match_found', function(data){
+      onlineMatchId = data.matchId;
+      onlineOpponentName = data.opponentName;
+      document.getElementById('online-matching-status').style.display = 'none';
+      socket.emit('match_ready', { matchId: onlineMatchId, gameType: 'mergechain' });
+    });
+    socket.on('start_countdown', function(data){
+      showScreen('screen-versus');
+      forceUnpause();
+      runCountdown(function(){ startOnlineMatch(data.boardSeed, onlineOpponentName); });
+    });
+    socket.on('opponent_action', function(data){
+      if(!vsIsOnline || data.gameType !== 'mergechain') return;
+      if(data.action === 'sync'){
+        vsBoardP2.renderMirrorSnapshot(data.payload);
+      } else if(data.action === 'attack'){
+        pendingGarbage.p1 += (data.payload && data.payload.amount) || 0;
+        updateGarbageIndicator('p1');
+      }
+    });
+    socket.on('game_result', function(data){ handleOnlineResult(data); });
+    socket.on('rating_update', function(data){ onlineLastRatingDelta = data; });
+    socket.on('world_ranking_data', function(data){ renderWorldRanking(data); });
+    socket.on('online_count', function(){});
+  }
+
+  function doOnlineLogin(name, code, silent){
+    if(!name || !code) return;
+    initOnlineSocket();
+    if(!socket) return;
+    socket.emit('login', { code: code, name: name }, function(res){
+      var statusEl = document.getElementById('online-login-status');
+      if(res && res.success){
+        onlineLoggedIn = true;
+        onlineMyCode = code;
+        onlineMyName = name;
+        localStorage.setItem(ONLINE_LS_NAME, name);
+        localStorage.setItem(ONLINE_LS_CODE, code);
+        statusEl.textContent = 'ログイン済み: ' + name;
+        document.getElementById('online-match-panel').style.display = 'block';
+      } else if(!silent){
+        statusEl.textContent = res ? res.message : '接続に失敗しました';
+      }
+    });
+  }
+
+  function makeOnlineResolvedHandler(){
+    return function(result){
+      var outgoing = result.chain>0 ? Math.floor(result.score / GARBAGE_DIVISOR) : 0;
+      var pending = pendingGarbage.p1;
+      var offset = Math.min(outgoing, pending);
+      pending -= offset; outgoing -= offset;
+      pendingGarbage.p1 = 0;
+      updateGarbageIndicator('p1');
+      if(outgoing > 0 && socket && onlineMatchId){
+        socket.emit('game_action', { matchId: onlineMatchId, action:'attack', payload:{ amount: outgoing }, gameType:'mergechain' });
+      }
+      vsBoardP1.proceedToSpawnOrGarbageDrop(pending);
+    };
+  }
+
+  var onlineSyncInterval = null;
+  var onlineLastRatingDelta = null;
+
+  function startOnlineMatch(boardSeed, opponentName){
+    vsIsAi = false; vsIsOnline = true; vsFinished = false;
+    document.getElementById('vs-mode-badge').textContent = 'オンライン対戦 vs ' + opponentName;
+    document.getElementById('vs-mode-badge').className = 'mode-badge';
+    document.getElementById('vs-mode-tally').textContent = '';
+    document.getElementById('vs-name-p1').textContent = settings.playerName || 'あなた';
+    document.getElementById('vs-name-p2').textContent = opponentName || '対戦相手';
+    document.getElementById('vs-keymap-p2').textContent = 'オンライン対戦相手（自分の盤面のみ操作）';
+    pendingGarbage = { p1:0, p2:0 };
+    updateGarbageIndicator('p1'); updateGarbageIndicator('p2');
+    onlineLastRatingDelta = null;
+
+    vsBoardP1.onResolved = makeOnlineResolvedHandler();
+    vsBoardP1.onGameOver = function(){
+      if(vsFinished) return;
+      vsFinished = true;
+      activeBoards = [];
+      clearInterval(onlineSyncInterval);
+      if(socket && onlineMatchId) socket.emit('game_over', { matchId: onlineMatchId });
+      var panel = document.getElementById('result-panel');
+      panel.innerHTML = '<div class="result-title">結果を待っています…</div><div class="result-sub">対戦相手の終了を待機中</div>';
+      showScreen('screen-result');
+    };
+    vsBoardP2.onResolved = null;
+    vsBoardP2.onGameOver = null;
+    vsBoardP2.ai = null;
+
+    activeBoards = [
+      { board: vsBoardP1, keys: P1_KEYS },
+      { board: vsBoardP1, keys: P2_KEYS }
+    ];
+    vsBoardP1.start({ mode:'marathon', seed: boardSeed });
+    vsBoardP2.reset();
+
+    clearInterval(onlineSyncInterval);
+    onlineSyncInterval = setInterval(function(){
+      if(!vsIsOnline || vsFinished || !socket || !onlineMatchId) return;
+      socket.emit('game_action', { matchId: onlineMatchId, action:'sync', payload: vsBoardP1.getSnapshot(), gameType:'mergechain' });
+    }, 250);
+  }
+
+  function handleOnlineResult(data){
+    if(!vsIsOnline) return;
+    activeBoards = [];
+    clearInterval(onlineSyncInterval);
+    var win = data.result === 'win';
+    var reasonText = { opponent_game_over:'相手が積みあがりました', game_over:'積みあがりました', opponent_left:'相手が退出しました', left_match:'退出しました', disconnect:'通信が切断されました' }[data.reason] || '';
+    var ratingLine = onlineLastRatingDelta ? ('レーティング ' + (onlineLastRatingDelta.delta>=0?'+':'') + onlineLastRatingDelta.delta + '（現在 ' + onlineLastRatingDelta.rating + '）') : '';
+    var panel = document.getElementById('result-panel');
+    panel.innerHTML =
+      '<div class="result-title">' + (win ? 'あなたの勝利！' : 'あなたの敗北…') + '</div>' +
+      '<div class="result-sub">' + reasonText + '</div>' +
+      '<div class="stat-grid">' +
+        '<div class="stat-box"><div class="v">' + vsBoardP1.score + '</div><div class="l">あなたのスコア</div></div>' +
+        '<div class="stat-box"><div class="v">' + vsBoardP1.maxChain + '</div><div class="l">最大連鎖</div></div>' +
+      '</div>' +
+      (ratingLine ? '<div class="stat-box" style="margin-top:10px;"><div class="v" style="font-size:1rem;">' + ratingLine + '</div><div class="l">オンラインレーティング</div></div>' : '');
+    showScreen('screen-result');
+    lastResultAction = 'versus-online';
+  }
+
+  requestWorldRanking = function(mode, lowerIsBetter){
+    initOnlineSocket();
+    if(!socket){ renderWorldRanking({ mode:mode, top:[], myRank:null, myData:null }); return; }
+    if(socket.connected){ socket.emit('get_world_ranking', { mode: mode, lowerIsBetter: !!lowerIsBetter }); }
+    else socket.once('connect', function(){ socket.emit('get_world_ranking', { mode: mode, lowerIsBetter: !!lowerIsBetter }); });
+  };
+  submitWorldRecord = function(mode, value, score, chain, lowerIsBetter){
+    if(!socket || !onlineLoggedIn) return;
+    socket.emit('register_world_record', { mode: mode, value: value, score: score, lines: chain, timeMs: value, lowerIsBetter: !!lowerIsBetter });
+  };
+
+  document.getElementById('btn-online-login').addEventListener('click', function(){
+    var name = document.getElementById('online-name-input').value.trim();
+    var code = document.getElementById('online-code-input').value.trim();
+    if(!name || !code){ document.getElementById('online-login-status').textContent = '名前とコードを入力してください'; return; }
+    doOnlineLogin(name, code, false);
+  });
+  document.getElementById('btn-online-random').addEventListener('click', function(){
+    if(!onlineLoggedIn || !socket) return;
+    socket.emit('join_random_match');
+    document.getElementById('online-matching-status').style.display = 'block';
+  });
+  document.getElementById('btn-online-cancel').addEventListener('click', function(){
+    if(socket) socket.emit('cancel_random_match');
+    document.getElementById('online-matching-status').style.display = 'none';
+  });
+  document.getElementById('btn-online-lobby-back').addEventListener('click', function(){
+    if(socket) socket.emit('cancel_random_match');
+    showScreen('screen-menu');
+  });
+
   /* ============ menu stats ============ */
   function renderMenuStats(){
-    var best = records.solo[recordKey()];
+    var best = (rankings[rankingKey('marathon', settings.difficulty, settings.luck)] || [])[0];
     var v = records.versus;
     var el = document.getElementById('menu-stats');
     el.innerHTML =
-      '<div class="stat-box"><div class="v">' + (best ? best.score : 0) + '</div><div class="l">ベストスコア（現設定）</div></div>' +
-      '<div class="stat-box"><div class="v">' + (best ? best.chain : 0) + '</div><div class="l">最大連鎖（現設定）</div></div>' +
+      '<div class="stat-box"><div class="v">' + (best ? best.value : 0) + '</div><div class="l">マラソン ベストスコア</div></div>' +
+      '<div class="stat-box"><div class="v">' + (best && best.extra ? best.extra.chain : 0) + '</div><div class="l">マラソン 最大連鎖</div></div>' +
       '<div class="stat-box"><div class="v">' + v.p1Wins + ' - ' + v.p2Wins + '</div><div class="l">対戦成績 P1-P2</div></div>' +
       '<div class="stat-box"><div class="v">' + v.matches + '</div><div class="l">対戦回数</div></div>';
   }
@@ -1594,6 +2433,7 @@
     });
     document.getElementById('toggle-luck').checked = settings.luck;
     document.getElementById('toggle-sound').checked = !settings.mute;
+    document.getElementById('input-player-name').value = settings.playerName || '';
   }
   document.querySelectorAll('#seg-difficulty button').forEach(function(b){
     b.addEventListener('click', function(){
@@ -1613,17 +2453,161 @@
     saveSettings(settings);
     if(!settings.mute){ ensureAudio(); }
   });
+  document.getElementById('input-player-name').addEventListener('change', function(e){
+    settings.playerName = e.target.value.trim().slice(0,12);
+    saveSettings(settings);
+  });
+
+  /* ============ mode select (solo) ============ */
+  function renderTimeGoalSeg(){
+    document.querySelectorAll('#seg-timegoal button').forEach(function(b){
+      b.classList.toggle('active', Number(b.dataset.v) === settings.timeAttackGoal);
+    });
+  }
+  document.querySelectorAll('#seg-timegoal button').forEach(function(b){
+    b.addEventListener('click', function(e){
+      e.stopPropagation();
+      settings.timeAttackGoal = Number(b.dataset.v);
+      saveSettings(settings);
+      renderTimeGoalSeg();
+    });
+  });
+  document.querySelectorAll('#screen-mode-select [data-mode]').forEach(function(el){
+    el.addEventListener('click', function(){
+      ensureAudio();
+      startSolo(el.dataset.mode);
+    });
+  });
+  document.getElementById('btn-mode-select-back').addEventListener('click', function(){ showScreen('screen-menu'); });
+
+  /* ============ ranking screen ============ */
+  var rankModeOrder = ['marathon','free_marathon','master','time','ultra'];
+  var currentRankMode = 'marathon';
+  var currentRankDiff = 'normal';
+  var currentRankSource = 'local';
+
+  function renderRankTabs(){
+    var modeTabs = document.getElementById('rank-mode-tabs');
+    modeTabs.innerHTML = '';
+    rankModeOrder.forEach(function(m){
+      var b = document.createElement('button');
+      b.textContent = MODES[m].label;
+      b.className = m===currentRankMode ? 'active' : '';
+      b.addEventListener('click', function(){ currentRankMode = m; renderRankScreen(); });
+      modeTabs.appendChild(b);
+    });
+    var diffTabs = document.getElementById('rank-diff-tabs');
+    diffTabs.innerHTML = '';
+    [['easy','かんたん'],['normal','ふつう'],['hard','むずかしい']].forEach(function(pair){
+      var b = document.createElement('button');
+      b.textContent = pair[1];
+      b.className = pair[0]===currentRankDiff ? 'active' : '';
+      b.addEventListener('click', function(){ currentRankDiff = pair[0]; renderRankScreen(); });
+      diffTabs.appendChild(b);
+    });
+    document.querySelectorAll('#rank-source-tabs button').forEach(function(b){
+      b.classList.toggle('active', b.dataset.src === currentRankSource);
+    });
+  }
+
+  function renderRankScreen(){
+    renderRankTabs();
+    var list = document.getElementById('rank-list');
+    var modeInfo = MODES[currentRankMode];
+    if(currentRankSource === 'world'){
+      list.innerHTML = '<div class="empty-note">読み込み中…</div>';
+      requestWorldRanking(modeInfo.worldMode, !!modeInfo.lowerIsBetter);
+      return;
+    }
+    var entries = rankings[rankingKey(currentRankMode, currentRankDiff, false)] || [];
+    if(!entries.length){ list.innerHTML = '<div class="empty-note">まだ記録がありません</div>'; return; }
+    list.innerHTML = entries.map(function(e, i){
+      return '<div class="list-row"><span class="pos">' + (i+1) + '</span><span class="name">' + escapeHtml(e.name) + '</span><span class="value">' +
+        (modeInfo.lowerIsBetter ? formatTimeMs(e.value) : e.value) + '</span></div>';
+    }).join('');
+  }
+
+  function renderWorldRanking(data){
+    if(currentRankSource !== 'world' || !data || data.mode !== MODES[currentRankMode].worldMode) return;
+    var list = document.getElementById('rank-list');
+    var modeInfo = MODES[currentRankMode];
+    if(!data.top || !data.top.length){ list.innerHTML = '<div class="empty-note">まだ世界記録がありません（オンラインにログインすると登録できます）</div>'; return; }
+    list.innerHTML = data.top.map(function(e){
+      var mine = onlineMyCode && e.code === onlineMyCode;
+      return '<div class="list-row' + (mine?' me':'') + '"><span class="pos">' + e.rank + '</span><span class="name">' + escapeHtml(e.name) + '</span><span class="value">' +
+        (modeInfo.lowerIsBetter ? formatTimeMs(e.value) : e.value) + '</span></div>';
+    }).join('');
+  }
+
+  function escapeHtml(s){ return String(s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+
+  document.querySelectorAll('#rank-source-tabs button').forEach(function(b){
+    b.addEventListener('click', function(){ currentRankSource = b.dataset.src; renderRankScreen(); });
+  });
+  document.getElementById('btn-go-ranking').addEventListener('click', function(){ renderRankScreen(); showScreen('screen-ranking'); });
+  document.getElementById('btn-ranking-back').addEventListener('click', function(){ showScreen('screen-menu'); });
+
+  /* ============ replay list ============ */
+  function renderReplayList(){
+    var list = document.getElementById('replay-list');
+    if(!replays.length){ list.innerHTML = '<div class="empty-note">保存されたリプレイはありません</div>'; return; }
+    var diffNames = {easy:'かんたん',normal:'ふつう',hard:'むずかしい'};
+    list.innerHTML = replays.map(function(r, i){
+      var d = new Date(r.date);
+      var dateStr = (d.getMonth()+1) + '/' + d.getDate() + ' ' + d.getHours() + ':' + (d.getMinutes()<10?'0':'') + d.getMinutes();
+      var valueStr = MODES[r.mode].lowerIsBetter ? formatTimeMs(r.timeMs) : r.score;
+      return '<div class="list-row" style="cursor:pointer;" data-idx="' + i + '"><span class="pos">' + (i+1) + '</span>' +
+        '<span class="name">' + MODES[r.mode].label + ' ・ ' + diffNames[r.difficulty] + (r.luck?'・運ゲー':'') + '<span class="sub">' + dateStr + '</span></span>' +
+        '<span class="value">' + valueStr + '</span></div>';
+    }).join('');
+    list.querySelectorAll('[data-idx]').forEach(function(el){
+      el.addEventListener('click', function(){ openReplay(replays[Number(el.dataset.idx)]); });
+    });
+  }
+  document.getElementById('btn-go-replays').addEventListener('click', function(){ renderReplayList(); showScreen('screen-replays'); });
+  document.getElementById('btn-replays-back').addEventListener('click', function(){ showScreen('screen-menu'); });
+  document.getElementById('btn-replay-view-back').addEventListener('click', function(){ stopReplay(); showScreen('screen-replays'); });
 
   /* ============ navigation ============ */
   var lastResultAction = 'solo';
 
-  document.getElementById('btn-go-solo').addEventListener('click', function(){ ensureAudio(); startSolo(); });
-  document.getElementById('btn-go-versus').addEventListener('click', function(){ ensureAudio(); startVersus(); });
+  document.getElementById('btn-go-solo').addEventListener('click', function(){ ensureAudio(); renderTimeGoalSeg(); showScreen('screen-mode-select'); });
+  document.getElementById('btn-go-versus').addEventListener('click', function(){ ensureAudio(); showScreen('screen-versus-setup'); });
   document.getElementById('btn-go-settings').addEventListener('click', function(){ renderSettingsUI(); showScreen('screen-settings'); });
   document.getElementById('btn-settings-back').addEventListener('click', function(){ renderMenuStats(); showScreen('screen-menu'); });
-  document.getElementById('btn-result-menu').addEventListener('click', function(){ activeBoards=[]; renderMenuStats(); showScreen('screen-menu'); });
+  document.getElementById('btn-result-menu').addEventListener('click', function(){ leaveOnlineIfNeeded(); activeBoards=[]; renderMenuStats(); showScreen('screen-menu'); });
   document.getElementById('btn-retry').addEventListener('click', function(){
-    if(lastResultAction === 'versus') startVersus(); else startSolo();
+    if(lastResultAction === 'versus') startVersus();
+    else if(lastResultAction === 'versus-ai') startVersus(vsAiDifficulty);
+    else if(lastResultAction === 'versus-online') showScreen('screen-online-lobby');
+    else startSolo(currentSoloMode);
+  });
+
+  /* ============ versus setup ============ */
+  document.getElementById('btn-vs-local').addEventListener('click', function(){ startVersus(); });
+  document.getElementById('btn-vs-ai').addEventListener('click', function(){
+    document.getElementById('ai-diff-panel').style.display = 'block';
+    document.querySelectorAll('#seg-ai-diff button').forEach(function(b){ b.classList.toggle('active', b.dataset.v==='normal'); });
+  });
+  document.querySelectorAll('#seg-ai-diff button').forEach(function(b){
+    b.addEventListener('click', function(){
+      document.querySelectorAll('#seg-ai-diff button').forEach(function(x){ x.classList.remove('active'); });
+      b.classList.add('active');
+    });
+  });
+  document.getElementById('btn-vs-ai-start').addEventListener('click', function(){
+    var diffBtn = document.querySelector('#seg-ai-diff button.active');
+    startVersus(diffBtn ? diffBtn.dataset.v : 'normal');
+  });
+  document.getElementById('btn-vs-online').addEventListener('click', function(){
+    document.getElementById('ai-diff-panel').style.display = 'none';
+    initOnlineSocket();
+    if(onlineLoggedIn) document.getElementById('online-match-panel').style.display = 'block';
+    showScreen('screen-online-lobby');
+  });
+  document.getElementById('btn-versus-setup-back').addEventListener('click', function(){
+    document.getElementById('ai-diff-panel').style.display = 'none';
+    showScreen('screen-menu');
   });
 
   /* ============ init ============ */
