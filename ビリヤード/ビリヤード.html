@@ -4071,13 +4071,9 @@ function updatePhysicsSingleStep(dtFactor, skipVisualUpdate = false) {
                             triggerExplosion(false, hitBomb); // 的球→ボム = 爆発（ファウルなし）
                         }
                     }
-                    // 通常のfirstHitBall記録（ボムへの接触は除外）
-                    if (!firstHitBall) {
-                        if (b1.isCue && !b2.isBomb && b2.num >= 0 && !b2.isCue) firstHitBall = b2;
-                        else if (b2.isCue && !b1.isBomb && b1.num >= 0 && !b1.isCue) firstHitBall = b1;
-                    }
-
                     // ===== スキル「すり抜け」：手球がすでにすり抜け対象にした球、または新たにすり抜ける球は物理衝突をスキップ =====
+                    // firstHitBallの記録より先に判定する。すり抜ける球は実際には衝突していない
+                    // ことにするスキルなので、「最初に当たった球」としてカウントしてはいけない。
                     if (b1.isCue || b2.isCue) {
                         const other = b1.isCue ? b2 : b1;
                         if (phasedThroughBalls.has(other)) { continue; }
@@ -4086,6 +4082,12 @@ function updatePhysicsSingleStep(dtFactor, skipVisualUpdate = false) {
                             phaseThroughRemaining--;
                             continue;
                         }
+                    }
+
+                    // 通常のfirstHitBall記録（ボムへの接触・すり抜けた球は除外）
+                    if (!firstHitBall) {
+                        if (b1.isCue && !b2.isBomb && b2.num >= 0 && !b2.isCue) firstHitBall = b2;
+                        else if (b2.isCue && !b1.isBomb && b1.num >= 0 && !b1.isCue) firstHitBall = b1;
                     }
                 }
 
