@@ -2986,16 +2986,19 @@ function startFreeBall() {
 // 物理シミュレーションは回さず幾何計算だけで判断するため、1手の思考は一瞬で終わる。
 
 const AI_LEVELS = {
-    EASY:   { label: 'やさしい', aimError: 0.045, powerError: 0.22, thinkMs: 1100, spotPick: 10, minCutCos: 0.2,
+    EASY:   { label: 'やさしい', aimError: 0.045, powerError: 0.22, thinkMs: 1100, spotPick: 10, minCutCos: 0.2, commitMinCutCos: 0.2, maxScratchRisk: undefined,
               desc: '狙いが甘く、力加減もばらつきます。' },
-    NORMAL: { label: 'ふつう',   aimError: 0.017, powerError: 0.10, thinkMs: 800,  spotPick: 3,  minCutCos: 0.2,
+    NORMAL: { label: 'ふつう',   aimError: 0.017, powerError: 0.10, thinkMs: 800,  spotPick: 3,  minCutCos: 0.2, commitMinCutCos: 0.2, maxScratchRisk: undefined,
               desc: '素直に一番決めやすい球を狙ってきます。' },
-    HARD:   { label: 'つよい',   aimError: 0.005, powerError: 0.04, thinkMs: 550,  spotPick: 1,  minCutCos: 0.2,
+    HARD:   { label: 'つよい',   aimError: 0.005, powerError: 0.04, thinkMs: 550,  spotPick: 1,  minCutCos: 0.2, commitMinCutCos: 0.2, maxScratchRisk: undefined,
               desc: 'ほぼ狙い通りに撞き、フリーボールの置き場所も吟味します。' },
-    // minCutCos を他レベルより低くし、薄く切らないと入らない球も積極的に狙いにいく
-    // （cutCos は「約何度まで斜めに切れるか」の余弦。0.2なら約78度、0.05なら約87度まで許容する）。
-    PRO:    { label: 'AIプロ',   aimError: 0.0015, powerError: 0.01, thinkMs: 450, spotPick: 1, minCutCos: 0.05,
-              desc: 'ほぼ完璧な精度で撞き、薄いカットや難しい配置も物おじせず狙ってきます。' }
+    // minCutCos は「見えている選択肢」の下限（cutCosの余弦。0.2なら約78度まで）。
+    // commitMinCutCos はそのうち実際に撞きにいく下限で、これを満たさなければ無理に狙わず
+    // 安全球に回す。maxScratchRisk はスクラッチ（手球がそのままポケットへ入る）危険の上限で、
+    // 0にすると衝突直後の手球の進路上にポケットが無い一撃しか撞きにいかない。
+    PRO:    { label: 'AIプロ',   aimError: 0.0008, powerError: 0.005, thinkMs: 500, spotPick: 1, minCutCos: 0.05, commitMinCutCos: 0.85, maxScratchRisk: 0,
+              desc: 'ほぼ完璧な精度で撞き、確実に決められる一撃だけを選びます。' 
+                  + '決め手が無ければ、相手が次を打ちにくい安全球に切り替えます。' }
 };
 
 const AI_PLAYER_NUM = 2;     // AIが担当するプレイヤー番号
@@ -3082,24 +3085,83 @@ function aiAngleToward(fromX, fromZ, toX, toZ) {
 }
 
 // ----- 狙う球の候補 -----
-function aiLegalTargets() {
+// playerNum の手番だとして、今合法な的球を返す（8ボールはグループで変わる）
+function aiLegalTargetsFor(playerNum) {
     const objs = balls.filter(b => b.active && !b.isFalling && !b.isCue && !b.isBomb && !b.isClone);
     if (gameMode === '9BALL') {
         const lowest = getLowestTargetBall();
         return objs.filter(b => b.num === lowest);
     }
-    const group = playerGroup[AI_PLAYER_NUM];
+    const group = playerGroup[playerNum];
     if (!group) return objs.filter(b => b.num !== 8);   // グループ未確定：8番以外ならどれでもよい
     const own = objs.filter(b => group === 'LOW' ? b.num <= 7 : b.num >= 9);
     return own.length ? own : objs.filter(b => b.num === 8);
 }
+function aiLegalTargets() { return aiLegalTargetsFor(AI_PLAYER_NUM); }
+
+// 衝突直後の手球がどちらへ抜けるかを、実際の衝突処理式（residualFactor / BALL_RESTITUTION_CUE）で
+// そのまま再現し、その先の経路上（クッションで1回跳ね返った先も含む）にポケットが無いかを見る。
+// 0〜1の値で、1に近いほど手球自身がそのままポケットへ入りそう（＝スクラッチしそう）なことを示す。
+function aiScratchDanger(cx, cz, gx, gz, pdx, pdz, cutCos) {
+    let cdx = gx - cx, cdz = gz - cz;
+    const cueLen = Math.hypot(cdx, cdz) || 1;
+    cdx /= cueLen; cdz /= cueLen;
+
+    const residualFactor = 0.05, cr = BALL_RESTITUTION_CUE;
+    let tx = (1 + residualFactor) * cdx - cutCos * cr * pdx;
+    let tz = (1 + residualFactor) * cdz - cutCos * cr * pdz;
+    const tlen = Math.hypot(tx, tz);
+    if (tlen < 0.02) return 0;   // ほぼ正面衝突＝手球はほぼ止まるので危険は無視できる
+    tx /= tlen; tz /= tlen;
+
+    const travel = 22; // 衝突後に転がる距離の目安
+    let worst = aiScratchAlongRay(gx, gz, tx, tz, travel);
+
+    // クッションに一度当たって跳ね返った先にポケットが無いかも確認する
+    const hit = aiRayHitsCushion(gx, gz, tx, tz, travel);
+    if (hit) {
+        const r = aiReflectOffCushion(tx, tz, hit.axis);
+        const remain = travel - hit.dist;
+        if (remain > 0) {
+            const bounced = aiScratchAlongRay(hit.x, hit.z, r.x, r.z, remain);
+            if (bounced > worst) worst = bounced;
+        }
+    }
+    return worst;
+}
+function aiScratchAlongRay(ox, oz, dx, dz, travel) {
+    let worst = 0;
+    for (const pk of pockets) {
+        const px = pk.x - ox, pz = pk.z - oz;
+        const along = px * dx + pz * dz;
+        if (along <= 0 || along > travel) continue;
+        const perp = Math.abs(px * dz - pz * dx);
+        const danger = Math.max(0, 1 - perp / (POCKET_RADIUS + BALL_R * 2));
+        if (danger > worst) worst = danger;
+    }
+    return worst;
+}
+function aiRayHitsCushion(ox, oz, dx, dz, travel) {
+    let best = null;
+    const check = (t, axis) => { if (t > 0 && t <= travel && (!best || t < best.dist)) best = { dist: t, axis, x: ox + dx * t, z: oz + dz * t }; };
+    if (dx > 1e-6) check((BOUNDS_X - ox) / dx, 'x');
+    if (dx < -1e-6) check((-BOUNDS_X - ox) / dx, 'x');
+    if (dz > 1e-6) check((BOUNDS_Z - oz) / dz, 'z');
+    if (dz < -1e-6) check((-BOUNDS_Z - oz) / dz, 'z');
+    return best;
+}
+function aiReflectOffCushion(dx, dz, axis) {
+    return axis === 'x' ? { x: -dx, z: dz } : { x: dx, z: -dz };
+}
 
 // ----- 一撃の選択 -----
-// 手球が (cx,cz) にあると仮定して、最も決めやすい一撃を返す（無ければ null）
-function aiFindBestShot(cx, cz) {
+// 手球が (cx,cz) にあり playerNum の手番だとして、最も決めやすい一撃を返す（無ければ null）。
+// minCutCos 未満のカットは候補にすら入れない。maxScratchRisk を指定すると、
+// スクラッチの危険がそれを超える候補は（他に選べるものがある限り）避ける。
+function aiFindBestShotFor(cx, cz, playerNum, minCutCos, maxScratchRisk) {
     const shooter = getShooterBall();
-    const targets = aiLegalTargets();
-    let best = null;
+    const targets = aiLegalTargetsFor(playerNum);
+    const candidates = [];
 
     for (const t of targets) {
         const tx = t.mesh.position.x, tz = t.mesh.position.z;
@@ -3121,23 +3183,31 @@ function aiFindBestShot(cx, cz) {
 
             // カット角の余弦。1に近いほど真っすぐで決めやすい
             const cutCos = cdx * pdx + cdz * pdz;
-            if (cutCos < aiLevel().minCutCos) continue;
+            if (cutCos < minCutCos) continue;
 
             if (aiPathBlocked(cx, cz, gx, gz, [shooter, t])) continue;
             if (aiPathBlocked(tx, tz, pocket.x, pocket.z, [shooter, t])) continue;
 
-            // 真っすぐ撞くほど手球は的球を追ってしまうので、的球がポケットに近いほど
-            // 手球もそのまま落ちる（スクラッチ）危険がある。その分を減点する。
-            const scratchRisk = Math.max(0, cutCos - 0.85) / 0.15 * Math.max(0, 1 - objDist / 14);
+            const scratchRisk = aiScratchDanger(cx, cz, gx, gz, pdx, pdz, cutCos);
 
-            // 決めやすさ：カットが浅く、手球からも的球からも距離が短いほど高い
+            // 決めやすさ：カットが浅く、手球からも的球からも距離が短く、
+            // スクラッチの危険が小さいものほど高い
             const score = cutCos * 120 - cueDist * 0.6 - objDist * 1.2 - scratchRisk * 80;
-            if (!best || score > best.score) {
-                best = { score, ball: t, pocketIdx: pi, aimX: gx, aimZ: gz, cutCos, cueDist, objDist };
-            }
+            candidates.push({ score, ball: t, pocketIdx: pi, aimX: gx, aimZ: gz, cutCos, cueDist, objDist, scratchRisk });
         }
     }
+
+    let pool = candidates;
+    if (maxScratchRisk !== undefined) {
+        const safe = candidates.filter(c => c.scratchRisk <= maxScratchRisk);
+        if (safe.length) pool = safe;   // 安全な候補があるならそちらだけを見る
+    }
+    let best = null;
+    for (const c of pool) if (!best || c.score > best.score) best = c;
     return best;
+}
+function aiFindBestShot(cx, cz) {
+    return aiFindBestShotFor(cx, cz, AI_PLAYER_NUM, aiLevel().minCutCos, aiLevel().maxScratchRisk);
 }
 
 // 一枚クッションで的球に当てる道を探す。真っすぐでは当てられない配置でも、
@@ -3193,10 +3263,26 @@ function aiFindBankContact(cx, cz) {
 // 的球の中心を狙うと途中の球に先に当たってしまう配置でも、
 // 的球の周囲のどこに当てるかを変えれば合法な接触になることが多いので、
 // 接点を少しずつずらしながら手球の通り道が空いている当て方を探す。
+// 軽くタップする逃げの一撃を打った後、手球がだいたいどこで止まるかを大まかに見積もる。
+// 正確な物理再現ではなく、複数の逃げ方の候補を比較するための近似
+// （軽いタップ想定：接触点を過ぎてから少しだけ転がって止まる）。
+function aiEstimateRestPosition(cx, cz, aimX, aimZ) {
+    const dx = aimX - cx, dz = aimZ - cz;
+    const len = Math.hypot(dx, dz) || 1;
+    const ux = dx / len, uz = dz / len;
+    const carry = 2.2;
+    return { x: aimX + ux * carry, z: aimZ + uz * carry };
+}
+
+// 決められる球が無いときの逃げ。ノーヒット・誤球のファウルを避けつつ、
+// 「打った後、相手にどれだけ楽な一撃を残すか」を比較して一番相手を困らせる当て方を選ぶ。
+// 的球の中心を狙うと途中の球に先に当たってしまう配置でも、的球の周囲のどこに当てるかを
+// 変えれば合法な接触になることが多いので、接点を少しずつずらしながら候補を集める。
 function aiSafetyShot(cx, cz) {
     const shooter = getShooterBall();
     const targets = aiLegalTargets();
-    let pick = null;
+    const opponent = AI_PLAYER_NUM === 1 ? 2 : 1;
+    const candidates = [];
 
     for (const t of targets) {
         const tx = t.mesh.position.x, tz = t.mesh.position.z;
@@ -3211,16 +3297,32 @@ function aiSafetyShot(cx, cz) {
             if (dist >= toCenter) continue;   // 手球から見て的球の手前側の接点だけ
             if (aiPathBlocked(cx, cz, gx, gz, [shooter, t])) continue;
 
-            if (!pick || dist < pick.dist) pick = { ball: t, aimX: gx, aimZ: gz, dist };
+            candidates.push({ ball: t, aimX: gx, aimZ: gz, dist });
         }
     }
-    if (pick) return pick;
 
-    // 真っすぐでは当てられない：壁に反射させる道を探す
-    pick = aiFindBankContact(cx, cz);
-    if (pick) return pick;
+    // 真っすぐでは当てられない配置なら、壁に反射させる道も候補に加える
+    const bank = aiFindBankContact(cx, cz);
+    if (bank) candidates.push(bank);
 
-    // それも無ければ、せめて一番近い的球の中心へ真っすぐ撞く
+    if (candidates.length) {
+        // それぞれ「打った後、手球がどこに落ち着くか」を大まかに見積もり、
+        // そこから相手にとって最善の一撃をシミュレートして、相手に一番楽をさせない
+        // 候補を選ぶ。相手にショットが一切残らない（ノーヒット等のファウルを誘発できる）
+        // 候補が最善。手球の移動距離はわずかな tie-break にとどめる。
+        let best = null;
+        for (const c of candidates) {
+            const rest = aiEstimateRestPosition(cx, cz, c.aimX, c.aimZ);
+            const oppShot = aiFindBestShotFor(rest.x, rest.z, opponent, 0.2, undefined);
+            const oppScore = oppShot ? oppShot.score : -500;
+            const score = -oppScore - c.dist * 0.05;
+            if (!best || score > best.score) best = { ...c, score, oppScore };
+        }
+        return best;
+    }
+
+    // 直接もクッションも無ければ、せめて一番近い的球の中心へ真っすぐ撞く
+    let pick = null;
     for (const t of targets) {
         const tx = t.mesh.position.x, tz = t.mesh.position.z;
         const dist = Math.hypot(tx - cx, tz - cz);
@@ -3274,7 +3376,12 @@ function aiPlayTurn() {
     let angle, power, message;
 
     const shot = aiFindBestShot(cx, cz);
-    if (shot) {
+    // shot.cutCos が commitMinCutCos に届かない場合は「見えてはいるが撞くほど自信が無い」
+    // 一撃として扱い、無理に狙わず安全球に回す。EASY/NORMAL/HARD は commitMinCutCos が
+    // minCutCos と同じ値なので、この判定は実質的に「shot があるかどうか」と変わらない
+    // （＝これまでどおり見つけた一撃には必ず挑戦する）。
+    const willCommit = shot && shot.cutCos >= lv.commitMinCutCos;
+    if (willCommit) {
         angle = aiAngleToward(cx, cz, shot.aimX, shot.aimZ);
         // 手球はゴーストボールまで、的球はそこからポケットまで転がる必要がある。
         // カットが深いほど的球へ渡る勢いが減るので、その分を割り増しする。
@@ -3287,7 +3394,9 @@ function aiPlayTurn() {
         if (safe) {
             angle = aiAngleToward(cx, cz, safe.aimX, safe.aimZ);
             power = powerForRollDistance(safe.dist + 12);
-            message = `🤖 AI：決められる球がないので、${safe.ball.num}番へ当てにいきます。`;
+            message = shot
+                ? `🤖 AI：確実に決められないので、${safe.ball.num}番へ安全に当てておきます。`
+                : `🤖 AI：決められる球がないので、${safe.ball.num}番へ当てにいきます。`;
         } else {
             // 狙える的球が1つも無い状態（通常は決着しているので起こらない）。
             // 盤面が止まったままにならないよう、とにかく撞いて手番を進める。
