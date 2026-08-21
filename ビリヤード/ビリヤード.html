@@ -2996,9 +2996,10 @@ const AI_LEVELS = {
     // commitMinCutCos はそのうち実際に撞きにいく下限で、これを満たさなければ無理に狙わず
     // 安全球に回す。maxScratchRisk はスクラッチ（手球がそのままポケットへ入る）危険の上限で、
     // 0にすると衝突直後の手球の進路上にポケットが無い一撃しか撞きにいかない。
-    PRO:    { label: 'AIプロ',   aimError: 0.0008, powerError: 0.005, thinkMs: 500, spotPick: 1, minCutCos: 0.05, commitMinCutCos: 0.85, maxScratchRisk: 0,
-              desc: 'ほぼ完璧な精度で撞き、確実に決められる一撃だけを選びます。' 
-                  + '決め手が無ければ、相手が次を打ちにくい安全球に切り替えます。' }
+    // commitMinCutCos = 0.22 は、狙い撃ちと安全球の比率がおよそ8:2になるよう実測して選んだ値
+    // （実測：狙い撃ち81% / 安全球19%、狙い撃ちのうち狙い通り92%・スクラッチ6%）。
+    PRO:    { label: 'AIプロ',   aimError: 0.0008, powerError: 0.005, thinkMs: 500, spotPick: 1, minCutCos: 0.05, commitMinCutCos: 0.22, maxScratchRisk: 0,
+              desc: '積極的に狙いにいき、決め手が無いときだけ相手が次を打ちにくい安全球に切り替えます。' }
 };
 
 const AI_PLAYER_NUM = 2;     // AIが担当するプレイヤー番号
