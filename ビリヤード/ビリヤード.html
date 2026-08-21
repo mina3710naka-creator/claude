@@ -2120,6 +2120,34 @@ function simulateSpeedAtDistance(power, targetDist) {
     return 0; // 距離に届く前に停止した
 }
 
+// ポットに必要な最小限の力加減を二分探索で求める（AIのショット決定に使用）。
+// 手球がゴーストボールまで届き、かつ的球がそこからポケットまで届く力加減のうち、
+// 一番弱いものを選ぶ。的球の目標距離には少し余裕（marginMultiplier倍、既定1.15）を
+// 持たせ、フリクションカーブの非線形性や多少の誤差でも確実に届くようにする。
+// 力任せに撞かない分、無駄な残り速度（＝スクラッチの危険）も減る。
+// marginMultiplier は呼び出し側でレベルの力加減のばらつき（powerError）に応じて
+// 大きくする。最低限の力しか見込んでいないと、ばらつきの大きいレベルほど
+// 下振れで手球が届かなくなりやすいため。
+function aiPowerForPot(cueDist, objDist, cutCos, marginMultiplier) {
+    const targetObjDist = objDist * (marginMultiplier || 1.15);
+    const cr = BALL_RESTITUTION_CUE;
+    function objDistFor(power) {
+        const vAtContact = simulateSpeedAtDistance(power, cueDist);
+        if (vAtContact <= 0) return 0;
+        // 満球衝突の力積伝達式（collide()の otherDelta と同じ）から、的球が受け取る初速を求める
+        const objSpeed = vAtContact * cutCos * cr;
+        if (objSpeed <= 0) return 0;
+        return simulateRollDistance(objSpeed / 0.038);
+    }
+    if (objDistFor(maxPower) < targetObjDist) return maxPower; // マックスパワーでも届かない
+    let lo = 0, hi = maxPower;
+    for (let i = 0; i < 24; i++) {
+        const mid = (lo + hi) / 2;
+        if (objDistFor(mid) < targetObjDist) lo = mid; else hi = mid;
+    }
+    return hi;
+}
+
 // 壁との最初の交差を調べる（千里眼のシンプル版・高度版共通で使用）
 function raycastWalls(px, pz, dx, dz, wallsList) {
     let closestT = Infinity, hitWall = null, hitPoint = null;
@@ -3008,8 +3036,8 @@ const AI_LEVELS = {
               desc: '狙いが甘く、力加減もばらつきます。' },
     NORMAL: { label: 'ふつう',   aimError: 0.017, powerError: 0.10, thinkMs: 800,  spotPick: 3,  minCutCos: 0.2, commitMinCutCos: 0.2, maxScratchRisk: undefined,
               desc: '素直に一番決めやすい球を狙ってきます。' },
-    HARD:   { label: 'つよい',   aimError: 0.005, powerError: 0.04, thinkMs: 550,  spotPick: 1,  minCutCos: 0.2, commitMinCutCos: 0.2, maxScratchRisk: undefined,
-              desc: 'ほぼ狙い通りに撞き、フリーボールの置き場所も吟味します。' },
+    HARD:   { label: 'つよい',   aimError: 0.005, powerError: 0.04, thinkMs: 550,  spotPick: 1,  minCutCos: 0.2, commitMinCutCos: 0.2, maxScratchRisk: 0.4,
+              desc: 'ほぼ狙い通りに撞き、スクラッチしそうな球は避けて別の球を狙います。フリーボールの置き場所も吟味します。' },
     // minCutCos は「見えている選択肢」の下限（cutCosの余弦。0.2なら約78度まで）。
     // commitMinCutCos はそのうち実際に撞きにいく下限で、これを満たさなければ無理に狙わず
     // 安全球に回す。maxScratchRisk はスクラッチ（手球がそのままポケットへ入る）危険の上限で、
@@ -3121,7 +3149,10 @@ function aiLegalTargets() { return aiLegalTargetsFor(AI_PLAYER_NUM); }
 // 衝突直後の手球がどちらへ抜けるかを、実際の衝突処理式（residualFactor / BALL_RESTITUTION_CUE）で
 // そのまま再現し、その先の経路上（クッションで1回跳ね返った先も含む）にポケットが無いかを見る。
 // 0〜1の値で、1に近いほど手球自身がそのままポケットへ入りそう（＝スクラッチしそう）なことを示す。
-function aiScratchDanger(cx, cz, gx, gz, pdx, pdz, cutCos) {
+// power を渡すと、その力加減で実際に生じる速度から衝突後に転がる距離を求める
+// （力加減によってスクラッチの危険が変わることを反映できる）。省略時は
+// 固定の目安距離（22）を使う。
+function aiScratchDanger(cx, cz, gx, gz, pdx, pdz, cutCos, power) {
     let cdx = gx - cx, cdz = gz - cz;
     const cueLen = Math.hypot(cdx, cdz) || 1;
     cdx /= cueLen; cdz /= cueLen;
@@ -3133,7 +3164,13 @@ function aiScratchDanger(cx, cz, gx, gz, pdx, pdz, cutCos) {
     if (tlen < 0.02) return 0;   // ほぼ正面衝突＝手球はほぼ止まるので危険は無視できる
     tx /= tlen; tz /= tlen;
 
-    const travel = 22; // 衝突後に転がる距離の目安
+    let travel = 22; // 衝突後に転がる距離の目安（省略時のフォールバック）
+    if (power !== undefined) {
+        const vAtContact = simulateSpeedAtDistance(power, cueLen);
+        travel = vAtContact > 0 ? simulateRollDistance((vAtContact * tlen) / 0.038) : 0;
+    }
+    if (travel <= 0) return 0;
+
     let worst = aiScratchAlongRay(gx, gz, tx, tz, travel);
 
     // クッションに一度当たって跳ね返った先にポケットが無いかも確認する
@@ -3207,12 +3244,19 @@ function aiFindBestShotFor(cx, cz, playerNum, minCutCos, maxScratchRisk) {
             if (aiPathBlocked(cx, cz, gx, gz, [shooter, t])) continue;
             if (aiPathBlocked(tx, tz, pocket.x, pocket.z, [shooter, t])) continue;
 
-            const scratchRisk = aiScratchDanger(cx, cz, gx, gz, pdx, pdz, cutCos);
+            // この一撃に必要な力加減を先に求め、実際に生じる速度でスクラッチの危険を評価する
+            // （固定の目安距離ではなく、力加減によって危険が変わることを反映する）。
+            // 自分（AI_PLAYER_NUM）の実際のショット計画では、そのレベルの力加減のばらつき
+            // （powerError）ぶん多めに見積もる。相手視点の評価（安全球で使う）では
+            // 相手の強さが分からないため既定の余裕のままにする。
+            const margin = (playerNum === AI_PLAYER_NUM) ? (1.15 + aiLevel().powerError) : 1.15;
+            const power = aiPowerForPot(cueDist, objDist, cutCos, margin);
+            const scratchRisk = aiScratchDanger(cx, cz, gx, gz, pdx, pdz, cutCos, power);
 
             // 決めやすさ：カットが浅く、手球からも的球からも距離が短く、
             // スクラッチの危険が小さいものほど高い
             const score = cutCos * 120 - cueDist * 0.6 - objDist * 1.2 - scratchRisk * 80;
-            candidates.push({ score, ball: t, pocketIdx: pi, aimX: gx, aimZ: gz, cutCos, cueDist, objDist, scratchRisk });
+            candidates.push({ score, ball: t, pocketIdx: pi, aimX: gx, aimZ: gz, cutCos, cueDist, objDist, scratchRisk, power });
         }
     }
 
@@ -3389,14 +3433,16 @@ function aiSafetyShot(cx, cz) {
     const evaluated = [];
     for (const c of touchCandidates) {
         const post = aiPostContactDir(c.cdx, c.cdz, c.pdx, c.pdz, c.cutCos);
-        // この接点自体で自分の手球がそのままポケットへ吸い込まれる危険（aiScratchDangerと同じ判定）。
-        // 力加減によらず接点の幾何だけで決まるので、力加減のループの外で1回だけ求める。
-        const scratchRisk = aiScratchDanger(cx, cz, c.aimX, c.aimZ, c.pdx, c.pdz, c.cutCos);
 
         for (const frac of SAFETY_POWER_FRACTIONS) {
             const power = maxPower * frac;
             const vAtContact = simulateSpeedAtDistance(power, c.dist);
             if (vAtContact <= 0) continue;   // このパワーでは球に届く前に止まってしまう
+
+            // この接点・この力加減で自分の手球がそのままポケットへ吸い込まれる危険。
+            // 弱く撞けば衝突後の転がりも短くなり危険が下がることがあるため、
+            // 力加減ごとに評価する（接点の幾何だけでは決まらない）。
+            const scratchRisk = aiScratchDanger(cx, cz, c.aimX, c.aimZ, c.pdx, c.pdz, c.cutCos, power);
 
             const rest = post
                 ? aiProjectRest(c.aimX, c.aimZ, post.x, post.z, vAtContact * post.frac, [shooter, c.ball])
@@ -3497,10 +3543,10 @@ function aiPlayTurn() {
     const willCommit = shot && shot.cutCos >= lv.commitMinCutCos;
     if (willCommit) {
         angle = aiAngleToward(cx, cz, shot.aimX, shot.aimZ);
-        // 手球はゴーストボールまで、的球はそこからポケットまで転がる必要がある。
-        // カットが深いほど的球へ渡る勢いが減るので、その分を割り増しする。
-        const need = shot.cueDist + (shot.objDist / Math.max(0.3, shot.cutCos)) * 1.7 + 6;
-        power = powerForRollDistance(need);
+        // shot.power は候補選びの時点で aiPowerForPot() により計算済み（手球がゴーストボールまで
+        // 届き、的球がそこからポケットまで届く最小限の力加減）。この値をそのまま使うことで、
+        // スクラッチ危険の評価に使った力加減と、実際に撞く力加減を一致させる。
+        power = shot.power;
         if (gameMode === '8BALL') selectCalledPocket(shot.pocketIdx);
         message = `🤖 AI：${shot.ball.num}番を「${pockets[shot.pocketIdx].name}」へ狙います。`;
     } else {
