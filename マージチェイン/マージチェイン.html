@@ -275,6 +275,26 @@
     .side{max-width:360px; width:100%;}
     .countdown-num{font-size:4rem;}
   }
+
+  .btn:focus-visible, .icon-btn:focus-visible, .list-row.selectable:focus-visible{
+    outline:2px solid var(--cyan); outline-offset:2px;
+  }
+
+  /* touch controls: hidden by default, shown only on coarse-pointer (touch) devices */
+  .touch-controls{ display:none; }
+  @media (hover:none) and (pointer:coarse){
+    .keymap-hint{display:none;}
+    .touch-controls{
+      display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:10px;
+    }
+    .touch-controls .tc-btn{
+      padding:13px 0; border-radius:12px; border:1px solid var(--panel-border);
+      background:rgba(255,255,255,.05); color:var(--text); font-weight:800; font-size:1rem;
+      touch-action:manipulation; -webkit-touch-callout:none; user-select:none;
+    }
+    .touch-controls .tc-btn:active{ background:rgba(56,189,248,.25); }
+    .touch-controls .tc-btn.hold{ color:var(--gold); }
+  }
 </style>
 </head>
 <body>
@@ -377,17 +397,17 @@
         <div><div>タイムアタック</div><div style="font-size:.7rem; color:var(--sub); font-weight:400; margin-top:3px;">目標のポップ数に最速で到達。タイムを競う。</div></div>
         <span class="arrow">→</span>
       </div>
+      <div style="margin:-4px 0 12px; padding:10px 12px; background:rgba(255,255,255,.02); border:1px solid var(--panel-border); border-radius:10px;">
+        <p class="section-label" style="margin-bottom:6px;">↑タイムアタックの目標ポップ数</p>
+        <div class="seg" id="seg-timegoal" style="margin-bottom:0;">
+          <button data-v="10">10</button>
+          <button data-v="20">20</button>
+          <button data-v="40">40</button>
+        </div>
+      </div>
       <div class="btn small" data-mode="ultra">
         <div><div>ウルトラ</div><div style="font-size:.7rem; color:var(--sub); font-weight:400; margin-top:3px;">3分間でどれだけスコアを稼げるか。</div></div>
         <span class="arrow">→</span>
-      </div>
-    </div>
-    <div class="panel" id="time-goal-panel">
-      <p class="section-label">タイムアタックの目標ポップ数</p>
-      <div class="seg" id="seg-timegoal">
-        <button data-v="10">10</button>
-        <button data-v="20">20</button>
-        <button data-v="40">40</button>
       </div>
     </div>
     <div class="btn small ghost" id="btn-mode-select-back">
@@ -539,6 +559,14 @@
           </div>
         </div>
         <div class="keymap-hint">A D 移動 / S ソフト / W 回転 / Q ハード / E ホールド（矢印+Z X/↑/Shiftでも可）</div>
+        <div class="touch-controls" id="solo-touch">
+          <button class="tc-btn" data-action="left" type="button">◀</button>
+          <button class="tc-btn" data-action="rotate" type="button">⟳</button>
+          <button class="tc-btn" data-action="right" type="button">▶</button>
+          <button class="tc-btn hold" data-action="hold" type="button">HOLD</button>
+          <button class="tc-btn" data-action="down" type="button">▼ ソフト</button>
+          <button class="tc-btn" data-action="drop" type="button">▼▼ ハード</button>
+        </div>
       </div>
     </div>
   </div>
@@ -633,6 +661,14 @@
           </div>
         </div>
         <div class="keymap-hint">A D / S / W / Q / E</div>
+        <div class="touch-controls" id="vs-touch-p1">
+          <button class="tc-btn" data-action="left" type="button">◀</button>
+          <button class="tc-btn" data-action="rotate" type="button">⟳</button>
+          <button class="tc-btn" data-action="right" type="button">▶</button>
+          <button class="tc-btn hold" data-action="hold" type="button">HOLD</button>
+          <button class="tc-btn" data-action="down" type="button">▼ ソフト</button>
+          <button class="tc-btn" data-action="drop" type="button">▼▼ ハード</button>
+        </div>
       </div>
       <div class="side">
         <div class="side-head">
@@ -946,6 +982,8 @@
     this.dasDir = 0;
     this.lastShowerAt = Date.now();
     this.timeElapsedMs = 0;
+    this.timeLimitMs = 0;
+    this.goalPops = 0;
     this.popCount = 0;
     this.endReason = null;
     this.boardEl.classList.remove('danger');
@@ -1352,7 +1390,10 @@
 
       pairs.forEach(function(pair){
         var a = pair[0], b = pair[1];
-        var baseNumber = a.type==='wild' ? b.number : a.number;
+        // ワイルド同士がぶつかった場合は見えない内部数値に結果が左右されないよう、
+        // 大きい方の数値を採用する（片方だけワイルドなら通常ブロック側の数値を使う）。
+        var baseNumber = (a.type==='wild' && b.type==='wild') ? Math.max(a.number,b.number)
+          : a.type==='wild' ? b.number : b.type==='wild' ? a.number : a.number;
         var newNumber = baseNumber + 1;
         var bonusHit = a.bonus || b.bonus;
         // survivor = the lower/right cell for a natural downward feel
@@ -2007,11 +2048,12 @@
       (qualifies ?
         '<div class="panel" style="margin-top:14px;">' +
           '<p class="section-label">ランキングに登録</p>' +
-          '<input type="text" id="rank-name-input" maxlength="12" value="' + (settings.playerName||'').replace(/"/g,'&quot;') + '" placeholder="名無し" style="width:100%; padding:10px 12px; margin-bottom:10px; background:rgba(255,255,255,.04); border:1px solid var(--panel-border); border-radius:10px; color:var(--text); font-size:.9rem;">' +
+          '<input type="text" id="rank-name-input" maxlength="12" value="' + escapeHtml(settings.playerName||'') + '" placeholder="名無し" style="width:100%; padding:10px 12px; margin-bottom:10px; background:rgba(255,255,255,.04); border:1px solid var(--panel-border); border-radius:10px; color:var(--text); font-size:.9rem;">' +
           '<div class="btn small primary" id="btn-rank-submit" style="margin-bottom:0;"><div>登録する</div><span class="arrow">→</span></div>' +
         '</div>' : '') +
       (replayEntry ?
         '<div class="btn small ghost" id="btn-save-replay-note" style="margin-top:14px; cursor:default;"><div>💾 このプレイをリプレイに保存しました</div></div>' : '');
+    bindAccessibleClickables(panel);
     showScreen('screen-result');
     lastResultAction = 'solo';
     renderMenuStats();
@@ -2240,12 +2282,13 @@
     this.maxChain = snapshot.chain||0;
     this.updateScoreHud();
     this.updateLevelHud();
+    this.updateDanger();
   };
 
   function initOnlineSocket(){
     if(window.socket) return;
     if(typeof io !== 'function'){
-      document.getElementById('online-login-status').textContent = 'サーバーに接続できません（node server.js 経由でこのページを開いてください）';
+      document.getElementById('online-login-status').textContent = 'オンライン対戦サーバーに接続できませんでした。通信環境をご確認のうえ、しばらくしてから再度お試しください。';
       return;
     }
     window.socket = io();
@@ -2276,6 +2319,8 @@
       } else if(data.action === 'attack'){
         pendingGarbage.p1 += (data.payload && data.payload.amount) || 0;
         updateGarbageIndicator('p1');
+        // 相手が連鎖でおじゃまを送ってきたことを、盤面ミラー上でも視覚的に伝える
+        vsBoardP2.showNotice('⚡ 攻撃！', '');
       }
     });
     socket.on('game_result', function(data){ handleOnlineResult(data); });
@@ -2510,12 +2555,17 @@
     });
   }
 
+  var worldRankingTimeout = null;
   function renderRankScreen(){
     renderRankTabs();
     var list = document.getElementById('rank-list');
     var modeInfo = MODES[currentRankMode];
     if(currentRankSource === 'world'){
       list.innerHTML = '<div class="empty-note">読み込み中…</div>';
+      clearTimeout(worldRankingTimeout);
+      worldRankingTimeout = setTimeout(function(){
+        if(currentRankSource === 'world') list.innerHTML = '<div class="empty-note">世界ランキングを取得できませんでした。通信環境をご確認のうえ、後でもう一度お試しください。</div>';
+      }, 7000);
       requestWorldRanking(modeInfo.worldMode, !!modeInfo.lowerIsBetter);
       return;
     }
@@ -2529,6 +2579,7 @@
 
   function renderWorldRanking(data){
     if(currentRankSource !== 'world' || !data || data.mode !== MODES[currentRankMode].worldMode) return;
+    clearTimeout(worldRankingTimeout);
     var list = document.getElementById('rank-list');
     var modeInfo = MODES[currentRankMode];
     if(!data.top || !data.top.length){ list.innerHTML = '<div class="empty-note">まだ世界記録がありません（オンラインにログインすると登録できます）</div>'; return; }
@@ -2563,6 +2614,7 @@
     list.querySelectorAll('[data-idx]').forEach(function(el){
       el.addEventListener('click', function(){ openReplay(replays[Number(el.dataset.idx)]); });
     });
+    bindAccessibleClickables(list);
   }
   document.getElementById('btn-go-replays').addEventListener('click', function(){ renderReplayList(); showScreen('screen-replays'); });
   document.getElementById('btn-replays-back').addEventListener('click', function(){ showScreen('screen-menu'); });
@@ -2610,9 +2662,71 @@
     showScreen('screen-menu');
   });
 
+  /* ============ accessibility: keyboard support for clickable divs ============ */
+  function makeKeyboardActivatable(el){
+    if(el.hasAttribute('data-kbd-bound')) return;
+    el.setAttribute('data-kbd-bound', '1');
+    if(!el.hasAttribute('tabindex')) el.setAttribute('tabindex', '0');
+    if(!el.hasAttribute('role')) el.setAttribute('role', 'button');
+    el.addEventListener('keydown', function(e){
+      if(e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar'){
+        e.preventDefault();
+        el.click();
+      }
+    });
+  }
+  function bindAccessibleClickables(root){
+    (root||document).querySelectorAll('.btn, .list-row[data-idx]').forEach(makeKeyboardActivatable);
+  }
+
+  /* ============ touch controls (mobile) ============ */
+  function touchPress(board, action){
+    if(!board || paused) return;
+    if(action==='left'){ board.movePiece(-1); board.dasDir=-1; board.dasTimer=DAS_DELAY; board.dasFirstDone=false; }
+    else if(action==='right'){ board.movePiece(1); board.dasDir=1; board.dasTimer=DAS_DELAY; board.dasFirstDone=false; }
+    else if(action==='down'){ if(!board.softDropping) board.recordInput('softstart'); board.softDropping = true; }
+    else if(action==='rotate'){ board.rotatePiece(1); }
+    else if(action==='drop'){ board.hardDrop(); }
+    else if(action==='hold'){ board.holdSwap(); }
+  }
+  function touchRelease(board, action){
+    if(!board) return;
+    if(action==='left' && board.dasDir===-1) board.dasDir = 0;
+    if(action==='right' && board.dasDir===1) board.dasDir = 0;
+    if(action==='down'){ if(board.softDropping) board.recordInput('softstop'); board.softDropping = false; }
+  }
+  function bindTouchControls(containerId, boardGetter){
+    var container = document.getElementById(containerId);
+    if(!container) return;
+    container.querySelectorAll('.tc-btn').forEach(function(btn){
+      var action = btn.dataset.action;
+      if(action==='rotate' || action==='drop' || action==='hold'){
+        btn.addEventListener('click', function(e){
+          e.preventDefault();
+          ensureAudio();
+          touchPress(boardGetter(), action);
+        });
+      } else {
+        btn.addEventListener('pointerdown', function(e){
+          e.preventDefault();
+          ensureAudio();
+          if(btn.setPointerCapture){ try{ btn.setPointerCapture(e.pointerId); }catch(err){} }
+          touchPress(boardGetter(), action);
+        });
+        var release = function(){ touchRelease(boardGetter(), action); };
+        btn.addEventListener('pointerup', release);
+        btn.addEventListener('pointercancel', release);
+        btn.addEventListener('pointerleave', release);
+      }
+    });
+  }
+  bindTouchControls('solo-touch', function(){ return soloBoard; });
+  bindTouchControls('vs-touch-p1', function(){ return vsBoardP1; });
+
   /* ============ init ============ */
   renderMenuStats();
   renderSettingsUI();
+  bindAccessibleClickables(document);
 })();
 </script>
 </body>
