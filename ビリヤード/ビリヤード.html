@@ -2102,6 +2102,24 @@ function powerForRollDistance(dist) {
     return hi;
 }
 
+// 指定のパワーで撞いたとき、targetDist だけ転がった時点の速度を求める
+// （AIが安全球の着地点を見積もる際に使用。距離に届く前に止まれば0を返す）
+function simulateSpeedAtDistance(power, targetDist) {
+    const dt = 1 / 8;
+    let v = power * 0.038;
+    let dist = 0;
+    for (let i = 0; i < 200000 && v > 0; i++) {
+        if (dist >= targetDist) return v;
+        dist += v * dt;
+        let friction = v > 0.08 ? 0.994 : THREE.MathUtils.lerp(0.980, 0.994, v / 0.08);
+        friction = Math.pow(friction, dt);
+        const airDragFactor = Math.max(0, 1.0 - (AIR_DRAG_COEF * v * v * dt) / v);
+        v = v * airDragFactor * friction;
+        if (v < STOP_THRESHOLD) return 0;
+    }
+    return 0; // 距離に届く前に停止した
+}
+
 // 壁との最初の交差を調べる（千里眼のシンプル版・高度版共通で使用）
 function raycastWalls(px, pz, dx, dz, wallsList) {
     let closestT = Infinity, hitWall = null, hitPoint = null;
@@ -3260,13 +3278,9 @@ function aiFindBankContact(cx, cz) {
     return best;
 }
 
-// 決められる球が無いときの逃げ。ノーヒット・誤球のファウルを避けることだけを考える。
-// 的球の中心を狙うと途中の球に先に当たってしまう配置でも、
-// 的球の周囲のどこに当てるかを変えれば合法な接触になることが多いので、
-// 接点を少しずつずらしながら手球の通り道が空いている当て方を探す。
 // 軽くタップする逃げの一撃を打った後、手球がだいたいどこで止まるかを大まかに見積もる。
-// 正確な物理再現ではなく、複数の逃げ方の候補を比較するための近似
-// （軽いタップ想定：接触点を過ぎてから少しだけ転がって止まる）。
+// バンク経由の候補（正確な衝突角が求めにくい）専用の簡易近似として残している。
+// （軽いタップ想定：接触点を過ぎてから少しだけ転がって止まる）
 function aiEstimateRestPosition(cx, cz, aimX, aimZ) {
     const dx = aimX - cx, dz = aimZ - cz;
     const len = Math.hypot(dx, dz) || 1;
@@ -3275,15 +3289,82 @@ function aiEstimateRestPosition(cx, cz, aimX, aimZ) {
     return { x: aimX + ux * carry, z: aimZ + uz * carry };
 }
 
+// 衝突直後の手球の進行方向・速度（衝突前に対する割合）を求める（aiScratchDanger と同じ式）
+function aiPostContactDir(cdx, cdz, pdx, pdz, cutCos) {
+    const residualFactor = 0.05, cr = BALL_RESTITUTION_CUE;
+    let tx = (1 + residualFactor) * cdx - cutCos * cr * pdx;
+    let tz = (1 + residualFactor) * cdz - cutCos * cr * pdz;
+    const tlen = Math.hypot(tx, tz);
+    if (tlen < 1e-6) return null;   // ほぼ正面衝突＝手球はその場でほぼ止まる
+    return { x: tx / tlen, z: tz / tlen, frac: tlen };
+}
+
+// 手球が (ox,oz) から方向 (dx,dz) へ速度 speed で転がるとき、どこで止まるかを見積もる
+// （クッションに1回当たるところまでは考慮する）
+function aiProjectRest(ox, oz, dx, dz, speed, ignoreBalls) {
+    let remain = simulateRollDistance(speed / 0.038);
+    let px = ox, pz = oz, vx = dx, vz = dz;
+
+    // クッションに何度当たっても、残りの距離を使い切るか他の球に当たるまで追い続ける。
+    // 1回だけの反射だと、複数回跳ね返るような長い距離を必要とする場合に
+    // テーブルの外まで直進した座標を返してしまい、見積もりが破綻する。
+    for (let bounce = 0; bounce < 8 && remain > 1e-6; bounce++) {
+        let ballHitDist = Infinity, ballHitPoint = null;
+        for (const b of balls) {
+            if (!b.active || b.isFalling || (ignoreBalls && ignoreBalls.indexOf(b) >= 0)) continue;
+            const bx = b.mesh.position.x - px, bz = b.mesh.position.z - pz;
+            const along = bx * vx + bz * vz;
+            if (along <= 0 || along > remain) continue;
+            const perp = Math.abs(bx * vz - bz * vx);
+            const R2 = BALL_R * 2;
+            if (perp < R2) {
+                const back = Math.sqrt(Math.max(0, R2 * R2 - perp * perp));
+                const t = along - back;
+                if (t > 0 && t < ballHitDist) { ballHitDist = t; ballHitPoint = { x: px + vx * t, z: pz + vz * t }; }
+            }
+        }
+        // 他の球に当たったら、そこでさらに衝突が起きて経路が読めなくなるため打ち切る
+        // （＝その手前で止まったものとして扱う簡易近似）
+        if (ballHitPoint) return ballHitPoint;
+
+        const cushionHit = aiRayHitsCushion(px, pz, vx, vz, remain);
+        if (!cushionHit) return { x: px + vx * remain, z: pz + vz * remain };
+
+        remain -= cushionHit.dist;
+        const r = aiReflectOffCushion(vx, vz, cushionHit.axis);
+        px = cushionHit.x; pz = cushionHit.z; vx = r.x; vz = r.z;
+    }
+    // 万一ループ上限に達しても、テーブル内に収める
+    return { x: Math.max(-BOUNDS_X, Math.min(BOUNDS_X, px)), z: Math.max(-BOUNDS_Z, Math.min(BOUNDS_Z, pz)) };
+}
+
+// 手球が (rx,rz) にあるとき、相手（opponent）がどの合法球へも直線を引けない
+// （完全にスヌーカーされている）かどうかを調べる
+function aiOpponentFullySnookered(rx, rz, opponent) {
+    const opTargets = aiLegalTargetsFor(opponent);
+    if (!opTargets.length) return false;
+    for (const t of opTargets) {
+        if (!aiPathBlocked(rx, rz, t.mesh.position.x, t.mesh.position.z, [t])) return false;
+    }
+    return true;
+}
+
+// 逃げの一撃を撞く力加減の候補（マックスパワーに対する割合）。
+// 弱い・中くらい・強めの3段階を試し、それぞれで手球がどこに落ち着くかを見積もる。
+const SAFETY_POWER_FRACTIONS = [0.22, 0.4, 0.62];
+
 // 決められる球が無いときの逃げ。ノーヒット・誤球のファウルを避けつつ、
 // 「打った後、相手にどれだけ楽な一撃を残すか」を比較して一番相手を困らせる当て方を選ぶ。
 // 的球の中心を狙うと途中の球に先に当たってしまう配置でも、的球の周囲のどこに当てるかを
 // 変えれば合法な接触になることが多いので、接点を少しずつずらしながら候補を集める。
+// 同じ接点でも撞く強さによって手球の転がり先は変わるため、接点×力加減の組み合わせで
+// 探索し、相手を完全にスヌーカーできる（合法球のどれにも直線を引けない）候補があれば
+// それを最優先で選ぶ。
 function aiSafetyShot(cx, cz) {
     const shooter = getShooterBall();
     const targets = aiLegalTargets();
     const opponent = AI_PLAYER_NUM === 1 ? 2 : 1;
-    const candidates = [];
+    const touchCandidates = [];
 
     for (const t of targets) {
         const tx = t.mesh.position.x, tz = t.mesh.position.z;
@@ -3298,29 +3379,61 @@ function aiSafetyShot(cx, cz) {
             if (dist >= toCenter) continue;   // 手球から見て的球の手前側の接点だけ
             if (aiPathBlocked(cx, cz, gx, gz, [shooter, t])) continue;
 
-            candidates.push({ ball: t, aimX: gx, aimZ: gz, dist });
+            const cdx = (gx - cx) / dist, cdz = (gz - cz) / dist;
+            const pdx = (tx - gx) / (BALL_R * 2), pdz = (tz - gz) / (BALL_R * 2);
+            const cutCos = cdx * pdx + cdz * pdz;
+            touchCandidates.push({ ball: t, aimX: gx, aimZ: gz, dist, cdx, cdz, pdx, pdz, cutCos });
         }
     }
+
+    const evaluated = [];
+    for (const c of touchCandidates) {
+        const post = aiPostContactDir(c.cdx, c.cdz, c.pdx, c.pdz, c.cutCos);
+        // この接点自体で自分の手球がそのままポケットへ吸い込まれる危険（aiScratchDangerと同じ判定）。
+        // 力加減によらず接点の幾何だけで決まるので、力加減のループの外で1回だけ求める。
+        const scratchRisk = aiScratchDanger(cx, cz, c.aimX, c.aimZ, c.pdx, c.pdz, c.cutCos);
+
+        for (const frac of SAFETY_POWER_FRACTIONS) {
+            const power = maxPower * frac;
+            const vAtContact = simulateSpeedAtDistance(power, c.dist);
+            if (vAtContact <= 0) continue;   // このパワーでは球に届く前に止まってしまう
+
+            const rest = post
+                ? aiProjectRest(c.aimX, c.aimZ, post.x, post.z, vAtContact * post.frac, [shooter, c.ball])
+                : { x: c.aimX, z: c.aimZ };   // ほぼ正面衝突＝その場で止まる
+
+            const oppShot = aiFindBestShotFor(rest.x, rest.z, opponent, 0.2, undefined);
+            const snookered = aiOpponentFullySnookered(rest.x, rest.z, opponent);
+            const oppScore = oppShot ? oppShot.score : -500;
+            // 相手を完全にスヌーカーできるならそれを最優先。次に相手の最善スコアが低いもの。
+            // 手球の移動距離はわずかな tie-break にとどめる（自分のスクラッチ危険は下の
+            // フィルタで別途弾くので、ここには含めない）。
+            const score = -oppScore + (snookered ? 300 : 0) - c.dist * 0.02;
+            evaluated.push({ ball: c.ball, aimX: c.aimX, aimZ: c.aimZ, dist: c.dist, power, score, oppScore, snookered, scratchRisk });
+        }
+    }
+
+    // 相手を困らせる効果より、まず自分がスクラッチしないことを優先する。
+    // 安全な候補が1つもなければ（＝どう当てても危険なら）仕方なく全候補から選ぶ。
+    let pool = evaluated.filter(e => e.scratchRisk <= 0);
+    if (!pool.length) pool = evaluated;
+    let best = null;
+    for (const e of pool) if (!best || e.score > best.score) best = e;
 
     // 真っすぐでは当てられない配置なら、壁に反射させる道も候補に加える
+    // （反射後の正確な衝突角は求めにくいため、こちらは簡易な見積もりのまま）
     const bank = aiFindBankContact(cx, cz);
-    if (bank) candidates.push(bank);
-
-    if (candidates.length) {
-        // それぞれ「打った後、手球がどこに落ち着くか」を大まかに見積もり、
-        // そこから相手にとって最善の一撃をシミュレートして、相手に一番楽をさせない
-        // 候補を選ぶ。相手にショットが一切残らない（ノーヒット等のファウルを誘発できる）
-        // 候補が最善。手球の移動距離はわずかな tie-break にとどめる。
-        let best = null;
-        for (const c of candidates) {
-            const rest = aiEstimateRestPosition(cx, cz, c.aimX, c.aimZ);
-            const oppShot = aiFindBestShotFor(rest.x, rest.z, opponent, 0.2, undefined);
-            const oppScore = oppShot ? oppShot.score : -500;
-            const score = -oppScore - c.dist * 0.05;
-            if (!best || score > best.score) best = { ...c, score, oppScore };
+    if (bank) {
+        const rest = aiEstimateRestPosition(cx, cz, bank.aimX, bank.aimZ);
+        const oppShot = aiFindBestShotFor(rest.x, rest.z, opponent, 0.2, undefined);
+        const oppScore = oppShot ? oppShot.score : -500;
+        const score = -oppScore - bank.dist * 0.02;
+        if (!best || score > best.score) {
+            best = { ball: bank.ball, aimX: bank.aimX, aimZ: bank.aimZ, dist: bank.dist, power: undefined, score, oppScore, snookered: false };
         }
-        return best;
     }
+
+    if (best) return best;
 
     // 直接もクッションも無ければ、せめて一番近い的球の中心へ真っすぐ撞く
     let pick = null;
@@ -3394,7 +3507,10 @@ function aiPlayTurn() {
         const safe = aiSafetyShot(cx, cz);
         if (safe) {
             angle = aiAngleToward(cx, cz, safe.aimX, safe.aimZ);
-            power = powerForRollDistance(safe.dist + 12);
+            // safe.power は「この力加減だからこそ相手を困らせる位置に落ち着く」という
+            // 計算込みで選ばれているので、そのまま使う（あれば）。バンク経由の候補など
+            // 力加減を計算していない場合だけ、従来どおりの距離ベースの式で決める。
+            power = (safe.power !== undefined) ? safe.power : powerForRollDistance(safe.dist + 12);
             message = shot
                 ? `🤖 AI：確実に決められないので、${safe.ball.num}番へ安全に当てておきます。`
                 : `🤖 AI：決められる球がないので、${safe.ball.num}番へ当てにいきます。`;
