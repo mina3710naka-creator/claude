@@ -6,13 +6,13 @@
 <title>マージチェイン</title>
 <style>
   :root{
-    --bg1:#0b1022; --bg2:#1a1440; --bg3:#241a4f;
+    --bg1:#0c1020; --bg2:#161230; --bg3:#1c1740;
     --panel: rgba(255,255,255,0.045);
     --panel-border: rgba(255,255,255,0.10);
     --cyan:#38bdf8; --purple:#c084fc; --indigo:#818cf8;
     --green:#4ade80; --red:#f87171; --gold:#fbbf24;
-    --text:#f8fafc; --sub:#98a2c0;
-    --shadow-soft: 0 20px 44px -18px rgba(0,0,0,.65);
+    --text:#f5f7fb; --sub:#8d96b8;
+    --shadow-soft: 0 14px 30px -14px rgba(0,0,0,.6);
   }
   *{box-sizing:border-box;}
   html,body{height:100%;}
@@ -20,273 +20,259 @@
     margin:0;
     font-family:'Helvetica Neue',Arial,'Hiragino Kaku Gothic ProN','Hiragino Sans',sans-serif;
     background:
-      radial-gradient(ellipse 900px 600px at 12% -8%, rgba(56,189,248,.16), transparent 60%),
-      radial-gradient(ellipse 800px 700px at 108% 10%, rgba(192,132,252,.16), transparent 60%),
+      radial-gradient(ellipse 800px 500px at 15% -10%, rgba(56,189,248,.08), transparent 60%),
+      radial-gradient(ellipse 700px 550px at 105% 8%, rgba(192,132,252,.08), transparent 60%),
       linear-gradient(160deg, var(--bg1) 0%, var(--bg2) 55%, var(--bg3) 100%);
     color:var(--text);
     min-height:100vh;
     display:flex;
     flex-direction:column;
     align-items:center;
-    padding:28px 16px 60px;
+    padding:26px 16px 56px;
     -webkit-tap-highlight-color:transparent;
     user-select:none;
     position:relative;
-    overflow-x:hidden;
-    letter-spacing:.01em;
   }
-  body::before, body::after{
-    content:''; position:fixed; z-index:-1; border-radius:50%;
-    filter:blur(70px); opacity:.35; pointer-events:none;
-  }
-  body::before{
-    width:420px; height:420px; background:radial-gradient(circle, rgba(56,189,248,.5), transparent 70%);
-    top:-120px; left:-140px;
-    animation: driftA 22s ease-in-out infinite;
-  }
-  body::after{
-    width:480px; height:480px; background:radial-gradient(circle, rgba(192,132,252,.45), transparent 70%);
-    bottom:-160px; right:-160px;
-    animation: driftB 26s ease-in-out infinite;
-  }
-  @keyframes driftA{ 0%,100%{ transform:translate(0,0); } 50%{ transform:translate(60px,40px); } }
-  @keyframes driftB{ 0%,100%{ transform:translate(0,0); } 50%{ transform:translate(-50px,-35px); } }
-  @media (prefers-reduced-motion: reduce){
-    body::before, body::after{ animation:none; }
-  }
-
-  .wrap{width:100%; max-width:820px;}
+  .wrap{width:100%; max-width:900px;}
   h1.title{
-    text-align:center; font-size:2.15rem; font-weight:800; letter-spacing:.06em;
+    text-align:center; font-size:1.9rem; font-weight:700; letter-spacing:.05em;
     margin:6px 0 4px;
     background:linear-gradient(45deg,var(--cyan),var(--indigo),var(--purple));
     -webkit-background-clip:text; -webkit-text-fill-color:transparent;
     background-clip:text;
-    filter:drop-shadow(0 0 18px rgba(129,140,248,.35));
   }
-  .subtitle{text-align:center; color:var(--sub); font-size:.85rem; margin-bottom:26px; letter-spacing:.04em;}
+  .subtitle{text-align:center; color:var(--sub); font-size:.83rem; margin-bottom:24px; letter-spacing:.02em;}
 
   .screen{display:none;}
   .screen.active{display:block;}
 
   .panel{
-    background:linear-gradient(165deg, rgba(255,255,255,.06), rgba(255,255,255,.02));
+    background:rgba(255,255,255,.035);
     border:1px solid var(--panel-border);
-    border-radius:20px;
-    padding:22px;
-    backdrop-filter:blur(14px);
-    -webkit-backdrop-filter:blur(14px);
-    box-shadow:var(--shadow-soft), inset 0 1px 0 rgba(255,255,255,.06);
-    margin-bottom:18px;
+    border-radius:16px;
+    padding:20px;
+    box-shadow:var(--shadow-soft);
+    margin-bottom:16px;
   }
 
   .btn{
-    position:relative; overflow:hidden;
     display:flex; align-items:center; justify-content:space-between;
-    width:100%; padding:18px 22px; margin-bottom:14px;
-    background:linear-gradient(165deg, rgba(255,255,255,.05), rgba(255,255,255,.015));
-    color:var(--text);
-    border:1px solid var(--panel-border); border-radius:16px;
-    font-weight:700; font-size:1.05rem; letter-spacing:.02em;
-    cursor:pointer; transition:all .3s cubic-bezier(.16,1,.3,1);
-    box-shadow:0 1px 0 rgba(255,255,255,.05) inset;
+    width:100%; padding:16px 20px; margin-bottom:12px;
+    background:rgba(255,255,255,.035); color:var(--text);
+    border:1px solid var(--panel-border); border-radius:14px;
+    font-weight:700; font-size:1rem; letter-spacing:.01em;
+    cursor:pointer; transition:background .18s ease, border-color .18s ease, transform .18s ease;
   }
-  .btn::before{
-    content:''; position:absolute; inset:0; border-radius:inherit; opacity:0;
-    background:linear-gradient(120deg, transparent 30%, rgba(255,255,255,.14) 48%, transparent 66%);
-    background-size:220% 100%; background-position:120% 0;
-    transition:opacity .3s ease;
-    pointer-events:none;
-  }
-  .btn:hover{ background:linear-gradient(165deg, rgba(255,255,255,.09), rgba(255,255,255,.03)); border-color:rgba(56,189,248,.45); transform:translateY(-3px); box-shadow:var(--shadow-soft), 0 1px 0 rgba(255,255,255,.08) inset; }
-  .btn:hover::before{ opacity:1; animation:sheen 1.1s ease forwards; }
-  @keyframes sheen{ from{background-position:120% 0;} to{background-position:-40% 0;} }
-  .btn:active{ transform:translateY(-1px) scale(.99); }
-  .btn .arrow{color:var(--sub); transition:transform .25s;}
-  .btn:hover .arrow{transform:translateX(4px); color:var(--cyan);}
-  .btn.small{padding:12px 18px; font-size:.9rem; margin-bottom:10px;}
-  .btn.primary{border-color:rgba(56,189,248,.5); background:linear-gradient(135deg, rgba(56,189,248,.16), rgba(192,132,252,.16));}
-  .btn.versus{border-color:rgba(248,113,113,.4); background:linear-gradient(135deg, rgba(248,113,113,.13), rgba(251,191,36,.1));}
+  .btn:hover{ background:rgba(255,255,255,.065); border-color:rgba(56,189,248,.4); transform:translateY(-1px); }
+  .btn:active{ transform:translateY(0) scale(.99); }
+  .btn .arrow{color:var(--sub); transition:transform .2s;}
+  .btn:hover .arrow{transform:translateX(3px); color:var(--cyan);}
+  .btn.small{padding:11px 16px; font-size:.88rem; margin-bottom:9px;}
+  .btn.primary{border-color:rgba(56,189,248,.4); background:linear-gradient(135deg, rgba(56,189,248,.12), rgba(192,132,252,.12));}
+  .btn.versus{border-color:rgba(248,113,113,.35); background:linear-gradient(135deg, rgba(248,113,113,.1), rgba(251,191,36,.08));}
   .btn.ghost{background:transparent;}
 
-  .stat-grid{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:4px;}
-  .stat-box{background:rgba(255,255,255,.03); border:1px solid var(--panel-border); border-radius:12px; padding:12px; text-align:center;}
-  .stat-box .v{font-size:1.3rem; font-weight:800; color:var(--cyan);}
-  .stat-box .l{font-size:.72rem; color:var(--sub); margin-top:2px;}
+  .stat-grid{display:grid; grid-template-columns:1fr 1fr; gap:9px; margin-top:4px;}
+  .stat-box{background:rgba(255,255,255,.03); border:1px solid var(--panel-border); border-radius:10px; padding:11px; text-align:center;}
+  .stat-box .v{font-size:1.2rem; font-weight:800; color:var(--cyan);}
+  .stat-box .l{font-size:.68rem; color:var(--sub); margin-top:2px;}
 
-  .section-label{font-size:.78rem; color:var(--sub); letter-spacing:.08em; margin:0 0 10px; text-transform:uppercase;}
+  .list-row{display:flex; align-items:center; gap:10px; padding:9px 4px; border-bottom:1px solid var(--panel-border); font-size:.85rem;}
+  .list-row:last-child{border-bottom:none;}
+  .list-row .pos{width:26px; flex-shrink:0; font-weight:800; color:var(--sub); text-align:center;}
+  .list-row.me{ background:rgba(56,189,248,.08); border-radius:8px; }
+  .list-row .name{flex:1; font-weight:700; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .list-row .value{font-weight:800; color:var(--cyan); font-variant-numeric:tabular-nums;}
+  .list-row .sub{font-size:.68rem; color:var(--sub); margin-left:8px;}
+  .empty-note{text-align:center; color:var(--sub); font-size:.8rem; padding:20px 0;}
+  .tab-row{display:flex; gap:6px; flex-wrap:wrap; margin-bottom:14px;}
+  .tab-row button{padding:7px 12px; border-radius:999px; border:1px solid var(--panel-border); background:rgba(255,255,255,.02); color:var(--sub); font-weight:700; font-size:.76rem; cursor:pointer;}
+  .tab-row button.active{ color:#fff; border-color:var(--cyan); background:rgba(56,189,248,.15); }
+  .replay-actions{display:flex; gap:8px; margin-top:6px;}
+  .replay-actions button{flex:1; padding:8px; border-radius:8px; border:1px solid var(--panel-border); background:rgba(255,255,255,.03); color:var(--text); font-weight:700; font-size:.76rem; cursor:pointer;}
+  .replay-actions button:hover{background:rgba(255,255,255,.08);}
 
-  .seg{display:flex; gap:8px; margin-bottom:18px;}
+  .section-label{font-size:.72rem; color:var(--sub); letter-spacing:.07em; margin:0 0 9px; text-transform:uppercase;}
+
+  .seg{display:flex; gap:8px; margin-bottom:16px;}
   .seg button{
-    flex:1; padding:10px 6px; border-radius:12px; border:1px solid var(--panel-border);
-    background:rgba(255,255,255,.02); color:var(--sub); font-weight:700; cursor:pointer; font-size:.85rem;
-    transition:all .2s;
+    flex:1; padding:9px 6px; border-radius:10px; border:1px solid var(--panel-border);
+    background:rgba(255,255,255,.02); color:var(--sub); font-weight:700; cursor:pointer; font-size:.82rem;
+    transition:all .18s;
   }
-  .seg button.active{ color:#fff; border-color:var(--cyan); background:rgba(56,189,248,.15); }
+  .seg button.active{ color:#fff; border-color:var(--cyan); background:rgba(56,189,248,.14); }
 
-  .toggle-row{display:flex; align-items:center; justify-content:space-between; padding:6px 2px;}
-  .toggle-row .desc{font-size:.75rem; color:var(--sub); margin-top:4px; line-height:1.5;}
-  .switch{position:relative; width:50px; height:28px; flex-shrink:0;}
+  .toggle-row{display:flex; align-items:center; justify-content:space-between; padding:7px 2px;}
+  .toggle-row + .toggle-row{ border-top:1px solid var(--panel-border); }
+  .toggle-row .desc{font-size:.72rem; color:var(--sub); margin-top:3px; line-height:1.5;}
+  .switch{position:relative; width:46px; height:26px; flex-shrink:0;}
   .switch input{opacity:0; width:0; height:0;}
-  .slider{position:absolute; inset:0; background:rgba(255,255,255,.15); border-radius:20px; cursor:pointer; transition:.25s;}
-  .slider::before{content:''; position:absolute; width:22px; height:22px; left:3px; top:3px; background:#fff; border-radius:50%; transition:.25s;}
-  .switch input:checked + .slider{background:linear-gradient(135deg,var(--gold),#f59e0b);}
-  .switch input:checked + .slider::before{transform:translateX(22px);}
+  .slider{position:absolute; inset:0; background:rgba(255,255,255,.15); border-radius:20px; cursor:pointer; transition:.2s;}
+  .slider::before{content:''; position:absolute; width:20px; height:20px; left:3px; top:3px; background:#fff; border-radius:50%; transition:.2s;}
+  .switch input:checked + .slider{background:var(--cyan);}
+  .switch input:checked + .slider::before{transform:translateX(20px);}
 
-  .help{font-size:.78rem; color:var(--sub); line-height:1.8; background:rgba(255,255,255,.02); border-radius:12px; padding:14px; border:1px solid var(--panel-border);}
-  .help b{color:var(--text);}
-  .key{display:inline-block; background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.15); border-radius:5px; padding:1px 7px; font-family:monospace; font-weight:700; color:var(--text); margin:0 1px;}
+  .help{font-size:.78rem; color:var(--sub); line-height:1.7; background:rgba(255,255,255,.02); border-radius:12px; padding:16px; border:1px solid var(--panel-border);}
+  .help b{color:var(--text); font-weight:700;}
+  .help h3{font-size:.72rem; color:var(--cyan); text-transform:uppercase; letter-spacing:.07em; margin:14px 0 6px; font-weight:700;}
+  .help h3:first-child{margin-top:0;}
+  .help ol, .help ul{margin:4px 0 0; padding-left:1.2em;}
+  .help li{margin-bottom:3px;}
+  .help .kv{display:grid; grid-template-columns:auto 1fr; gap:3px 10px; margin-top:2px;}
+  .help .kv dt{color:var(--text); font-weight:700; white-space:nowrap;}
+  .help .kv dd{margin:0; color:var(--sub);}
+  .key{display:inline-block; background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.15); border-radius:5px; padding:1px 6px; font-family:monospace; font-weight:700; color:var(--text); margin:0 1px; font-size:.9em;}
 
-  .game-header{display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; flex-wrap:wrap; gap:8px;}
-  .mode-badge{font-size:.72rem; padding:4px 10px; border-radius:999px; background:rgba(255,255,255,.06); color:var(--sub); border:1px solid var(--panel-border);}
-  .mode-badge.luck{color:var(--gold); border-color:rgba(251,191,36,.4);}
+  .game-header{display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; flex-wrap:wrap; gap:8px;}
+  .mode-badge{font-size:.7rem; padding:4px 10px; border-radius:999px; background:rgba(255,255,255,.05); color:var(--sub); border:1px solid var(--panel-border);}
+  .mode-badge.luck{color:var(--gold); border-color:rgba(251,191,36,.35);}
+  .icon-btn{
+    width:32px; height:32px; border-radius:9px; border:1px solid var(--panel-border); background:rgba(255,255,255,.04);
+    color:var(--sub); cursor:pointer; font-size:.9rem; display:flex; align-items:center; justify-content:center;
+    transition:background .15s, color .15s;
+  }
+  .icon-btn:hover{ background:rgba(255,255,255,.09); color:var(--text); }
 
-  .arena{display:flex; gap:20px; justify-content:center; flex-wrap:wrap;}
-  .side{flex:1; min-width:280px; max-width:420px;}
-  .side-head{display:flex; justify-content:space-between; align-items:baseline; margin-bottom:8px; padding:0 2px;}
-  .side-name{font-weight:700; font-size:.9rem;}
+  .arena{display:flex; gap:18px; justify-content:center; flex-wrap:wrap;}
+  .side{flex:1; min-width:270px; max-width:400px;}
+  .side-head{display:flex; justify-content:space-between; align-items:center; margin-bottom:7px; padding:0 1px; gap:8px;}
+  .side-name{font-weight:700; font-size:.86rem; flex-shrink:0;}
   .side-name.p1{color:var(--cyan);}
   .side-name.p2{color:var(--purple);}
-  .side-metrics{display:flex; gap:10px; align-items:baseline; font-variant-numeric:tabular-nums;}
-  .side-score{font-weight:800; font-size:1.15rem;}
-  .side-chain{font-size:.76rem; color:var(--gold); font-weight:700; min-height:1.2em;}
+  .lvl-badge{font-size:.68rem; font-weight:700; color:var(--sub); background:rgba(255,255,255,.05); border:1px solid var(--panel-border); border-radius:999px; padding:2px 8px;}
+  .side-metrics{display:flex; gap:8px; align-items:baseline; font-variant-numeric:tabular-nums; margin-left:auto;}
+  .side-score{font-weight:800; font-size:1.08rem;}
+  .side-chain{font-size:.72rem; color:var(--gold); font-weight:700; min-height:1.2em; margin-bottom:6px;}
 
-  .board-row{display:flex; gap:10px; align-items:flex-start;}
-  .board-wrap{flex:1; position:relative;}
-  /* board grid: COLS=9, ROWS=13 (kept in sync with JS constants) */
+  .board-row{display:flex; gap:8px; align-items:flex-start;}
+  .board-wrap{flex:1; position:relative; min-width:0;}
+  .flank{width:52px; flex-shrink:0; display:flex; flex-direction:column; align-items:center; gap:8px;}
+  .mini-label{font-size:.6rem; color:var(--sub); text-align:center; letter-spacing:.07em;}
+  .mini-box{width:100%; background:rgba(4,7,18,.5); border:1px solid var(--panel-border); border-radius:10px; box-shadow:inset 0 2px 10px rgba(0,0,0,.4); display:flex; flex-direction:column; align-items:center; padding:8% 0; gap:9%;}
+  .hold-box{aspect-ratio:1/1.15;}
+  .hold-box.used{opacity:.4;}
+  .next-box{aspect-ratio:1/2.9;}
+  .next-piece{display:flex; flex-direction:column; align-items:center; gap:6%; width:100%;}
+  .next-piece.n1{ transform:scale(.86); opacity:.6; }
+  .next-piece.n2{ transform:scale(.72); opacity:.4; }
+
+  /* board grid: COLS=7, ROWS=13 (kept in sync with JS constants) */
   .board{
-    position:relative; width:100%; aspect-ratio:9/13;
-    background:
-      radial-gradient(ellipse at 50% -10%, rgba(129,140,248,.10), transparent 55%),
-      rgba(4,7,20,.55);
-    border:1px solid var(--panel-border); border-radius:14px;
+    position:relative; width:100%; aspect-ratio:7/13;
+    background:rgba(4,7,18,.5);
+    border:1px solid var(--panel-border); border-radius:12px;
     overflow:hidden;
     background-image:
-      linear-gradient(rgba(255,255,255,.045) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(255,255,255,.045) 1px, transparent 1px),
-      radial-gradient(ellipse at 50% -10%, rgba(129,140,248,.10), transparent 55%);
-    background-size: calc(100%/9) calc(100%/13), calc(100%/9) calc(100%/13), 100% 100%;
-    box-shadow: inset 0 2px 18px rgba(0,0,0,.55), var(--shadow-soft);
+      linear-gradient(rgba(255,255,255,.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,.04) 1px, transparent 1px);
+    background-size: calc(100%/7) calc(100%/13);
+    box-shadow: inset 0 2px 14px rgba(0,0,0,.5);
+    transition: box-shadow .25s ease;
   }
-  .board.shake{ animation: boardShake .35s; }
-  @keyframes boardShake{ 0%,100%{transform:translateX(0);} 20%{transform:translateX(-4px);} 40%{transform:translateX(4px);} 60%{transform:translateX(-3px);} 80%{transform:translateX(3px);} }
+  .board.shake{ animation: boardShake .3s; }
+  @keyframes boardShake{ 0%,100%{transform:translateX(0);} 25%{transform:translateX(-3px);} 75%{transform:translateX(3px);} }
+  .board.danger{ box-shadow: inset 0 2px 14px rgba(0,0,0,.5), 0 0 0 2px rgba(248,113,113,.55); animation: dangerPulse 1.1s ease-in-out infinite; }
+  @keyframes dangerPulse{ 0%,100%{ box-shadow: inset 0 2px 14px rgba(0,0,0,.5), 0 0 0 2px rgba(248,113,113,.25);} 50%{ box-shadow: inset 0 2px 14px rgba(0,0,0,.5), 0 0 0 2px rgba(248,113,113,.7);} }
 
-  .blk{
-    position:absolute; border-radius:28%;
+  .blk, .mini-blk{
+    position:absolute; border-radius:22%;
     display:flex; align-items:center; justify-content:center;
-    font-weight:800; color:#0b1220; font-size:.85em;
-    box-shadow:
-      inset -3px -4px 7px rgba(0,0,0,.28),
-      inset 3px 3px 6px rgba(255,255,255,.4),
-      0 3px 8px rgba(0,0,0,.4),
-      0 0 14px 0 var(--glow, transparent);
-    transition: top .16s cubic-bezier(.3,.9,.4,1.15), left .13s ease, opacity .18s ease, transform .18s ease, box-shadow .2s ease;
+    font-weight:700; color:#0c1220; font-size:.82em;
+    box-shadow: 0 2px 5px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.35);
+    transition: top .14s ease, left .12s ease, opacity .15s ease, transform .15s ease;
   }
-  .blk::before{
-    content:''; position:absolute; inset:6% 10% 42% 10%; border-radius:50% 50% 42% 42%/60% 60% 40% 40%;
-    background:radial-gradient(ellipse at 32% 18%, rgba(255,255,255,.75), rgba(255,255,255,0) 72%);
-    pointer-events:none; mix-blend-mode:overlay;
+  .mini-blk{ position:static; width:56%; aspect-ratio:1/1; }
+  .blk.garbage, .mini-blk.garbage{ color:transparent; background:#4a5268 !important; box-shadow: 0 2px 5px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.06); }
+  .blk.wild, .mini-blk.wild{ background:conic-gradient(from 0deg,#38bdf8,#f472b6,#4ade80,#fbbf24,#c084fc,#38bdf8) !important; color:#fff; text-shadow:0 0 3px rgba(0,0,0,.6); }
+  .blk.bonus, .mini-blk.bonus{ box-shadow: 0 0 0 2px rgba(251,191,36,.85), 0 2px 6px rgba(0,0,0,.35); }
+  .blk.bonus::after, .mini-blk.bonus::after{ content:'★'; position:absolute; top:-3px; right:-3px; font-size:.48em; color:var(--gold); text-shadow:0 0 3px rgba(0,0,0,.85); }
+  .blk.merged{ animation: mergePulse .28s ease; }
+  @keyframes mergePulse{ 0%{transform:scale(1);} 45%{transform:scale(1.18);} 100%{transform:scale(1);} }
+  .blk.popping{ animation: popOut .26s ease forwards; }
+  @keyframes popOut{ 0%{transform:scale(1); opacity:1;} 100%{transform:scale(0); opacity:0;} }
+
+  .piece-ghost{
+    position:absolute; border-radius:22%;
+    border:2px dashed rgba(255,255,255,.3);
+    background:rgba(255,255,255,.03);
+    display:flex; align-items:center; justify-content:center;
+    font-weight:700; font-size:.8em; color:rgba(255,255,255,.35);
+    pointer-events:none; z-index:1;
+    transition: top .08s linear, left .1s ease, opacity .15s ease;
   }
-  .blk.garbage{ color:transparent; background:linear-gradient(150deg,#5b6684,#3a4157) !important; box-shadow: inset -3px -3px 6px rgba(0,0,0,.35), inset 2px 2px 4px rgba(255,255,255,.08), 0 3px 8px rgba(0,0,0,.4); }
-  .blk.wild{
-    background:conic-gradient(from 0deg,#38bdf8,#f472b6,#4ade80,#fbbf24,#c084fc,#38bdf8) !important; color:#fff; text-shadow:0 0 4px rgba(0,0,0,.7);
-    box-shadow: inset -3px -4px 7px rgba(0,0,0,.28), inset 3px 3px 6px rgba(255,255,255,.4), 0 0 16px 3px rgba(192,132,252,.65);
-    animation: wildSpin 3.5s linear infinite;
-  }
-  @keyframes wildSpin{ from{ filter:hue-rotate(0deg); } to{ filter:hue-rotate(360deg); } }
-  .blk.bonus{ box-shadow: inset -3px -4px 7px rgba(0,0,0,.28), inset 3px 3px 6px rgba(255,255,255,.4), 0 0 16px 3px rgba(251,191,36,.85); }
-  .blk.bonus::after{ content:'★'; position:absolute; top:-3px; right:-3px; font-size:.52em; color:var(--gold); text-shadow:0 0 4px rgba(0,0,0,.85); filter:drop-shadow(0 0 3px rgba(251,191,36,.8)); }
-  .blk.merged{ animation: mergePulse .36s cubic-bezier(.34,1.56,.64,1); }
-  @keyframes mergePulse{ 0%{transform:scale(1);} 45%{transform:scale(1.32) rotate(-3deg);} 100%{transform:scale(1) rotate(0);} }
-  .blk.popping{ animation: popOut .3s cubic-bezier(.36,0,.66,-0.15) forwards; }
-  @keyframes popOut{ 0%{transform:scale(1); opacity:1;} 45%{transform:scale(1.5); opacity:.9;} 100%{transform:scale(0); opacity:0;} }
 
   .spark{
-    position:absolute; width:6px; height:6px; border-radius:50%;
+    position:absolute; width:5px; height:5px; border-radius:50%;
     pointer-events:none; z-index:6;
-    animation: sparkFly .55s cubic-bezier(.2,.7,.3,1) forwards;
+    animation: sparkFly .45s ease-out forwards;
   }
   @keyframes sparkFly{
     0%{ transform:translate(-50%,-50%) scale(1); opacity:1; }
     100%{ transform:translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(0); opacity:0; }
   }
   .shockring{
-    position:absolute; width:14%; height:14%; left:0; top:0; z-index:5; pointer-events:none;
+    position:absolute; width:16%; height:16%; z-index:5; pointer-events:none;
     border-radius:50%; border:2px solid var(--ring, #fbbf24);
-    animation: ringExpand .5s ease-out forwards;
+    animation: ringExpand .42s ease-out forwards;
   }
-  @keyframes ringExpand{ 0%{ transform:translate(-50%,-50%) scale(.3); opacity:.9; } 100%{ transform:translate(-50%,-50%) scale(3.4); opacity:0; } }
+  @keyframes ringExpand{ 0%{ transform:translate(-50%,-50%) scale(.4); opacity:.85; } 100%{ transform:translate(-50%,-50%) scale(2.6); opacity:0; } }
 
-  .chain-popup{
-    position:absolute; left:50%; top:36%; transform:translate(-50%,-50%);
-    font-size:1.5rem; font-weight:900; letter-spacing:.03em;
-    background:linear-gradient(90deg,#fde68a,var(--gold),#fde68a);
-    -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;
-    filter:drop-shadow(0 0 12px rgba(251,191,36,.75));
-    pointer-events:none; opacity:0; z-index:7;
+  .notice{
+    position:absolute; left:50%; top:34%; transform:translate(-50%,-50%);
+    font-size:1.25rem; font-weight:800; letter-spacing:.02em;
+    color:var(--gold);
+    pointer-events:none; opacity:0; z-index:7; text-align:center; white-space:nowrap;
   }
-  .chain-popup.show{ animation: chainPop .85s cubic-bezier(.2,.9,.3,1) forwards; }
-  @keyframes chainPop{ 0%{opacity:0; transform:translate(-50%,-20%) scale(.5) rotate(-6deg);} 22%{opacity:1; transform:translate(-50%,-50%) scale(1.15) rotate(2deg);} 40%{transform:translate(-50%,-50%) scale(1) rotate(0);} 78%{opacity:1;} 100%{opacity:0; transform:translate(-50%,-78%) scale(1.05);} }
+  .notice.show{ animation: noticePop .7s ease-out forwards; }
+  .notice.combo{ color:var(--cyan); font-size:1.05rem; }
+  .notice.b2b{ color:var(--purple); font-size:1.05rem; }
+  .notice.level{ color:var(--green); font-size:1.1rem; }
+  @keyframes noticePop{ 0%{opacity:0; transform:translate(-50%,-40%) scale(.7);} 20%{opacity:1; transform:translate(-50%,-50%) scale(1);} 75%{opacity:1;} 100%{opacity:0; transform:translate(-50%,-64%) scale(1);} }
 
   .toast{
     position:fixed; left:50%; top:16px; transform:translateX(-50%);
-    background:linear-gradient(135deg,var(--gold),#f59e0b); color:#231a06; font-weight:800;
-    padding:10px 22px; border-radius:999px; font-size:.85rem; z-index:60; opacity:0; pointer-events:none;
-    box-shadow:0 10px 28px rgba(0,0,0,.45), 0 0 0 1px rgba(255,255,255,.25) inset;
+    background:var(--gold); color:#231a06; font-weight:800;
+    padding:9px 20px; border-radius:999px; font-size:.82rem; z-index:60; opacity:0; pointer-events:none;
+    box-shadow:0 8px 22px rgba(0,0,0,.4);
   }
-  .toast.show{ animation: toastPop 2.2s ease-out forwards; }
-  @keyframes toastPop{ 0%{opacity:0; transform:translateX(-50%) translateY(-10px) scale(.9);} 12%{opacity:1; transform:translateX(-50%) translateY(0) scale(1);} 85%{opacity:1;} 100%{opacity:0; transform:translateX(-50%) translateY(-6px);} }
+  .toast.show{ animation: toastPop 2.1s ease-out forwards; }
+  @keyframes toastPop{ 0%{opacity:0; transform:translateX(-50%) translateY(-8px);} 12%{opacity:1; transform:translateX(-50%) translateY(0);} 85%{opacity:1;} 100%{opacity:0; transform:translateX(-50%) translateY(-6px);} }
 
-  .side-panel{width:64px; display:flex; flex-direction:column; align-items:center; gap:10px;}
-  .next-box{width:100%; aspect-ratio:1/1.7; background:rgba(4,7,20,.5); border:1px solid var(--panel-border); border-radius:12px; position:relative; box-shadow: inset 0 2px 14px rgba(0,0,0,.5);}
-  .next-label{font-size:.62rem; color:var(--sub); text-align:center; letter-spacing:.08em;}
-  .next-blk{
-    position:absolute; left:15%; width:70%; height:33%; border-radius:28%;
-    display:flex; align-items:center; justify-content:center; font-weight:800; color:#0b1220; font-size:.85rem;
-    box-shadow: inset -2px -3px 5px rgba(0,0,0,.28), inset 2px 2px 4px rgba(255,255,255,.4), 0 0 10px 0 var(--glow, transparent);
-    transition: top .2s ease;
-  }
-  .next-blk::before{
-    content:''; position:absolute; inset:8% 12% 46% 12%; border-radius:50%;
-    background:radial-gradient(ellipse at 32% 20%, rgba(255,255,255,.7), rgba(255,255,255,0) 72%);
-    mix-blend-mode:overlay; pointer-events:none;
-  }
-
-  .garbage-indicator{width:100%; text-align:center; font-size:.72rem; font-weight:800; color:var(--red); min-height:1.4em; opacity:0; transition:opacity .2s;}
+  .garbage-indicator{width:100%; text-align:center; font-size:.68rem; font-weight:700; color:var(--red); min-height:1.3em; opacity:0; transition:opacity .2s;}
   .garbage-indicator.show{opacity:1;}
 
-  .keymap-hint{text-align:center; font-size:.68rem; color:var(--sub); margin-top:8px; letter-spacing:.03em;}
+  .keymap-hint{text-align:center; font-size:.66rem; color:var(--sub); margin-top:8px; letter-spacing:.02em;}
 
-  .countdown-overlay{
-    position:fixed; inset:0;
-    background:radial-gradient(ellipse at 50% 50%, rgba(30,27,75,.85), rgba(8,10,24,.92));
-    backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px);
-    display:none; align-items:center; justify-content:center; z-index:50;
+  .overlay{
+    position:fixed; inset:0; background:rgba(8,10,20,.86);
+    display:none; align-items:center; justify-content:center; z-index:50; padding:20px;
   }
-  .countdown-overlay.active{display:flex;}
+  .overlay.active{display:flex;}
   .countdown-num{
-    font-size:6rem; font-weight:900; background:linear-gradient(45deg,var(--cyan),var(--purple));
+    font-size:5.5rem; font-weight:900; background:linear-gradient(45deg,var(--cyan),var(--purple));
     -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;
-    filter:drop-shadow(0 0 30px rgba(129,140,248,.6));
   }
-  .countdown-num.pulse{ animation: countPulse .5s cubic-bezier(.2,.9,.3,1.3); }
-  @keyframes countPulse{ 0%{ transform:scale(.4); opacity:0; } 60%{ transform:scale(1.15); opacity:1; } 100%{ transform:scale(1); } }
+  .countdown-num.pulse{ animation: countPulse .45s ease; }
+  @keyframes countPulse{ 0%{ transform:scale(.5); opacity:0; } 100%{ transform:scale(1); opacity:1; } }
 
-  .result-title{text-align:center; font-size:1.5rem; font-weight:800; margin-bottom:6px;}
-  .result-sub{text-align:center; color:var(--sub); font-size:.85rem; margin-bottom:22px;}
-  .record-flag{display:inline-block; margin-left:8px; font-size:.75rem; padding:3px 10px; border-radius:999px; background:rgba(251,191,36,.15); color:var(--gold); border:1px solid rgba(251,191,36,.4); vertical-align:middle;}
-  .vs-compare{display:flex; align-items:center; justify-content:center; gap:18px; margin-bottom:22px;}
+  .pause-card{ text-align:center; max-width:320px; width:100%; }
+  .pause-card h2{ font-size:1.3rem; margin:0 0 18px; font-weight:800; letter-spacing:.03em; }
+
+  .result-title{text-align:center; font-size:1.4rem; font-weight:800; margin-bottom:6px;}
+  .result-sub{text-align:center; color:var(--sub); font-size:.82rem; margin-bottom:20px;}
+  .record-flag{display:inline-block; margin-left:8px; font-size:.72rem; padding:3px 10px; border-radius:999px; background:rgba(251,191,36,.15); color:var(--gold); border:1px solid rgba(251,191,36,.4); vertical-align:middle;}
+  .vs-compare{display:flex; align-items:center; justify-content:center; gap:16px; margin-bottom:20px;}
   .vs-compare .vside{text-align:center; flex:1;}
-  .vs-compare .num{font-size:2.2rem; font-weight:900; font-variant-numeric:tabular-nums;}
-  .vs-compare .vslabel{font-size:1.2rem; color:var(--sub); font-weight:700;}
+  .vs-compare .num{font-size:2.1rem; font-weight:900; font-variant-numeric:tabular-nums;}
+  .vs-compare .vslabel{font-size:1.1rem; color:var(--sub); font-weight:700;}
   .winner .num{color:var(--gold);}
   .winner .name{color:var(--gold) !important;}
 
-  footer{text-align:center; color:var(--sub); font-size:.7rem; margin-top:30px; opacity:.6;}
+  footer{text-align:center; color:var(--sub); font-size:.68rem; margin-top:28px; opacity:.55;}
 
-  @media (max-width:560px){
+  @media (max-width:640px){
     .arena{flex-direction:column; align-items:center;}
-    .side{max-width:340px; width:100%;}
+    .side{max-width:360px; width:100%;}
     .countdown-num{font-size:4rem;}
   }
 </style>
@@ -307,7 +293,7 @@
     <div class="btn primary" id="btn-go-solo">
       <div>
         <div>ソロモード：合体スコアアタック</div>
-        <div style="font-size:.72rem; color:var(--sub); font-weight:400; margin-top:3px;">積み上げて自己ベストに挑戦</div>
+        <div style="font-size:.7rem; color:var(--sub); font-weight:400; margin-top:3px;">マラソン／タイムアタック／ウルトラなど5モード</div>
       </div>
       <span class="arrow">→</span>
     </div>
@@ -315,45 +301,132 @@
     <div class="btn versus" id="btn-go-versus">
       <div>
         <div>対戦モード：おじゃま合戦</div>
-        <div style="font-size:.72rem; color:var(--sub); font-weight:400; margin-top:3px;">1台のキーボードで2人対戦</div>
+        <div style="font-size:.7rem; color:var(--sub); font-weight:400; margin-top:3px;">2人対戦／CPU対戦／オンライン対戦</div>
       </div>
       <span class="arrow">→</span>
     </div>
 
+    <div class="btn small ghost" id="btn-go-ranking">
+      <div>ランキング</div>
+      <span class="arrow">→</span>
+    </div>
+
+    <div class="btn small ghost" id="btn-go-replays">
+      <div>リプレイ</div>
+      <span class="arrow">→</span>
+    </div>
+
     <div class="btn small ghost" id="btn-go-settings">
-      <div>設定（難易度・運ゲーモード）</div>
+      <div>設定（難易度・運ゲーモード・サウンド・プレイヤー名）</div>
       <span class="arrow">→</span>
     </div>
 
     <div class="panel help">
-      <b>遊び方（このゲーム独自ルール）</b><br>
-      落ちてくる数字ブロックのペアを操作して積む。<b>同じ数字が縦か横に隣り合うと自動で合体</b>し、数字が1つ育つ（例：3と3がぶつかると4になる）。色を並べて消すのではなく、<b>数字を育てて最大値（7）に到達させると、その場で弾けて大きな得点</b>になる。育てば育つほど連鎖のスケールが変わるのが実力の見せどころ。<br><br>
-      <b>ソロ</b>：積みすぎて画面上端に達するまで挑戦し、スコア・最大連鎖を記録。<br>
-      <b>対戦</b>：1台のキーボードを共有。大きな連鎖で弾けさせると相手の盤面に「おじゃまブロック」を送り込める。自分も連鎖を返せば相殺可能。先に積みあがった方が負け。<br><br>
-      操作　プレイヤー1：<span class="key">A</span><span class="key">D</span>移動　<span class="key">S</span>ソフトドロップ　<span class="key">W</span>回転　<span class="key">Q</span>ハードドロップ<br>
-      　　　プレイヤー2：<span class="key">←</span><span class="key">→</span>移動　<span class="key">↓</span>ソフトドロップ　<span class="key">Z</span><span class="key">X</span>回転　<span class="key">↑</span>ハードドロップ<br><br>
-      設定で「運ゲーモード」をONにすると、どの数字にも合体できる<b>ワイルドブロック</b>、合体時に得点が伸びる<b>ボーナスブロック</b>、ランダムに降る<b>おじゃまシャワー</b>が出現。OFFなら完全に実力勝負。
+      <h3>基本ルール</h3>
+      <ol>
+        <li>2個1組の数字ブロックが上から落ちてくる。移動・回転しながら積む。</li>
+        <li>同じ数字が縦か横に隣り合うと自動で<b>合体</b>し、数字が1つ育つ（例：3と3がぶつかると4）。</li>
+        <li>数字が最大値の<b>7</b>に達すると、その場で弾けて大きな得点になる。育ってから弾けるまでが勝負どころ。</li>
+        <li>連続で合体・消滅が起きると<b>連鎖</b>となり得点が跳ね上がる。積みすぎて盤面の上端に達するとゲームオーバー。</li>
+      </ol>
+
+      <h3>モード</h3>
+      <div class="kv">
+        <dt>ソロ</dt><dd>一人でスコア・最大連鎖・到達レベルを記録に挑戦。</dd>
+        <dt>対戦</dt><dd>1台のキーボードで2人同時プレイ。大きな連鎖で弾けさせると相手に「おじゃまブロック」を送り込める（自分も連鎖を返せば相殺可）。先に積みあがった方が負け。</dd>
+      </div>
+
+      <h3>上級テクニック</h3>
+      <div class="kv">
+        <dt>ホールド</dt><dd>今のペアを1回だけ保管し、あとで呼び出せる（次のペアが自動で来る）。着地するまで再ホールド不可。</dd>
+        <dt>ゴースト</dt><dd>盤面にうっすら表示される、今のペアが落ちる先の目安。</dd>
+        <dt>ネクスト</dt><dd>3手先まで表示。先読みして合体の計画を立てよう。</dd>
+        <dt>コンボ</dt><dd>合体が連続するピースが続くとボーナス加点。</dd>
+        <dt>レベル</dt><dd>合体を重ねるほどレベルが上がり、落下速度が少しずつ速くなる（実力が試される終盤）。</dd>
+      </div>
+
+      <h3>操作</h3>
+      <div class="kv">
+        <dt>プレイヤー1</dt><dd><span class="key">A</span><span class="key">D</span>移動　<span class="key">S</span>ソフト　<span class="key">W</span>回転　<span class="key">Q</span>ハード　<span class="key">E</span>ホールド</dd>
+        <dt>プレイヤー2</dt><dd><span class="key">←</span><span class="key">→</span>移動　<span class="key">↓</span>ソフト　<span class="key">Z</span><span class="key">X</span>回転　<span class="key">↑</span>ハード　<span class="key">Shift</span>ホールド</dd>
+        <dt>共通</dt><dd><span class="key">Esc</span>一時停止／再開</dd>
+      </div>
+
+      <h3>運ゲーモード（設定でON/OFF）</h3>
+      <p style="margin:2px 0 0;">ONにすると、どの数字にも合体できる<b>ワイルドブロック</b>、合体時の得点が伸びる<b>ボーナスブロック</b>、ランダムに降る<b>おじゃまシャワー</b>が出現。OFFなら完全に実力勝負。</p>
+    </div>
+  </div>
+
+  <!-- ===== SOLO MODE SELECT ===== -->
+  <div class="screen" id="screen-mode-select">
+    <div class="panel">
+      <p class="section-label">ソロモードを選択</p>
+      <div class="btn small" data-mode="marathon">
+        <div><div>マラソン</div><div style="font-size:.7rem; color:var(--sub); font-weight:400; margin-top:3px;">合体を重ねてレベルアップ。上端に達するまで挑戦。</div></div>
+        <span class="arrow">→</span>
+      </div>
+      <div class="btn small" data-mode="free_marathon">
+        <div><div>フリーマラソン</div><div style="font-size:.7rem; color:var(--sub); font-weight:400; margin-top:3px;">速度は変化しない。じっくり積み上げ勝負。</div></div>
+        <span class="arrow">→</span>
+      </div>
+      <div class="btn small" data-mode="master">
+        <div><div>マスター</div><div style="font-size:.7rem; color:var(--sub); font-weight:400; margin-top:3px;">最初から最高速。上級者向け。</div></div>
+        <span class="arrow">→</span>
+      </div>
+      <div class="btn small" data-mode="time">
+        <div><div>タイムアタック</div><div style="font-size:.7rem; color:var(--sub); font-weight:400; margin-top:3px;">目標のポップ数に最速で到達。タイムを競う。</div></div>
+        <span class="arrow">→</span>
+      </div>
+      <div class="btn small" data-mode="ultra">
+        <div><div>ウルトラ</div><div style="font-size:.7rem; color:var(--sub); font-weight:400; margin-top:3px;">3分間でどれだけスコアを稼げるか。</div></div>
+        <span class="arrow">→</span>
+      </div>
+    </div>
+    <div class="panel" id="time-goal-panel">
+      <p class="section-label">タイムアタックの目標ポップ数</p>
+      <div class="seg" id="seg-timegoal">
+        <button data-v="10">10</button>
+        <button data-v="20">20</button>
+        <button data-v="40">40</button>
+      </div>
+    </div>
+    <div class="btn small ghost" id="btn-mode-select-back">
+      <div>← メニューに戻る</div>
     </div>
   </div>
 
   <!-- ===== SETTINGS ===== -->
   <div class="screen" id="screen-settings">
     <div class="panel">
-      <p class="section-label">難易度</p>
+      <p class="section-label">難易度（開始スピード）</p>
       <div class="seg" id="seg-difficulty">
         <button data-v="easy">かんたん</button>
         <button data-v="normal">ふつう</button>
         <button data-v="hard">むずかしい</button>
       </div>
+      <p style="font-size:.72rem; color:var(--sub); margin:-8px 0 16px;">レベルが上がるとここからさらに落下速度が増していきます。</p>
 
-      <p class="section-label">運ゲーモード</p>
+      <p class="section-label">プレイヤー名（ランキング・オンライン対戦で使用）</p>
+      <input type="text" id="input-player-name" maxlength="12" placeholder="名無し" style="width:100%; padding:10px 12px; margin-bottom:16px; background:rgba(255,255,255,.04); border:1px solid var(--panel-border); border-radius:10px; color:var(--text); font-size:.9rem;">
+
+      <p class="section-label">その他</p>
       <div class="toggle-row">
         <div>
-          <div style="font-weight:700;">ランダム要素を追加する</div>
+          <div style="font-weight:700;">運ゲーモード</div>
           <div class="desc">ワイルドブロック／ボーナスブロック／おじゃまシャワーが出現し、実力＋運のバランスに変化します。</div>
         </div>
         <label class="switch">
           <input type="checkbox" id="toggle-luck">
+          <span class="slider"></span>
+        </label>
+      </div>
+      <div class="toggle-row">
+        <div>
+          <div style="font-weight:700;">サウンド</div>
+          <div class="desc">効果音のON/OFFを切り替えます。</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="toggle-sound">
           <span class="slider"></span>
         </label>
       </div>
@@ -364,34 +437,165 @@
     </div>
   </div>
 
+  <!-- ===== RANKING ===== -->
+  <div class="screen" id="screen-ranking">
+    <div class="panel">
+      <p class="section-label">モード</p>
+      <div class="tab-row" id="rank-mode-tabs"></div>
+      <p class="section-label">難易度</p>
+      <div class="tab-row" id="rank-diff-tabs"></div>
+      <div class="tab-row" id="rank-source-tabs">
+        <button data-src="local" class="active">端末内ランキング</button>
+        <button data-src="world">世界ランキング</button>
+      </div>
+      <div id="rank-list"></div>
+    </div>
+    <div class="btn small ghost" id="btn-ranking-back">
+      <div>← メニューに戻る</div>
+    </div>
+  </div>
+
+  <!-- ===== REPLAY LIST ===== -->
+  <div class="screen" id="screen-replays">
+    <div class="panel">
+      <p class="section-label">保存済みリプレイ（最新8件）</p>
+      <div id="replay-list"></div>
+    </div>
+    <div class="btn small ghost" id="btn-replays-back">
+      <div>← メニューに戻る</div>
+    </div>
+  </div>
+
+  <!-- ===== REPLAY VIEWER ===== -->
+  <div class="screen" id="screen-replay-view">
+    <div class="game-header">
+      <span class="mode-badge" id="replay-view-badge">リプレイ</span>
+      <span class="mode-badge" id="replay-view-time">0:00.00</span>
+    </div>
+    <div class="arena">
+      <div class="side">
+        <div class="side-head">
+          <span class="side-name p1">SCORE</span>
+          <span class="lvl-badge" id="replay-level">Lv.1</span>
+          <span class="side-metrics"><span class="side-score" id="replay-score">0</span></span>
+        </div>
+        <div class="side-chain" id="replay-chain">&nbsp;</div>
+        <div class="board-row">
+          <div class="flank">
+            <div class="mini-label">HOLD</div>
+            <div class="mini-box hold-box" id="replay-hold"></div>
+          </div>
+          <div class="board-wrap">
+            <div class="board" id="replay-board">
+              <div class="notice" id="replay-notice"></div>
+            </div>
+          </div>
+          <div class="flank">
+            <div class="mini-label">NEXT</div>
+            <div class="mini-box next-box" id="replay-next"></div>
+          </div>
+        </div>
+        <div class="replay-actions">
+          <button id="btn-replay-playpause">⏸ 一時停止</button>
+          <button id="btn-replay-speed">1x速度</button>
+        </div>
+      </div>
+    </div>
+    <div class="btn small ghost" id="btn-replay-view-back">
+      <div>← リプレイ一覧に戻る</div>
+    </div>
+  </div>
+
   <!-- ===== SOLO GAME ===== -->
   <div class="screen" id="screen-solo">
     <div class="game-header">
       <span class="mode-badge" id="solo-mode-badge">合体スコアアタック</span>
+      <button class="icon-btn" id="btn-pause-solo" title="一時停止 (Esc)">❚❚</button>
       <span class="mode-badge">ベスト <span id="solo-best-inline">0</span></span>
     </div>
     <div class="arena">
       <div class="side">
         <div class="side-head">
           <span class="side-name p1">SCORE</span>
+          <span class="lvl-badge" id="solo-level">Lv.1</span>
           <span class="side-metrics">
             <span class="side-score" id="solo-score">0</span>
           </span>
         </div>
         <div class="side-chain" id="solo-chain">&nbsp;</div>
         <div class="board-row">
+          <div class="flank">
+            <div class="mini-label">HOLD</div>
+            <div class="mini-box hold-box" id="solo-hold"></div>
+          </div>
           <div class="board-wrap">
             <div class="board" id="solo-board">
-              <div class="chain-popup" id="solo-chainpopup"></div>
+              <div class="notice" id="solo-notice"></div>
             </div>
           </div>
-          <div class="side-panel">
-            <div class="next-label">NEXT</div>
-            <div class="next-box" id="solo-next"></div>
+          <div class="flank">
+            <div class="mini-label">NEXT</div>
+            <div class="mini-box next-box" id="solo-next"></div>
           </div>
         </div>
-        <div class="keymap-hint">A D 移動 / S ソフト / W 回転 / Q ハード（矢印キー＋Z X／↑でも可）</div>
+        <div class="keymap-hint">A D 移動 / S ソフト / W 回転 / Q ハード / E ホールド（矢印+Z X/↑/Shiftでも可）</div>
       </div>
+    </div>
+  </div>
+
+  <!-- ===== VERSUS SETUP ===== -->
+  <div class="screen" id="screen-versus-setup">
+    <div class="panel">
+      <p class="section-label">対戦相手</p>
+      <div class="btn small" id="btn-vs-local">
+        <div><div>ローカル2人対戦</div><div style="font-size:.7rem; color:var(--sub); font-weight:400; margin-top:3px;">1台のキーボードを共有</div></div>
+        <span class="arrow">→</span>
+      </div>
+      <div class="btn small" id="btn-vs-ai">
+        <div><div>CPU対戦</div><div style="font-size:.7rem; color:var(--sub); font-weight:400; margin-top:3px;">相手がいなくても練習できる</div></div>
+        <span class="arrow">→</span>
+      </div>
+      <div class="btn small" id="btn-vs-online">
+        <div><div>オンライン対戦</div><div style="font-size:.7rem; color:var(--sub); font-weight:400; margin-top:3px;">ランダムな相手とリアルタイム対戦</div></div>
+        <span class="arrow">→</span>
+      </div>
+    </div>
+    <div class="panel" id="ai-diff-panel" style="display:none;">
+      <p class="section-label">CPUの強さ</p>
+      <div class="seg" id="seg-ai-diff">
+        <button data-v="easy">弱い</button>
+        <button data-v="normal">普通</button>
+        <button data-v="hard">強い</button>
+      </div>
+      <div class="btn primary" id="btn-vs-ai-start" style="margin-bottom:0;">
+        <div>CPU対戦を開始</div><span class="arrow">→</span>
+      </div>
+    </div>
+    <div class="btn small ghost" id="btn-versus-setup-back">
+      <div>← メニューに戻る</div>
+    </div>
+  </div>
+
+  <!-- ===== ONLINE LOBBY ===== -->
+  <div class="screen" id="screen-online-lobby">
+    <div class="panel">
+      <p class="section-label">オンラインログイン</p>
+      <p style="font-size:.75rem; color:var(--sub); margin:0 0 12px;">名前とコード（好きな文字列でOK、既存のコードなら他のゲームのアカウントでもログインできます）を入力してください。</p>
+      <input type="text" id="online-name-input" maxlength="16" placeholder="名前" style="width:100%; padding:10px 12px; margin-bottom:10px; background:rgba(255,255,255,.04); border:1px solid var(--panel-border); border-radius:10px; color:var(--text); font-size:.9rem;">
+      <input type="text" id="online-code-input" maxlength="24" placeholder="コード" style="width:100%; padding:10px 12px; margin-bottom:12px; background:rgba(255,255,255,.04); border:1px solid var(--panel-border); border-radius:10px; color:var(--text); font-size:.9rem;">
+      <div class="btn primary" id="btn-online-login" style="margin-bottom:0;"><div>ログイン</div><span class="arrow">→</span></div>
+      <p id="online-login-status" style="font-size:.75rem; color:var(--sub); margin:10px 0 0;"></p>
+    </div>
+    <div class="panel" id="online-match-panel" style="display:none;">
+      <p class="section-label">ステータス: <span id="online-status-text">ログイン済み</span></p>
+      <div class="btn primary" id="btn-online-random" style="margin-bottom:10px;"><div>ランダムマッチを探す</div><span class="arrow">→</span></div>
+      <div id="online-matching-status" style="display:none; text-align:center; padding:10px 0;">
+        <p style="color:var(--sub); font-size:.85rem;">対戦相手を探しています…</p>
+        <div class="btn small ghost" id="btn-online-cancel" style="margin:8px 0 0;"><div>キャンセル</div></div>
+      </div>
+    </div>
+    <div class="btn small ghost" id="btn-online-lobby-back">
+      <div>← メニューに戻る</div>
     </div>
   </div>
 
@@ -399,52 +603,63 @@
   <div class="screen" id="screen-versus">
     <div class="game-header">
       <span class="mode-badge" id="vs-mode-badge">おじゃま合戦</span>
-      <span class="mode-badge">P1 <span id="vs-tally-p1">0</span>勝 - <span id="vs-tally-p2">0</span>勝 P2</span>
+      <button class="icon-btn" id="btn-pause-versus" title="一時停止 (Esc)">❚❚</button>
+      <span class="mode-badge" id="vs-mode-tally">P1 <span id="vs-tally-p1">0</span>勝 - <span id="vs-tally-p2">0</span>勝 P2</span>
     </div>
     <div class="arena">
       <div class="side">
         <div class="side-head">
-          <span class="side-name p1">プレイヤー1</span>
+          <span class="side-name p1" id="vs-name-p1">プレイヤー1</span>
+          <span class="lvl-badge" id="vs-level-p1">Lv.1</span>
           <span class="side-metrics">
             <span class="side-score" id="vs-score-p1">0</span>
           </span>
         </div>
         <div class="side-chain" id="vs-chain-p1">&nbsp;</div>
         <div class="board-row">
+          <div class="flank">
+            <div class="mini-label">HOLD</div>
+            <div class="mini-box hold-box" id="vs-hold-p1"></div>
+          </div>
           <div class="board-wrap">
             <div class="board" id="vs-board-p1">
-              <div class="chain-popup" id="vs-chainpopup-p1"></div>
+              <div class="notice" id="vs-notice-p1"></div>
             </div>
             <div class="garbage-indicator" id="vs-garbage-p1"></div>
           </div>
-          <div class="side-panel">
-            <div class="next-label">NEXT</div>
-            <div class="next-box" id="vs-next-p1"></div>
+          <div class="flank">
+            <div class="mini-label">NEXT</div>
+            <div class="mini-box next-box" id="vs-next-p1"></div>
           </div>
         </div>
-        <div class="keymap-hint">A D / S / W / Q</div>
+        <div class="keymap-hint">A D / S / W / Q / E</div>
       </div>
       <div class="side">
         <div class="side-head">
-          <span class="side-name p2">プレイヤー2</span>
+          <span class="side-name p2" id="vs-name-p2">プレイヤー2</span>
+          <span class="lvl-badge" id="vs-level-p2">Lv.1</span>
           <span class="side-metrics">
             <span class="side-score" id="vs-score-p2">0</span>
           </span>
         </div>
         <div class="side-chain" id="vs-chain-p2">&nbsp;</div>
         <div class="board-row">
+          <div class="flank">
+            <div class="mini-label">HOLD</div>
+            <div class="mini-box hold-box" id="vs-hold-p2"></div>
+          </div>
           <div class="board-wrap">
             <div class="board" id="vs-board-p2">
-              <div class="chain-popup" id="vs-chainpopup-p2"></div>
+              <div class="notice" id="vs-notice-p2"></div>
             </div>
             <div class="garbage-indicator" id="vs-garbage-p2"></div>
           </div>
-          <div class="side-panel">
-            <div class="next-label">NEXT</div>
-            <div class="next-box" id="vs-next-p2"></div>
+          <div class="flank">
+            <div class="mini-label">NEXT</div>
+            <div class="mini-box next-box" id="vs-next-p2"></div>
           </div>
         </div>
-        <div class="keymap-hint">← → 移動 / ↓ ソフト / Z X 回転 / ↑ ハード</div>
+        <div class="keymap-hint" id="vs-keymap-p2">← → / ↓ / Z X / ↑ / Shift</div>
       </div>
     </div>
   </div>
@@ -463,22 +678,30 @@
   <footer>MERGE CHAIN — 実力メイン、運は選択制。</footer>
 </div>
 
-<div class="countdown-overlay" id="countdown-overlay">
+<div class="overlay" id="countdown-overlay">
   <div class="countdown-num" id="countdown-num">3</div>
+</div>
+<div class="overlay" id="pause-overlay">
+  <div class="pause-card panel">
+    <h2>一時停止</h2>
+    <div class="btn primary" id="btn-resume"><div>つづける</div><span class="arrow">→</span></div>
+    <div class="btn small ghost" id="btn-pause-quit"><div>メニューに戻る</div></div>
+  </div>
 </div>
 <div class="toast" id="toast"></div>
 
+<script src="/socket.io/socket.io.js"></script>
 <script>
 (function(){
   "use strict";
 
   /* ============ constants ============ */
-  var COLS = 9, ROWS = 13;          // keep in sync with .board CSS (aspect-ratio & background-size)
+  var COLS = 7, ROWS = 13;          // keep in sync with .board CSS (aspect-ratio & background-size)
   var MAX_NUMBER = 7;               // reaching this value pops the block instead of resting on the board
   var LOCK_DELAY = 350;             // ms
-  var POP_ANIM_MS = 260;
-  var GRAVITY_ANIM_MS = 190;
-  var SPAWN_DELAY = 140;
+  var POP_ANIM_MS = 240;
+  var GRAVITY_ANIM_MS = 180;
+  var SPAWN_DELAY = 130;
   var SOFT_INTERVAL = 40;           // ms per row while soft-dropping
   var DAS_DELAY = 160, DAS_REPEAT = 48;
   var GARBAGE_DIVISOR = 60;
@@ -487,19 +710,22 @@
   var GARBAGE_SHOWER_MIN_GAP = 14000;
   var WILD_CHANCE = 0.06;
   var BONUS_CHANCE = 0.07;
+  var QUEUE_SIZE = 3;
+  var LEVEL_UP_EVERY = 10;          // merges (any kind) needed per level
+  var GRAVITY_LEVEL_STEP = 45;      // ms faster per level
+  var GRAVITY_MIN = 170;            // fastest allowed gravity
+  var DANGER_ROWS = 3;              // top N rows occupied => danger warning
+  var COMBO_BONUS = 20;
+  var B2B_BONUS = 150;
 
   var NUMBER_COLORS = ['#38bdf8','#4ade80','#a3e635','#fbbf24','#fb923c','#f472b6','#f87171','#facc15'];
   function colorForNumber(n){ return NUMBER_COLORS[Math.min(n-1, NUMBER_COLORS.length-1)]; }
   function gradientForNumber(n){
     var c = colorForNumber(n);
-    return 'linear-gradient(155deg, color-mix(in srgb, ' + c + ' 60%, white) 0%, ' + c + ' 55%, color-mix(in srgb, ' + c + ' 70%, black) 100%)';
-  }
-  function glowForNumber(n){
-    return 'color-mix(in srgb, ' + colorForNumber(n) + ' 65%, transparent)';
+    return 'linear-gradient(155deg, color-mix(in srgb, ' + c + ' 55%, white) 0%, ' + c + ' 60%, color-mix(in srgb, ' + c + ' 78%, black) 100%)';
   }
   function applyNumberStyle(el, n){
     el.style.background = gradientForNumber(n);
-    el.style.setProperty('--glow', glowForNumber(n));
     el.textContent = n;
   }
 
@@ -511,30 +737,91 @@
 
   var ORIENT = [ {dx:0,dy:-1}, {dx:1,dy:0}, {dx:0,dy:1}, {dx:-1,dy:0} ]; // up, right, down, left
 
+  var MODES = {
+    marathon:      { label:'マラソン',       badge:'マラソン',       desc:'合体を重ねてレベルアップ。上端に達するまで挑戦。', worldMode:'mergechain_marathon' },
+    free_marathon: { label:'フリーマラソン', badge:'フリーマラソン', desc:'速度は変化しない。じっくり積み上げ勝負。',       worldMode:'mergechain_free_marathon' },
+    master:        { label:'マスター',       badge:'マスター',       desc:'最初から最高速。上級者向け。',                   worldMode:'mergechain_master' },
+    time:          { label:'タイムアタック', badge:'タイムアタック', desc:'目標のポップ数に最速で到達。タイムを競う。',     worldMode:'mergechain_time', lowerIsBetter:true },
+    ultra:         { label:'ウルトラ',       badge:'ウルトラ',       desc:'3分間でどれだけスコアを稼げるか。',              worldMode:'mergechain_ultra' }
+  };
+  var TIME_ATTACK_GOALS = [10, 20, 40];
+  var ULTRA_DURATION_MS = 3*60*1000;
+
+  /* ============ seeded RNG (deterministic piece sequence for replay & online fairness) ============ */
+  function makeRng(seed){
+    var s = seed >>> 0;
+    return function(){
+      s |= 0; s = (s + 0x6D2B79F5) | 0;
+      var t = Math.imul(s ^ (s >>> 15), 1 | s);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function randomSeed(){ return (Date.now() ^ Math.floor(Math.random()*0xffffffff)) >>> 0; }
+
   /* ============ persistence ============ */
-  var SETTINGS_KEY = 'mergeChain_settings_v1';
-  var RECORDS_KEY = 'mergeChain_records_v1';
+  var SETTINGS_KEY = 'mergeChain_settings_v3';
+  var RECORDS_KEY = 'mergeChain_records_v2';
+  var RANKINGS_KEY = 'mergeChain_rankings_v1';
+  var REPLAYS_KEY = 'mergeChain_replays_v1';
+  var MAX_REPLAYS = 8;
 
   function loadSettings(){
     try{ var s = JSON.parse(localStorage.getItem(SETTINGS_KEY)); if(s && s.difficulty) return s; }catch(e){}
-    return { difficulty:'normal', luck:false };
+    return { difficulty:'normal', luck:false, mute:false, playerName:'', timeAttackGoal:20 };
   }
   function saveSettings(s){ localStorage.setItem(SETTINGS_KEY, JSON.stringify(s)); }
   function loadRecords(){
     try{ var r = JSON.parse(localStorage.getItem(RECORDS_KEY)); if(r) return r; }catch(e){}
-    return { solo:{}, versus:{ p1Wins:0, p2Wins:0, draws:0, matches:0 } };
+    return { solo:{}, versus:{ p1Wins:0, p2Wins:0, draws:0, matches:0, aiWins:0, aiLosses:0 } };
   }
   function saveRecords(r){ localStorage.setItem(RECORDS_KEY, JSON.stringify(r)); }
+  function loadRankings(){
+    try{ var r = JSON.parse(localStorage.getItem(RANKINGS_KEY)); if(r) return r; }catch(e){}
+    return {};
+  }
+  function saveRankings(r){ localStorage.setItem(RANKINGS_KEY, JSON.stringify(r)); }
+  function loadReplays(){
+    try{ var r = JSON.parse(localStorage.getItem(REPLAYS_KEY)); if(Array.isArray(r)) return r; }catch(e){}
+    return [];
+  }
+  function saveReplays(r){ localStorage.setItem(REPLAYS_KEY, JSON.stringify(r)); }
 
   var settings = loadSettings();
   var records = loadRecords();
+  var rankings = loadRankings();
+  var replays = loadReplays();
   function recordKey(){ return settings.difficulty + '_' + (settings.luck ? 'luck' : 'normal'); }
+  function rankingKey(mode, difficulty, luck){ return mode + '_' + difficulty + '_' + (luck ? 'luck' : 'normal'); }
+
+  function qualifiesForRanking(mode, difficulty, luck, value){
+    var list = rankings[rankingKey(mode, difficulty, luck)] || [];
+    if(list.length < 10) return true;
+    var lowerBetter = !!(MODES[mode] && MODES[mode].lowerIsBetter);
+    var worst = list[list.length-1].value;
+    return lowerBetter ? value < worst : value > worst;
+  }
+  function addRankingEntry(mode, difficulty, luck, name, value, extra){
+    var key = rankingKey(mode, difficulty, luck);
+    var list = rankings[key] || [];
+    list.push({ name: (name||'名無し').slice(0,12), value: value, date: Date.now(), extra: extra||{} });
+    var lowerBetter = !!(MODES[mode] && MODES[mode].lowerIsBetter);
+    list.sort(function(a,b){ return lowerBetter ? a.value-b.value : b.value-a.value; });
+    rankings[key] = list.slice(0,10);
+    saveRankings(rankings);
+  }
+  function formatTimeMs(ms){
+    var s = Math.floor(ms/1000), m = Math.floor(s/60);
+    s = s % 60;
+    var cs = Math.floor((ms%1000)/10);
+    return (m>0 ? m+':'+(s<10?'0':'')+s : s) + '.' + (cs<10?'0':'') + cs;
+  }
 
   /* ============ audio ============ */
   var actx = null;
   function ensureAudio(){ if(!actx){ try{ actx = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } }
   function beep(freq, dur, type, vol){
-    if(!actx) return;
+    if(settings.mute || !actx) return;
     var o = actx.createOscillator(), g = actx.createGain();
     o.type = type || 'square'; o.frequency.value = freq;
     g.gain.value = (vol!==undefined?vol:0.06);
@@ -547,11 +834,22 @@
   function sfxMerge(level){ beep(300 + level*70, .08, 'triangle', .05); }
   function sfxPop(chain){ beep(420 + Math.min(chain,10)*60, .12, 'square', .06); }
   function sfxLock(){ beep(180, .06, 'square', .03); }
+  function sfxHold(){ beep(500, .07, 'sine', .05); }
+  function sfxLevelUp(){ beep(660,.1,'triangle',.06); setTimeout(function(){beep(880,.14,'triangle',.06);},90); }
   function sfxGarbage(){ beep(120, .2, 'sawtooth', .06); }
   function sfxGameOver(){ beep(200,.3,'sawtooth',.08); setTimeout(function(){beep(140,.35,'sawtooth',.08);},150); }
   function sfxCount(){ beep(440,.1,'sine',.05); }
   function sfxGo(){ beep(880,.18,'triangle',.08); }
   function sfxShower(){ beep(600,.08,'triangle',.06); setTimeout(function(){beep(400,.12,'triangle',.06);},90); }
+  function sfxSuccess(){ beep(520,.1,'triangle',.07); setTimeout(function(){beep(780,.12,'triangle',.07);},100); setTimeout(function(){beep(1040,.18,'triangle',.07);},200); }
+  function sfxTimeUp(){ beep(300,.2,'sawtooth',.07); }
+
+  /* ============ world ranking / replay stubs (real implementations defined further below) ============ */
+  var onlineMyCode = null;
+  function submitWorldRecord(mode, value, score, chain, lowerIsBetter){ /* implemented in the online section below */ }
+  function requestWorldRanking(mode, lowerIsBetter){ renderWorldRanking({ mode:mode, top:[], myRank:null, myData:null }); }
+  function openReplay(entry){ /* implemented in the replay section below */ }
+  function stopReplay(){ /* implemented in the replay section below */ }
 
   /* ============ toast ============ */
   var toastEl = document.getElementById('toast');
@@ -566,14 +864,18 @@
   var uidCounter = 1;
   function nextUid(){ return uidCounter++; }
 
-  function Board(id, boardEl, nextEl, chainPopupEl){
+  function Board(id, boardEl, nextEl, holdEl, noticeEl){
     this.id = id;
     this.boardEl = boardEl;
     this.nextEl = nextEl;
-    this.chainPopupEl = chainPopupEl;
+    this.holdEl = holdEl;
+    this.noticeEl = noticeEl;
     this.blocks = [];
     this.piece = null;
-    this.nextNumbers = null;
+    this.nextQueue = [];
+    this.numberBag = [];
+    this.holdData = null;
+    this.canHold = true;
     this.state = 'idle';
     this.fallAccum = 0;
     this.lockTimer = 0;
@@ -584,28 +886,58 @@
     this.score = 0;
     this.displayScore = 0;
     this.maxChain = 0;
+    this.level = 1;
+    this.mergeCount = 0;
+    this.combo = -1;
+    this.b2b = -1;
+    this.hadAnyMergeThisPiece = false;
+    this.hadMaxClearThisPiece = false;
     this.softDropping = false;
     this.dasDir = 0;
     this.dasTimer = 0;
     this.dasFirstDone = false;
     this.pendingRemoveIds = null;
-    this.pendingMergeUpdates = null;
     this.onResolved = null;
     this.onGameOver = null;
     this.lastShowerAt = 0;
+    this.ghostPivotEl = null;
+    this.ghostSubEl = null;
+    this.mode = 'marathon';
+    this.seed = 0;
+    this.rng = Math.random;
+    this.recording = null;
+    this.recordStartTime = 0;
+    this.timeElapsedMs = 0;
+    this.timeLimitMs = 0;
+    this.goalPops = 0;
+    this.popCount = 0;
+    this.endReason = null;
+    this.ai = null;
   }
 
   Board.prototype.spawnMax = function(){ return DIFF[settings.difficulty].spawnMax; };
-  Board.prototype.gravityInterval = function(){ return DIFF[settings.difficulty].gravity; };
+  Board.prototype.gravityInterval = function(){
+    var base = DIFF[settings.difficulty].gravity;
+    if(this.mode === 'master') return GRAVITY_MIN;
+    if(this.mode === 'free_marathon') return base;
+    return Math.max(GRAVITY_MIN, base - (this.level-1)*GRAVITY_LEVEL_STEP);
+  };
 
   Board.prototype.reset = function(){
     this.boardEl.querySelectorAll('.blk').forEach(function(el){ el.remove(); });
     this.blocks = [];
     this.piece = null;
-    this.nextNumbers = null;
+    this.nextQueue = [];
+    this.numberBag = [];
+    this.holdData = null;
+    this.canHold = true;
     this.score = 0;
     this.displayScore = 0;
     this.maxChain = 0;
+    this.level = 1;
+    this.mergeCount = 0;
+    this.combo = -1;
+    this.b2b = -1;
     this.chainCount = 0;
     this.pendingChainScore = 0;
     this.state = 'idle';
@@ -613,28 +945,67 @@
     this.softDropping = false;
     this.dasDir = 0;
     this.lastShowerAt = Date.now();
+    this.timeElapsedMs = 0;
+    this.popCount = 0;
+    this.endReason = null;
+    this.boardEl.classList.remove('danger');
     this.updateScoreHud();
+    this.updateLevelHud();
     this.setChainText('');
+    this.renderHold();
+    this.hideGhost();
   };
 
-  Board.prototype.start = function(){
+  // opts: { mode, seed, record, difficulty (defaults to settings.difficulty) }
+  Board.prototype.start = function(opts){
+    opts = opts || {};
+    this.mode = opts.mode || 'marathon';
+    this.seed = (opts.seed !== undefined && opts.seed !== null) ? opts.seed : randomSeed();
+    this.rng = makeRng(this.seed);
+    this.recording = opts.record ? [] : null;
+    this.recordStartTime = Date.now();
     this.reset();
-    this.nextNumbers = this.randomPiece();
+    if(this.mode === 'ultra') this.timeLimitMs = ULTRA_DURATION_MS;
+    if(this.mode === 'time') this.goalPops = opts.goalPops || settings.timeAttackGoal || 20;
+    for(var i=0;i<QUEUE_SIZE;i++) this.nextQueue.push(this.randomPiece());
     this.renderNext();
     this.state = 'spawning';
     this.spawnTimer = SPAWN_DELAY;
   };
 
+  Board.prototype.recordInput = function(type){
+    if(!this.recording) return;
+    this.recording.push([Date.now() - this.recordStartTime, type]);
+  };
+
+  Board.prototype.shuffleArray = function(arr){
+    for(var i=arr.length-1;i>0;i--){
+      var j = Math.floor(this.rng()*(i+1));
+      var t = arr[i]; arr[i]=arr[j]; arr[j]=t;
+    }
+    return arr;
+  };
+
+  Board.prototype.refillBag = function(){
+    var n = this.spawnMax();
+    var bag = [];
+    for(var i=1;i<=n;i++) bag.push(i);
+    this.shuffleArray(bag);
+    this.numberBag = bag;
+  };
+
   Board.prototype.randomNumber = function(){
-    return 1 + Math.floor(Math.random()*this.spawnMax());
+    if(!this.numberBag || this.numberBag.length===0) this.refillBag();
+    return this.numberBag.pop();
   };
 
   Board.prototype.randomPiece = function(){
     var d1 = { number:this.randomNumber(), type:'normal', bonus:false };
     var d2 = { number:this.randomNumber(), type:'normal', bonus:false };
     if(settings.luck){
+      var self = this;
       [d1,d2].forEach(function(d){
-        var r = Math.random();
+        var r = self.rng();
         if(r < WILD_CHANCE) d.type = 'wild';
         else if(r < WILD_CHANCE + BONUS_CHANCE) d.bonus = true;
       });
@@ -642,17 +1013,34 @@
     return [d1,d2];
   };
 
+  function makeMiniBlk(d){
+    var el = document.createElement('div');
+    el.className = 'mini-blk' + (d.type==='wild'?' wild':'') + (d.bonus?' bonus':'');
+    if(d.type==='normal'){ applyNumberStyle(el, d.number); }
+    return el;
+  }
+
   Board.prototype.renderNext = function(){
     this.nextEl.innerHTML = '';
-    var pair = this.nextNumbers;
-    for(var i=0;i<2;i++){
-      var d = pair[i];
-      var el = document.createElement('div');
-      el.className = 'next-blk' + (d.type==='wild'?' wild':'') + (d.bonus?' bonus':'');
-      if(d.type==='normal'){ applyNumberStyle(el, d.number); }
-      el.style.top = (8 + i*38) + '%';
-      this.nextEl.appendChild(el);
+    for(var q=0;q<this.nextQueue.length;q++){
+      var pair = this.nextQueue[q];
+      var wrap = document.createElement('div');
+      wrap.className = 'next-piece' + (q>0 ? ' n'+q : '');
+      wrap.appendChild(makeMiniBlk(pair[0]));
+      wrap.appendChild(makeMiniBlk(pair[1]));
+      this.nextEl.appendChild(wrap);
     }
+  };
+
+  Board.prototype.renderHold = function(){
+    this.holdEl.innerHTML = '';
+    this.holdEl.classList.toggle('used', !this.canHold);
+    if(!this.holdData) return;
+    var wrap = document.createElement('div');
+    wrap.className = 'next-piece';
+    wrap.appendChild(makeMiniBlk(this.holdData[0]));
+    wrap.appendChild(makeMiniBlk(this.holdData[1]));
+    this.holdEl.appendChild(wrap);
   };
 
   /* ---- visual effects ---- */
@@ -668,24 +1056,24 @@
     ring.style.left = pos.left + '%';
     ring.style.top = pos.top + '%';
     ring.style.setProperty('--ring', colorHex);
-    if(big){ ring.style.width = '22%'; ring.style.height = '22%'; ring.style.borderWidth = '3px'; }
+    if(big){ ring.style.width = '24%'; ring.style.height = '24%'; ring.style.borderWidth = '3px'; }
     this.boardEl.appendChild(ring);
-    setTimeout(function(){ ring.remove(); }, 550);
+    setTimeout(function(){ ring.remove(); }, 480);
 
-    var n = big ? 11 : 5;
+    if(!big) return; // keep small merges quiet; only celebrate the big pop
+    var n = 10;
     for(var i=0;i<n;i++){
       var s = document.createElement('div');
       s.className = 'spark';
       var ang = Math.random()*Math.PI*2;
-      var dist = (big ? 46 : 22) + Math.random()*(big ? 34 : 16);
+      var dist = 40 + Math.random()*30;
       s.style.setProperty('--dx', Math.cos(ang)*dist + 'px');
       s.style.setProperty('--dy', Math.sin(ang)*dist + 'px');
       s.style.left = pos.left + '%';
       s.style.top = pos.top + '%';
       s.style.background = colorHex;
-      if(big){ s.style.width = '8px'; s.style.height = '8px'; }
       this.boardEl.appendChild(s);
-      (function(el){ setTimeout(function(){ el.remove(); }, 650); })(s);
+      (function(el){ setTimeout(function(){ el.remove(); }, 500); })(s);
     }
   };
 
@@ -720,8 +1108,41 @@
     el.style.top = (row*ch + ch*0.07) + '%';
   };
 
+  /* ---- ghost piece ---- */
+  Board.prototype.ensureGhostEls = function(){
+    if(this.ghostPivotEl) return;
+    this.ghostPivotEl = document.createElement('div');
+    this.ghostPivotEl.className = 'piece-ghost';
+    this.ghostSubEl = document.createElement('div');
+    this.ghostSubEl.className = 'piece-ghost';
+    this.boardEl.appendChild(this.ghostPivotEl);
+    this.boardEl.appendChild(this.ghostSubEl);
+  };
+
+  Board.prototype.hideGhost = function(){
+    if(this.ghostPivotEl){ this.ghostPivotEl.style.opacity = '0'; this.ghostSubEl.style.opacity = '0'; }
+  };
+
+  Board.prototype.updateGhost = function(){
+    var p = this.piece; if(!p){ this.hideGhost(); return; }
+    this.ensureGhostEls();
+    var grid = this.buildGrid();
+    var pivotRow = p.pivot.row, subRow = p.sub.row;
+    var guard = 0;
+    while(this.cellFree(grid, pivotRow+1, p.pivot.col) && this.cellFree(grid, subRow+1, p.sub.col) && guard < ROWS+2){
+      pivotRow++; subRow++; guard++;
+    }
+    this.positionEl(this.ghostPivotEl, pivotRow, p.pivot.col);
+    this.positionEl(this.ghostSubEl, subRow, p.sub.col);
+    this.ghostPivotEl.textContent = p.pivot.type==='normal' ? p.pivot.number : '';
+    this.ghostSubEl.textContent = p.sub.type==='normal' ? p.sub.number : '';
+    var show = pivotRow !== p.pivot.row || subRow !== p.sub.row;
+    this.ghostPivotEl.style.opacity = show ? '1' : '0';
+    this.ghostSubEl.style.opacity = show ? '1' : '0';
+  };
+
   /* ---- spawn ---- */
-  Board.prototype.spawnPiece = function(){
+  Board.prototype.spawnPieceFromPair = function(pair){
     var grid = this.buildGrid();
     var spawnCol = Math.floor(COLS/2);
     var pivotRow = 1, pivotCol = spawnCol, subRow = 0, subCol = spawnCol;
@@ -729,10 +1150,6 @@
       this.triggerGameOver();
       return;
     }
-    var pair = this.nextNumbers;
-    this.nextNumbers = this.randomPiece();
-    this.renderNext();
-
     // sub sits above pivot on screen (row0 vs row1), so it must take the NEXT box's
     // top-shown entry (pair[0]) and pivot the bottom-shown entry (pair[1]) to match.
     var pivot = { id: nextUid(), row: pivotRow, col: pivotCol, number: pair[1].number, type: pair[1].type, bonus: pair[1].bonus, el: this.makeEl(pair[1]) };
@@ -743,6 +1160,43 @@
     this.piece = { pivot:pivot, sub:sub, orientation:0 };
     this.state = 'falling';
     this.fallAccum = 0;
+    this.updateGhost();
+  };
+
+  Board.prototype.spawnPiece = function(){
+    var pair = this.nextQueue.shift();
+    this.nextQueue.push(this.randomPiece());
+    this.renderNext();
+    this.spawnPieceFromPair(pair);
+  };
+
+  /* ---- hold ---- */
+  Board.prototype.holdSwap = function(){
+    if(!this.canHold) return;
+    if(this.state!=='falling' && this.state!=='locking') return;
+    var p = this.piece; if(!p) return;
+    var currentPair = [
+      { number:p.sub.number,   type:p.sub.type,   bonus:p.sub.bonus },
+      { number:p.pivot.number, type:p.pivot.type, bonus:p.pivot.bonus }
+    ];
+    p.pivot.el.remove(); p.sub.el.remove();
+    this.piece = null;
+
+    var toSpawn;
+    if(this.holdData){
+      toSpawn = this.holdData;
+      this.holdData = currentPair;
+    } else {
+      this.holdData = currentPair;
+      toSpawn = this.nextQueue.shift();
+      this.nextQueue.push(this.randomPiece());
+      this.renderNext();
+    }
+    this.canHold = false;
+    sfxHold();
+    this.renderHold();
+    this.recordInput('hold');
+    this.spawnPieceFromPair(toSpawn);
   };
 
   /* ---- piece movement ---- */
@@ -758,6 +1212,8 @@
       this.positionEl(p.pivot.el, p.pivot.row, p.pivot.col);
       this.positionEl(p.sub.el, p.sub.row, p.sub.col);
       if(this.state==='locking' && this.canFallOneMore()) { this.state='falling'; }
+      this.updateGhost();
+      this.recordInput(dir<0 ? 'left' : 'right');
     }
   };
 
@@ -784,6 +1240,8 @@
         this.positionEl(p.pivot.el, p.pivot.row, p.pivot.col);
         this.positionEl(p.sub.el, p.sub.row, p.sub.col);
         if(this.state==='locking' && this.canFallOneMore()){ this.state='falling'; }
+        this.updateGhost();
+        this.recordInput((dir||1) > 0 ? 'rotateCW' : 'rotateCCW');
         return;
       }
     }
@@ -806,6 +1264,7 @@
 
   Board.prototype.hardDrop = function(){
     if(this.state!=='falling' && this.state!=='locking') return;
+    this.recordInput('drop');
     var guard = 0;
     while(this.canFallOneMore() && guard < ROWS+2){
       this.piece.pivot.row++; this.piece.sub.row++;
@@ -813,6 +1272,8 @@
     }
     this.positionEl(this.piece.pivot.el, this.piece.pivot.row, this.piece.pivot.col);
     this.positionEl(this.piece.sub.el, this.piece.sub.row, this.piece.sub.col);
+    this.boardEl.classList.add('shake');
+    setTimeout((function(el){ return function(){ el.classList.remove('shake'); }; })(this.boardEl), 260);
     this.lockPiece();
   };
 
@@ -822,8 +1283,13 @@
     this.blocks.push(p.pivot);
     this.blocks.push(p.sub);
     this.piece = null;
+    this.hideGhost();
+    this.canHold = true;
+    this.renderHold();
     this.chainCount = 0;
     this.pendingChainScore = 0;
+    this.hadAnyMergeThisPiece = false;
+    this.hadMaxClearThisPiece = false;
     this.resolvePhase = 'check';
     this.resolveTimer = 0;
     this.state = 'resolving';
@@ -875,6 +1341,7 @@
         this.finishResolution();
         return;
       }
+      this.hadAnyMergeThisPiece = true;
       this.chainCount++;
       var removeSet = {};
       var mergeUpdates = [];
@@ -892,10 +1359,13 @@
         var survivor = (b.row>a.row || (b.row===a.row && b.col>a.col)) ? b : a;
         var loser = survivor===a ? b : a;
         removeSet[loser.id] = loser;
+        self.mergeCount++;
 
         if(newNumber >= MAX_NUMBER){
           removeSet[survivor.id] = survivor;
           scoreDelta += MAX_NUMBER * 40 * power * (bonusHit?2:1);
+          self.hadMaxClearThisPiece = true;
+          self.popCount++;
           self.neighborsOf(survivor, grid).forEach(function(nb){ if(nb.type==='garbage') removeSet[nb.id]=nb; });
           self.neighborsOf(loser, grid).forEach(function(nb){ if(nb.type==='garbage') removeSet[nb.id]=nb; });
           self.burst(survivor.row, survivor.col, colorForNumber(MAX_NUMBER), true);
@@ -908,6 +1378,7 @@
 
       this.pendingChainScore += scoreDelta;
       this.maxChain = Math.max(this.maxChain, this.chainCount);
+      this.applyLevelProgress();
 
       mergeUpdates.forEach(function(u){
         u.gem.number = u.newNumber;
@@ -916,13 +1387,13 @@
         u.gem.el.classList.remove('wild','bonus');
         applyNumberStyle(u.gem.el, u.newNumber);
         u.gem.el.classList.add('merged');
-        setTimeout((function(el){ return function(){ el.classList.remove('merged'); }; })(u.gem.el), 320);
+        setTimeout((function(el){ return function(){ el.classList.remove('merged'); }; })(u.gem.el), 300);
       });
       Object.keys(removeSet).forEach(function(idStr){ removeSet[idStr].el.classList.add('popping'); });
 
       if(mergeUpdates.length) sfxMerge(this.chainCount);
       if(Object.keys(removeSet).length) sfxPop(this.chainCount);
-      if(this.chainCount >= 2) this.showChainText(this.chainCount);
+      if(this.chainCount >= 2) this.showNotice(this.chainCount + ' 連鎖！', '');
 
       this.pendingRemoveIds = removeSet;
       this.resolvePhase = 'pop_wait';
@@ -943,6 +1414,16 @@
     }
   };
 
+  Board.prototype.applyLevelProgress = function(){
+    var newLevel = 1 + Math.floor(this.mergeCount / LEVEL_UP_EVERY);
+    if(newLevel > this.level){
+      this.level = newLevel;
+      this.updateLevelHud();
+      sfxLevelUp();
+      this.showNotice('LEVEL ' + this.level, 'level');
+    }
+  };
+
   Board.prototype.applyGravityCompaction = function(){
     for(var c=0;c<COLS;c++){
       var colBlocks = this.blocks.filter(function(b){ return b.col===c; });
@@ -955,24 +1436,37 @@
     }
     var self = this;
     this.blocks.forEach(function(b){ self.positionEl(b.el, b.row, b.col); });
+    this.updateDanger();
   };
 
-  Board.prototype.showChainText = function(n){
-    var el = this.chainPopupEl;
-    el.textContent = n + ' 連鎖！';
-    el.classList.remove('show');
+  Board.prototype.updateDanger = function(){
+    var danger = this.blocks.some(function(b){ return b.row < DANGER_ROWS; });
+    this.boardEl.classList.toggle('danger', danger);
+  };
+
+  Board.prototype.showNotice = function(text, variant){
+    var el = this.noticeEl;
+    el.textContent = text;
+    el.className = 'notice' + (variant ? ' '+variant : '');
     void el.offsetWidth;
     el.classList.add('show');
   };
 
+  function directIdBoard(id){ return id==='solo' || id==='replay'; }
+
   Board.prototype.setChainText = function(t){
-    var el = document.getElementById(this.id==='solo' ? 'solo-chain' : ('vs-chain-' + this.id));
+    var el = document.getElementById(directIdBoard(this.id) ? this.id+'-chain' : ('vs-chain-' + this.id));
     if(el) el.innerHTML = t || '&nbsp;';
   };
 
   Board.prototype.updateScoreHud = function(){
-    var el = document.getElementById(this.id==='solo' ? 'solo-score' : ('vs-score-' + this.id));
+    var el = document.getElementById(directIdBoard(this.id) ? this.id+'-score' : ('vs-score-' + this.id));
     if(el) el.textContent = Math.round(this.displayScore);
+  };
+
+  Board.prototype.updateLevelHud = function(){
+    var el = document.getElementById(directIdBoard(this.id) ? this.id+'-level' : ('vs-level-' + this.id));
+    if(el) el.textContent = 'Lv.' + this.level;
   };
 
   Board.prototype.tickDisplayScore = function(dt){
@@ -986,12 +1480,38 @@
   Board.prototype.finishResolution = function(){
     var result = { chain:this.chainCount, score:this.pendingChainScore };
     this.score += this.pendingChainScore;
+
+    if(this.hadAnyMergeThisPiece){
+      this.combo++;
+      if(this.combo > 0){
+        var comboBonus = this.combo * COMBO_BONUS;
+        this.score += comboBonus;
+        this.showNotice(this.combo + ' コンボ！', 'combo');
+      }
+    } else {
+      this.combo = -1;
+    }
+    if(this.hadMaxClearThisPiece){
+      this.b2b++;
+      if(this.b2b > 0){
+        this.score += B2B_BONUS;
+        this.showNotice('バックトゥバック！', 'b2b');
+      }
+    } else if(this.hadAnyMergeThisPiece){
+      this.b2b = -1;
+    }
+
     if(result.chain>0){
       this.setChainText('最大連鎖 ' + this.maxChain);
     }
     this.chainCount = 0;
     this.pendingChainScore = 0;
     this.updateScoreHud();
+    this.updateDanger();
+    if(this.mode === 'time' && this.popCount >= this.goalPops){
+      this.finish('goal');
+      return;
+    }
     if(this.onResolved) this.onResolved(result);
     else this.proceedToSpawnOrGarbageDrop(0);
   };
@@ -1001,13 +1521,13 @@
     if(n<=0) return;
     sfxGarbage();
     this.boardEl.parentElement.classList.add('shake');
-    setTimeout((function(el){ return function(){ el.classList.remove('shake'); }; })(this.boardEl.parentElement), 350);
+    setTimeout((function(el){ return function(){ el.classList.remove('shake'); }; })(this.boardEl.parentElement), 320);
     var order = [];
     for(var i=0;i<COLS;i++) order.push(i);
     var band = 0, idx = 0;
     while(n>0){
       if(idx===0){
-        order.sort(function(){ return Math.random()-0.5; });
+        this.shuffleArray(order);
       }
       var col = order[idx];
       var b = { id: nextUid(), row: -1-band, col: col, number:null, type:'garbage', bonus:false, el: this.makeEl({type:'garbage'}) };
@@ -1040,24 +1560,39 @@
     if(this.state==='gameover' || this.state==='resolving') return;
     var now = Date.now();
     if(now - this.lastShowerAt < GARBAGE_SHOWER_MIN_GAP) return;
-    if(Math.random() < GARBAGE_SHOWER_CHANCE){
+    if(this.rng() < GARBAGE_SHOWER_CHANCE){
       this.lastShowerAt = now;
-      var n = 2 + Math.floor(Math.random()*3);
+      var n = 2 + Math.floor(this.rng()*3);
       showToast('⚠ おじゃまシャワー！');
       sfxShower();
       this.dropGarbageBlocks(n);
     }
   };
 
-  Board.prototype.triggerGameOver = function(){
+  Board.prototype.triggerGameOver = function(){ this.finish('topout'); };
+
+  Board.prototype.finish = function(reason){
+    if(this.state === 'gameover') return;
     this.state = 'gameover';
-    sfxGameOver();
-    if(this.onGameOver) this.onGameOver();
+    this.endReason = reason;
+    this.hideGhost();
+    if(reason === 'topout') sfxGameOver();
+    else if(reason === 'timeup') sfxTimeUp();
+    else sfxSuccess();
+    if(this.onGameOver) this.onGameOver(reason);
   };
 
   /* ---- main update loop ---- */
   Board.prototype.update = function(dt){
     this.tickDisplayScore(dt);
+    if(this.state !== 'gameover' && this.state !== 'idle'){
+      this.timeElapsedMs += dt;
+      if(this.mode === 'ultra' && this.timeElapsedMs >= this.timeLimitMs){
+        this.finish('timeup');
+        return;
+      }
+    }
+    if(this.ai) this.ai.update(dt);
     if(this.state==='falling'){
       this.fallAccum += dt;
       var interval = this.softDropping ? SOFT_INTERVAL : this.gravityInterval();
@@ -1098,8 +1633,167 @@
     }
   };
 
+  /* ============ replay playback ============ */
+  function PlaybackController(board, log){
+    this.board = board;
+    this.log = log || [];
+    this.idx = 0;
+    this.elapsed = 0;
+    this.speed = 1;
+    this.playing = true;
+  }
+  PlaybackController.prototype.tick = function(dt){
+    if(!this.playing) return;
+    this.elapsed += dt * this.speed;
+    var guard = 0;
+    while(this.idx < this.log.length && this.log[this.idx][0] <= this.elapsed && guard < 200){
+      this.apply(this.log[this.idx][1]);
+      this.idx++;
+      guard++;
+    }
+  };
+  PlaybackController.prototype.apply = function(type){
+    var b = this.board;
+    if(type==='left') b.movePiece(-1);
+    else if(type==='right') b.movePiece(1);
+    else if(type==='rotateCW') b.rotatePiece(1);
+    else if(type==='rotateCCW') b.rotatePiece(-1);
+    else if(type==='drop') b.hardDrop();
+    else if(type==='hold') b.holdSwap();
+    else if(type==='softstart') b.softDropping = true;
+    else if(type==='softstop') b.softDropping = false;
+  };
+
+  /* ============ AI opponent ============ */
+  var AI_TUNING = {
+    easy:   { thinkMs:[380,650], actionMs:170, mistakeChance:0.35 },
+    normal: { thinkMs:[220,420], actionMs:120, mistakeChance:0.12 },
+    hard:   { thinkMs:[90,220],  actionMs:70,  mistakeChance:0.02 }
+  };
+
+  function AIController(board, difficulty){
+    this.board = board;
+    this.tuning = AI_TUNING[difficulty] || AI_TUNING.normal;
+    this.plan = null;
+    this.planIdx = 0;
+    this.actionTimer = 0;
+    this.thinkTimer = 0;
+  }
+
+  AIController.prototype.update = function(dt){
+    var b = this.board;
+    if(b.state==='gameover'){ this.plan = null; return; }
+    if(!b.piece || b.state==='resolving' || b.state==='spawning'){ this.plan = null; return; }
+    if(!this.plan){
+      this.thinkTimer -= dt;
+      if(this.thinkTimer > 0) return;
+      this.plan = this.computePlan();
+      this.planIdx = 0;
+      this.actionTimer = this.tuning.actionMs;
+      return;
+    }
+    this.actionTimer -= dt;
+    if(this.actionTimer > 0) return;
+    if(this.planIdx >= this.plan.length){ this.plan = null; return; }
+    var act = this.plan[this.planIdx++];
+    if(act==='rotate') b.rotatePiece(1);
+    else if(act==='left') b.movePiece(-1);
+    else if(act==='right') b.movePiece(1);
+    else if(act==='drop'){
+      b.hardDrop();
+      this.plan = null;
+      var range = this.tuning.thinkMs;
+      this.thinkTimer = range[0] + Math.random()*(range[1]-range[0]);
+      return;
+    }
+    this.actionTimer = this.tuning.actionMs;
+  };
+
+  // One-ply heuristic: try every (rotation, column) placement for the current piece,
+  // simulate where it lands, and score by immediate merge potential + resulting board shape.
+  AIController.prototype.computePlan = function(){
+    var b = this.board;
+    var p = b.piece;
+    if(!p) return ['drop'];
+    var bestScore = -Infinity, best = null;
+    var baseGrid = b.buildGrid();
+    var heights = this.columnHeights(baseGrid);
+
+    for(var orient=0; orient<4; orient++){
+      var o = ORIENT[orient];
+      for(var col=0; col<COLS; col++){
+        var subCol = col + o.dx;
+        if(subCol<0 || subCol>=COLS) continue;
+        var pivotRow = -1, subRow = -1 + o.dy;
+        var guard = 0;
+        while(b.cellFree(baseGrid, pivotRow+1, col) && b.cellFree(baseGrid, subRow+1, subCol) && guard<ROWS+2){
+          pivotRow++; subRow++; guard++;
+        }
+        if(pivotRow < 0 || subRow < 0) continue; // can't actually enter the board here
+        var score = this.evaluatePlacement(baseGrid, heights, pivotRow, col, subRow, subCol, p);
+        if(this.tuning.mistakeChance > 0 && Math.random() < this.tuning.mistakeChance) score += (Math.random()-0.5) * 400;
+        if(score > bestScore){ bestScore = score; best = { orient:orient, col:col }; }
+      }
+    }
+    if(!best) return ['drop'];
+
+    var actions = [];
+    var diff = (best.orient - p.orientation + 4) % 4;
+    for(var i=0;i<diff;i++) actions.push('rotate');
+    var moveDiff = best.col - p.pivot.col;
+    for(var i=0;i<Math.abs(moveDiff);i++) actions.push(moveDiff>0 ? 'right' : 'left');
+    actions.push('drop');
+    return actions;
+  };
+
+  AIController.prototype.columnHeights = function(grid){
+    var heights = [];
+    for(var c=0;c<COLS;c++){
+      var h = 0;
+      for(var r=0;r<ROWS;r++){ if(grid[r][c]){ h = ROWS-r; break; } }
+      heights.push(h);
+    }
+    return heights;
+  };
+
+  AIController.prototype.evaluatePlacement = function(grid, heights, pivotRow, col, subRow, subCol, p){
+    var self = this;
+    function numAt(r,c){
+      if(r===pivotRow && c===col) return { number:p.pivot.number, type:p.pivot.type };
+      if(r===subRow && c===subCol) return { number:p.sub.number, type:p.sub.type };
+      var b = grid[r] && grid[r][c];
+      return b ? { number:b.number, type:b.type } : null;
+    }
+    function matches(a,b){
+      if(!a || !b) return false;
+      if(a.type==='wild' || b.type==='wild') return true;
+      return a.number === b.number;
+    }
+    var mergeScore = 0;
+    [[pivotRow,col],[subRow,subCol]].forEach(function(cell){
+      var r=cell[0], c=cell[1];
+      var here = numAt(r,c);
+      [[r-1,c],[r+1,c],[r,c-1],[r,c+1]].forEach(function(n){
+        if(n[0]===pivotRow && n[1]===col) return;
+        if(n[0]===subRow && n[1]===subCol) return;
+        var nb = numAt(n[0], n[1]);
+        if(matches(here, nb)) mergeScore += 100 + (here.number||1)*20;
+      });
+    });
+    var newHeights = heights.slice();
+    newHeights[col] = Math.max(newHeights[col], ROWS-pivotRow);
+    newHeights[subCol] = Math.max(newHeights[subCol], ROWS-subRow);
+    var maxH = Math.max.apply(null, newHeights);
+    var bump = 0;
+    for(var i=0;i<newHeights.length-1;i++) bump += Math.abs(newHeights[i]-newHeights[i+1]);
+    var centerBias = -Math.abs(col - (COLS-1)/2) * 2;
+    return mergeScore - maxH*14 - bump*4 + centerBias;
+  };
+
   /* ============ input ============ */
-  var activeBoards = []; // {board, keys:{left,right,down,rotateCW,rotateCCW,drop}}
+  var activeBoards = []; // {board, keys:{left,right,down,rotateCW,rotateCCW,drop,hold}}
+  var paused = false;
+  var activePlayback = null;
 
   function keyDownForBoard(entry, code, repeat){
     var k = entry.keys;
@@ -1112,10 +1806,12 @@
       if(!repeat){ b.movePiece(1); b.dasDir=1; b.dasTimer=DAS_DELAY; b.dasFirstDone=false; }
       return true;
     }
-    if(code === k.down){ b.softDropping = true; return true; }
+    if(code === k.down){ if(!b.softDropping) b.recordInput('softstart'); b.softDropping = true; return true; }
     if(code === k.rotateCW){ if(!repeat) b.rotatePiece(1); return true; }
     if(k.rotateCCW && code === k.rotateCCW){ if(!repeat) b.rotatePiece(-1); return true; }
     if(code === k.drop){ if(!repeat) b.hardDrop(); return true; }
+    if(code === k.hold){ if(!repeat) b.holdSwap(); return true; }
+    if(k.holdAlt && code === k.holdAlt){ if(!repeat) b.holdSwap(); return true; }
     return false;
   }
   function keyUpForBoard(entry, code){
@@ -1123,10 +1819,15 @@
     var b = entry.board;
     if(code === k.left && b.dasDir===-1) b.dasDir = 0;
     if(code === k.right && b.dasDir===1) b.dasDir = 0;
-    if(code === k.down) b.softDropping = false;
+    if(code === k.down){ if(b.softDropping) b.recordInput('softstop'); b.softDropping = false; }
   }
 
   document.addEventListener('keydown', function(e){
+    if(e.code === 'Escape'){
+      if(isGameScreenActive()) togglePause();
+      return;
+    }
+    if(paused) return;
     var handled = false;
     activeBoards.forEach(function(entry){
       if(keyDownForBoard(entry, e.code, e.repeat)) handled = true;
@@ -1137,8 +1838,8 @@
     activeBoards.forEach(function(entry){ keyUpForBoard(entry, e.code); });
   });
 
-  var P1_KEYS = { left:'KeyA', right:'KeyD', down:'KeyS', rotateCW:'KeyW', rotateCCW:null, drop:'KeyQ' };
-  var P2_KEYS = { left:'ArrowLeft', right:'ArrowRight', down:'ArrowDown', rotateCW:'KeyX', rotateCCW:'KeyZ', drop:'ArrowUp' };
+  var P1_KEYS = { left:'KeyA', right:'KeyD', down:'KeyS', rotateCW:'KeyW', rotateCCW:null, drop:'KeyQ', hold:'KeyE' };
+  var P2_KEYS = { left:'ArrowLeft', right:'ArrowRight', down:'ArrowDown', rotateCW:'KeyX', rotateCCW:'KeyZ', drop:'ArrowUp', hold:'ShiftRight', holdAlt:'ShiftLeft' };
 
   /* ============ game loop ============ */
   var lastTs = null;
@@ -1146,7 +1847,21 @@
     if(lastTs===null) lastTs = ts;
     var dt = Math.min(80, ts - lastTs);
     lastTs = ts;
-    activeBoards.forEach(function(entry){ entry.board.update(dt); });
+    if(!paused){
+      // activeBoards may list the same board twice (e.g. solo mode accepting both P1
+      // and P2 keymaps on one board) — dedupe so update(dt) never runs twice per frame.
+      var tickedBoards = [];
+      activeBoards.forEach(function(entry){
+        if(tickedBoards.indexOf(entry.board) === -1){
+          tickedBoards.push(entry.board);
+          entry.board.update(dt);
+        }
+      });
+    }
+    if(activePlayback && activePlayback.playing){
+      activePlayback.tick(dt);
+      activePlayback.board.update(dt);
+    }
     requestAnimationFrame(gameLoop);
   }
   requestAnimationFrame(gameLoop);
@@ -1157,6 +1872,37 @@
   function showScreen(id){
     Object.keys(screens).forEach(function(k){ screens[k].classList.toggle('active', k===id); });
   }
+  function isGameScreenActive(){
+    return screens['screen-solo'].classList.contains('active') || screens['screen-versus'].classList.contains('active');
+  }
+
+  /* ============ pause ============ */
+  var pauseOverlay = document.getElementById('pause-overlay');
+  function togglePause(){
+    paused = !paused;
+    pauseOverlay.classList.toggle('active', paused);
+  }
+  function forceUnpause(){
+    paused = false;
+    pauseOverlay.classList.remove('active');
+  }
+  document.getElementById('btn-resume').addEventListener('click', togglePause);
+  document.getElementById('btn-pause-solo').addEventListener('click', function(){ if(isGameScreenActive()) togglePause(); });
+  document.getElementById('btn-pause-versus').addEventListener('click', function(){ if(isGameScreenActive()) togglePause(); });
+  function leaveOnlineIfNeeded(){
+    if(vsIsOnline){
+      if(socket) socket.emit('return_to_lobby');
+      clearInterval(onlineSyncInterval);
+      vsIsOnline = false;
+    }
+  }
+  document.getElementById('btn-pause-quit').addEventListener('click', function(){
+    forceUnpause();
+    leaveOnlineIfNeeded();
+    activeBoards = [];
+    renderMenuStats();
+    showScreen('screen-menu');
+  });
 
   function pulseCountdown(numEl, text){
     numEl.textContent = text;
@@ -1180,63 +1926,170 @@
         clearInterval(iv);
         pulseCountdown(numEl, 'GO!');
         sfxGo();
-        setTimeout(function(){ overlay.classList.remove('active'); cb(); }, 400);
+        setTimeout(function(){ overlay.classList.remove('active'); cb(); }, 380);
       }
-    }, 650);
+    }, 620);
   }
 
   /* ============ SOLO ============ */
-  var soloBoard = new Board('solo', document.getElementById('solo-board'), document.getElementById('solo-next'), document.getElementById('solo-chainpopup'));
+  var soloBoard = new Board('solo', document.getElementById('solo-board'), document.getElementById('solo-next'), document.getElementById('solo-hold'), document.getElementById('solo-notice'));
+  var currentSoloMode = 'marathon';
+
+  function saveReplayEntry(mode, board){
+    if(!board.recording || !board.recording.length) return null;
+    var entry = {
+      id: 'r' + Date.now(),
+      mode: mode, difficulty: settings.difficulty, luck: settings.luck,
+      seed: board.seed, log: board.recording, goalPops: board.goalPops,
+      score: board.score, chain: board.maxChain, level: board.level,
+      timeMs: board.timeElapsedMs, endReason: board.endReason, date: Date.now()
+    };
+    replays.unshift(entry);
+    replays = replays.slice(0, MAX_REPLAYS);
+    saveReplays(replays);
+    return entry;
+  }
 
   function updateSoloBadge(){
     var badge = document.getElementById('solo-mode-badge');
     var names = {easy:'かんたん', normal:'ふつう', hard:'むずかしい'};
-    badge.textContent = '合体スコアアタック・' + names[settings.difficulty] + (settings.luck ? '・運ゲー' : '');
+    var modeInfo = MODES[currentSoloMode];
+    badge.textContent = modeInfo.badge + '・' + names[settings.difficulty] + (settings.luck ? '・運ゲー' : '');
     badge.className = 'mode-badge' + (settings.luck ? ' luck' : '');
-    var best = records.solo[recordKey()];
-    document.getElementById('solo-best-inline').textContent = best ? best.score : 0;
+    var best = (rankings[rankingKey(currentSoloMode, settings.difficulty, settings.luck)] || [])[0];
+    var bestText = '-';
+    if(best) bestText = modeInfo.lowerIsBetter ? formatTimeMs(best.value) : best.value;
+    document.getElementById('solo-best-inline').textContent = bestText;
   }
 
-  function startSolo(){
+  function startSolo(mode){
+    currentSoloMode = mode;
     showScreen('screen-solo');
+    forceUnpause();
     updateSoloBadge();
     soloBoard.onResolved = function(result){ soloBoard.proceedToSpawnOrGarbageDrop(0); };
-    soloBoard.onGameOver = function(){ finishSolo(); };
+    soloBoard.onGameOver = function(reason){ finishSolo(reason); };
     activeBoards = [
       { board: soloBoard, keys: P1_KEYS },
       { board: soloBoard, keys: P2_KEYS }
     ];
-    runCountdown(function(){ soloBoard.start(); });
+    runCountdown(function(){ soloBoard.start({ mode: mode, record: true, goalPops: settings.timeAttackGoal }); });
   }
 
-  function finishSolo(){
+  function finishSolo(reason){
     activeBoards = [];
-    var key = recordKey();
-    var prev = records.solo[key];
-    var isNewScore = !prev || soloBoard.score > prev.score;
-    var isNewChain = !prev || soloBoard.maxChain > prev.chain;
-    records.solo[key] = {
-      score: Math.max(soloBoard.score, prev ? prev.score : 0),
-      chain: Math.max(soloBoard.maxChain, prev ? prev.chain : 0)
-    };
-    saveRecords(records);
+    var mode = currentSoloMode;
+    var modeInfo = MODES[mode];
+    var lowerBetter = !!modeInfo.lowerIsBetter;
+    var succeeded = (mode !== 'time') || (reason === 'goal');
+    var value = lowerBetter ? soloBoard.timeElapsedMs : soloBoard.score;
+    var qualifies = succeeded && qualifiesForRanking(mode, settings.difficulty, settings.luck, value);
+    var replayEntry = saveReplayEntry(mode, soloBoard);
+
+    var titleText = 'ゲームオーバー';
+    if(mode === 'time') titleText = succeeded ? 'クリア！' : '未達成…（上端に到達）';
+    else if(mode === 'ultra' && reason === 'timeup') titleText = 'タイムアップ！';
+
+    var diffNames = {easy:'かんたん',normal:'ふつう',hard:'むずかしい'};
+    var statRows =
+      '<div class="stat-box"><div class="v">' + (lowerBetter ? formatTimeMs(value) : soloBoard.score) + '</div><div class="l">' + (lowerBetter?'タイム':'スコア') + '</div></div>' +
+      '<div class="stat-box"><div class="v">' + soloBoard.maxChain + '</div><div class="l">最大連鎖</div></div>' +
+      '<div class="stat-box"><div class="v">Lv.' + soloBoard.level + '</div><div class="l">到達レベル</div></div>';
+    if(mode === 'time'){
+      statRows += '<div class="stat-box"><div class="v">' + soloBoard.popCount + '/' + soloBoard.goalPops + '</div><div class="l">ポップ数</div></div>';
+    }
 
     var panel = document.getElementById('result-panel');
     panel.innerHTML =
-      '<div class="result-title">ゲームオーバー' + (isNewScore ? '<span class="record-flag">NEW RECORD</span>' : '') + '</div>' +
-      '<div class="result-sub">難易度: ' + ({easy:'かんたん',normal:'ふつう',hard:'むずかしい'})[settings.difficulty] + (settings.luck?'　/　運ゲーモード ON':'　/　運ゲーモード OFF') + '</div>' +
-      '<div class="stat-grid">' +
-        '<div class="stat-box"><div class="v">' + soloBoard.score + '</div><div class="l">スコア</div></div>' +
-        '<div class="stat-box"><div class="v">' + soloBoard.maxChain + '</div><div class="l">最大連鎖' + (isNewChain?' 🏆':'') + '</div></div>' +
-      '</div>';
+      '<div class="result-title">' + titleText + (qualifies ? '<span class="record-flag">RANK IN!</span>' : '') + '</div>' +
+      '<div class="result-sub">' + modeInfo.label + '　/　難易度: ' + diffNames[settings.difficulty] + (settings.luck?'　/　運ゲーモード ON':'　/　運ゲーモード OFF') + '</div>' +
+      '<div class="stat-grid">' + statRows + '</div>' +
+      (qualifies ?
+        '<div class="panel" style="margin-top:14px;">' +
+          '<p class="section-label">ランキングに登録</p>' +
+          '<input type="text" id="rank-name-input" maxlength="12" value="' + (settings.playerName||'').replace(/"/g,'&quot;') + '" placeholder="名無し" style="width:100%; padding:10px 12px; margin-bottom:10px; background:rgba(255,255,255,.04); border:1px solid var(--panel-border); border-radius:10px; color:var(--text); font-size:.9rem;">' +
+          '<div class="btn small primary" id="btn-rank-submit" style="margin-bottom:0;"><div>登録する</div><span class="arrow">→</span></div>' +
+        '</div>' : '') +
+      (replayEntry ?
+        '<div class="btn small ghost" id="btn-save-replay-note" style="margin-top:14px; cursor:default;"><div>💾 このプレイをリプレイに保存しました</div></div>' : '');
     showScreen('screen-result');
     lastResultAction = 'solo';
     renderMenuStats();
+
+    if(qualifies){
+      document.getElementById('btn-rank-submit').addEventListener('click', function(){
+        var input = document.getElementById('rank-name-input');
+        var name = input.value.trim() || '名無し';
+        settings.playerName = name;
+        saveSettings(settings);
+        addRankingEntry(mode, settings.difficulty, settings.luck, name, value, { chain: soloBoard.maxChain, level: soloBoard.level });
+        submitWorldRecord(modeInfo.worldMode, value, soloBoard.score, soloBoard.maxChain, !!lowerBetter);
+        updateSoloBadge();
+        renderMenuStats();
+        var btn = document.getElementById('btn-rank-submit');
+        btn.innerHTML = '<div>登録しました ✓</div>';
+        btn.style.pointerEvents = 'none';
+        btn.style.opacity = '.7';
+      });
+    }
   }
 
+  /* ============ REPLAY VIEWER ============ */
+  var replayBoard = new Board('replay', document.getElementById('replay-board'), document.getElementById('replay-next'), document.getElementById('replay-hold'), document.getElementById('replay-notice'));
+  var replayTimeInterval = null;
+  var replaySettingsBackup = null;
+
+  function updateReplayTimeHud(){
+    var el = document.getElementById('replay-view-time');
+    if(el) el.textContent = formatTimeMs(replayBoard.timeElapsedMs);
+  }
+
+  function openReplay(entry){
+    showScreen('screen-replay-view');
+    document.getElementById('replay-view-badge').textContent = MODES[entry.mode].label + '・' + {easy:'かんたん',normal:'ふつう',hard:'むずかしい'}[entry.difficulty];
+    // Swap global settings to the replay's own luck/difficulty for its whole viewing
+    // session (spawnMax()/randomPiece() read the global settings on every future spawn,
+    // not just at start()) — restored in stopReplay() when the viewer closes.
+    replaySettingsBackup = { luck: settings.luck, difficulty: settings.difficulty };
+    settings.luck = entry.luck; settings.difficulty = entry.difficulty;
+    replayBoard.onGameOver = function(){ /* let it just sit on the final frame */ };
+    replayBoard.onResolved = function(result){ replayBoard.proceedToSpawnOrGarbageDrop(0); };
+    replayBoard.start({ mode: entry.mode, seed: entry.seed, record: false, goalPops: entry.goalPops });
+    activePlayback = new PlaybackController(replayBoard, entry.log);
+    document.getElementById('btn-replay-playpause').textContent = '⏸ 一時停止';
+    document.getElementById('btn-replay-speed').textContent = '1x速度';
+    activePlayback.speed = 1;
+    clearInterval(replayTimeInterval);
+    replayTimeInterval = setInterval(updateReplayTimeHud, 100);
+  }
+
+  function stopReplay(){
+    activePlayback = null;
+    clearInterval(replayTimeInterval);
+    replayTimeInterval = null;
+    if(replaySettingsBackup){
+      settings.luck = replaySettingsBackup.luck;
+      settings.difficulty = replaySettingsBackup.difficulty;
+      replaySettingsBackup = null;
+    }
+  }
+
+  document.getElementById('btn-replay-playpause').addEventListener('click', function(){
+    if(!activePlayback) return;
+    activePlayback.playing = !activePlayback.playing;
+    this.textContent = activePlayback.playing ? '⏸ 一時停止' : '▶ 再生';
+  });
+  document.getElementById('btn-replay-speed').addEventListener('click', function(){
+    if(!activePlayback) return;
+    var speeds = [1,2,4,0.5];
+    var idx = speeds.indexOf(activePlayback.speed);
+    activePlayback.speed = speeds[(idx+1) % speeds.length];
+    this.textContent = activePlayback.speed + 'x速度';
+  });
+
   /* ============ VERSUS ============ */
-  var vsBoardP1 = new Board('p1', document.getElementById('vs-board-p1'), document.getElementById('vs-next-p1'), document.getElementById('vs-chainpopup-p1'));
-  var vsBoardP2 = new Board('p2', document.getElementById('vs-board-p2'), document.getElementById('vs-next-p2'), document.getElementById('vs-chainpopup-p2'));
+  var vsBoardP1 = new Board('p1', document.getElementById('vs-board-p1'), document.getElementById('vs-next-p1'), document.getElementById('vs-hold-p1'), document.getElementById('vs-notice-p1'));
+  var vsBoardP2 = new Board('p2', document.getElementById('vs-board-p2'), document.getElementById('vs-next-p2'), document.getElementById('vs-hold-p2'), document.getElementById('vs-notice-p2'));
   var pendingGarbage = { p1:0, p2:0 };
   var vsFinished = false;
 
@@ -1264,14 +2117,30 @@
   function updateVsBadge(){
     var badge = document.getElementById('vs-mode-badge');
     var names = {easy:'かんたん', normal:'ふつう', hard:'むずかしい'};
-    badge.textContent = 'おじゃま合戦・' + names[settings.difficulty] + (settings.luck ? '・運ゲー' : '');
+    var tallyEl = document.getElementById('vs-mode-tally');
+    if(vsIsAi){
+      badge.textContent = 'CPU対戦・' + names[settings.difficulty] + (settings.luck ? '・運ゲー' : '');
+      if(tallyEl) tallyEl.innerHTML = 'あなた <span id="vs-tally-p1">0</span>勝 - <span id="vs-tally-p2">0</span>勝 CPU';
+    } else {
+      badge.textContent = 'おじゃま合戦・' + names[settings.difficulty] + (settings.luck ? '・運ゲー' : '');
+      if(tallyEl) tallyEl.innerHTML = 'P1 <span id="vs-tally-p1">0</span>勝 - <span id="vs-tally-p2">0</span>勝 P2';
+    }
     badge.className = 'mode-badge' + (settings.luck ? ' luck' : '');
-    document.getElementById('vs-tally-p1').textContent = records.versus.p1Wins;
-    document.getElementById('vs-tally-p2').textContent = records.versus.p2Wins;
+    document.getElementById('vs-tally-p1').textContent = vsIsAi ? (records.versus.aiWins||0) : records.versus.p1Wins;
+    document.getElementById('vs-tally-p2').textContent = vsIsAi ? (records.versus.aiLosses||0) : records.versus.p2Wins;
+    document.getElementById('vs-name-p1').textContent = 'プレイヤー1';
+    document.getElementById('vs-name-p2').textContent = vsIsAi ? 'CPU' : 'プレイヤー2';
+    document.getElementById('vs-keymap-p2').textContent = vsIsAi ? 'CPUが自動プレイします' : '← → 移動 / ↓ ソフト / Z X 回転 / ↑ ハード / Shift ホールド';
   }
 
-  function startVersus(){
+  var vsIsAi = false;
+  var vsAiDifficulty = 'normal';
+
+  function startVersus(aiDifficulty){
+    vsIsAi = !!aiDifficulty;
+    vsAiDifficulty = aiDifficulty || 'normal';
     showScreen('screen-versus');
+    forceUnpause();
     updateVsBadge();
     pendingGarbage = { p1:0, p2:0 };
     vsFinished = false;
@@ -1281,14 +2150,18 @@
     vsBoardP2.onResolved = makeVsResolvedHandler(vsBoardP2, vsBoardP1, 'p1', 'p2');
     vsBoardP1.onGameOver = function(){ handleVsGameOver('p1'); };
     vsBoardP2.onGameOver = function(){ handleVsGameOver('p2'); };
+    vsBoardP2.ai = null;
 
+    // vsBoardP2 always stays in activeBoards so it keeps ticking (gravity/AI) each frame;
+    // in AI mode it just gets an empty keymap so no keyboard code can ever match it.
     activeBoards = [
       { board: vsBoardP1, keys: P1_KEYS },
-      { board: vsBoardP2, keys: P2_KEYS }
+      { board: vsBoardP2, keys: vsIsAi ? {} : P2_KEYS }
     ];
     runCountdown(function(){
       vsBoardP1.start();
       vsBoardP2.start();
+      if(vsIsAi) vsBoardP2.ai = new AIController(vsBoardP2, vsAiDifficulty);
     });
   }
 
@@ -1298,41 +2171,257 @@
     activeBoards = [];
     var winnerId = loserId==='p1' ? 'p2' : 'p1';
     records.versus.matches++;
-    if(winnerId==='p1') records.versus.p1Wins++; else records.versus.p2Wins++;
+    if(vsIsAi){
+      if(winnerId==='p1') records.versus.aiWins = (records.versus.aiWins||0)+1;
+      else records.versus.aiLosses = (records.versus.aiLosses||0)+1;
+    } else {
+      if(winnerId==='p1') records.versus.p1Wins++; else records.versus.p2Wins++;
+    }
     saveRecords(records);
 
     var s1 = vsBoardP1.score, s2 = vsBoardP2.score;
-    var resultText = (winnerId==='p1' ? 'プレイヤー1' : 'プレイヤー2') + ' の勝利！';
+    var p2Label = vsIsAi ? 'CPU' : 'プレイヤー2';
+    var resultText = (winnerId==='p1' ? (vsIsAi?'あなた':'プレイヤー1') : p2Label) + ' の勝利！';
     var winnerClassP1 = winnerId==='p1' ? 'winner' : '';
     var winnerClassP2 = winnerId==='p2' ? 'winner' : '';
+    var tallyLine = vsIsAi
+      ? ((records.versus.aiWins||0) + ' 勝 - ' + (records.versus.aiLosses||0) + ' 敗　（対CPU通算）')
+      : (records.versus.p1Wins + ' 勝 - ' + records.versus.draws + ' 分 - ' + records.versus.p2Wins + ' 勝');
 
     var panel = document.getElementById('result-panel');
     panel.innerHTML =
       '<div class="result-title">' + resultText + '</div>' +
       '<div class="result-sub">難易度: ' + ({easy:'かんたん',normal:'ふつう',hard:'むずかしい'})[settings.difficulty] + (settings.luck?'　/　運ゲーモード ON':'　/　運ゲーモード OFF') + '（先に積みあがった方が敗北）</div>' +
       '<div class="vs-compare">' +
-        '<div class="vside ' + winnerClassP1 + '"><div class="name" style="color:var(--cyan); font-weight:700; font-size:.85rem;">プレイヤー1</div><div class="num">' + s1 + '</div></div>' +
+        '<div class="vside ' + winnerClassP1 + '"><div class="name" style="color:var(--cyan); font-weight:700; font-size:.85rem;">' + (vsIsAi?'あなた':'プレイヤー1') + '</div><div class="num">' + s1 + '</div></div>' +
         '<div class="vslabel">VS</div>' +
-        '<div class="vside ' + winnerClassP2 + '"><div class="name" style="color:var(--purple); font-weight:700; font-size:.85rem;">プレイヤー2</div><div class="num">' + s2 + '</div></div>' +
+        '<div class="vside ' + winnerClassP2 + '"><div class="name" style="color:var(--purple); font-weight:700; font-size:.85rem;">' + p2Label + '</div><div class="num">' + s2 + '</div></div>' +
       '</div>' +
       '<div class="stat-grid">' +
-        '<div class="stat-box"><div class="v">' + vsBoardP1.maxChain + '</div><div class="l">P1 最大連鎖</div></div>' +
-        '<div class="stat-box"><div class="v">' + vsBoardP2.maxChain + '</div><div class="l">P2 最大連鎖</div></div>' +
+        '<div class="stat-box"><div class="v">' + vsBoardP1.maxChain + '</div><div class="l">' + (vsIsAi?'あなた':'P1') + ' 最大連鎖</div></div>' +
+        '<div class="stat-box"><div class="v">' + vsBoardP2.maxChain + '</div><div class="l">' + p2Label + ' 最大連鎖</div></div>' +
       '</div>' +
-      '<div class="stat-box" style="margin-top:10px;"><div class="v" style="font-size:1rem;">' + records.versus.p1Wins + ' 勝 - ' + records.versus.draws + ' 分 - ' + records.versus.p2Wins + ' 勝</div><div class="l">通算成績（P1 - 引分 - P2）</div></div>';
+      '<div class="stat-box" style="margin-top:10px;"><div class="v" style="font-size:1rem;">' + tallyLine + '</div><div class="l">通算成績</div></div>';
     showScreen('screen-result');
-    lastResultAction = 'versus';
+    lastResultAction = vsIsAi ? 'versus-ai' : 'versus';
     renderMenuStats();
   }
 
+  /* ============ online multiplayer ============ */
+  var ONLINE_LS_NAME = 'mergeChain_online_name';
+  var ONLINE_LS_CODE = 'mergeChain_online_code';
+  var socket = null;
+  var onlineLoggedIn = false;
+  var onlineMyName = '';
+  var onlineMatchId = null;
+  var onlineOpponentName = '';
+  var vsIsOnline = false;
+
+  Board.prototype.getSnapshot = function(){
+    return {
+      blocks: this.blocks.map(function(b){ return [b.row, b.col, b.number, b.type, b.bonus?1:0]; }),
+      score: this.score, level: this.level, chain: this.maxChain
+    };
+  };
+  Board.prototype.renderMirrorSnapshot = function(snapshot){
+    if(!snapshot) return;
+    this.boardEl.querySelectorAll('.blk').forEach(function(el){ el.remove(); });
+    this.blocks = [];
+    var self = this;
+    (snapshot.blocks||[]).forEach(function(b){
+      var d = { number:b[2], type:b[3], bonus: !!b[4] };
+      var el = self.makeEl(d);
+      self.positionEl(el, b[0], b[1]);
+      self.blocks.push({ id: nextUid(), row:b[0], col:b[1], number:b[2], type:b[3], bonus:!!b[4], el:el });
+    });
+    this.score = snapshot.score||0;
+    this.displayScore = this.score;
+    this.level = snapshot.level||1;
+    this.maxChain = snapshot.chain||0;
+    this.updateScoreHud();
+    this.updateLevelHud();
+  };
+
+  function initOnlineSocket(){
+    if(window.socket) return;
+    if(typeof io !== 'function'){
+      document.getElementById('online-login-status').textContent = 'サーバーに接続できません（node server.js 経由でこのページを開いてください）';
+      return;
+    }
+    window.socket = io();
+    socket = window.socket;
+
+    document.getElementById('online-name-input').value = localStorage.getItem(ONLINE_LS_NAME) || '';
+    document.getElementById('online-code-input').value = localStorage.getItem(ONLINE_LS_CODE) || '';
+
+    socket.on('connect', function(){
+      var n = localStorage.getItem(ONLINE_LS_NAME), c = localStorage.getItem(ONLINE_LS_CODE);
+      if(n && c) doOnlineLogin(n, c, true);
+    });
+    socket.on('match_found', function(data){
+      onlineMatchId = data.matchId;
+      onlineOpponentName = data.opponentName;
+      document.getElementById('online-matching-status').style.display = 'none';
+      socket.emit('match_ready', { matchId: onlineMatchId, gameType: 'mergechain' });
+    });
+    socket.on('start_countdown', function(data){
+      showScreen('screen-versus');
+      forceUnpause();
+      runCountdown(function(){ startOnlineMatch(data.boardSeed, onlineOpponentName); });
+    });
+    socket.on('opponent_action', function(data){
+      if(!vsIsOnline || data.gameType !== 'mergechain') return;
+      if(data.action === 'sync'){
+        vsBoardP2.renderMirrorSnapshot(data.payload);
+      } else if(data.action === 'attack'){
+        pendingGarbage.p1 += (data.payload && data.payload.amount) || 0;
+        updateGarbageIndicator('p1');
+      }
+    });
+    socket.on('game_result', function(data){ handleOnlineResult(data); });
+    socket.on('rating_update', function(data){ onlineLastRatingDelta = data; });
+    socket.on('world_ranking_data', function(data){ renderWorldRanking(data); });
+    socket.on('online_count', function(){});
+  }
+
+  function doOnlineLogin(name, code, silent){
+    if(!name || !code) return;
+    initOnlineSocket();
+    if(!socket) return;
+    socket.emit('login', { code: code, name: name }, function(res){
+      var statusEl = document.getElementById('online-login-status');
+      if(res && res.success){
+        onlineLoggedIn = true;
+        onlineMyCode = code;
+        onlineMyName = name;
+        localStorage.setItem(ONLINE_LS_NAME, name);
+        localStorage.setItem(ONLINE_LS_CODE, code);
+        statusEl.textContent = 'ログイン済み: ' + name;
+        document.getElementById('online-match-panel').style.display = 'block';
+      } else if(!silent){
+        statusEl.textContent = res ? res.message : '接続に失敗しました';
+      }
+    });
+  }
+
+  function makeOnlineResolvedHandler(){
+    return function(result){
+      var outgoing = result.chain>0 ? Math.floor(result.score / GARBAGE_DIVISOR) : 0;
+      var pending = pendingGarbage.p1;
+      var offset = Math.min(outgoing, pending);
+      pending -= offset; outgoing -= offset;
+      pendingGarbage.p1 = 0;
+      updateGarbageIndicator('p1');
+      if(outgoing > 0 && socket && onlineMatchId){
+        socket.emit('game_action', { matchId: onlineMatchId, action:'attack', payload:{ amount: outgoing }, gameType:'mergechain' });
+      }
+      vsBoardP1.proceedToSpawnOrGarbageDrop(pending);
+    };
+  }
+
+  var onlineSyncInterval = null;
+  var onlineLastRatingDelta = null;
+
+  function startOnlineMatch(boardSeed, opponentName){
+    vsIsAi = false; vsIsOnline = true; vsFinished = false;
+    document.getElementById('vs-mode-badge').textContent = 'オンライン対戦 vs ' + opponentName;
+    document.getElementById('vs-mode-badge').className = 'mode-badge';
+    document.getElementById('vs-mode-tally').textContent = '';
+    document.getElementById('vs-name-p1').textContent = settings.playerName || 'あなた';
+    document.getElementById('vs-name-p2').textContent = opponentName || '対戦相手';
+    document.getElementById('vs-keymap-p2').textContent = 'オンライン対戦相手（自分の盤面のみ操作）';
+    pendingGarbage = { p1:0, p2:0 };
+    updateGarbageIndicator('p1'); updateGarbageIndicator('p2');
+    onlineLastRatingDelta = null;
+
+    vsBoardP1.onResolved = makeOnlineResolvedHandler();
+    vsBoardP1.onGameOver = function(){
+      if(vsFinished) return;
+      vsFinished = true;
+      activeBoards = [];
+      clearInterval(onlineSyncInterval);
+      if(socket && onlineMatchId) socket.emit('game_over', { matchId: onlineMatchId });
+      var panel = document.getElementById('result-panel');
+      panel.innerHTML = '<div class="result-title">結果を待っています…</div><div class="result-sub">対戦相手の終了を待機中</div>';
+      showScreen('screen-result');
+    };
+    vsBoardP2.onResolved = null;
+    vsBoardP2.onGameOver = null;
+    vsBoardP2.ai = null;
+
+    activeBoards = [
+      { board: vsBoardP1, keys: P1_KEYS },
+      { board: vsBoardP1, keys: P2_KEYS }
+    ];
+    vsBoardP1.start({ mode:'marathon', seed: boardSeed });
+    vsBoardP2.reset();
+
+    clearInterval(onlineSyncInterval);
+    onlineSyncInterval = setInterval(function(){
+      if(!vsIsOnline || vsFinished || !socket || !onlineMatchId) return;
+      socket.emit('game_action', { matchId: onlineMatchId, action:'sync', payload: vsBoardP1.getSnapshot(), gameType:'mergechain' });
+    }, 250);
+  }
+
+  function handleOnlineResult(data){
+    if(!vsIsOnline) return;
+    activeBoards = [];
+    clearInterval(onlineSyncInterval);
+    var win = data.result === 'win';
+    var reasonText = { opponent_game_over:'相手が積みあがりました', game_over:'積みあがりました', opponent_left:'相手が退出しました', left_match:'退出しました', disconnect:'通信が切断されました' }[data.reason] || '';
+    var ratingLine = onlineLastRatingDelta ? ('レーティング ' + (onlineLastRatingDelta.delta>=0?'+':'') + onlineLastRatingDelta.delta + '（現在 ' + onlineLastRatingDelta.rating + '）') : '';
+    var panel = document.getElementById('result-panel');
+    panel.innerHTML =
+      '<div class="result-title">' + (win ? 'あなたの勝利！' : 'あなたの敗北…') + '</div>' +
+      '<div class="result-sub">' + reasonText + '</div>' +
+      '<div class="stat-grid">' +
+        '<div class="stat-box"><div class="v">' + vsBoardP1.score + '</div><div class="l">あなたのスコア</div></div>' +
+        '<div class="stat-box"><div class="v">' + vsBoardP1.maxChain + '</div><div class="l">最大連鎖</div></div>' +
+      '</div>' +
+      (ratingLine ? '<div class="stat-box" style="margin-top:10px;"><div class="v" style="font-size:1rem;">' + ratingLine + '</div><div class="l">オンラインレーティング</div></div>' : '');
+    showScreen('screen-result');
+    lastResultAction = 'versus-online';
+  }
+
+  requestWorldRanking = function(mode, lowerIsBetter){
+    initOnlineSocket();
+    if(!socket){ renderWorldRanking({ mode:mode, top:[], myRank:null, myData:null }); return; }
+    if(socket.connected){ socket.emit('get_world_ranking', { mode: mode, lowerIsBetter: !!lowerIsBetter }); }
+    else socket.once('connect', function(){ socket.emit('get_world_ranking', { mode: mode, lowerIsBetter: !!lowerIsBetter }); });
+  };
+  submitWorldRecord = function(mode, value, score, chain, lowerIsBetter){
+    if(!socket || !onlineLoggedIn) return;
+    socket.emit('register_world_record', { mode: mode, value: value, score: score, lines: chain, timeMs: value, lowerIsBetter: !!lowerIsBetter });
+  };
+
+  document.getElementById('btn-online-login').addEventListener('click', function(){
+    var name = document.getElementById('online-name-input').value.trim();
+    var code = document.getElementById('online-code-input').value.trim();
+    if(!name || !code){ document.getElementById('online-login-status').textContent = '名前とコードを入力してください'; return; }
+    doOnlineLogin(name, code, false);
+  });
+  document.getElementById('btn-online-random').addEventListener('click', function(){
+    if(!onlineLoggedIn || !socket) return;
+    socket.emit('join_random_match');
+    document.getElementById('online-matching-status').style.display = 'block';
+  });
+  document.getElementById('btn-online-cancel').addEventListener('click', function(){
+    if(socket) socket.emit('cancel_random_match');
+    document.getElementById('online-matching-status').style.display = 'none';
+  });
+  document.getElementById('btn-online-lobby-back').addEventListener('click', function(){
+    if(socket) socket.emit('cancel_random_match');
+    showScreen('screen-menu');
+  });
+
   /* ============ menu stats ============ */
   function renderMenuStats(){
-    var best = records.solo[recordKey()];
+    var best = (rankings[rankingKey('marathon', settings.difficulty, settings.luck)] || [])[0];
     var v = records.versus;
     var el = document.getElementById('menu-stats');
     el.innerHTML =
-      '<div class="stat-box"><div class="v">' + (best ? best.score : 0) + '</div><div class="l">ベストスコア（現設定）</div></div>' +
-      '<div class="stat-box"><div class="v">' + (best ? best.chain : 0) + '</div><div class="l">最大連鎖（現設定）</div></div>' +
+      '<div class="stat-box"><div class="v">' + (best ? best.value : 0) + '</div><div class="l">マラソン ベストスコア</div></div>' +
+      '<div class="stat-box"><div class="v">' + (best && best.extra ? best.extra.chain : 0) + '</div><div class="l">マラソン 最大連鎖</div></div>' +
       '<div class="stat-box"><div class="v">' + v.p1Wins + ' - ' + v.p2Wins + '</div><div class="l">対戦成績 P1-P2</div></div>' +
       '<div class="stat-box"><div class="v">' + v.matches + '</div><div class="l">対戦回数</div></div>';
   }
@@ -1343,6 +2432,8 @@
       b.classList.toggle('active', b.dataset.v === settings.difficulty);
     });
     document.getElementById('toggle-luck').checked = settings.luck;
+    document.getElementById('toggle-sound').checked = !settings.mute;
+    document.getElementById('input-player-name').value = settings.playerName || '';
   }
   document.querySelectorAll('#seg-difficulty button').forEach(function(b){
     b.addEventListener('click', function(){
@@ -1357,17 +2448,166 @@
     saveSettings(settings);
     renderMenuStats();
   });
+  document.getElementById('toggle-sound').addEventListener('change', function(e){
+    settings.mute = !e.target.checked;
+    saveSettings(settings);
+    if(!settings.mute){ ensureAudio(); }
+  });
+  document.getElementById('input-player-name').addEventListener('change', function(e){
+    settings.playerName = e.target.value.trim().slice(0,12);
+    saveSettings(settings);
+  });
+
+  /* ============ mode select (solo) ============ */
+  function renderTimeGoalSeg(){
+    document.querySelectorAll('#seg-timegoal button').forEach(function(b){
+      b.classList.toggle('active', Number(b.dataset.v) === settings.timeAttackGoal);
+    });
+  }
+  document.querySelectorAll('#seg-timegoal button').forEach(function(b){
+    b.addEventListener('click', function(e){
+      e.stopPropagation();
+      settings.timeAttackGoal = Number(b.dataset.v);
+      saveSettings(settings);
+      renderTimeGoalSeg();
+    });
+  });
+  document.querySelectorAll('#screen-mode-select [data-mode]').forEach(function(el){
+    el.addEventListener('click', function(){
+      ensureAudio();
+      startSolo(el.dataset.mode);
+    });
+  });
+  document.getElementById('btn-mode-select-back').addEventListener('click', function(){ showScreen('screen-menu'); });
+
+  /* ============ ranking screen ============ */
+  var rankModeOrder = ['marathon','free_marathon','master','time','ultra'];
+  var currentRankMode = 'marathon';
+  var currentRankDiff = 'normal';
+  var currentRankSource = 'local';
+
+  function renderRankTabs(){
+    var modeTabs = document.getElementById('rank-mode-tabs');
+    modeTabs.innerHTML = '';
+    rankModeOrder.forEach(function(m){
+      var b = document.createElement('button');
+      b.textContent = MODES[m].label;
+      b.className = m===currentRankMode ? 'active' : '';
+      b.addEventListener('click', function(){ currentRankMode = m; renderRankScreen(); });
+      modeTabs.appendChild(b);
+    });
+    var diffTabs = document.getElementById('rank-diff-tabs');
+    diffTabs.innerHTML = '';
+    [['easy','かんたん'],['normal','ふつう'],['hard','むずかしい']].forEach(function(pair){
+      var b = document.createElement('button');
+      b.textContent = pair[1];
+      b.className = pair[0]===currentRankDiff ? 'active' : '';
+      b.addEventListener('click', function(){ currentRankDiff = pair[0]; renderRankScreen(); });
+      diffTabs.appendChild(b);
+    });
+    document.querySelectorAll('#rank-source-tabs button').forEach(function(b){
+      b.classList.toggle('active', b.dataset.src === currentRankSource);
+    });
+  }
+
+  function renderRankScreen(){
+    renderRankTabs();
+    var list = document.getElementById('rank-list');
+    var modeInfo = MODES[currentRankMode];
+    if(currentRankSource === 'world'){
+      list.innerHTML = '<div class="empty-note">読み込み中…</div>';
+      requestWorldRanking(modeInfo.worldMode, !!modeInfo.lowerIsBetter);
+      return;
+    }
+    var entries = rankings[rankingKey(currentRankMode, currentRankDiff, false)] || [];
+    if(!entries.length){ list.innerHTML = '<div class="empty-note">まだ記録がありません</div>'; return; }
+    list.innerHTML = entries.map(function(e, i){
+      return '<div class="list-row"><span class="pos">' + (i+1) + '</span><span class="name">' + escapeHtml(e.name) + '</span><span class="value">' +
+        (modeInfo.lowerIsBetter ? formatTimeMs(e.value) : e.value) + '</span></div>';
+    }).join('');
+  }
+
+  function renderWorldRanking(data){
+    if(currentRankSource !== 'world' || !data || data.mode !== MODES[currentRankMode].worldMode) return;
+    var list = document.getElementById('rank-list');
+    var modeInfo = MODES[currentRankMode];
+    if(!data.top || !data.top.length){ list.innerHTML = '<div class="empty-note">まだ世界記録がありません（オンラインにログインすると登録できます）</div>'; return; }
+    list.innerHTML = data.top.map(function(e){
+      var mine = onlineMyCode && e.code === onlineMyCode;
+      return '<div class="list-row' + (mine?' me':'') + '"><span class="pos">' + e.rank + '</span><span class="name">' + escapeHtml(e.name) + '</span><span class="value">' +
+        (modeInfo.lowerIsBetter ? formatTimeMs(e.value) : e.value) + '</span></div>';
+    }).join('');
+  }
+
+  function escapeHtml(s){ return String(s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+
+  document.querySelectorAll('#rank-source-tabs button').forEach(function(b){
+    b.addEventListener('click', function(){ currentRankSource = b.dataset.src; renderRankScreen(); });
+  });
+  document.getElementById('btn-go-ranking').addEventListener('click', function(){ renderRankScreen(); showScreen('screen-ranking'); });
+  document.getElementById('btn-ranking-back').addEventListener('click', function(){ showScreen('screen-menu'); });
+
+  /* ============ replay list ============ */
+  function renderReplayList(){
+    var list = document.getElementById('replay-list');
+    if(!replays.length){ list.innerHTML = '<div class="empty-note">保存されたリプレイはありません</div>'; return; }
+    var diffNames = {easy:'かんたん',normal:'ふつう',hard:'むずかしい'};
+    list.innerHTML = replays.map(function(r, i){
+      var d = new Date(r.date);
+      var dateStr = (d.getMonth()+1) + '/' + d.getDate() + ' ' + d.getHours() + ':' + (d.getMinutes()<10?'0':'') + d.getMinutes();
+      var valueStr = MODES[r.mode].lowerIsBetter ? formatTimeMs(r.timeMs) : r.score;
+      return '<div class="list-row" style="cursor:pointer;" data-idx="' + i + '"><span class="pos">' + (i+1) + '</span>' +
+        '<span class="name">' + MODES[r.mode].label + ' ・ ' + diffNames[r.difficulty] + (r.luck?'・運ゲー':'') + '<span class="sub">' + dateStr + '</span></span>' +
+        '<span class="value">' + valueStr + '</span></div>';
+    }).join('');
+    list.querySelectorAll('[data-idx]').forEach(function(el){
+      el.addEventListener('click', function(){ openReplay(replays[Number(el.dataset.idx)]); });
+    });
+  }
+  document.getElementById('btn-go-replays').addEventListener('click', function(){ renderReplayList(); showScreen('screen-replays'); });
+  document.getElementById('btn-replays-back').addEventListener('click', function(){ showScreen('screen-menu'); });
+  document.getElementById('btn-replay-view-back').addEventListener('click', function(){ stopReplay(); showScreen('screen-replays'); });
 
   /* ============ navigation ============ */
   var lastResultAction = 'solo';
 
-  document.getElementById('btn-go-solo').addEventListener('click', function(){ ensureAudio(); startSolo(); });
-  document.getElementById('btn-go-versus').addEventListener('click', function(){ ensureAudio(); startVersus(); });
+  document.getElementById('btn-go-solo').addEventListener('click', function(){ ensureAudio(); renderTimeGoalSeg(); showScreen('screen-mode-select'); });
+  document.getElementById('btn-go-versus').addEventListener('click', function(){ ensureAudio(); showScreen('screen-versus-setup'); });
   document.getElementById('btn-go-settings').addEventListener('click', function(){ renderSettingsUI(); showScreen('screen-settings'); });
   document.getElementById('btn-settings-back').addEventListener('click', function(){ renderMenuStats(); showScreen('screen-menu'); });
-  document.getElementById('btn-result-menu').addEventListener('click', function(){ activeBoards=[]; renderMenuStats(); showScreen('screen-menu'); });
+  document.getElementById('btn-result-menu').addEventListener('click', function(){ leaveOnlineIfNeeded(); activeBoards=[]; renderMenuStats(); showScreen('screen-menu'); });
   document.getElementById('btn-retry').addEventListener('click', function(){
-    if(lastResultAction === 'versus') startVersus(); else startSolo();
+    if(lastResultAction === 'versus') startVersus();
+    else if(lastResultAction === 'versus-ai') startVersus(vsAiDifficulty);
+    else if(lastResultAction === 'versus-online') showScreen('screen-online-lobby');
+    else startSolo(currentSoloMode);
+  });
+
+  /* ============ versus setup ============ */
+  document.getElementById('btn-vs-local').addEventListener('click', function(){ startVersus(); });
+  document.getElementById('btn-vs-ai').addEventListener('click', function(){
+    document.getElementById('ai-diff-panel').style.display = 'block';
+    document.querySelectorAll('#seg-ai-diff button').forEach(function(b){ b.classList.toggle('active', b.dataset.v==='normal'); });
+  });
+  document.querySelectorAll('#seg-ai-diff button').forEach(function(b){
+    b.addEventListener('click', function(){
+      document.querySelectorAll('#seg-ai-diff button').forEach(function(x){ x.classList.remove('active'); });
+      b.classList.add('active');
+    });
+  });
+  document.getElementById('btn-vs-ai-start').addEventListener('click', function(){
+    var diffBtn = document.querySelector('#seg-ai-diff button.active');
+    startVersus(diffBtn ? diffBtn.dataset.v : 'normal');
+  });
+  document.getElementById('btn-vs-online').addEventListener('click', function(){
+    document.getElementById('ai-diff-panel').style.display = 'none';
+    initOnlineSocket();
+    if(onlineLoggedIn) document.getElementById('online-match-panel').style.display = 'block';
+    showScreen('screen-online-lobby');
+  });
+  document.getElementById('btn-versus-setup-back').addEventListener('click', function(){
+    document.getElementById('ai-diff-panel').style.display = 'none';
+    showScreen('screen-menu');
   });
 
   /* ============ init ============ */
