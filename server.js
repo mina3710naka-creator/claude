@@ -464,11 +464,16 @@ io.on('connection', (socket) => {
         const { matchId, gameType, rules } = data;
         const match = activeMatches[matchId];
         if (!match) return;
-        const mode = (gameType === '8BALL') ? '8BALL' : '9BALL';
+        // ビリヤード（8BALL/9BALL）以外のゲーム（マージチェイン等）は gameType をそのまま
+        // 種別として扱う。以前はここが8BALL以外を全て9BALLに丸めてしまい、他ゲームの
+        // 対戦が match_history に9BALLとして誤記録されていた。
+        const isBilliards = gameType === '8BALL' || gameType === '9BALL';
+        const mode = isBilliards ? gameType : (gameType || 'UNKNOWN');
 
         const user = onlineUsers[socket.id];
-        if (match.p1 === user.code) { match.p1Ready = true; match.p1Type = mode; match.p1Rules = sanitizeRules(rules); }
-        if (match.p2 === user.code) { match.p2Ready = true; match.p2Type = mode; match.p2Rules = sanitizeRules(rules); }
+        // sanitizeRules はビリヤードのボム/障害物ルール専用なので、他ゲームには適用しない。
+        if (match.p1 === user.code) { match.p1Ready = true; match.p1Type = mode; match.p1Rules = isBilliards ? sanitizeRules(rules) : null; }
+        if (match.p2 === user.code) { match.p2Ready = true; match.p2Type = mode; match.p2Rules = isBilliards ? sanitizeRules(rules) : null; }
 
         if (match.p1Ready && match.p2Ready) {
             // DBにマッチ情報を初期登録 (winner_codeはNULL) - startedAtを記録しておく
