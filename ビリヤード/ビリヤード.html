@@ -1948,9 +1948,13 @@ function createGuideLine() {
     guideLine.position.y = BALL_R; scene.add(guideLine);
 }
 
+// 物理的に（速度・回転が）静止しているかどうか。爆発演出中かどうかは問わない。
+function areBallsPhysicallyAtRest() {
+    return balls.every(b => !b.active || (b.vx === 0 && b.vz === 0 && Math.abs(b.spinX) < 0.05 && Math.abs(b.spinY) < 0.05));
+}
 function areBallsStopped() {
     if (bombExploding) return false; // 爆発演出中は停止扱いにしない
-    return balls.every(b => !b.active || (b.vx === 0 && b.vz === 0 && Math.abs(b.spinX) < 0.05 && Math.abs(b.spinY) < 0.05));
+    return areBallsPhysicallyAtRest();
 }
 
 function getLowestTargetBall() {
@@ -4506,11 +4510,17 @@ function updatePhysics(skipVisualUpdate = false) {
 
 // 高速スキップ処理の最適化
 function fastForwardPhysics() {
-    let limit = 5000; 
+    let limit = 5000;
     // ★ループ内では skipVisualUpdate = true にしてメッシュ回転やHTMLラベルの更新を一切遮断
-    while(!areBallsStopped() && limit > 0) { 
-        updatePhysics(true); 
-        limit--; 
+    // ここでの終了条件は「物理的に静止したか」のみで判定する（areBallsStoppedではない）。
+    // areBallsStoppedはボム爆発演出中は常にfalseを返すため、それを使うと
+    // ループ中にボムが爆発した瞬間から抜けられなくなり、爆風で吹き飛んだ球が
+    // 実際には止まっていても上限(5000回×8ステップ)まで空回りし続けてしまう
+    // （盤面が大きいほどO(n^2)の衝突判定が重く、フリーズしたように見える）。
+    // 爆発演出の「見せる間」の待ちはevaluateShot呼び出し側のareBallsStoppedが担う。
+    while(!areBallsPhysicallyAtRest() && limit > 0) {
+        updatePhysics(true);
+        limit--;
     }
     
     // ★完全に停止処理が終わった最後の1回だけ、全ビジュアルの同期とラベル同期を走らせる
