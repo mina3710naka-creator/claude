@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>狭間 HAZAMA - 挟撃のボードゲーム</title>
+<style>
+    * { box-sizing: border-box; }
+    body {
+        font-family: 'Helvetica Neue', Arial, 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', sans-serif;
+        background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);
+        color: #f8fafc;
+        min-height: 100vh;
+        margin: 0;
+        padding: 28px 14px 60px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        -webkit-text-size-adjust: 100%;
+    }
+    h1 {
+        font-size: 2rem; text-align: center; margin: 0 0 6px; font-weight: 700; letter-spacing: 0.14em;
+        background: linear-gradient(45deg, #f472b6, #a78bfa, #38bdf8);
+        -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .subtitle { margin: 0 0 20px; font-size: 0.85rem; color: #94a3b8; text-align: center; letter-spacing: 0.04em; }
+
+    .panel {
+        width: 100%; max-width: 560px;
+        background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08);
+        border-radius: 16px; padding: 14px 16px; margin-bottom: 16px; backdrop-filter: blur(8px);
+    }
+    .status-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+    .turn-indicator { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.05rem; }
+    .stone-icon { width: 22px; height: 22px; border-radius: 50%; display: inline-block; flex-shrink: 0; box-shadow: 0 2px 6px rgba(0,0,0,0.5); }
+    .stone-icon.black { background: radial-gradient(circle at 32% 30%, #6b7280, #111827 65%); border: 1px solid #000; }
+    .stone-icon.white { background: radial-gradient(circle at 32% 30%, #ffffff, #cbd5e1 70%); border: 1px solid #94a3b8; }
+    /* 文字数で高さが変わると盤がずれるので固定 */
+    .msg { font-size: 0.8rem; line-height: 1.35; color: #f0abfc; height: 2.7em; overflow: hidden;
+           display: flex; align-items: center; justify-content: flex-end; text-align: right; flex: 1 1 180px; min-width: 150px; }
+
+    .score { margin-top: 12px; }
+    .score-nums { display: flex; justify-content: space-between; font-size: 0.85rem; color: #cbd5e1; margin-bottom: 6px; }
+    .score-nums b { font-size: 1.15rem; color: #f8fafc; font-variant-numeric: tabular-nums; }
+    .score-nums span.side { display: inline-flex; align-items: center; gap: 7px; }
+    .bar { height: 10px; border-radius: 999px; overflow: hidden; background: rgba(255,255,255,0.08); display: flex; }
+    .bar .b { background: linear-gradient(90deg, #334155, #0f172a); }
+    .bar .w { background: linear-gradient(90deg, #e2e8f0, #f8fafc); }
+    .bar .e { background: rgba(255,255,255,0.05); }
+
+    canvas { display: block; width: 100%; max-width: 560px; border-radius: 18px; border: 1px solid rgba(255,255,255,0.1);
+             box-shadow: 0 18px 40px -18px rgba(0,0,0,0.9); touch-action: manipulation; margin-bottom: 16px; background: #1a1033; }
+
+    .controls { display: flex; flex-wrap: wrap; gap: 10px; }
+    .controls .grow { flex: 1 1 120px; }
+    button, select {
+        font-family: inherit; font-size: 0.9rem; font-weight: 600; color: #e2e8f0;
+        background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12);
+        border-radius: 12px; padding: 11px 14px; cursor: pointer; transition: all .25s cubic-bezier(0.16,1,0.3,1);
+    }
+    button:hover, select:hover { background: rgba(255,255,255,0.1); border-color: rgba(244,114,182,0.5); transform: translateY(-2px); }
+    button:active { transform: translateY(0) scale(0.98); }
+    button:disabled { opacity: .4; cursor: not-allowed; transform: none; }
+    button.primary { background: linear-gradient(135deg, #db2777, #7c3aed); border-color: rgba(255,255,255,0.18); color: #fff; }
+    select { appearance: none; -webkit-appearance: none; padding-right: 30px;
+        background-image: linear-gradient(45deg, transparent 50%, #94a3b8 50%), linear-gradient(135deg, #94a3b8 50%, transparent 50%);
+        background-position: calc(100% - 16px) 50%, calc(100% - 11px) 50%; background-size: 5px 5px, 5px 5px; background-repeat: no-repeat; }
+    select option { background: #1e1b4b; color: #f8fafc; }
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field label { font-size: 0.72rem; color: #94a3b8; letter-spacing: 0.05em; padding-left: 2px; }
+
+    #log { max-height: 150px; overflow-y: auto; font-size: 0.8rem; line-height: 1.7; color: #cbd5e1; font-variant-numeric: tabular-nums; }
+    #log div { border-bottom: 1px dashed rgba(255,255,255,0.06); padding: 2px 0; }
+    #log .big { color: #f0abfc; font-weight: 700; }
+    #log .end { color: #fcd34d; font-weight: 700; }
+    .log-title { font-size: 0.72rem; color: #94a3b8; letter-spacing: 0.06em; margin-bottom: 8px; }
+
+    details.rules { color: #cbd5e1; font-size: 0.88rem; line-height: 1.75; }
+    details.rules summary { cursor: pointer; font-weight: 700; color: #e2e8f0; font-size: 0.95rem; list-style: none; display: flex; justify-content: space-between; align-items: center; }
+    details.rules summary::-webkit-details-marker { display: none; }
+    details.rules summary::after { content: '＋'; color: #f472b6; }
+    details.rules[open] summary::after { content: '−'; }
+    details.rules .body { margin-top: 12px; border-top: 1px solid rgba(255,255,255,0.08); padding-top: 12px; }
+    details.rules h3 { font-size: 0.9rem; margin: 14px 0 6px; color: #f0abfc; letter-spacing: 0.04em; }
+    details.rules h3:first-child { margin-top: 0; }
+    details.rules ul { padding-left: 1.2em; margin: 0; }
+    details.rules li { margin-bottom: 5px; }
+    details.rules em { color: #fcd34d; font-style: normal; font-weight: 700; }
+    .diagram { font-family: 'SF Mono', Menlo, Consolas, monospace; font-size: 0.95rem; letter-spacing: 0.18em;
+               background: rgba(0,0,0,0.25); border-radius: 10px; padding: 10px 12px; margin: 8px 0; color: #e2e8f0; }
+    .diagram .hit { color: #f472b6; font-weight: 700; }
+
+    .back-link { color: #94a3b8; font-size: 0.85rem; text-decoration: none; margin-top: 4px; }
+    .back-link:hover { color: #f472b6; }
+    @media (max-width: 420px) { h1 { font-size: 1.7rem; } .controls .grow { flex: 1 1 100%; } }
+</style>
+</head>
+<body>
+
+<h1>狭 間</h1>
+<p class="subtitle">HAZAMA ― 離れていても、挟まれた石は裏返る</p>
+
+<div class="panel">
+    <div class="status-row">
+        <div class="turn-indicator"><span class="stone-icon black" id="turn-stone"></span><span id="turn-text">先手番</span></div>
+        <div class="msg" id="msg"></div>
+    </div>
+    <div class="score">
+        <div class="score-nums">
+            <span class="side"><span class="stone-icon black" style="width:14px;height:14px"></span><span id="name-b">先手</span> <b id="cnt-b">0</b></span>
+            <span class="side"><b id="cnt-w">0</b> <span id="name-w">後手</span><span class="stone-icon white" style="width:14px;height:14px"></span></span>
+        </div>
+        <div class="bar"><div class="b" id="bar-b" style="width:0%"></div><div class="e" id="bar-e" style="width:100%"></div><div class="w" id="bar-w" style="width:0%"></div></div>
+    </div>
+</div>
+
+<canvas id="board" width="560" height="560" aria-label="狭間の盤面"></canvas>
+
+<div class="panel controls">
+    <div class="field grow">
+        <label for="mode">対局モード</label>
+        <select id="mode">
+            <option value="pvc">人（先手）vs AI</option>
+            <option value="cvp">AI vs 人（後手）</option>
+            <option value="pvp">人 vs 人</option>
+        </select>
+    </div>
+    <div class="field grow">
+        <label for="level">AIの強さ</label>
+        <select id="level">
+            <option value="1">よわい</option>
+            <option value="2" selected>ふつう</option>
+            <option value="3">つよい</option>
+        </select>
+    </div>
+    <button class="primary grow" id="btn-new">新規対局</button>
+    <button class="grow" id="btn-undo">待った</button>
+    <button class="grow" id="btn-hint">枚数表示: ON</button>
+</div>
+
+<div class="panel">
+    <div class="log-title">棋譜</div>
+    <div id="log"></div>
+</div>
+
+<details class="panel rules" open>
+    <summary>ルール（30秒で覚えられます）</summary>
+    <div class="body">
+        <h3>1. 置く</h3>
+        <ul>
+            <li>8×8の空の盤。先手（黒）から交互に、<em>空いているマスならどこにでも</em>石を1個置きます。パスはありません。</li>
+        </ul>
+        <h3>2. 挟撃（きょうげき）― この遊びの心臓</h3>
+        <ul>
+            <li>石を置いたら、そこから<em>タテ・ヨコ・ナナメの8方向</em>を見ます。</li>
+            <li>その方向で<em>最初に出会う石</em>が相手の石で、<em>さらにその先で最初に出会う石</em>が自分の石なら、その相手の石は裏返って自分の色になります。</li>
+            <li><em>距離は関係ありません。</em>間が全部空きマスなら、盤の端と端でも挟撃は成立します。</li>
+            <li>1方向につき裏返るのは1個だけ。裏返った石が続けて挟撃することはありません。</li>
+        </ul>
+        <div class="diagram">● … ○ … <span class="hit">←ここに●を置くと ○ が裏返る</span></div>
+        <h3>3. 守り ― 背中を守り合う</h3>
+        <ul>
+            <li>相手から見て、狙われた石の<em>すぐ背後（同じ方向で次に出会う石）が味方</em>なら、その石は裏返りません。</li>
+            <li>つまり<em>石は同じ線の上で味方と支え合うと安全</em>。孤立して開けた線に立つ石ほど危険です。</li>
+        </ul>
+        <div class="diagram">● … ○ ○ … <span class="hit">←この ○ は背後に味方がいるので安全</span></div>
+        <h3>4. 勝敗</h3>
+        <ul>
+            <li>64手で盤が埋まったら終局。<em>石の多い方の勝ち</em>。</li>
+            <li>引き分けを無くすため、後手に<em>コミ0.5</em>（同数なら後手の勝ち）。互角の勝負です。</li>
+        </ul>
+        <h3>5. コツ</h3>
+        <ul>
+            <li>盤の中央に一人ぼっちで置いた石は、8方向すべてから狙われます。<em>背後を用意してから前に出る。</em></li>
+            <li>1手で<em>複数方向を同時に挟撃</em>できる点を探すのが決め手。「枚数表示」で何枚裏返るか確認できます。</li>
+            <li>終盤は空きマスが減り、挟撃の線が通りにくくなります。<em>最後の数手の取り合いが勝負。</em></li>
+        </ul>
+    </div>
+</details>
+
+<a class="back-link" href="../index.html">← ページ一覧へ戻る</a>
+
+<script>
+'use strict';
+
+/* =========================================================
+   狭間 HAZAMA ― ルールエンジン
+   ・空きマスならどこでも置ける
+   ・置いた石から8方向、「最初の石が相手／その次の石が自分」なら
+     その相手の石が裏返る（距離は無関係・1方向1個・連鎖なし）
+   ・64手で盤が埋まったら石数の多い方の勝ち（後手にコミ0.5）
+   ========================================================= */
+
+const N = 8, SZ = N * N;
+const E = 0, B = 1, W = 2;
+const KOMI = 0.5;
+
+const DIRS = [[0,-1],[1,-1],[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1]];
+const RAY = [];   // RAY[i][d] = そのマスからその方向に並ぶマスの列
+(function buildRays() {
+    for (let y = 0; y < N; y++) {
+        for (let x = 0; x < N; x++) {
+            const i = y * N + x;
+            RAY[i] = [];
+            for (const [dx, dy] of DIRS) {
+                const line = [];
+                let nx = x + dx, ny = y + dy;
+                while (nx >= 0 && nx < N && ny >= 0 && ny < N) { line.push(ny * N + nx); nx += dx; ny += dy; }
+                RAY[i].push(line);
+            }
+        }
+    }
+})();
+
+function createState() {
+    return { b: new Uint8Array(SZ), turn: B, ply: 0, last: -1, flips: [], over: null };
+}
+function cloneState(s) {
+    return { b: s.b.slice(), turn: s.turn, ply: s.ply, last: s.last, flips: s.flips, over: s.over };
+}
+
+/** p に色 c を置いたときに裏返る石。{cell: 裏返る石, anchor: 背後で挟んでいる自分の石} */
+function flipsAt(b, p, c) {
+    const res = [];
+    const rays = RAY[p];
+    for (let d = 0; d < 8; d++) {
+        const line = rays[d];
+        let first = -1;
+        for (let t = 0; t < line.length; t++) if (b[line[t]] !== E) { first = t; break; }
+        if (first < 0 || b[line[first]] === c) continue;      // 最初の石が無い／自分の石なら不成立
+        let second = -1;
+        for (let t = first + 1; t < line.length; t++) if (b[line[t]] !== E) { second = t; break; }
+        if (second < 0 || b[line[second]] !== c) continue;    // 背後が自分の石でなければ不成立
+        res.push({ cell: line[first], anchor: line[second], dir: d });
+    }
+    return res;
+}
+
+function countStones(b, c) { let n = 0; for (let i = 0; i < SZ; i++) if (b[i] === c) n++; return n; }
+function emptyCount(b) { let n = 0; for (let i = 0; i < SZ; i++) if (b[i] === E) n++; return n; }
+
+function legalCells(s) {
+    const out = [];
+    for (let i = 0; i < SZ; i++) if (s.b[i] === E) out.push(i);
+    return out;
+}
+
+function applyMove(s, p) {
+    if (s.over || s.b[p] !== E) return null;
+    const ns = cloneState(s);
+    const me = s.turn;
+    ns.b[p] = me;
+    const flips = flipsAt(ns.b, p, me);
+    for (const f of flips) ns.b[f.cell] = me;
+    ns.flips = flips;
+    ns.last = p;
+    ns.turn = 3 - me;
+    ns.ply++;
+    if (emptyCount(ns.b) === 0) finish(ns);
+    return ns;
+}
+
+function finish(s) {
+    const cb = countStones(s.b, B), cw = countStones(s.b, W) + KOMI;
+    s.over = { winner: cb > cw ? B : W, black: countStones(s.b, B), white: countStones(s.b, W) };
+}
+
+/* =========================================================
+   思考ルーチン（アルファベータ探索）
+   ========================================================= */
+
+const WIN = 1e7;
+
+function evaluate(s, side) {
+    const opp = 3 - side;
+    if (s.over) {
+        const m = (side === B ? (s.over.black - s.over.white - KOMI) : (s.over.white + KOMI - s.over.black));
+        return (s.over.winner === side ? WIN / 2 : -WIN / 2) + m * 100;
+    }
+    let v = 60 * (countStones(s.b, side) - countStones(s.b, opp));
+    // 次の一手で最大何枚ひっくり返せるか（手番側に重み）
+    let myBest = 0, opBest = 0;
+    for (let i = 0; i < SZ; i++) {
+        if (s.b[i] !== E) continue;
+        const a = flipsAt(s.b, i, opp).length; if (a > opBest) opBest = a;
+        const c = flipsAt(s.b, i, side).length; if (c > myBest) myBest = c;
+    }
+    v += (s.turn === side ? 55 : 30) * myBest;
+    v -= (s.turn === opp ? 55 : 30) * opBest;
+    return v;
+}
+
+let deadline = Infinity;
+const TIMEOUT = { timeout: true };
+
+function orderedCells(s) {
+    const me = s.turn;
+    return legalCells(s)
+        .map(p => ({ p, k: flipsAt(s.b, p, me).length }))
+        .sort((a, b) => b.k - a.k)
+        .map(o => o.p);
+}
+
+function ab(s, depth, alpha, beta, side) {
+    if (s.over || depth === 0) return evaluate(s, side);
+    if (performance.now() > deadline) throw TIMEOUT;
+    const cells = orderedCells(s);
+    if (!cells.length) return evaluate(s, side);
+    const lim = Math.min(cells.length, depth >= 3 ? 12 : 20);
+    if (s.turn === side) {
+        let best = -Infinity;
+        for (let t = 0; t < lim; t++) {
+            const v = ab(applyMove(s, cells[t]), depth - 1, alpha, beta, side);
+            if (v > best) best = v;
+            if (best > alpha) alpha = best;
+            if (alpha >= beta) break;
+        }
+        return best;
+    }
+    let best = Infinity;
+    for (let t = 0; t < lim; t++) {
+        const v = ab(applyMove(s, cells[t]), depth - 1, alpha, beta, side);
+        if (v < best) best = v;
+        if (best < beta) beta = best;
+        if (alpha >= beta) break;
+    }
+    return best;
+}
+
+/** level: 1=よわい 2=ふつう 3=つよい */
+function chooseCell(s, level) {
+    const side = s.turn;
+    const cells = legalCells(s);
+    if (!cells.length) return null;
+    const scored = cells.map(p => ({ p, v: evaluate(applyMove(s, p), side) }));
+    if (level <= 1) {
+        scored.forEach(o => o.v += (Math.random() - 0.5) * 420);
+        scored.sort((a, b) => b.v - a.v);
+        return scored[0].p;
+    }
+    scored.sort((a, b) => b.v - a.v);
+    // 序盤は互角の手からランダムに選び、毎回同じ将棋にならないようにする
+    if (s.ply < 6) {
+        const top = scored.filter(o => o.v >= scored[0].v - 25);
+        const pick = top[(Math.random() * top.length) | 0];
+        if (pick) return pick.p;
+    }
+    const maxDepth = level >= 3 ? 8 : 3;
+    const budget = level >= 3 ? 900 : 260;
+    deadline = performance.now() + budget;
+    let best = scored[0].p;
+    for (let d = 2; d <= maxDepth; d++) {
+        let alpha = -Infinity, localBest = null, localVal = -Infinity;
+        try {
+            for (const it of scored.slice(0, 20)) {
+                const v = ab(applyMove(s, it.p), d - 1, alpha, Infinity, side);
+                if (v > localVal) { localVal = v; localBest = it.p; }
+                if (v > alpha) alpha = v;
+            }
+        } catch (e) {
+            if (e !== TIMEOUT) throw e;
+            if (localBest) best = localBest;
+            return best;
+        }
+        if (localBest) best = localBest;
+        if (performance.now() > deadline) break;
+    }
+    return best;
+}
+
+/* =========================================================
+   描画
+   ========================================================= */
+
+const canvas = document.getElementById('board');
+const ctx = canvas.getContext('2d');
+const FILES = ['a','b','c','d','e','f','g','h'];
+let layout = { size: 560, pad: 30, cell: 62 };
+
+function resizeCanvas() {
+    const cssW = Math.min(canvas.clientWidth || 560, 560) || 560;
+    const size = Math.max(260, Math.round(cssW));
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = Math.round(size * dpr);
+    canvas.height = Math.round(size * dpr);
+    canvas.style.height = size + 'px';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const pad = Math.round(size * 0.055);
+    layout = { size, pad, cell: (size - pad * 2) / N };
+    render();
+}
+
+function cellCenter(i) {
+    const x = i % N, y = (i / N) | 0;
+    return { cx: layout.pad + (x + 0.5) * layout.cell, cy: layout.pad + (y + 0.5) * layout.cell };
+}
+function pointToCell(px, py) {
+    const gx = Math.floor((px - layout.pad) / layout.cell);
+    const gy = Math.floor((py - layout.pad) / layout.cell);
+    if (gx < 0 || gx >= N || gy < 0 || gy >= N) return -1;
+    return gy * N + gx;
+}
+function coordName(i) { return FILES[i % N] + (((i / N) | 0) + 1); }
+
+function drawStone(cx, cy, r, color, opts) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy + r * 0.12, r, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(0,0,0,0.45)';
+    ctx.fill();
+    const g = ctx.createRadialGradient(cx - r * 0.35, cy - r * 0.4, r * 0.1, cx, cy, r * 1.05);
+    if (color === B) { g.addColorStop(0, '#7c8598'); g.addColorStop(0.45, '#2b3140'); g.addColorStop(1, '#080a10'); }
+    else { g.addColorStop(0, '#ffffff'); g.addColorStop(0.55, '#eef2f7'); g.addColorStop(1, '#aab4c4'); }
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.fillStyle = g;
+    ctx.fill();
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = color === B ? 'rgba(0,0,0,0.9)' : 'rgba(100,116,139,0.7)';
+    ctx.stroke();
+    if (opts && opts.flipped) {
+        ctx.beginPath();
+        ctx.arc(cx, cy, r * 1.15, 0, Math.PI * 2);
+        ctx.lineWidth = Math.max(2, r * 0.13);
+        ctx.strokeStyle = 'rgba(244,114,182,0.95)';
+        ctx.stroke();
+    }
+    if (opts && opts.placed) {
+        ctx.beginPath();
+        ctx.arc(cx, cy, r * 0.32, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(252,211,77,0.95)';
+        ctx.fill();
+    }
+    ctx.restore();
+}
+
+function render() {
+    const { size, pad, cell } = layout;
+    const st = game.st;
+    ctx.clearRect(0, 0, size, size);
+
+    const bg = ctx.createLinearGradient(0, 0, size, size);
+    bg.addColorStop(0, '#2a1146');
+    bg.addColorStop(1, '#150e2e');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, size, size);
+
+    // マス目
+    ctx.strokeStyle = 'rgba(255,255,255,0.11)';
+    ctx.lineWidth = 1;
+    for (let g = 0; g <= N; g++) {
+        const p = pad + g * cell;
+        ctx.beginPath(); ctx.moveTo(pad, p); ctx.lineTo(size - pad, p); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(p, pad); ctx.lineTo(p, size - pad); ctx.stroke();
+    }
+    ctx.strokeStyle = 'rgba(255,255,255,0.26)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(pad, pad, size - pad * 2, size - pad * 2);
+
+    // 座標
+    ctx.fillStyle = 'rgba(203,213,225,0.6)';
+    ctx.font = Math.round(Math.max(9, cell * 0.28)) + 'px sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    for (let x = 0; x < N; x++) ctx.fillText(FILES[x], pad + (x + 0.5) * cell, pad * 0.5);
+    for (let y = 0; y < N; y++) ctx.fillText(String(y + 1), size - pad * 0.45, pad + (y + 0.5) * cell);
+
+    // 直前の挟撃ライン（置いた石 → 裏返った石 → 背後の味方）
+    if (game.lastFlips && game.lastFlips.length && game.lastPlaced >= 0) {
+        const a = cellCenter(game.lastPlaced);
+        ctx.save();
+        ctx.lineCap = 'round';
+        for (const f of game.lastFlips) {
+            const c = cellCenter(f.anchor);
+            const grad = ctx.createLinearGradient(a.cx, a.cy, c.cx, c.cy);
+            grad.addColorStop(0, 'rgba(252,211,77,0.75)');
+            grad.addColorStop(0.5, 'rgba(244,114,182,0.9)');
+            grad.addColorStop(1, 'rgba(252,211,77,0.75)');
+            ctx.strokeStyle = grad;
+            ctx.lineWidth = Math.max(2, cell * 0.07);
+            ctx.beginPath(); ctx.moveTo(a.cx, a.cy); ctx.lineTo(c.cx, c.cy); ctx.stroke();
+        }
+        ctx.restore();
+    }
+
+    // 候補（そこに置くと何枚裏返るか）
+    if (!st.over && game.hint && isHumanTurn() && !game.thinking) {
+        const me = st.turn;
+        ctx.font = '700 ' + Math.round(Math.max(10, cell * 0.34)) + 'px sans-serif';
+        for (let i = 0; i < SZ; i++) {
+            if (st.b[i] !== E) continue;
+            const n = flipsAt(st.b, i, me).length;
+            if (n === 0) continue;
+            const c = cellCenter(i);
+            ctx.beginPath();
+            ctx.arc(c.cx, c.cy, cell * 0.28, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(244,114,182,' + (0.13 + 0.13 * n) + ')';
+            ctx.fill();
+            ctx.fillStyle = 'rgba(253,224,255,0.95)';
+            ctx.fillText(String(n), c.cx, c.cy + 1);
+        }
+    }
+
+    // 石
+    const r = cell * 0.4;
+    const flippedSet = new Set((game.lastFlips || []).map(f => f.cell));
+    for (let i = 0; i < SZ; i++) {
+        if (st.b[i] === E) continue;
+        const c = cellCenter(i);
+        drawStone(c.cx, c.cy, r, st.b[i], { flipped: flippedSet.has(i), placed: i === game.lastPlaced });
+    }
+}
+
+/* =========================================================
+   対局の進行
+   ========================================================= */
+
+const el = {
+    turnStone: document.getElementById('turn-stone'),
+    turnText: document.getElementById('turn-text'),
+    msg: document.getElementById('msg'),
+    cntB: document.getElementById('cnt-b'), cntW: document.getElementById('cnt-w'),
+    barB: document.getElementById('bar-b'), barW: document.getElementById('bar-w'), barE: document.getElementById('bar-e'),
+    nameB: document.getElementById('name-b'), nameW: document.getElementById('name-w'),
+    log: document.getElementById('log'),
+    mode: document.getElementById('mode'), level: document.getElementById('level'),
+    btnNew: document.getElementById('btn-new'), btnUndo: document.getElementById('btn-undo'), btnHint: document.getElementById('btn-hint')
+};
+
+let game = null;
+
+function newGame() {
+    game = {
+        st: createState(),
+        history: [],
+        lastPlaced: -1,
+        lastFlips: [],
+        thinking: false,
+        hint: game ? game.hint : true,
+        mode: el.mode.value,
+        level: parseInt(el.level.value, 10),
+        moveNo: 0
+    };
+    el.log.innerHTML = '';
+    updateUI();
+    setMsg('空いているマスならどこにでも置けます。');
+    render();
+    maybeAiMove();
+}
+
+function humanSide() { return game.mode === 'pvp' ? 0 : (game.mode === 'pvc' ? B : W); }
+function isHumanTurn() {
+    if (game.st.over) return false;
+    if (game.mode === 'pvp') return true;
+    return game.st.turn === humanSide();
+}
+function sideLabel(c) { return c === B ? '▲先手' : '△後手'; }
+
+function playCell(p) {
+    const before = game.st;
+    const ns = applyMove(before, p);
+    if (!ns) { setMsg('そこには置けません。', true); return false; }
+    game.history.push({ st: before, lastPlaced: game.lastPlaced, lastFlips: game.lastFlips, moveNo: game.moveNo });
+    game.st = ns;
+    game.lastPlaced = p;
+    game.lastFlips = ns.flips;
+    game.moveNo++;
+    logMove(before.turn, p, ns.flips.length);
+    updateUI();
+    render();
+    if (game.st.over) announce();
+    return true;
+}
+
+function logMove(side, p, n) {
+    const div = document.createElement('div');
+    div.textContent = game.moveNo + '. ' + sideLabel(side) + ' ' + coordName(p);
+    if (n > 0) {
+        const span = document.createElement('span');
+        span.className = n >= 3 ? 'big' : '';
+        span.textContent = '　' + n + '枚 裏返し';
+        div.appendChild(span);
+    }
+    el.log.appendChild(div);
+    el.log.scrollTop = el.log.scrollHeight;
+}
+
+function announce() {
+    const o = game.st.over;
+    const text = '終局：' + sideLabel(o.winner) + 'の勝ち　（先手 ' + o.black + ' 枚 / 後手 ' + o.white + ' 枚 ＋コミ' + KOMI + '）';
+    const div = document.createElement('div');
+    div.className = 'end';
+    div.textContent = text;
+    el.log.appendChild(div);
+    el.log.scrollTop = el.log.scrollHeight;
+    setMsg(text);
+}
+
+function updateUI() {
+    const st = game.st;
+    const cb = countStones(st.b, B), cw = countStones(st.b, W), ce = SZ - cb - cw;
+    el.cntB.textContent = cb;
+    el.cntW.textContent = cw;
+    el.barB.style.width = (cb / SZ * 100) + '%';
+    el.barW.style.width = (cw / SZ * 100) + '%';
+    el.barE.style.width = (ce / SZ * 100) + '%';
+    const shown = st.over ? st.over.winner : st.turn;
+    el.turnStone.className = 'stone-icon ' + (shown === B ? 'black' : 'white');
+    if (st.over) {
+        el.turnText.textContent = sideLabel(st.over.winner) + ' 勝ち';
+    } else {
+        const tag = game.mode === 'pvp' ? '' : (isHumanTurn() ? '（あなた）' : '（AI）');
+        el.turnText.textContent = sideLabel(st.turn) + '番' + tag + '　残り' + ce + 'マス';
+    }
+    if (game.mode === 'pvp') { el.nameB.textContent = '先手(人)'; el.nameW.textContent = '後手(人)'; }
+    else if (game.mode === 'pvc') { el.nameB.textContent = '先手(あなた)'; el.nameW.textContent = '後手(AI)'; }
+    else { el.nameB.textContent = '先手(AI)'; el.nameW.textContent = '後手(あなた)'; }
+    el.btnUndo.disabled = game.history.length === 0 || game.thinking;
+    el.level.disabled = (game.mode === 'pvp');
+}
+
+function setMsg(text, warn) {
+    el.msg.textContent = text || '';
+    el.msg.style.color = warn ? '#fca5a5' : '#f0abfc';
+}
+
+canvas.addEventListener('pointerdown', (ev) => {
+    if (game.st.over || game.thinking || !isHumanTurn()) return;
+    const rect = canvas.getBoundingClientRect();
+    const px = (ev.clientX - rect.left) * (layout.size / rect.width);
+    const py = (ev.clientY - rect.top) * (layout.size / rect.height);
+    const i = pointToCell(px, py);
+    if (i < 0) return;
+    if (game.st.b[i] !== E) { setMsg('そこには既に石があります。', true); return; }
+    const n = flipsAt(game.st.b, i, game.st.turn).length;
+    if (playCell(i)) {
+        if (!game.st.over) setMsg(n > 0 ? n + '枚 裏返しました。' : '');
+        maybeAiMove();
+    }
+});
+
+function maybeAiMove() {
+    if (game.st.over || game.mode === 'pvp') return;
+    if (game.st.turn === humanSide()) return;
+    game.thinking = true;
+    setMsg('AIが考えています…');
+    updateUI();
+    setTimeout(() => {
+        const p = chooseCell(game.st, game.level);
+        game.thinking = false;
+        if (p === null) { updateUI(); return; }
+        playCell(p);
+        if (!game.st.over) setMsg('あなたの番です。');
+        updateUI();
+    }, 40);
+}
+
+el.btnNew.addEventListener('click', () => newGame());
+el.btnUndo.addEventListener('click', () => {
+    if (game.thinking || !game.history.length) return;
+    const steps = (game.mode === 'pvp') ? 1 : Math.min(2, game.history.length);
+    for (let s = 0; s < steps; s++) {
+        const prev = game.history.pop();
+        game.st = prev.st;
+        game.lastPlaced = prev.lastPlaced;
+        game.lastFlips = prev.lastFlips;
+        game.moveNo = prev.moveNo;
+        if (el.log.lastChild) el.log.removeChild(el.log.lastChild);
+    }
+    while (el.log.lastChild && el.log.lastChild.className === 'end') el.log.removeChild(el.log.lastChild);
+    updateUI();
+    setMsg('待ったをしました。');
+    render();
+});
+el.btnHint.addEventListener('click', () => {
+    game.hint = !game.hint;
+    el.btnHint.textContent = '枚数表示: ' + (game.hint ? 'ON' : 'OFF');
+    render();
+});
+el.mode.addEventListener('change', () => newGame());
+el.level.addEventListener('change', () => { game.level = parseInt(el.level.value, 10); });
+window.addEventListener('resize', resizeCanvas);
+
+newGame();
+resizeCanvas();
+</script>
+</body>
+</html>
