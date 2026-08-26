@@ -151,16 +151,15 @@
     <div class="body">
         <h3>1. 化身（けしん）― このゲームの核</h3>
         <ul>
-            <li>相手の駒を討つと、<em>討った自分の駒は、討たれた駒と同じ種類に変わります</em>。芽が蛇を討てば、その芽は蛇になります。</li>
-            <li>逆に<em>蛇が芽を討つと、蛇は芽に落ちます</em>。強い駒で雑魚を食うのは大損。</li>
+            <li>相手の駒を討つと、<em>相手の駒の方が強ければ、討った自分の駒はその種類に変わります</em>。芽が蛇を討てば、その芽は蛇になります。</li>
+            <li>逆に<em>自分の方が強い場合は、姿を保ったまま</em>です。蛇が芽を討っても、蛇は蛇のまま。強い駒で雑魚を討っても損はしません。</li>
             <li>核だけは例外で、何を討っても核のままです。</li>
-            <li>だから<em>「自分より強い駒を狙う」</em>のが基本。強い駒ほど得という定石が、ここでは通用しません。</li>
+            <li>格上げは一瞬の下剋上、格下は存在しない。<em>攻めることそのものに損はなく</em>、どの駒でも安心して攻められます。</li>
         </ul>
-        <h3>2. 寝返り（ねがえり）― 討たれた駒は消えない</h3>
+        <h3>2. 援軍（えんぐん）― 駒はそう簡単に尽きない</h3>
         <ul>
-            <li>討たれた駒は盤から消えず、<em>討った側の芽として生まれ変わります</em>。隣接して討った場合はすぐ隣の空きマスに、射抜いて討った場合はその場に現れます（空きマスが無ければ消えます）。</li>
-            <li>つまり<em>盤上の駒はそう簡単には減りません</em>。討たれた側は数を失いますが、討った側は必ず1体増えます。</li>
-            <li>強い駒で雑魚を討っても、駒そのものは芽に落ちる代わりに<em>もう1体の芽を手に入れる</em>ので、まるまる損にはなりません。強い駒にも攻める理由ができます。</li>
+            <li>自分の駒が<em>核を含めて5個以下</em>になると、次の自分の手番の初めに、自陣の後方2列の空いているマスに<em>芽が1個自動的に生まれます</em>（自陣が塞がっていれば湧きません、核ひとりだけの孤立負けは防げません）。</li>
+            <li>数を減らされても際限なく押し切られることはなく、<em>盤上の駒がゼロに向かって先細りしにくく</em>なっています。</li>
         </ul>
         <h3>3. 駒の動き</h3>
         <div class="pieces-guide" id="pieces-guide"></div>
@@ -170,16 +169,16 @@
         <h3>4. 勝敗</h3>
         <ul>
             <li><em>核を追い詰めれば勝ち</em>（核への攻撃を防げなくなった側の負け）。動かせる手が無くなった側も負けです。</li>
-            <li><em>孤立負け</em>：核ひとりだけになった側は負け。寝返らせて討ち減らしても勝てます。</li>
+            <li><em>孤立負け</em>：核ひとりだけになった側は負け。討ち減らしても勝てます。</li>
             <li>60手のあいだ一度も討ち取りが無ければ、駒の総価値が高い方の勝ち。</li>
         </ul>
         <h3>5. 考えどころ</h3>
         <ul>
-            <li>強い駒は<em>取られると相手を強くしてしまう</em>。守るだけでなく「食わせない」発想が要ります。</li>
+            <li>強い駒で弱い駒を討っても、もう<em>格下げの心配はありません</em>。守りだけでなく、積極的に攻めに使えます。</li>
             <li>芽は最弱ですが、<em>蛇を討てば一瞬で蛇になる</em>最強の刺客。芽の突撃は常に脅威です。</li>
             <li>蜥蜴は動かずに2〜3マス先を射抜きます。<em>隣に張り付かれると撃てません</em>（近すぎる）。</li>
             <li>核は化身しないので、<em>どんな駒でも安全に食べられる</em>唯一の駒。終盤は核が主役になります。</li>
-            <li>寝返った芽は<em>攻めた側の新しい手駒</em>。討った勢いのまま盤上に足場が増えるので、連続して攻めやすくなります。</li>
+            <li>相手を追い詰めても<em>数が5以下だと援軍が湧いて粘られます</em>。自陣の後方2列を塞いでしまえば援軍を断てます。</li>
         </ul>
     </div>
 </details>
@@ -344,40 +343,41 @@ function inCheck(s, side) { const k = findKing(s, side); return k >= 0 ? isAttac
 function countPieces(s, side) { let n = 0; for (let i = 0; i < SZ; i++) if (s.c[i] === side) n++; return n; }
 function forceValue(s, side) { let v = 0; for (let i = 0; i < SZ; i++) if (s.c[i] === side) v += VALUE[s.t[i]]; return v; }
 
-/** 討たれた駒が消える代わりに逃げ込める、隣接する空きマスを探す（8方向を決まった順で走査） */
-function firstEmptyNeighbor(s, sq) {
-    const [x, y] = XY(sq);
-    for (const [dx, dy] of D8) {
-        const nx = x + dx, ny = y + dy;
-        if (!inside(nx, ny)) continue;
-        const j = idx(nx, ny);
-        if (s.c[j] === EMPTY) return j;
+const REINFORCE_AT = 5;    // 自分の駒がこの数以下（核のみは除く）になったら援軍が湧く
+
+/** side の陣地（自陣の後方2列）のマスを一覧で返す */
+function homeCells(side) {
+    const rows = side === B ? [N - 1, N - 2] : [0, 1];
+    const out = [];
+    for (const y of rows) for (let x = 0; x < N; x++) out.push(idx(x, y));
+    return out;
+}
+
+/** 手番側の駒が減りすぎていたら、自陣の空きマスに芽が1つ生まれる（援軍） */
+function maybeReinforce(ns) {
+    ns.reinforceAt = -1;
+    const side = ns.turn;
+    const n = countPieces(ns, side);
+    if (n <= 1 || n > REINFORCE_AT) return;     // 核だけになった負け際は対象外（孤立負けを妨げない）
+    for (const cell of homeCells(side)) {
+        if (ns.c[cell] === EMPTY) { ns.t[cell] = FOOT; ns.c[cell] = side; ns.reinforceAt = cell; return; }
     }
-    return -1;
 }
 
 function makeMove(s, mv) {
     const ns = cloneState(s);
     const me = s.turn;
-    ns.defectAt = -1;                 // 寝返りが起きたマス（無ければ -1）
     if (mv.cap >= 0) {
         const victim = ns.t[mv.cap];
-        const victimWasKing = (victim === KING);
         ns.t[mv.cap] = EMPTY; ns.c[mv.cap] = EMPTY;
         if (mv.shot) {
-            if (ns.t[mv.from] !== KING) ns.t[mv.from] = victim;          // その場で化身
-            // 寝返り: 討たれた駒は消えず、その場で討った側の芽になる
-            if (!victimWasKing) { ns.t[mv.cap] = FOOT; ns.c[mv.cap] = me; ns.defectAt = mv.cap; }
+            // 化身は格上げのときだけ起こる。格下げにはならず、自分の姿を保つ
+            if (ns.t[mv.from] !== KING && VALUE[victim] > VALUE[ns.t[mv.from]]) ns.t[mv.from] = victim;
         } else {
             const mover = ns.t[mv.from];
             ns.t[mv.from] = EMPTY; ns.c[mv.from] = EMPTY;
-            ns.t[mv.to] = (mover === KING) ? KING : victim;               // 化身
+            ns.t[mv.to] = (mover !== KING && VALUE[victim] > VALUE[mover]) ? victim : mover;
             ns.c[mv.to] = me;
-            // 寝返り: 討たれた駒は消えず、隣の空きマスに討った側の芽として現れる（空きが無ければ消滅）
-            if (!victimWasKing) {
-                const spot = firstEmptyNeighbor(ns, mv.to);
-                if (spot >= 0) { ns.t[spot] = FOOT; ns.c[spot] = me; ns.defectAt = spot; }
-            }
         }
         ns.quiet = 0;
     } else {
@@ -387,6 +387,7 @@ function makeMove(s, mv) {
     }
     ns.turn = 3 - me;
     ns.ply++;
+    maybeReinforce(ns);
     return ns;
 }
 
@@ -701,9 +702,9 @@ function render() {
         mark(game.lastMove.from);
         if (game.lastMove.cap >= 0) mark(game.lastMove.cap); else mark(game.lastMove.to);
     }
-    // 寝返り（討たれた駒が生まれ変わった場所）
-    if (st.defectAt >= 0) {
-        const c = cellCenter(st.defectAt);
+    // 援軍（新しい芽が生まれた場所）
+    if (st.reinforceAt >= 0) {
+        const c = cellCenter(st.reinforceAt);
         ctx.beginPath();
         ctx.arc(c.cx, c.cy, cell * 0.48, 0, Math.PI * 2);
         ctx.lineWidth = Math.max(2, cell * 0.06);
@@ -811,7 +812,7 @@ function doMove(mv) {
     game.moveNo++;
     game.sel = -1; game.selMoves = [];
     game.legal = game.st.over ? [] : legalMoves(game.st);
-    logMove(before.turn, mv, moverType, victimType, game.st.defectAt);
+    logMove(before.turn, mv, moverType, victimType, game.st.reinforceAt);
     updateUI();
     render();
     if (game.st.over) announce();
@@ -819,7 +820,7 @@ function doMove(mv) {
     return true;
 }
 
-function logMove(side, mv, moverType, victimType, defectAt) {
+function logMove(side, mv, moverType, victimType, reinforceAt) {
     const div = document.createElement('div');
     let text = game.moveNo + '. ' + sideLabel(side) + ' ' + NAMES[moverType] + ' ' + coordName(mv.from);
     text += mv.shot ? ' 射 ' + coordName(mv.cap) : '→' + coordName(mv.to);
@@ -829,18 +830,19 @@ function logMove(side, mv, moverType, victimType, defectAt) {
         cap.className = 'cap';
         cap.textContent = '　' + NAMES[victimType] + 'を討つ';
         div.appendChild(cap);
-        if (moverType !== KING && moverType !== victimType) {
+        const nowType = mv.shot ? game.st.t[mv.from] : game.st.t[mv.to];
+        if (moverType !== KING && nowType !== moverType) {
             const ke = document.createElement('span');
             ke.className = 'keshin';
             ke.textContent = '　→ ' + NAMES[victimType] + 'に化身';
             div.appendChild(ke);
         }
-        if (defectAt !== undefined && defectAt >= 0) {
-            const de = document.createElement('span');
-            de.className = 'defect';
-            de.textContent = '　寝返り: ' + NAMES[victimType] + 'が' + coordName(defectAt) + 'で芽に';
-            div.appendChild(de);
-        }
+    }
+    if (reinforceAt !== undefined && reinforceAt >= 0) {
+        const re = document.createElement('span');
+        re.className = 'defect';
+        re.textContent = '　援軍: ' + sideLabel(side) + 'に芽が' + coordName(reinforceAt) + 'で誕生';
+        div.appendChild(re);
     }
     el.log.appendChild(div);
     el.log.scrollTop = el.log.scrollHeight;
