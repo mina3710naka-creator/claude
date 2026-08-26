@@ -58,6 +58,7 @@
     #log { max-height: 150px; overflow-y: auto; font-size: 0.8rem; line-height: 1.7; color: #cbd5e1; font-variant-numeric: tabular-nums; }
     #log div { border-bottom: 1px dashed rgba(255,255,255,0.06); padding: 2px 0; }
     #log .cap { color: #fb7185; }
+    #log .defect { color: #38bdf8; }
     #log .keshin { color: #fbbf24; font-weight: 700; }
     #log .end { color: #fcd34d; font-weight: 700; }
     .log-title { font-size: 0.72rem; color: #94a3b8; letter-spacing: 0.06em; margin-bottom: 8px; }
@@ -155,23 +156,30 @@
             <li>核だけは例外で、何を討っても核のままです。</li>
             <li>だから<em>「自分より強い駒を狙う」</em>のが基本。強い駒ほど得という定石が、ここでは通用しません。</li>
         </ul>
-        <h3>2. 駒の動き</h3>
+        <h3>2. 寝返り（ねがえり）― 討たれた駒は消えない</h3>
+        <ul>
+            <li>討たれた駒は盤から消えず、<em>討った側の芽として生まれ変わります</em>。隣接して討った場合はすぐ隣の空きマスに、射抜いて討った場合はその場に現れます（空きマスが無ければ消えます）。</li>
+            <li>つまり<em>盤上の駒はそう簡単には減りません</em>。討たれた側は数を失いますが、討った側は必ず1体増えます。</li>
+            <li>強い駒で雑魚を討っても、駒そのものは芽に落ちる代わりに<em>もう1体の芽を手に入れる</em>ので、まるまる損にはなりません。強い駒にも攻める理由ができます。</li>
+        </ul>
+        <h3>3. 駒の動き</h3>
         <div class="pieces-guide" id="pieces-guide"></div>
         <div class="legend">
             <span class="m"></span>移動できる<span class="s"></span>射撃で討てる（動かない）<span class="c"></span>この駒
         </div>
-        <h3>3. 勝敗</h3>
+        <h3>4. 勝敗</h3>
         <ul>
             <li><em>核を追い詰めれば勝ち</em>（核への攻撃を防げなくなった側の負け）。動かせる手が無くなった側も負けです。</li>
-            <li><em>孤立負け</em>：核ひとりだけになった側は負け。討ち減らしても勝てます。</li>
+            <li><em>孤立負け</em>：核ひとりだけになった側は負け。寝返らせて討ち減らしても勝てます。</li>
             <li>60手のあいだ一度も討ち取りが無ければ、駒の総価値が高い方の勝ち。</li>
         </ul>
-        <h3>4. 考えどころ</h3>
+        <h3>5. 考えどころ</h3>
         <ul>
             <li>強い駒は<em>取られると相手を強くしてしまう</em>。守るだけでなく「食わせない」発想が要ります。</li>
             <li>芽は最弱ですが、<em>蛇を討てば一瞬で蛇になる</em>最強の刺客。芽の突撃は常に脅威です。</li>
             <li>蜥蜴は動かずに2〜3マス先を射抜きます。<em>隣に張り付かれると撃てません</em>（近すぎる）。</li>
             <li>核は化身しないので、<em>どんな駒でも安全に食べられる</em>唯一の駒。終盤は核が主役になります。</li>
+            <li>寝返った芽は<em>攻めた側の新しい手駒</em>。討った勢いのまま盤上に足場が増えるので、連続して攻めやすくなります。</li>
         </ul>
     </div>
 </details>
@@ -336,19 +344,40 @@ function inCheck(s, side) { const k = findKing(s, side); return k >= 0 ? isAttac
 function countPieces(s, side) { let n = 0; for (let i = 0; i < SZ; i++) if (s.c[i] === side) n++; return n; }
 function forceValue(s, side) { let v = 0; for (let i = 0; i < SZ; i++) if (s.c[i] === side) v += VALUE[s.t[i]]; return v; }
 
+/** 討たれた駒が消える代わりに逃げ込める、隣接する空きマスを探す（8方向を決まった順で走査） */
+function firstEmptyNeighbor(s, sq) {
+    const [x, y] = XY(sq);
+    for (const [dx, dy] of D8) {
+        const nx = x + dx, ny = y + dy;
+        if (!inside(nx, ny)) continue;
+        const j = idx(nx, ny);
+        if (s.c[j] === EMPTY) return j;
+    }
+    return -1;
+}
+
 function makeMove(s, mv) {
     const ns = cloneState(s);
     const me = s.turn;
+    ns.defectAt = -1;                 // 寝返りが起きたマス（無ければ -1）
     if (mv.cap >= 0) {
         const victim = ns.t[mv.cap];
+        const victimWasKing = (victim === KING);
         ns.t[mv.cap] = EMPTY; ns.c[mv.cap] = EMPTY;
         if (mv.shot) {
             if (ns.t[mv.from] !== KING) ns.t[mv.from] = victim;          // その場で化身
+            // 寝返り: 討たれた駒は消えず、その場で討った側の芽になる
+            if (!victimWasKing) { ns.t[mv.cap] = FOOT; ns.c[mv.cap] = me; ns.defectAt = mv.cap; }
         } else {
             const mover = ns.t[mv.from];
             ns.t[mv.from] = EMPTY; ns.c[mv.from] = EMPTY;
             ns.t[mv.to] = (mover === KING) ? KING : victim;               // 化身
             ns.c[mv.to] = me;
+            // 寝返り: 討たれた駒は消えず、隣の空きマスに討った側の芽として現れる（空きが無ければ消滅）
+            if (!victimWasKing) {
+                const spot = firstEmptyNeighbor(ns, mv.to);
+                if (spot >= 0) { ns.t[spot] = FOOT; ns.c[spot] = me; ns.defectAt = spot; }
+            }
         }
         ns.quiet = 0;
     } else {
@@ -672,6 +701,15 @@ function render() {
         mark(game.lastMove.from);
         if (game.lastMove.cap >= 0) mark(game.lastMove.cap); else mark(game.lastMove.to);
     }
+    // 寝返り（討たれた駒が生まれ変わった場所）
+    if (st.defectAt >= 0) {
+        const c = cellCenter(st.defectAt);
+        ctx.beginPath();
+        ctx.arc(c.cx, c.cy, cell * 0.48, 0, Math.PI * 2);
+        ctx.lineWidth = Math.max(2, cell * 0.06);
+        ctx.strokeStyle = 'rgba(56,189,248,0.8)';
+        ctx.stroke();
+    }
 
     // 選択中の駒の行き先
     if (game.sel >= 0) {
@@ -773,7 +811,7 @@ function doMove(mv) {
     game.moveNo++;
     game.sel = -1; game.selMoves = [];
     game.legal = game.st.over ? [] : legalMoves(game.st);
-    logMove(before.turn, mv, moverType, victimType);
+    logMove(before.turn, mv, moverType, victimType, game.st.defectAt);
     updateUI();
     render();
     if (game.st.over) announce();
@@ -781,7 +819,7 @@ function doMove(mv) {
     return true;
 }
 
-function logMove(side, mv, moverType, victimType) {
+function logMove(side, mv, moverType, victimType, defectAt) {
     const div = document.createElement('div');
     let text = game.moveNo + '. ' + sideLabel(side) + ' ' + NAMES[moverType] + ' ' + coordName(mv.from);
     text += mv.shot ? ' 射 ' + coordName(mv.cap) : '→' + coordName(mv.to);
@@ -796,6 +834,12 @@ function logMove(side, mv, moverType, victimType) {
             ke.className = 'keshin';
             ke.textContent = '　→ ' + NAMES[victimType] + 'に化身';
             div.appendChild(ke);
+        }
+        if (defectAt !== undefined && defectAt >= 0) {
+            const de = document.createElement('span');
+            de.className = 'defect';
+            de.textContent = '　寝返り: ' + NAMES[victimType] + 'が' + coordName(defectAt) + 'で芽に';
+            div.appendChild(de);
         }
     }
     el.log.appendChild(div);
