@@ -198,23 +198,24 @@
         <h1 class="title">ラクガキけいどろ</h1>
         <div class="subtitle">お絵描きで逃げろ、消しゴムで追え。3D けいどろ。</div>
         <div class="rules-box">
-            制限時間 <b>10分</b>。<b>泥棒</b>はスプレー缶で壁や床に絵を描き、線を引き終えて1秒待つと3Dオブジェクト（岩・トラップなど）が実体化する。警察の近くにいるほどインクは急速回復する「ギリギリチャージ」あり。<br><br>
+            操作は <b>WASD</b> で移動、<b>マウス</b>で視点操作（クリックして視点をロック）。制限時間 <b>10分</b>。<br><br>
+            <b>泥棒</b>は画面中央のカーソルを壁や床に向けて左クリック長押し、視点を動かしてなぞるとスプレーで線が引ける。指を離して1秒待つと3Dオブジェクト（岩・トラップなど）が実体化する。警察の近くにいるほどインクは急速回復する「ギリギリチャージ」あり。<br><br>
             <b>警察</b>にタッチされる、または消しゴムガンで撃たれると牢屋送りに。牢屋の壁の前で泥棒が左クリックすると鍵を描いて仲間を救出でき、警察は同じ壁の前で左クリックすると塗りつぶして妨害できる。<br><br>
             時間切れ時に泥棒が1人でも自由なら泥棒の勝ち。全員捕まえれば警察の勝ち。
         </div>
         <div class="role-row">
             <button id="btnThief" class="role-btn">🎨 泥棒であそぶ
-                <small>左クリック長押しでお絵描き。壁や床に描いて逃げ道と障害物を作ろう。牢屋前で描けば仲間を救出できる。</small>
+                <small>カーソルを壁や床に向けて左クリック長押し、視点を動かしてなぞり描き。逃げ道と障害物を作ろう。牢屋前で描けば仲間を救出できる。</small>
             </button>
             <button id="btnPolice" class="role-btn">🚔 警察であそぶ
-                <small>左クリックで消しゴムガン発射。近くの泥棒を確保、または障害物を消去。牢屋前で長押しすると解錠を妨害。</small>
+                <small>カーソルを泥棒か障害物に向けて左クリックで消しゴムガン発射。牢屋前で長押しすると解錠を妨害。</small>
             </button>
         </div>
     </div>
 
     <div id="pauseScreen" class="overlay">
         <h1 class="title" style="font-size:2.2rem;">PAUSE</h1>
-        <div class="subtitle">Esc キーで再開</div>
+        <div class="subtitle">クリックすると視点操作を再開します</div>
     </div>
 
     <div id="gameOverScreen" class="overlay">
@@ -247,7 +248,7 @@
 
     <div id="crosshair"></div>
     <div id="toasts"></div>
-    <div id="help">WASD:移動 / Space:ジャンプ / 左クリック長押し:アクション / Esc:ポーズ</div>
+    <div id="help">WASD:移動 / マウス:視点操作 / Space:ジャンプ / 左クリック長押し:アクション / Esc:ポーズ</div>
 
     <script>
         window.__gameBooted = false;
@@ -310,6 +311,12 @@
         const SIGHT_RANGE = 17;
         const INVULN_TIME = 2.5;
         const JAIL_COLLIDER_RADIUS = 2.7;
+        const MOUSE_SENS = 0.0025;
+        const PITCH_MIN = -1.0;
+        const PITCH_MAX = 0.9;
+        const EYE_HEIGHT = 1.55;
+        const CAM_DISTANCE = 5.2;
+        const CAM_RAISE = 0.95;
 
         const THIEF_COLORS = [0x4fc3f7, 0x81c784];
         const POLICE_COLORS = [0xff8a65, 0xba68c8];
@@ -699,20 +706,14 @@
         let timeLeft = ROUND_TIME;
 
         const keys = new Set();
-        window.addEventListener('keydown', (e) => {
-            if (e.code === 'Escape') { togglePause(); return; }
-            keys.add(e.code);
-        });
+        function resetKeys() { keys.clear(); }
+        window.addEventListener('keydown', (e) => keys.add(e.code));
         window.addEventListener('keyup', (e) => keys.delete(e.code));
+        window.addEventListener('blur', resetKeys);
 
-        function togglePause() {
-            if (!roundActive) return;
-            paused = !paused;
-            document.getElementById('pauseScreen').style.display = paused ? 'flex' : 'none';
-        }
-
-        // マウス（描画・射撃）
-        const mouseNDC = new THREE.Vector2();
+        // 視点（マウスルック）
+        let yaw = 0, pitch = -0.1;
+        const SCREEN_CENTER = new THREE.Vector2(0, 0);
         const raycaster = new THREE.Raycaster();
         let mouseDown = false;
         let drawMode = null; // 'obstacle' | 'jail'
@@ -721,12 +722,41 @@
         let pendingStroke = null;
         let jailInteracting = false;
 
-        renderer.domElement.addEventListener('mousemove', (e) => {
-            mouseNDC.x = (e.clientX / window.innerWidth) * 2 - 1;
-            mouseNDC.y = -(e.clientY / window.innerHeight) * 2 + 1;
+        document.addEventListener('mousemove', (e) => {
+            if (document.pointerLockElement !== renderer.domElement) return;
+            yaw -= e.movementX * MOUSE_SENS;
+            pitch -= e.movementY * MOUSE_SENS;
+            pitch = Math.max(PITCH_MIN, Math.min(PITCH_MAX, pitch));
         });
+
+        function requestLock() {
+            const p = renderer.domElement.requestPointerLock();
+            if (p && typeof p.catch === 'function') p.catch(() => { });
+        }
+        document.addEventListener('pointerlockchange', () => {
+            if (!roundActive) return;
+            if (document.pointerLockElement === renderer.domElement) {
+                paused = false;
+                document.getElementById('pauseScreen').style.display = 'none';
+            } else {
+                paused = true;
+                document.getElementById('pauseScreen').style.display = 'flex';
+                resetKeys();
+                mouseDown = false;
+                drawMode = null;
+                currentStroke = null;
+                jailInteracting = false;
+                clearPreview();
+            }
+        });
+        document.getElementById('pauseScreen').addEventListener('click', () => requestLock());
+        renderer.domElement.addEventListener('click', () => {
+            if (roundActive && !paused) requestLock();
+        });
+
         renderer.domElement.addEventListener('mousedown', (e) => {
             if (e.button !== 0) return;
+            if (document.pointerLockElement !== renderer.domElement) return;
             mouseDown = true;
             onPrimaryDown();
         });
@@ -744,7 +774,7 @@
             if (!roundActive || paused || !humanChar || humanChar.state !== 'free') return;
             if (humanChar.team === 'thief') {
                 if (pendingStroke) return;
-                raycaster.setFromCamera(mouseNDC, camera);
+                raycaster.setFromCamera(SCREEN_CENTER, camera);
                 const hits = raycaster.intersectObjects(raycastTargets, false);
                 if (!hits.length) return;
                 const hit = hits[0];
@@ -893,15 +923,18 @@
             ch.pos.z = Math.max(-lim, Math.min(lim, ch.pos.z));
         }
 
-        function applyMovement(ch, moveDirX, moveDirZ, speed, dt, jumpPressed) {
+        function applyMovement(ch, moveDirX, moveDirZ, speed, dt, jumpPressed, fixedFacing) {
             const moving = (moveDirX !== 0 || moveDirZ !== 0);
             if (moving) {
                 const len = Math.hypot(moveDirX, moveDirZ);
                 ch.pos.x += (moveDirX / len) * speed * dt;
                 ch.pos.z += (moveDirZ / len) * speed * dt;
-                const desired = Math.atan2(moveDirX / len, moveDirZ / len);
-                ch.facing = lerpAngle(ch.facing, desired, Math.min(1, TURN_RATE * dt));
+                if (fixedFacing === undefined) {
+                    const desired = Math.atan2(moveDirX / len, moveDirZ / len);
+                    ch.facing = lerpAngle(ch.facing, desired, Math.min(1, TURN_RATE * dt));
+                }
             }
+            if (fixedFacing !== undefined) ch.facing = fixedFacing;
             ch.velY += GRAVITY * dt;
             if (ch.grounded && jumpPressed) ch.velY = JUMP_V;
             ch.pos.y += ch.velY * dt;
@@ -917,7 +950,7 @@
             if (humanChar.state !== 'free') { drawMode = null; currentStroke = null; jailInteracting = false; return; }
 
             if (drawMode === 'obstacle' && currentStroke && mouseDown) {
-                raycaster.setFromCamera(mouseNDC, camera);
+                raycaster.setFromCamera(SCREEN_CENTER, camera);
                 const hitPt = new THREE.Vector3();
                 if (raycaster.ray.intersectPlane(currentStroke.plane, hitPt)) {
                     const last = currentStroke.rawWorldPts[currentStroke.rawWorldPts.length - 1];
@@ -941,7 +974,7 @@
             } else if (drawMode === 'jail' && mouseDown) {
                 const dJail = humanChar.pos.distanceTo(jailCenter);
                 if (dJail > DRAW_REACH || humanChar.ink <= 0) { onPrimaryUp(); mouseDown = false; return; }
-                raycaster.setFromCamera(mouseNDC, camera);
+                raycaster.setFromCamera(SCREEN_CENTER, camera);
                 const hits = raycaster.intersectObject(jailCanvasWallMesh, false);
                 if (hits.length) {
                     const p = worldToJailCanvas(hits[0].point);
@@ -996,34 +1029,38 @@
         function tryFireEraser(shooter) {
             if (shooter.fireCooldown > 0) return;
             shooter.fireCooldown = ERASER_COOLDOWN;
-            let bestThief = null, bestThiefDist = Infinity;
+            raycaster.setFromCamera(SCREEN_CENTER, camera);
+            const origin = raycaster.ray.origin, dir = raycaster.ray.direction;
+            let best = null, bestT = ERASER_RANGE;
+
             for (const t of thieves) {
                 if (t.state !== 'free' || nowSec() < t.invulnUntil) continue;
-                const d = shooter.pos.distanceTo(t.pos);
-                if (d <= ERASER_RANGE && d < bestThiefDist && !segmentBlocked(shooter.pos.x, shooter.pos.z, t.pos.x, t.pos.z, null)) {
-                    bestThief = t; bestThiefDist = d;
-                }
+                const center = t.pos.clone(); center.y += 1.2;
+                const along = center.clone().sub(origin).dot(dir);
+                if (along < 0 || along > bestT) continue;
+                const closest = origin.clone().addScaledVector(dir, along);
+                if (closest.distanceTo(center) < 0.8) { best = { kind: 'thief', target: t, point: closest }; bestT = along; }
             }
-            if (bestThief) {
-                jailCharacter(bestThief);
-                spawnLaser(shooter.pos.clone().setY(1.2), bestThief.pos.clone().setY(1.2), 0xffee58);
-                playBlip(180, 0.15);
-                toast(`👮 ${bestThief.name}を確保！`);
-                return;
-            }
-            let bestObs = null, bestObsDist = Infinity;
             for (const o of obstacles) {
-                const d = Math.hypot(shooter.pos.x - o.x, shooter.pos.z - o.z);
-                if (d <= ERASER_RANGE && d < bestObsDist) { bestObs = o; bestObsDist = d; }
+                const center = new THREE.Vector3(o.x, 1, o.z);
+                const along = center.clone().sub(origin).dot(dir);
+                if (along < 0 || along > bestT) continue;
+                const closest = origin.clone().addScaledVector(dir, along);
+                if (Math.hypot(closest.x - o.x, closest.z - o.z) < o.radius + 0.3) { best = { kind: 'obstacle', target: o, point: closest }; bestT = along; }
             }
-            if (bestObs) {
-                spawnLaser(shooter.pos.clone().setY(1.2), new THREE.Vector3(bestObs.x, 1.2, bestObs.z), 0xffee58);
-                destroyObstacle(bestObs);
+
+            if (best && best.kind === 'thief') {
+                jailCharacter(best.target);
+                spawnLaser(origin, best.point, 0xffee58);
+                playBlip(180, 0.15);
+                toast(`👮 ${best.target.name}を確保！`);
+            } else if (best && best.kind === 'obstacle') {
+                spawnLaser(origin, best.point, 0xffee58);
+                destroyObstacle(best.target);
                 playBlip(500, 0.1);
                 toast('💦 障害物を消去！');
             } else {
-                const fwd = new THREE.Vector3(Math.sin(shooter.facing), 0, Math.cos(shooter.facing));
-                spawnLaser(shooter.pos.clone().setY(1.2), shooter.pos.clone().addScaledVector(fwd, ERASER_RANGE).setY(1.2), 0x8899aa);
+                spawnLaser(origin, origin.clone().addScaledVector(dir, ERASER_RANGE), 0x8899aa);
             }
         }
 
@@ -1104,15 +1141,16 @@
             return { x: ch.patrolTarget.x - ch.pos.x, z: ch.patrolTarget.z - ch.pos.z, jump: false };
         }
 
-        // ===================== カメラ =====================
-        const camDistance = 7.2, camHeight = 3.6, camLookHeight = 1.3;
+        // ===================== カメラ（マウスルック） =====================
         function updateCamera(dt) {
-            const dir = new THREE.Vector3(Math.sin(humanChar.facing), 0, Math.cos(humanChar.facing));
-            const desired = humanChar.pos.clone().addScaledVector(dir, -camDistance);
-            desired.y = humanChar.pos.y + camHeight;
-            camera.position.lerp(desired, Math.min(1, 6 * dt));
-            const lookAt = humanChar.pos.clone(); lookAt.y += camLookHeight;
-            camera.lookAt(lookAt);
+            const cp = Math.cos(pitch), sp = Math.sin(pitch);
+            const viewDir = new THREE.Vector3(Math.sin(yaw) * cp, sp, Math.cos(yaw) * cp);
+            const eyePos = humanChar.pos.clone(); eyePos.y += EYE_HEIGHT;
+            const desired = eyePos.clone().addScaledVector(viewDir, -CAM_DISTANCE);
+            desired.y += CAM_RAISE;
+            if (desired.y < 0.35) desired.y = 0.35;
+            camera.position.lerp(desired, Math.min(1, 14 * dt));
+            camera.lookAt(eyePos.clone().addScaledVector(viewDir, 12));
         }
 
         // ===================== トラップ・捕獲判定 =====================
@@ -1179,16 +1217,19 @@
             document.getElementById('startScreen').style.display = 'none';
             hudEl.style.display = 'block';
             helpEl.style.display = 'block';
+            crosshairEl.style.display = 'block';
             const helpTxt = role === 'thief'
-                ? 'WASD:移動 / Space:ジャンプ / 左クリック長押し:壁や床に描画（離して1秒で実体化）/ 牢屋前で左クリック:鍵を描く / Esc:ポーズ'
-                : 'WASD:移動 / Space:ジャンプ / 左クリック:消しゴムガン発射（範囲内の泥棒か障害物を自動で狙う）/ 牢屋前で左クリック長押し:解錠妨害 / Esc:ポーズ';
+                ? 'WASD:移動 / マウス:視点操作 / Space:ジャンプ / カーソルを壁や床に向けて左クリック長押しでなぞり描き（離して1秒で実体化）/ 牢屋前で左クリック:鍵を描く / Esc:ポーズ'
+                : 'WASD:移動 / マウス:視点操作 / Space:ジャンプ / カーソルを狙って左クリック:消しゴムガン発射 / 牢屋前で左クリック長押し:解錠妨害 / Esc:ポーズ';
             helpEl.textContent = helpTxt;
             lastTime = performance.now();
             requestAnimationFrame(animate);
+            requestLock();
         }
 
         function endRound(winnerTeam, reason) {
             roundActive = false;
+            if (document.pointerLockElement === renderer.domElement) document.exitPointerLock();
             hudEl.style.display = 'none';
             helpEl.style.display = 'none';
             crosshairEl.style.display = 'none';
@@ -1214,17 +1255,17 @@
             dt = Math.min(dt, MAX_DELTA);
             if (paused || dt <= 0) { renderer.render(scene, camera); return; }
 
-            // 入力（人間）
-            let ix = 0, iz = 0;
-            if (keys.has('KeyW')) iz -= 1;
-            if (keys.has('KeyS')) iz += 1;
-            if (keys.has('KeyA')) ix -= 1;
-            if (keys.has('KeyD')) ix += 1;
+            // 入力（人間、マウスの向き基準）
+            const fwdIn = (keys.has('KeyW') ? 1 : 0) - (keys.has('KeyS') ? 1 : 0);
+            const rightIn = (keys.has('KeyD') ? 1 : 0) - (keys.has('KeyA') ? 1 : 0);
+            const sinY = Math.sin(yaw), cosY = Math.cos(yaw);
+            const worldX = sinY * fwdIn - cosY * rightIn;
+            const worldZ = cosY * fwdIn + sinY * rightIn;
             const jump = keys.has('Space');
             const speed = humanChar.team === 'thief' ? THIEF_SPEED : POLICE_SPEED;
             const busy = (mouseDown && (drawMode || jailInteracting)) || pendingStroke;
             if (humanChar.state === 'free') {
-                applyMovement(humanChar, busy ? 0 : ix, busy ? 0 : iz, speed, dt, jump && !busy);
+                applyMovement(humanChar, busy ? 0 : worldX, busy ? 0 : worldZ, speed, dt, jump && !busy, yaw);
             }
 
             // ink 回復
