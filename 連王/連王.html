@@ -1,0 +1,1184 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>連王 RENOH - 囲碁×将棋の新ボードゲーム</title>
+<style>
+    * { box-sizing: border-box; }
+    body {
+        font-family: 'Helvetica Neue', Arial, 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', sans-serif;
+        background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);
+        color: #f8fafc;
+        min-height: 100vh;
+        margin: 0;
+        padding: 28px 14px 60px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        -webkit-text-size-adjust: 100%;
+    }
+
+    h1 {
+        font-size: 2rem;
+        text-align: center;
+        margin: 0 0 6px;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        background: linear-gradient(45deg, #38bdf8, #818cf8, #c084fc);
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+
+    .subtitle {
+        margin: 0 0 20px;
+        font-size: 0.85rem;
+        color: #94a3b8;
+        text-align: center;
+        letter-spacing: 0.04em;
+    }
+
+    .panel {
+        width: 100%;
+        max-width: 560px;
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 16px;
+        padding: 14px 16px;
+        margin-bottom: 16px;
+        backdrop-filter: blur(8px);
+    }
+
+    .status-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    .turn-indicator {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 700;
+        font-size: 1.05rem;
+    }
+
+    .stone-icon {
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        display: inline-block;
+        flex-shrink: 0;
+        box-shadow: 0 2px 6px rgba(0,0,0,0.5);
+    }
+    .stone-icon.black { background: radial-gradient(circle at 32% 30%, #6b7280, #111827 65%); border: 1px solid #000; }
+    .stone-icon.white { background: radial-gradient(circle at 32% 30%, #ffffff, #cbd5e1 70%); border: 1px solid #94a3b8; }
+
+    /* 文字数で高さが変わると盤面がずれてタップミスの原因になるため高さを固定 */
+    .msg {
+        font-size: 0.8rem;
+        line-height: 1.35;
+        color: #a5b4fc;
+        height: 2.7em;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        text-align: right;
+        flex: 1 1 180px;
+        min-width: 150px;
+    }
+    .msg.warn { color: #fca5a5; }
+
+    .side-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        margin-top: 12px;
+    }
+
+    .side-card {
+        border: 1px solid rgba(255,255,255,0.08);
+        border-radius: 12px;
+        padding: 10px 12px;
+        background: rgba(255,255,255,0.02);
+        font-size: 0.8rem;
+        color: #cbd5e1;
+        transition: border-color .3s, background .3s;
+    }
+    .side-card.active { border-color: rgba(56,189,248,0.55); background: rgba(56,189,248,0.08); }
+    .side-card .name { font-weight: 700; color: #e2e8f0; font-size: 0.9rem; display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+    .side-card b { color: #f8fafc; font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+    .side-card .kv { display: flex; justify-content: space-between; }
+
+    canvas {
+        display: block;
+        width: 100%;
+        max-width: 560px;
+        border-radius: 18px;
+        border: 1px solid rgba(255,255,255,0.1);
+        box-shadow: 0 18px 40px -18px rgba(0,0,0,0.9);
+        touch-action: manipulation;
+        margin-bottom: 16px;
+        background: #1b1030;
+    }
+
+    .controls { display: flex; flex-wrap: wrap; gap: 10px; }
+    .controls .grow { flex: 1 1 120px; }
+
+    button, select {
+        font-family: inherit;
+        font-size: 0.9rem;
+        font-weight: 600;
+        color: #e2e8f0;
+        background: rgba(255,255,255,0.05);
+        border: 1px solid rgba(255,255,255,0.12);
+        border-radius: 12px;
+        padding: 11px 14px;
+        cursor: pointer;
+        transition: all .25s cubic-bezier(0.16,1,0.3,1);
+    }
+    button:hover, select:hover { background: rgba(255,255,255,0.1); border-color: rgba(56,189,248,0.45); transform: translateY(-2px); }
+    button:active { transform: translateY(0) scale(0.98); }
+    button:disabled { opacity: .4; cursor: not-allowed; transform: none; }
+    button.primary { background: linear-gradient(135deg, #6366f1, #a855f7); border-color: rgba(255,255,255,0.18); color: #fff; }
+    select { appearance: none; -webkit-appearance: none; padding-right: 30px;
+        background-image: linear-gradient(45deg, transparent 50%, #94a3b8 50%), linear-gradient(135deg, #94a3b8 50%, transparent 50%);
+        background-position: calc(100% - 16px) 50%, calc(100% - 11px) 50%;
+        background-size: 5px 5px, 5px 5px; background-repeat: no-repeat; }
+    select option { background: #1e1b4b; color: #f8fafc; }
+
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field label { font-size: 0.72rem; color: #94a3b8; letter-spacing: 0.05em; padding-left: 2px; }
+
+    details.rules { color: #cbd5e1; font-size: 0.88rem; line-height: 1.75; }
+    details.rules summary { cursor: pointer; font-weight: 700; color: #e2e8f0; font-size: 0.95rem; list-style: none; display: flex; justify-content: space-between; align-items: center; }
+    details.rules summary::-webkit-details-marker { display: none; }
+    details.rules summary::after { content: '＋'; color: #38bdf8; }
+    details.rules[open] summary::after { content: '−'; }
+    details.rules .body { margin-top: 12px; border-top: 1px solid rgba(255,255,255,0.08); padding-top: 12px; }
+    details.rules h3 { font-size: 0.9rem; margin: 14px 0 6px; color: #a5b4fc; letter-spacing: 0.04em; }
+    details.rules h3:first-child { margin-top: 0; }
+    details.rules ul { padding-left: 1.2em; margin: 0; }
+    details.rules li { margin-bottom: 4px; }
+    details.rules em { color: #fcd34d; font-style: normal; font-weight: 700; }
+
+    #log { max-height: 160px; overflow-y: auto; font-size: 0.8rem; line-height: 1.7; color: #cbd5e1; font-variant-numeric: tabular-nums; }
+    #log div { border-bottom: 1px dashed rgba(255,255,255,0.06); padding: 2px 0; }
+    #log .cap { color: #fca5a5; }
+    #log .end { color: #fcd34d; font-weight: 700; }
+    .log-title { font-size: 0.72rem; color: #94a3b8; letter-spacing: 0.06em; margin-bottom: 8px; }
+
+    .back-link { color: #94a3b8; font-size: 0.85rem; text-decoration: none; margin-top: 4px; }
+    .back-link:hover { color: #38bdf8; }
+
+    @media (max-width: 420px) {
+        h1 { font-size: 1.6rem; }
+        .controls .grow { flex: 1 1 100%; }
+    }
+</style>
+</head>
+<body>
+
+<h1>連 王</h1>
+<p class="subtitle">RENOH ― 囲碁の「囲んで取る」×将棋の「打つ・動かす・王を詰める」</p>
+
+<div class="panel">
+    <div class="status-row">
+        <div class="turn-indicator"><span class="stone-icon black" id="turn-stone"></span><span id="turn-text">先手番</span></div>
+        <div class="msg" id="msg"></div>
+    </div>
+    <div class="side-row">
+        <div class="side-card" id="card-b">
+            <div class="name"><span class="stone-icon black" style="width:14px;height:14px"></span><span id="name-b">▲先手</span></div>
+            <div class="kv"><span>持ち石</span><b id="res-b">15</b></div>
+            <div class="kv"><span>盤上</span><b id="on-b">3</b></div>
+        </div>
+        <div class="side-card" id="card-w">
+            <div class="name"><span class="stone-icon white" style="width:14px;height:14px"></span><span id="name-w">△後手</span></div>
+            <div class="kv"><span>持ち石</span><b id="res-w">15</b></div>
+            <div class="kv"><span>盤上</span><b id="on-w">3</b></div>
+        </div>
+    </div>
+</div>
+
+<canvas id="board" width="560" height="560" aria-label="連王の盤面"></canvas>
+
+<div class="panel controls">
+    <div class="field grow">
+        <label for="mode">対局モード</label>
+        <select id="mode">
+            <option value="pvc">人（先手）vs AI</option>
+            <option value="cvp">AI vs 人（後手）</option>
+            <option value="pvp">人 vs 人</option>
+        </select>
+    </div>
+    <div class="field grow">
+        <label for="level">AIの強さ</label>
+        <select id="level">
+            <option value="1">よわい</option>
+            <option value="2" selected>ふつう</option>
+            <option value="3">つよい</option>
+        </select>
+    </div>
+    <button class="primary grow" id="btn-new">新規対局</button>
+    <button class="grow" id="btn-pass">パス</button>
+    <button class="grow" id="btn-undo">待った</button>
+    <button class="grow" id="btn-hint">候補表示: ON</button>
+</div>
+
+<div class="panel">
+    <div class="log-title">棋譜</div>
+    <div id="log"></div>
+</div>
+
+<details class="panel rules" open>
+    <summary>ルール（かんたん3分）</summary>
+    <div class="body">
+        <h3>1. 盤と駒</h3>
+        <ul>
+            <li>9×9のマス目。石は先手（黒）と後手（白）。</li>
+            <li>各自、盤上に<em>王石</em>1個＋石2個、手元に<em>持ち石15個</em>。</li>
+            <li>王石には「王」と刻まれ、金の輪が付きます。</li>
+        </ul>
+        <h3>2. 手番でできること（どれか1つ）</h3>
+        <ul>
+            <li><em>打つ</em>：持ち石を1個、<em>自分の石の周囲8マス</em>の空きマスに置く（将棋の持ち駒）。</li>
+            <li><em>動かす</em>：自分の石1個を周囲8マスの空きマスへ1歩動かす（王石も動けます）。</li>
+            <li><em>パス</em>：何もしない。両者が連続でパスすると<em>地の数え合い</em>で決着。</li>
+        </ul>
+        <h3>3. 取る（囲碁のルール）</h3>
+        <ul>
+            <li>石の<em>連</em>（タテヨコに繋がった同色の塊）が、空きマス（呼吸点）を全て失うと<em>取られて盤から消えます</em>。</li>
+            <li>取った石は<em>自分の持ち石になります</em>（将棋の持ち駒！）。何度でも再利用できます。</li>
+            <li>自分の連が呼吸点0になる着手（自殺手）は指せません。相手を取れる場合はOK。</li>
+            <li>同じ局面を繰り返す着手（コウ）は指せません。</li>
+        </ul>
+        <h3>4. 勝敗</h3>
+        <ul>
+            <li><em>相手の王石を含む連を取れば即勝ち</em>（詰み）。王を囲め！</li>
+            <li>両者連続パス、または300手で終局 → <em>地＋石の数</em>（盤上の自分の石＋自分だけが囲む空きマス、後手にコミ1.5目）が多い方の勝ち。</li>
+        </ul>
+        <h3>5. コツ</h3>
+        <ul>
+            <li>大きな連は強いが<em>逃げられない</em>。囲まれる前に呼吸点を確保。</li>
+            <li>王石を中央の大集団に埋めると、囲まれた時に一気に詰みます。<em>眼</em>を2つ作れば絶対安全。</li>
+            <li>取った石はそのまま自分の戦力。連続で取ると一気に有利になります。</li>
+        </ul>
+    </div>
+</details>
+
+<a class="back-link" href="../index.html">← ページ一覧へ戻る</a>
+
+<script>
+'use strict';
+
+/* =========================================================
+   連王 RENOH ― ルールエンジン
+   囲碁の「連・呼吸点・囲んで取る」＋将棋の「持ち石・移動・王」
+   ========================================================= */
+
+const N = 9;            // 盤の一辺
+const SZ = N * N;       // マス数
+const E = 0, B = 1, W = 2;   // 空き / 黒(先手) / 白(後手)
+const KOMI = 1.5;       // 後手のコミ
+const MAX_PLY = 300;    // 手数上限（超えたら地の数え合い）
+const QUIET_LIMIT = 40; // 「取り」も「打ち」もない手がこれだけ続いたら終局
+const START_RESERVE = 15;
+
+// 近傍テーブル（4方向＝連と呼吸点、8方向＝打つ・動かす）
+const NB4 = [], NB8 = [];
+(function buildNeighbors() {
+    const d4 = [[1,0],[-1,0],[0,1],[0,-1]];
+    for (let y = 0; y < N; y++) {
+        for (let x = 0; x < N; x++) {
+            const i = y * N + x, a = [], b = [];
+            for (const [dx, dy] of d4) {
+                const nx = x + dx, ny = y + dy;
+                if (nx >= 0 && nx < N && ny >= 0 && ny < N) a.push(ny * N + nx);
+            }
+            for (let dy = -1; dy <= 1; dy++) {
+                for (let dx = -1; dx <= 1; dx++) {
+                    if (!dx && !dy) continue;
+                    const nx = x + dx, ny = y + dy;
+                    if (nx >= 0 && nx < N && ny >= 0 && ny < N) b.push(ny * N + nx);
+                }
+            }
+            NB4[i] = a; NB8[i] = b;
+        }
+    }
+})();
+
+const isNb8 = [];
+(function buildNb8Set() {
+    for (let i = 0; i < SZ; i++) {
+        const s = new Uint8Array(SZ);
+        for (const nb of NB8[i]) s[nb] = 1;
+        isNb8[i] = s;
+    }
+})();
+
+// ---- 局面 ----
+function createState() {
+    const s = {
+        b: new Uint8Array(SZ),      // 石の色
+        k: new Uint8Array(SZ),      // 王石フラグ
+        res: [0, START_RESERVE, START_RESERVE],  // 持ち石
+        turn: B,
+        passes: 0,
+        ply: 0,
+        quiet: 0,                   // 取りも打ちもない手の連続数
+        over: null                  // {winner, reason, black, white}
+    };
+    const put = (x, y, c, king) => { const i = y * N + x; s.b[i] = c; if (king) s.k[i] = 1; };
+    put(4, 8, B, true);  put(3, 8, B, false); put(5, 8, B, false);   // 先手 5九 が王
+    put(4, 0, W, true);  put(3, 0, W, false); put(5, 0, W, false);   // 後手 5一 が王
+    return s;
+}
+
+function cloneState(s) {
+    return {
+        b: s.b.slice(), k: s.k.slice(),
+        res: [0, s.res[1], s.res[2]],
+        turn: s.turn, passes: s.passes, ply: s.ply, quiet: s.quiet,
+        over: s.over  // 終局オブジェクトは不変として共有
+    };
+}
+
+// ---- 連（グループ）の探索 ----
+// stamp 方式で毎回の fill(0) を回避する
+const gStamp = new Int32Array(SZ);
+let gStampId = 0;
+const gStack = new Int32Array(SZ);
+const gStones = new Int32Array(SZ);
+
+/** idx を含む連の石数と呼吸点数を返す。石の一覧は gStones[0..n-1] に入る。 */
+function groupAt(b, idx) {
+    const c = b[idx];
+    const id = ++gStampId;
+    let sp = 0, n = 0, libs = 0;
+    gStack[sp++] = idx; gStamp[idx] = id;
+    while (sp > 0) {
+        const cur = gStack[--sp];
+        gStones[n++] = cur;
+        const nbs = NB4[cur];
+        for (let t = 0; t < nbs.length; t++) {
+            const nb = nbs[t];
+            if (gStamp[nb] === id) continue;
+            gStamp[nb] = id;
+            if (b[nb] === E) libs++;
+            else if (b[nb] === c) gStack[sp++] = nb;
+        }
+    }
+    return { n, libs };
+}
+
+/** idx を含む連の呼吸点数だけを高速に数える */
+function libertiesAt(b, idx) { return groupAt(b, idx).libs; }
+
+// ---- 着手 ----
+// mv = {t:'place', to} | {t:'move', from, to} | {t:'pass'}
+/** 合法なら新しい局面を返す。非合法なら null。 */
+function applyMove(st, mv) {
+    if (st.over) return null;
+    const me = st.turn, opp = 3 - me;
+    const s = cloneState(st);
+
+    if (mv.t === 'pass') {
+        s.passes = st.passes + 1;
+        s.quiet = st.quiet + 1;
+        s.turn = opp; s.ply++;
+        if (s.passes >= 2 || s.quiet >= QUIET_LIMIT) finishByScore(s);
+        return s;
+    }
+
+    if (mv.t === 'place') {
+        if (s.res[me] <= 0) return null;
+        if (s.b[mv.to] !== E) return null;
+        let adj = false;
+        const nbs = NB8[mv.to];
+        for (let t = 0; t < nbs.length; t++) if (s.b[nbs[t]] === me) { adj = true; break; }
+        if (!adj) return null;
+        s.b[mv.to] = me;
+        s.res[me]--;
+    } else if (mv.t === 'move') {
+        if (s.b[mv.from] !== me) return null;
+        if (s.b[mv.to] !== E) return null;
+        if (!isNb8[mv.from][mv.to]) return null;
+        const wasKing = s.k[mv.from];
+        s.b[mv.from] = E; s.k[mv.from] = 0;
+        s.b[mv.to] = me; s.k[mv.to] = wasKing;
+    } else {
+        return null;
+    }
+
+    // 相手の連を取る（呼吸点0）
+    let captured = 0, kingCaptured = false;
+    const nbs4 = NB4[mv.to];
+    for (let t = 0; t < nbs4.length; t++) {
+        const nb = nbs4[t];
+        if (s.b[nb] !== opp) continue;
+        const g = groupAt(s.b, nb);
+        if (g.libs !== 0) continue;
+        for (let i = 0; i < g.n; i++) {
+            const p = gStones[i];
+            if (s.k[p]) { kingCaptured = true; s.k[p] = 0; }
+            s.b[p] = E;
+        }
+        captured += g.n;
+    }
+    s.res[me] += captured;
+
+    // 自殺手の禁止（相手を取った後で判定）
+    if (libertiesAt(s.b, mv.to) === 0) return null;
+
+    s.passes = 0;
+    s.turn = opp;
+    s.ply++;
+    s.capturedThisMove = captured;
+    // 石を打つ・取るのどちらも起きない「進展のない手」を数える
+    s.quiet = (captured > 0 || mv.t === 'place') ? 0 : st.quiet + 1;
+
+    if (kingCaptured) s.over = { winner: me, reason: 'king' };
+    else if (s.ply >= MAX_PLY || s.quiet >= QUIET_LIMIT) finishByScore(s);
+    return s;
+}
+
+// ---- 終局処理（地＋石） ----
+const scStamp = new Int32Array(SZ);
+let scStampId = 0;
+const scStack = new Int32Array(SZ);
+const scRegion = new Int32Array(SZ);
+
+function areaScore(b) {
+    const score = [0, 0, 0];
+    for (let i = 0; i < SZ; i++) if (b[i] !== E) score[b[i]]++;
+    const id = ++scStampId;
+    for (let i = 0; i < SZ; i++) {
+        if (b[i] !== E || scStamp[i] === id) continue;
+        let sp = 0, n = 0, touchB = false, touchW = false;
+        scStack[sp++] = i; scStamp[i] = id;
+        while (sp > 0) {
+            const cur = scStack[--sp];
+            scRegion[n++] = cur;
+            const nbs = NB4[cur];
+            for (let t = 0; t < nbs.length; t++) {
+                const nb = nbs[t];
+                if (b[nb] === E) {
+                    if (scStamp[nb] !== id) { scStamp[nb] = id; scStack[sp++] = nb; }
+                } else if (b[nb] === B) touchB = true;
+                else touchW = true;
+            }
+        }
+        if (touchB && !touchW) score[B] += n;
+        else if (touchW && !touchB) score[W] += n;
+    }
+    return score;
+}
+
+function finishByScore(s) {
+    const sc = areaScore(s.b);
+    const black = sc[B], white = sc[W] + KOMI;
+    s.over = { winner: black > white ? B : W, reason: 'score', black, white };
+}
+
+// ---- 合法手の生成 ----
+/** [{mv, ns}] を返す（ns は着手後の局面）。 */
+function genChildren(st, includePass) {
+    const out = [];
+    if (st.over) return out;
+    const me = st.turn;
+    const cand = new Uint8Array(SZ);
+    const mine = [];
+    for (let i = 0; i < SZ; i++) {
+        if (st.b[i] !== me) continue;
+        mine.push(i);
+        const nbs = NB8[i];
+        for (let t = 0; t < nbs.length; t++) if (st.b[nbs[t]] === E) cand[nbs[t]] = 1;
+    }
+    if (st.res[me] > 0) {
+        for (let i = 0; i < SZ; i++) {
+            if (!cand[i]) continue;
+            const mv = { t: 'place', to: i };
+            const ns = applyMove(st, mv);
+            if (ns) out.push({ mv, ns });
+        }
+    }
+    for (let a = 0; a < mine.length; a++) {
+        const from = mine[a], nbs = NB8[from];
+        for (let t = 0; t < nbs.length; t++) {
+            const to = nbs[t];
+            if (st.b[to] !== E) continue;
+            const mv = { t: 'move', from, to };
+            const ns = applyMove(st, mv);
+            if (ns) out.push({ mv, ns });
+        }
+    }
+    if (includePass !== false) {
+        const mv = { t: 'pass' };
+        const ns = applyMove(st, mv);
+        if (ns) out.push({ mv, ns });
+    }
+    return out;
+}
+
+function positionKey(s) {
+    let k = s.turn + ':';
+    for (let i = 0; i < SZ; i++) k += s.b[i];
+    return k;
+}
+
+/* =========================================================
+   評価関数と思考ルーチン
+   ========================================================= */
+
+const evStamp = new Int32Array(SZ);
+let evStampId = 0;
+
+const WIN = 1000000;
+
+function evaluate(s, side) {
+    const opp = 3 - side;
+    if (s.over) {
+        if (s.over.reason === 'king') {
+            return s.over.winner === side ? WIN - s.ply : -WIN + s.ply;
+        }
+        const diff = (s.over.black - s.over.white) * (side === B ? 1 : -1);
+        return diff * 120;
+    }
+
+    const mat = [0, 0, 0], atari = [0, 0, 0], libSum = [0, 0, 0];
+    const kingLibs = [0, 0, 0], kingSize = [0, 0, 0];
+    const id = ++evStampId;
+    for (let i = 0; i < SZ; i++) {
+        if (s.b[i] === E || evStamp[i] === id) continue;
+        const c = s.b[i];
+        const g = groupAt(s.b, i);
+        let hasKing = false;
+        for (let t = 0; t < g.n; t++) {
+            const p = gStones[t];
+            evStamp[p] = id;
+            if (s.k[p]) hasKing = true;
+        }
+        mat[c] += g.n;
+        libSum[c] += g.libs;
+        if (g.libs === 1) atari[c] += g.n;
+        if (hasKing) { kingLibs[c] = g.libs; kingSize[c] = g.n; }
+    }
+
+    const area = areaScore(s.b);
+
+    let v = 0;
+    // 石の総戦力（盤上＋持ち石）
+    v += 100 * ((mat[side] + s.res[side]) - (mat[opp] + s.res[opp]));
+    // 地の形勢
+    v += 24 * (area[side] - area[opp]);
+    // 王の呼吸点（安全度）
+    v += 45 * (Math.min(kingLibs[side], 6) - Math.min(kingLibs[opp], 6));
+    // 王を大集団に埋めると一網打尽のリスク
+    v -= 9 * (kingSize[side] - kingSize[opp]);
+    // 全体の呼吸点＝盤上の弾力
+    v += 5 * (libSum[side] - libSum[opp]);
+    // アタリ（あと1手で取れる／取られる）
+    v += 32 * atari[opp] - 36 * atari[side];
+    // 王が風前の灯
+    if (kingLibs[side] <= 1) v -= (s.turn === side ? 400 : 900);
+    if (kingLibs[opp] <= 1) v += (s.turn === opp ? 400 : 900);
+
+    return v;
+}
+
+const TIMEOUT = { timeout: true };
+let searchDeadline = Infinity;
+let searchNodes = 0;
+
+function widthAt(depthLeft, maxDepth) {
+    const fromRoot = maxDepth - depthLeft;
+    if (fromRoot === 0) return 22;
+    if (fromRoot === 1) return 10;
+    if (fromRoot === 2) return 6;
+    return 4;
+}
+
+function search(st, depth, maxDepth, alpha, beta, side) {
+    if (st.over || depth === 0) return evaluate(st, side);
+    if ((++searchNodes & 15) === 0 && performance.now() > searchDeadline) throw TIMEOUT;
+
+    const kids = genChildren(st, true);
+    if (kids.length === 0) return evaluate(st, side);
+
+    const mover = st.turn;
+    for (let i = 0; i < kids.length; i++) kids[i].s = evaluate(kids[i].ns, mover);
+    kids.sort((a, b) => b.s - a.s);
+    const lim = Math.min(kids.length, widthAt(depth, maxDepth));
+
+    if (mover === side) {
+        let best = -Infinity;
+        for (let i = 0; i < lim; i++) {
+            const v = search(kids[i].ns, depth - 1, maxDepth, alpha, beta, side);
+            if (v > best) best = v;
+            if (best > alpha) alpha = best;
+            if (alpha >= beta) break;
+        }
+        return best;
+    } else {
+        let best = Infinity;
+        for (let i = 0; i < lim; i++) {
+            const v = search(kids[i].ns, depth - 1, maxDepth, alpha, beta, side);
+            if (v < best) best = v;
+            if (best < beta) beta = best;
+            if (alpha >= beta) break;
+        }
+        return best;
+    }
+}
+
+/** レベルに応じて最善手を選ぶ。kids は [{mv, ns}]（コウ除外済み）。 */
+function chooseMove(st, kids, level) {
+    if (kids.length === 0) return null;
+    const side = st.turn;
+
+    // 即詰み（相手の王を取れる手）があれば即決
+    for (const k of kids) if (k.ns.over && k.ns.over.reason === 'king' && k.ns.over.winner === side) return k.mv;
+
+    for (const k of kids) k.s = evaluate(k.ns, side);
+    kids.sort((a, b) => b.s - a.s);
+
+    if (level <= 1) {
+        // よわい：上位数手からゆるくランダム
+        const pool = kids.slice(0, Math.min(5, kids.length));
+        const noise = pool.map(k => ({ k, v: k.s + (Math.random() - 0.5) * 260 }));
+        noise.sort((a, b) => b.v - a.v);
+        return noise[0].k.mv;
+    }
+
+    const budget = level >= 3 ? 1600 : 500;
+    const maxTargets = level >= 3 ? [2, 3, 4] : [2];
+    searchDeadline = performance.now() + budget;
+
+    let bestMove = kids[0].mv;
+    const rootWidth = Math.min(kids.length, level >= 3 ? 22 : 16);
+
+    for (const maxDepth of maxTargets) {
+        let alpha = -Infinity, localBest = null, localVal = -Infinity;
+        try {
+            for (let i = 0; i < rootWidth; i++) {
+                searchNodes = 0;
+                const v = search(kids[i].ns, maxDepth - 1, maxDepth, alpha, Infinity, side);
+                if (v > localVal) { localVal = v; localBest = kids[i].mv; }
+                if (v > alpha) alpha = v;
+            }
+        } catch (e) {
+            if (e !== TIMEOUT) throw e;
+            // 時間切れで途中までしか読めなかった反復は信用できないので捨て、
+            // ひとつ浅い「読み切った」深さの最善手を返す
+            return bestMove;
+        }
+        if (localBest) bestMove = localBest;
+        if (localVal >= WIN - 1000) break;
+        if (performance.now() > searchDeadline) break;
+    }
+    return bestMove;
+}
+
+/* =========================================================
+   描画
+   ========================================================= */
+
+const canvas = document.getElementById('board');
+const ctx = canvas.getContext('2d');
+const RANKS = ['一', '二', '三', '四', '五', '六', '七', '八', '九'];
+let layout = { size: 560, pad: 34, cell: 54 };
+
+function resizeCanvas() {
+    const cssW = Math.min(canvas.parentElement ? canvas.clientWidth : 560, 560) || 560;
+    const size = Math.max(260, Math.round(cssW));
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = Math.round(size * dpr);
+    canvas.height = Math.round(size * dpr);
+    canvas.style.height = size + 'px';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const pad = Math.round(size * 0.062);
+    layout = { size, pad, cell: (size - pad * 2) / N };
+    render();
+}
+
+function cellCenter(i) {
+    const x = i % N, y = (i / N) | 0;
+    return {
+        cx: layout.pad + (x + 0.5) * layout.cell,
+        cy: layout.pad + (y + 0.5) * layout.cell
+    };
+}
+
+function pointToCell(px, py) {
+    const gx = Math.floor((px - layout.pad) / layout.cell);
+    const gy = Math.floor((py - layout.pad) / layout.cell);
+    if (gx < 0 || gx >= N || gy < 0 || gy >= N) return -1;
+    return gy * N + gx;
+}
+
+function coordName(i) {
+    const x = i % N, y = (i / N) | 0;
+    return (N - x) + RANKS[y];
+}
+
+function drawStone(cx, cy, r, color, king, dim) {
+    ctx.save();
+    ctx.globalAlpha = dim ? 0.55 : 1;
+    ctx.beginPath();
+    ctx.arc(cx, cy + r * 0.12, r, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(0,0,0,0.45)';
+    ctx.fill();
+    const g = ctx.createRadialGradient(cx - r * 0.35, cy - r * 0.4, r * 0.1, cx, cy, r * 1.05);
+    if (color === B) { g.addColorStop(0, '#7c8598'); g.addColorStop(0.45, '#2b3140'); g.addColorStop(1, '#080a10'); }
+    else { g.addColorStop(0, '#ffffff'); g.addColorStop(0.55, '#eef2f7'); g.addColorStop(1, '#aab4c4'); }
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.fillStyle = g;
+    ctx.fill();
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = color === B ? 'rgba(0,0,0,0.9)' : 'rgba(100,116,139,0.7)';
+    ctx.stroke();
+    if (king) {
+        ctx.beginPath();
+        ctx.arc(cx, cy, r * 0.82, 0, Math.PI * 2);
+        ctx.lineWidth = Math.max(2, r * 0.14);
+        ctx.strokeStyle = '#fbbf24';
+        ctx.stroke();
+        ctx.fillStyle = color === B ? '#fde68a' : '#92400e';
+        ctx.font = '700 ' + Math.round(r * 1.05) + 'px "Hiragino Mincho ProN", "Yu Mincho", serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('王', cx, cy + r * 0.04);
+    }
+    ctx.restore();
+}
+
+function render() {
+    const { size, pad, cell } = layout;
+    const st = game.st;
+    ctx.clearRect(0, 0, size, size);
+
+    // 盤面の背景
+    const bg = ctx.createLinearGradient(0, 0, size, size);
+    bg.addColorStop(0, '#241a49');
+    bg.addColorStop(1, '#140e2b');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, size, size);
+
+    // 終局時は地を色分け
+    if (st.over && st.over.reason === 'score') drawTerritory();
+
+    // グリッド
+    ctx.strokeStyle = 'rgba(255,255,255,0.13)';
+    ctx.lineWidth = 1;
+    for (let g = 0; g <= N; g++) {
+        const p = pad + g * cell;
+        ctx.beginPath(); ctx.moveTo(pad, p); ctx.lineTo(size - pad, p); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(p, pad); ctx.lineTo(p, size - pad); ctx.stroke();
+    }
+    ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(pad, pad, size - pad * 2, size - pad * 2);
+
+    // 星（目印）
+    ctx.fillStyle = 'rgba(255,255,255,0.22)';
+    for (const [sx, sy] of [[2,2],[6,2],[2,6],[6,6],[4,4]]) {
+        const c = cellCenter(sy * N + sx);
+        ctx.beginPath(); ctx.arc(c.cx, c.cy, Math.max(2, cell * 0.055), 0, Math.PI * 2); ctx.fill();
+    }
+
+    // 座標
+    ctx.fillStyle = 'rgba(203,213,225,0.65)';
+    ctx.font = Math.round(Math.max(9, cell * 0.3)) + 'px sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    for (let x = 0; x < N; x++) ctx.fillText(String(N - x), pad + (x + 0.5) * cell, pad * 0.55);
+    for (let y = 0; y < N; y++) ctx.fillText(RANKS[y], size - pad * 0.5, pad + (y + 0.5) * cell);
+
+    // 直前の着手
+    if (game.lastMove) {
+        const m = game.lastMove;
+        ctx.strokeStyle = 'rgba(251,191,36,0.85)';
+        ctx.lineWidth = 2;
+        if (m.t === 'move') strokeCell(m.from, 'rgba(251,191,36,0.4)');
+        if (m.t !== 'pass') strokeCell(m.to, 'rgba(251,191,36,0.85)');
+    }
+
+    // 候補の表示
+    if (!st.over && game.hint && isHumanTurn() && !game.thinking) {
+        if (game.sel === null) {
+            ctx.fillStyle = 'rgba(148,163,184,0.35)';
+            for (const key of game.legal.keys()) {
+                if (key[0] !== 'p') continue;
+                const c = cellCenter(game.legal.get(key).mv.to);
+                ctx.beginPath(); ctx.arc(c.cx, c.cy, cell * 0.11, 0, Math.PI * 2); ctx.fill();
+            }
+        } else {
+            ctx.fillStyle = 'rgba(56,189,248,0.75)';
+            for (const key of game.legal.keys()) {
+                const e = game.legal.get(key);
+                if (e.mv.t !== 'move' || e.mv.from !== game.sel) continue;
+                const c = cellCenter(e.mv.to);
+                ctx.beginPath(); ctx.arc(c.cx, c.cy, cell * 0.16, 0, Math.PI * 2); ctx.fill();
+            }
+        }
+    }
+
+    // 選択中の石
+    if (game.sel !== null) strokeCell(game.sel, 'rgba(56,189,248,0.95)', 3);
+
+    // アタリの連（呼吸点1）を赤く警告
+    const atariMark = new Uint8Array(SZ);
+    {
+        const id = ++evStampId;
+        for (let i = 0; i < SZ; i++) {
+            if (st.b[i] === E || evStamp[i] === id) continue;
+            const g = groupAt(st.b, i);
+            const stones = [];
+            for (let t = 0; t < g.n; t++) { evStamp[gStones[t]] = id; stones.push(gStones[t]); }
+            if (g.libs === 1) for (const p of stones) atariMark[p] = 1;
+        }
+    }
+
+    // 石
+    const r = cell * 0.4;
+    for (let i = 0; i < SZ; i++) {
+        if (st.b[i] === E) continue;
+        const c = cellCenter(i);
+        drawStone(c.cx, c.cy, r, st.b[i], st.k[i] === 1, false);
+        if (atariMark[i]) {
+            ctx.beginPath();
+            ctx.arc(c.cx, c.cy, r * 1.12, 0, Math.PI * 2);
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = 'rgba(248,113,113,0.9)';
+            ctx.stroke();
+        }
+    }
+}
+
+function strokeCell(i, color, width) {
+    const x = i % N, y = (i / N) | 0;
+    const { pad, cell } = layout;
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width || 2;
+    ctx.strokeRect(pad + x * cell + 2, pad + y * cell + 2, cell - 4, cell - 4);
+    ctx.restore();
+}
+
+function drawTerritory() {
+    const b = game.st.b;
+    const id = ++scStampId;
+    const { pad, cell } = layout;
+    for (let i = 0; i < SZ; i++) {
+        if (b[i] !== E || scStamp[i] === id) continue;
+        let sp = 0, n = 0, tb = false, tw = false;
+        scStack[sp++] = i; scStamp[i] = id;
+        while (sp > 0) {
+            const cur = scStack[--sp];
+            scRegion[n++] = cur;
+            for (const nb of NB4[cur]) {
+                if (b[nb] === E) { if (scStamp[nb] !== id) { scStamp[nb] = id; scStack[sp++] = nb; } }
+                else if (b[nb] === B) tb = true; else tw = true;
+            }
+        }
+        let fill = null;
+        if (tb && !tw) fill = 'rgba(15,23,42,0.55)';
+        else if (tw && !tb) fill = 'rgba(226,232,240,0.20)';
+        if (!fill) continue;
+        ctx.fillStyle = fill;
+        for (let t = 0; t < n; t++) {
+            const p = scRegion[t], x = p % N, y = (p / N) | 0;
+            ctx.fillRect(pad + x * cell, pad + y * cell, cell, cell);
+        }
+    }
+}
+
+/* =========================================================
+   対局の進行
+   ========================================================= */
+
+const el = {
+    turnStone: document.getElementById('turn-stone'),
+    turnText: document.getElementById('turn-text'),
+    msg: document.getElementById('msg'),
+    resB: document.getElementById('res-b'), resW: document.getElementById('res-w'),
+    onB: document.getElementById('on-b'), onW: document.getElementById('on-w'),
+    cardB: document.getElementById('card-b'), cardW: document.getElementById('card-w'),
+    nameB: document.getElementById('name-b'), nameW: document.getElementById('name-w'),
+    log: document.getElementById('log'),
+    mode: document.getElementById('mode'), level: document.getElementById('level'),
+    btnNew: document.getElementById('btn-new'), btnPass: document.getElementById('btn-pass'),
+    btnUndo: document.getElementById('btn-undo'), btnHint: document.getElementById('btn-hint')
+};
+
+let game = null;
+
+function newGame() {
+    game = {
+        st: createState(),
+        history: [],
+        keyLog: [],
+        koCount: new Map(),
+        legal: new Map(),
+        sel: null,
+        lastMove: null,
+        thinking: false,
+        hint: game ? game.hint : true,
+        mode: el.mode.value,
+        level: parseInt(el.level.value, 10),
+        moveNo: 0
+    };
+    pushKey(game.st);
+    el.log.innerHTML = '';
+    refreshLegal();
+    updateUI();
+    setMsg('対局開始。自分の石の周りに打つか、石を1歩動かします。');
+    render();
+    maybeAiMove();
+}
+
+function pushKey(st) {
+    const k = positionKey(st);
+    game.keyLog.push(k);
+    game.koCount.set(k, (game.koCount.get(k) || 0) + 1);
+}
+
+function popKey() {
+    const k = game.keyLog.pop();
+    if (k === undefined) return;
+    const c = (game.koCount.get(k) || 1) - 1;
+    if (c <= 0) game.koCount.delete(k); else game.koCount.set(k, c);
+}
+
+/** コウ（同一局面の反復）を除いた合法手 */
+function legalChildren(st) {
+    return genChildren(st, true).filter(ch => !game.koCount.has(positionKey(ch.ns)));
+}
+
+function moveKey(mv) {
+    if (mv.t === 'pass') return 'x';
+    if (mv.t === 'place') return 'p' + mv.to;
+    return 'm' + mv.from + '_' + mv.to;
+}
+
+function refreshLegal() {
+    game.legal = new Map();
+    if (game.st.over) return;
+    for (const ch of legalChildren(game.st)) game.legal.set(moveKey(ch.mv), ch);
+    // コウの制約などで一手も指せない場合は地の数え合いで終局
+    if (game.legal.size === 0) finishByScore(game.st);
+}
+
+function humanSide() {
+    if (game.mode === 'pvp') return 0;      // 両方が人
+    return game.mode === 'pvc' ? B : W;
+}
+
+function isHumanTurn() {
+    if (game.st.over) return false;
+    if (game.mode === 'pvp') return true;
+    return game.st.turn === humanSide();
+}
+
+function sideLabel(c) { return c === B ? '▲先手' : '△後手'; }
+
+function playMove(mv) {
+    const entry = game.legal.get(moveKey(mv));
+    if (!entry) { setMsg('その手は指せません。', true); return false; }
+    const before = game.st;
+    game.history.push({ st: before, lastMove: game.lastMove, moveNo: game.moveNo });
+    game.st = entry.ns;
+    game.lastMove = mv;
+    game.moveNo++;
+    game.sel = null;
+    pushKey(game.st);
+    logMove(before, mv, entry.ns);
+    refreshLegal();
+    updateUI();
+    render();
+    if (game.st.over) { announce(); return true; }
+    if (game.legal.size === 0) { setMsg('指せる手がありません。'); }
+    return true;
+}
+
+function logMove(before, mv, after) {
+    const who = sideLabel(before.turn);
+    let text;
+    if (mv.t === 'pass') text = who + ' パス';
+    else if (mv.t === 'place') text = who + ' 打 ' + coordName(mv.to);
+    else text = who + (before.k[mv.from] ? ' 王移 ' : ' 移 ') + coordName(mv.from) + '→' + coordName(mv.to);
+    const cap = after.capturedThisMove || 0;
+    const div = document.createElement('div');
+    div.textContent = game.moveNo + '. ' + text + (cap ? '' : '');
+    if (cap) {
+        const span = document.createElement('span');
+        span.className = 'cap';
+        span.textContent = '　' + cap + '子取り';
+        div.appendChild(span);
+    }
+    el.log.appendChild(div);
+    el.log.scrollTop = el.log.scrollHeight;
+}
+
+function announce() {
+    const o = game.st.over;
+    let text;
+    if (o.reason === 'king') text = sideLabel(o.winner) + 'の勝ち！　王石を討ち取りました。';
+    else text = '終局：' + sideLabel(o.winner) + 'の勝ち　（先手 ' + o.black + ' 目 / 後手 ' + o.white.toFixed(1) + ' 目）';
+    const div = document.createElement('div');
+    div.className = 'end';
+    div.textContent = text;
+    el.log.appendChild(div);
+    el.log.scrollTop = el.log.scrollHeight;
+    setMsg(text);
+    render();
+}
+
+function countOnBoard(c) {
+    let n = 0;
+    for (let i = 0; i < SZ; i++) if (game.st.b[i] === c) n++;
+    return n;
+}
+
+function updateUI() {
+    const st = game.st;
+    el.resB.textContent = st.res[B];
+    el.resW.textContent = st.res[W];
+    el.onB.textContent = countOnBoard(B);
+    el.onW.textContent = countOnBoard(W);
+    el.cardB.classList.toggle('active', !st.over && st.turn === B);
+    el.cardW.classList.toggle('active', !st.over && st.turn === W);
+    const shown = st.over ? st.over.winner : st.turn;
+    el.turnStone.className = 'stone-icon ' + (shown === B ? 'black' : 'white');
+    if (st.over) {
+        el.turnText.textContent = st.over.reason === 'king'
+            ? sideLabel(st.over.winner) + ' 勝ち（詰み）'
+            : sideLabel(st.over.winner) + ' 勝ち（' + '終局' + '）';
+    } else {
+        const tag = game.mode === 'pvp' ? '' : (isHumanTurn() ? '（あなた）' : '（AI）');
+        el.turnText.textContent = sideLabel(st.turn) + '番' + tag + '　' + st.ply + '手目';
+    }
+    el.btnPass.disabled = !!st.over || !isHumanTurn() || game.thinking;
+    el.level.disabled = (game.mode === 'pvp');
+    el.btnUndo.disabled = game.history.length === 0 || game.thinking;
+    if (game.mode === 'pvp') { el.nameB.textContent = '▲先手（人）'; el.nameW.textContent = '△後手（人）'; }
+    else if (game.mode === 'pvc') { el.nameB.textContent = '▲先手（あなた）'; el.nameW.textContent = '△後手（AI）'; }
+    else { el.nameB.textContent = '▲先手（AI）'; el.nameW.textContent = '△後手（あなた）'; }
+}
+
+function setMsg(text, warn) {
+    el.msg.textContent = text || '';
+    el.msg.classList.toggle('warn', !!warn);
+}
+
+/* ---- 入力 ---- */
+canvas.addEventListener('pointerdown', (ev) => {
+    if (game.st.over || game.thinking || !isHumanTurn()) return;
+    const rect = canvas.getBoundingClientRect();
+    const px = (ev.clientX - rect.left) * (layout.size / rect.width);
+    const py = (ev.clientY - rect.top) * (layout.size / rect.height);
+    const i = pointToCell(px, py);
+    if (i < 0) { game.sel = null; render(); return; }
+    const st = game.st, me = st.turn;
+
+    if (game.sel !== null && game.legal.has('m' + game.sel + '_' + i)) {
+        playMove({ t: 'move', from: game.sel, to: i });
+        maybeAiMove();
+        return;
+    }
+    if (st.b[i] === me) {
+        let has = false;
+        for (const key of game.legal.keys()) if (key.startsWith('m' + i + '_')) { has = true; break; }
+        if (!has) { game.sel = null; setMsg('その石は動けません。', true); render(); return; }
+        game.sel = (game.sel === i) ? null : i;
+        setMsg(game.sel === null ? '' : coordName(i) + ' の石を選択中。行き先をタップ。');
+        render();
+        return;
+    }
+    if (st.b[i] === E) {
+        if (game.legal.has('p' + i)) {
+            playMove({ t: 'place', to: i });
+            maybeAiMove();
+            return;
+        }
+        game.sel = null;
+        if (st.res[me] <= 0) setMsg('持ち石がありません。石を動かしましょう。', true);
+        else setMsg('そこには打てません（自分の石の周囲8マス／自殺手・コウは不可）。', true);
+        render();
+        return;
+    }
+    game.sel = null;
+    setMsg('相手の石です。', true);
+    render();
+});
+
+/* ---- AI ---- */
+function maybeAiMove() {
+    if (game.st.over) return;
+    if (game.mode === 'pvp') return;
+    if (game.st.turn === humanSide()) return;
+    game.thinking = true;
+    game.sel = null;
+    setMsg('AIが考えています…');
+    updateUI();
+    render();
+    setTimeout(() => {
+        const kids = legalChildren(game.st);
+        const mv = chooseMove(game.st, kids, game.level) || { t: 'pass' };
+        game.thinking = false;
+        const key = moveKey(mv);
+        if (!game.legal.has(key)) refreshLegal();
+        if (!game.legal.has(key)) { playMove({ t: 'pass' }); }
+        else playMove(mv);
+        if (!game.st.over) setMsg('あなたの番です。');
+        updateUI();
+    }, 40);
+}
+
+/* ---- ボタン ---- */
+el.btnNew.addEventListener('click', () => { newGame(); });
+el.btnPass.addEventListener('click', () => {
+    if (!isHumanTurn() || game.st.over || game.thinking) return;
+    if (!game.legal.has('x')) { setMsg('パスできません。', true); return; }
+    playMove({ t: 'pass' });
+    if (!game.st.over) maybeAiMove();
+});
+el.btnUndo.addEventListener('click', () => {
+    if (game.thinking || game.history.length === 0) return;
+    const steps = (game.mode === 'pvp') ? 1 : Math.min(2, game.history.length);
+    for (let s = 0; s < steps; s++) {
+        const prev = game.history.pop();
+        popKey();
+        game.st = prev.st;
+        game.lastMove = prev.lastMove;
+        game.moveNo = prev.moveNo;
+        if (el.log.lastChild) el.log.removeChild(el.log.lastChild);
+    }
+    // 終局表示の行が残っていれば消す
+    while (el.log.lastChild && el.log.lastChild.className === 'end') el.log.removeChild(el.log.lastChild);
+    game.sel = null;
+    refreshLegal();
+    updateUI();
+    setMsg('待ったをしました。');
+    render();
+});
+el.btnHint.addEventListener('click', () => {
+    game.hint = !game.hint;
+    el.btnHint.textContent = '候補表示: ' + (game.hint ? 'ON' : 'OFF');
+    render();
+});
+el.mode.addEventListener('change', () => { newGame(); });
+el.level.addEventListener('change', () => { game.level = parseInt(el.level.value, 10); });
+
+window.addEventListener('resize', resizeCanvas);
+
+newGame();
+resizeCanvas();
+</script>
+</body>
+</html>

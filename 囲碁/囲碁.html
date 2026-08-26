@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>囲碁 Online - Go Game</title>
+<style>
+    * { box-sizing: border-box; }
+    body {
+        font-family: 'Helvetica Neue', Arial, 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', sans-serif;
+        background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);
+        color: #f8fafc;
+        min-height: 100vh;
+        margin: 0;
+        padding: 32px 16px 60px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+    }
+
+    h1 {
+        font-size: 1.8rem;
+        text-align: center;
+        margin: 0 0 24px;
+        font-weight: 700;
+        letter-spacing: 0.05em;
+        background: linear-gradient(45deg, #38bdf8, #818cf8, #c084fc);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+
+    .panel {
+        width: 100%;
+        max-width: 560px;
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 16px;
+        padding: 16px;
+        margin-bottom: 18px;
+        backdrop-filter: blur(8px);
+    }
+
+    .status-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+
+    .turn-indicator {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 600;
+        font-size: 1.05rem;
+    }
+
+    .stone-icon {
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        display: inline-block;
+        box-shadow: inset -3px -3px 5px rgba(0,0,0,0.4), inset 2px 2px 3px rgba(255,255,255,0.3);
+    }
+    .stone-icon.black { background: radial-gradient(circle at 35% 30%, #666, #111 70%); }
+    .stone-icon.white { background: radial-gradient(circle at 35% 30%, #fff, #ccc 70%); border: 1px solid rgba(0,0,0,0.2); }
+
+    .captures {
+        display: flex;
+        gap: 18px;
+        font-size: 0.9rem;
+        color: #94a3b8;
+    }
+
+    .controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-top: 14px;
+    }
+
+    button, select {
+        font-family: inherit;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        background: rgba(255, 255, 255, 0.06);
+        color: #f8fafc;
+        padding: 10px 16px;
+        border-radius: 10px;
+        font-weight: 600;
+        font-size: 0.9rem;
+        cursor: pointer;
+        transition: all 0.25s ease;
+    }
+
+    button:hover { background: rgba(56, 189, 248, 0.2); border-color: rgba(56, 189, 248, 0.5); transform: translateY(-1px); }
+    button:active { transform: translateY(0); }
+    button.primary { background: linear-gradient(135deg, #38bdf8, #818cf8); border: none; color: #0f172a; }
+    button.danger:hover { background: rgba(248, 113, 113, 0.25); border-color: rgba(248, 113, 113, 0.6); }
+
+    select { cursor: pointer; }
+
+    .board-wrap {
+        width: 100%;
+        max-width: 560px;
+        display: flex;
+        justify-content: center;
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 16px;
+        padding: 14px;
+        backdrop-filter: blur(8px);
+    }
+
+    canvas {
+        width: 100%;
+        height: auto;
+        max-width: 520px;
+        touch-action: none;
+        border-radius: 6px;
+        cursor: pointer;
+    }
+
+    .message {
+        text-align: center;
+        min-height: 22px;
+        margin-top: 12px;
+        font-size: 0.9rem;
+        color: #fca5a5;
+    }
+
+    .result-overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(4, 8, 20, 0.75);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+        z-index: 20;
+    }
+    .result-overlay.show { display: flex; }
+
+    .result-card {
+        background: linear-gradient(160deg, #1e293b, #111827);
+        border: 1px solid rgba(255,255,255,0.1);
+        border-radius: 20px;
+        padding: 28px 26px;
+        width: 100%;
+        max-width: 380px;
+        text-align: center;
+        box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+    }
+
+    .result-card h2 {
+        margin: 0 0 6px;
+        font-size: 1.4rem;
+        background: linear-gradient(45deg, #38bdf8, #c084fc);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+
+    .result-card .winner {
+        font-size: 1.1rem;
+        font-weight: 700;
+        margin: 10px 0 18px;
+    }
+
+    .score-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-bottom: 20px;
+        font-size: 0.9rem;
+    }
+    .score-table td { padding: 6px 4px; border-bottom: 1px solid rgba(255,255,255,0.08); text-align: left; }
+    .score-table td:last-child { text-align: right; font-weight: 600; }
+
+    .back-link {
+        margin-top: 22px;
+        color: #94a3b8;
+        text-decoration: none;
+        font-size: 0.85rem;
+    }
+    .back-link:hover { color: #38bdf8; }
+</style>
+</head>
+<body>
+
+<h1>囲碁 Online</h1>
+
+<div class="panel">
+    <div class="status-row">
+        <div class="turn-indicator">
+            <span class="stone-icon" id="turn-stone"></span>
+            <span id="turn-text">黒の番です</span>
+        </div>
+        <div class="captures">
+            <span>黒 アゲハマ: <span id="cap-black">0</span></span>
+            <span>白 アゲハマ: <span id="cap-white">0</span></span>
+        </div>
+    </div>
+    <div class="controls">
+        <select id="size-select">
+            <option value="9">9路盤</option>
+            <option value="13">13路盤</option>
+            <option value="19">19路盤</option>
+        </select>
+        <button id="new-game-btn" class="primary">新しい対局</button>
+        <button id="pass-btn">パス</button>
+        <button id="resign-btn" class="danger">投了</button>
+    </div>
+    <div class="message" id="message"></div>
+</div>
+
+<div class="board-wrap">
+    <canvas id="board" width="560" height="560"></canvas>
+</div>
+
+<a class="back-link" href="../index.html">← トップページへ戻る</a>
+
+<div class="result-overlay" id="result-overlay">
+    <div class="result-card">
+        <h2>対局終了</h2>
+        <div class="winner" id="result-winner"></div>
+        <table class="score-table" id="result-table"></table>
+        <button class="primary" id="result-close-btn">閉じる</button>
+    </div>
+</div>
+
+<script>
+(function () {
+    'use strict';
+
+    var EMPTY = 0, BLACK = 1, WHITE = 2;
+    var KOMI = 6.5;
+
+    var canvas = document.getElementById('board');
+    var ctx = canvas.getContext('2d');
+    var sizeSelect = document.getElementById('size-select');
+    var turnText = document.getElementById('turn-text');
+    var turnStone = document.getElementById('turn-stone');
+    var capBlackEl = document.getElementById('cap-black');
+    var capWhiteEl = document.getElementById('cap-white');
+    var messageEl = document.getElementById('message');
+    var newGameBtn = document.getElementById('new-game-btn');
+    var passBtn = document.getElementById('pass-btn');
+    var resignBtn = document.getElementById('resign-btn');
+    var resultOverlay = document.getElementById('result-overlay');
+    var resultWinner = document.getElementById('result-winner');
+    var resultTable = document.getElementById('result-table');
+    var resultCloseBtn = document.getElementById('result-close-btn');
+
+    var size, board, turn, captures, history, passCount, gameOver, margin, cell;
+
+    function boardToString(b) {
+        var rows = [];
+        for (var y = 0; y < size; y++) rows.push(b[y].join(','));
+        return rows.join(';');
+    }
+
+    function cloneBoard(b) {
+        var nb = new Array(size);
+        for (var y = 0; y < size; y++) nb[y] = b[y].slice();
+        return nb;
+    }
+
+    function inBounds(x, y) {
+        return x >= 0 && x < size && y >= 0 && y < size;
+    }
+
+    function neighbors(x, y) {
+        var list = [];
+        if (x > 0) list.push([x - 1, y]);
+        if (x < size - 1) list.push([x + 1, y]);
+        if (y > 0) list.push([x, y - 1]);
+        if (y < size - 1) list.push([x, y + 1]);
+        return list;
+    }
+
+    function getGroup(b, x, y) {
+        var color = b[y][x];
+        var stones = [];
+        var liberties = new Set();
+        var visited = new Set();
+        var stack = [[x, y]];
+        visited.add(x + ',' + y);
+        while (stack.length) {
+            var p = stack.pop();
+            stones.push(p);
+            var ns = neighbors(p[0], p[1]);
+            for (var i = 0; i < ns.length; i++) {
+                var nx = ns[i][0], ny = ns[i][1];
+                var key = nx + ',' + ny;
+                if (b[ny][nx] === EMPTY) {
+                    liberties.add(key);
+                } else if (b[ny][nx] === color && !visited.has(key)) {
+                    visited.add(key);
+                    stack.push([nx, ny]);
+                }
+            }
+        }
+        return { stones: stones, liberties: liberties };
+    }
+
+    function initGame(newSize) {
+        size = newSize;
+        board = [];
+        for (var y = 0; y < size; y++) {
+            board.push(new Array(size).fill(EMPTY));
+        }
+        turn = BLACK;
+        captures = { 1: 0, 2: 0 };
+        history = [boardToString(board)];
+        passCount = 0;
+        gameOver = false;
+        resultOverlay.classList.remove('show');
+        setMessage('');
+        updateStatus();
+        computeGeometry();
+        draw();
+    }
+
+    function computeGeometry() {
+        var pixelSize = canvas.width;
+        margin = pixelSize / (size + 1);
+        cell = (pixelSize - margin * 2) / (size - 1);
+    }
+
+    function starPoints(n) {
+        var pts = [];
+        if (n === 9) {
+            pts = [[2,2],[2,6],[6,2],[6,6],[4,4]];
+        } else if (n === 13) {
+            pts = [[3,3],[3,9],[9,3],[9,9],[6,6],[3,6],[9,6],[6,3],[6,9]];
+        } else if (n === 19) {
+            pts = [[3,3],[3,9],[3,15],[9,3],[9,9],[9,15],[15,3],[15,9],[15,15]];
+        }
+        return pts;
+    }
+
+    function draw() {
+        var w = canvas.width, h = canvas.height;
+        ctx.clearRect(0, 0, w, h);
+
+        var boardGrad = ctx.createLinearGradient(0, 0, w, h);
+        boardGrad.addColorStop(0, '#d9a66c');
+        boardGrad.addColorStop(1, '#c68a4e');
+        ctx.fillStyle = boardGrad;
+        ctx.fillRect(0, 0, w, h);
+
+        ctx.strokeStyle = 'rgba(40, 24, 8, 0.75)';
+        ctx.lineWidth = 1.4;
+        for (var i = 0; i < size; i++) {
+            var pos = margin + i * cell;
+            ctx.beginPath();
+            ctx.moveTo(margin, pos);
+            ctx.lineTo(margin + (size - 1) * cell, pos);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(pos, margin);
+            ctx.lineTo(pos, margin + (size - 1) * cell);
+            ctx.stroke();
+        }
+
+        var stars = starPoints(size);
+        ctx.fillStyle = 'rgba(40, 24, 8, 0.85)';
+        for (var s = 0; s < stars.length; s++) {
+            var sx = margin + stars[s][0] * cell;
+            var sy = margin + stars[s][1] * cell;
+            ctx.beginPath();
+            ctx.arc(sx, sy, 3.2, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        var stoneR = cell * 0.46;
+        for (var y = 0; y < size; y++) {
+            for (var x = 0; x < size; x++) {
+                if (board[y][x] === EMPTY) continue;
+                var cx = margin + x * cell;
+                var cy = margin + y * cell;
+                ctx.beginPath();
+                ctx.arc(cx, cy, stoneR, 0, Math.PI * 2);
+                if (board[y][x] === BLACK) {
+                    var gb = ctx.createRadialGradient(cx - stoneR * 0.3, cy - stoneR * 0.3, stoneR * 0.1, cx, cy, stoneR);
+                    gb.addColorStop(0, '#555');
+                    gb.addColorStop(1, '#050505');
+                    ctx.fillStyle = gb;
+                } else {
+                    var gw = ctx.createRadialGradient(cx - stoneR * 0.3, cy - stoneR * 0.3, stoneR * 0.1, cx, cy, stoneR);
+                    gw.addColorStop(0, '#ffffff');
+                    gw.addColorStop(1, '#c9c9c9');
+                    ctx.fillStyle = gw;
+                }
+                ctx.fill();
+                ctx.lineWidth = 0.8;
+                ctx.strokeStyle = 'rgba(0,0,0,0.35)';
+                ctx.stroke();
+            }
+        }
+    }
+
+    function setMessage(text) {
+        messageEl.textContent = text || '';
+    }
+
+    function updateStatus() {
+        var isBlack = turn === BLACK;
+        turnStone.className = 'stone-icon ' + (isBlack ? 'black' : 'white');
+        turnText.textContent = (isBlack ? '黒' : '白') + 'の番です';
+        capBlackEl.textContent = captures[BLACK];
+        capWhiteEl.textContent = captures[WHITE];
+    }
+
+    function pixelToCoord(px, py) {
+        var rect = canvas.getBoundingClientRect();
+        var scaleX = canvas.width / rect.width;
+        var scaleY = canvas.height / rect.height;
+        var cx = (px - rect.left) * scaleX;
+        var cy = (py - rect.top) * scaleY;
+        var x = Math.round((cx - margin) / cell);
+        var y = Math.round((cy - margin) / cell);
+        if (!inBounds(x, y)) return null;
+        var stoneX = margin + x * cell;
+        var stoneY = margin + y * cell;
+        var dist = Math.hypot(cx - stoneX, cy - stoneY);
+        if (dist > cell * 0.5) return null;
+        return { x: x, y: y };
+    }
+
+    function attemptMove(x, y) {
+        if (gameOver) return;
+        if (board[y][x] !== EMPTY) {
+            setMessage('そこには既に石があります。');
+            return;
+        }
+
+        var backup = cloneBoard(board);
+        var opponent = turn === BLACK ? WHITE : BLACK;
+
+        board[y][x] = turn;
+
+        var totalCaptured = 0;
+        var ns = neighbors(x, y);
+        var seen = new Set();
+        for (var i = 0; i < ns.length; i++) {
+            var nx = ns[i][0], ny = ns[i][1];
+            var key = nx + ',' + ny;
+            if (board[ny][nx] === opponent && !seen.has(key)) {
+                var group = getGroup(board, nx, ny);
+                group.stones.forEach(function (p) { seen.add(p[0] + ',' + p[1]); });
+                if (group.liberties.size === 0) {
+                    group.stones.forEach(function (p) {
+                        board[p[1]][p[0]] = EMPTY;
+                        totalCaptured++;
+                    });
+                }
+            }
+        }
+
+        var ownGroup = getGroup(board, x, y);
+        if (ownGroup.liberties.size === 0) {
+            board = backup;
+            setMessage('自殺手のため、その場所には打てません。');
+            return;
+        }
+
+        var newState = boardToString(board);
+        if (history.length >= 2 && newState === history[history.length - 2]) {
+            board = backup;
+            setMessage('コウのルールにより、その場所にはすぐに打ち返せません。');
+            return;
+        }
+
+        captures[turn] += totalCaptured;
+        history.push(newState);
+        passCount = 0;
+        setMessage('');
+        turn = opponent;
+        updateStatus();
+        draw();
+    }
+
+    function doPass() {
+        if (gameOver) return;
+        passCount++;
+        setMessage((turn === BLACK ? '黒' : '白') + 'がパスしました。');
+        if (passCount >= 2) {
+            endGame();
+            return;
+        }
+        turn = turn === BLACK ? WHITE : BLACK;
+        history.push(boardToString(board));
+        updateStatus();
+        draw();
+    }
+
+    function doResign() {
+        if (gameOver) return;
+        var winner = turn === BLACK ? WHITE : BLACK;
+        gameOver = true;
+        showResult(winner, null, '投了');
+    }
+
+    function computeTerritory() {
+        var territory = { 1: 0, 2: 0 };
+        var visited = new Array(size);
+        for (var y = 0; y < size; y++) visited[y] = new Array(size).fill(false);
+
+        for (var y2 = 0; y2 < size; y2++) {
+            for (var x2 = 0; x2 < size; x2++) {
+                if (board[y2][x2] !== EMPTY || visited[y2][x2]) continue;
+                var stack = [[x2, y2]];
+                visited[y2][x2] = true;
+                var region = [[x2, y2]];
+                var borders = new Set();
+                while (stack.length) {
+                    var p = stack.pop();
+                    var ns = neighbors(p[0], p[1]);
+                    for (var i = 0; i < ns.length; i++) {
+                        var nx = ns[i][0], ny = ns[i][1];
+                        if (board[ny][nx] === EMPTY) {
+                            if (!visited[ny][nx]) {
+                                visited[ny][nx] = true;
+                                stack.push([nx, ny]);
+                                region.push([nx, ny]);
+                            }
+                        } else {
+                            borders.add(board[ny][nx]);
+                        }
+                    }
+                }
+                if (borders.size === 1) {
+                    var owner = borders.values().next().value;
+                    territory[owner] += region.length;
+                }
+            }
+        }
+        return territory;
+    }
+
+    function countStones() {
+        var counts = { 1: 0, 2: 0 };
+        for (var y = 0; y < size; y++) {
+            for (var x = 0; x < size; x++) {
+                if (board[y][x] === BLACK) counts[BLACK]++;
+                else if (board[y][x] === WHITE) counts[WHITE]++;
+            }
+        }
+        return counts;
+    }
+
+    function endGame() {
+        gameOver = true;
+        var territory = computeTerritory();
+        var stones = countStones();
+        var blackScore = territory[BLACK] + stones[BLACK];
+        var whiteScore = territory[WHITE] + stones[WHITE] + KOMI;
+        var winner = blackScore > whiteScore ? BLACK : WHITE;
+        showResult(winner, { blackScore: blackScore, whiteScore: whiteScore, territory: territory, stones: stones }, null);
+    }
+
+    function showResult(winner, scoreInfo, reasonOverride) {
+        resultOverlay.classList.add('show');
+        var winnerName = winner === BLACK ? '黒' : '白';
+        resultWinner.textContent = winnerName + 'の勝ち' + (reasonOverride ? '（' + reasonOverride + '）' : '');
+
+        var rowsHtml = '';
+        if (scoreInfo) {
+            var diff = Math.abs(scoreInfo.blackScore - scoreInfo.whiteScore).toFixed(1);
+            rowsHtml += '<tr><td>黒 地 + 石</td><td>' + scoreInfo.territory[BLACK] + ' + ' + scoreInfo.stones[BLACK] + ' = ' + scoreInfo.blackScore + '</td></tr>';
+            rowsHtml += '<tr><td>白 地 + 石 + コミ' + KOMI + '</td><td>' + scoreInfo.territory[WHITE] + ' + ' + scoreInfo.stones[WHITE] + ' + ' + KOMI + ' = ' + scoreInfo.whiteScore + '</td></tr>';
+            rowsHtml += '<tr><td>差</td><td>' + diff + '目</td></tr>';
+        } else {
+            rowsHtml += '<tr><td>対局結果</td><td>相手の投了</td></tr>';
+        }
+        resultTable.innerHTML = rowsHtml;
+    }
+
+    canvas.addEventListener('click', function (e) {
+        var coord = pixelToCoord(e.clientX, e.clientY);
+        if (coord) attemptMove(coord.x, coord.y);
+    });
+
+    newGameBtn.addEventListener('click', function () {
+        initGame(parseInt(sizeSelect.value, 10));
+    });
+
+    passBtn.addEventListener('click', doPass);
+    resignBtn.addEventListener('click', doResign);
+    resultCloseBtn.addEventListener('click', function () {
+        resultOverlay.classList.remove('show');
+    });
+
+    sizeSelect.addEventListener('change', function () {
+        initGame(parseInt(sizeSelect.value, 10));
+    });
+
+    initGame(9);
+})();
+</script>
+
+</body>
+</html>
