@@ -150,10 +150,10 @@
     <div class="body">
         <h3>1. 化身（けしん）― このゲームの核</h3>
         <ul>
-            <li>相手の駒を討つと、<em>討った自分の駒は、討たれた駒と同じ種類に変わります</em>。歩で車を討てば、その歩は車になります。</li>
-            <li>逆に<em>車で歩を討つと、車は歩に落ちます</em>。強い駒で雑魚を食うのは大損。</li>
-            <li>王だけは例外で、何を討っても王のままです。</li>
-            <li>だから<em>「自分より強い駒を狙う」</em>のが基本。将棋やチェスの駒得の常識が逆立ちします。</li>
+            <li>相手の駒を討つと、<em>討った自分の駒は、討たれた駒と同じ種類に変わります</em>。芽が蛇を討てば、その芽は蛇になります。</li>
+            <li>逆に<em>蛇が芽を討つと、蛇は芽に落ちます</em>。強い駒で雑魚を食うのは大損。</li>
+            <li>核だけは例外で、何を討っても核のままです。</li>
+            <li>だから<em>「自分より強い駒を狙う」</em>のが基本。強い駒ほど得という定石が、ここでは通用しません。</li>
         </ul>
         <h3>2. 駒の動き</h3>
         <div class="pieces-guide" id="pieces-guide"></div>
@@ -162,16 +162,16 @@
         </div>
         <h3>3. 勝敗</h3>
         <ul>
-            <li><em>王を詰ませれば勝ち</em>（王手を防げなくなった側の負け）。動かせる手が無くなった側も負けです。</li>
-            <li><em>裸王負け</em>：王ひとりだけになった側は負け。討ち減らしても勝てます。</li>
+            <li><em>核を追い詰めれば勝ち</em>（核への攻撃を防げなくなった側の負け）。動かせる手が無くなった側も負けです。</li>
+            <li><em>孤立負け</em>：核ひとりだけになった側は負け。討ち減らしても勝てます。</li>
             <li>60手のあいだ一度も討ち取りが無ければ、駒の総価値が高い方の勝ち。</li>
         </ul>
         <h3>4. 考えどころ</h3>
         <ul>
             <li>強い駒は<em>取られると相手を強くしてしまう</em>。守るだけでなく「食わせない」発想が要ります。</li>
-            <li>歩は最弱ですが、<em>車を討てば一瞬で車になる</em>最強の刺客。歩の突撃は常に脅威です。</li>
-            <li>弓は動かずに2〜3マス先を射抜きます。<em>隣に張り付かれると撃てません</em>（近すぎる）。</li>
-            <li>王は化身しないので、<em>どんな駒でも安全に食べられる</em>唯一の駒。終盤は王が主役になります。</li>
+            <li>芽は最弱ですが、<em>蛇を討てば一瞬で蛇になる</em>最強の刺客。芽の突撃は常に脅威です。</li>
+            <li>蜥蜴は動かずに2〜3マス先を射抜きます。<em>隣に張り付かれると撃てません</em>（近すぎる）。</li>
+            <li>核は化身しないので、<em>どんな駒でも安全に食べられる</em>唯一の駒。終盤は核が主役になります。</li>
         </ul>
     </div>
 </details>
@@ -183,19 +183,18 @@
 
 /* =========================================================
    化身 KESHIN ― ルールエンジン
-   歩 : タテヨコ1マス
-   忍 : 桂馬のように跳ぶ（8方向・駒を飛び越える）
-   弓 : 移動はナナメ1マス（討てない）／討つのはタテヨコ2〜3マス先（間は空き・自分は動かない）
-   車 : タテヨコに何マスでも（飛び越え不可）
-   王 : 8方向1マス（討っても姿は変わらない）
-   化身: 相手の駒を討つと、討った駒は「討たれた駒の種類」に変わる（王を除く）
+   芽（FOOT）  : タテヨコ1マス
+   蛙（SHADOW）: 跳躍する（8方向・間の駒を飛び越える）
+   蜥蜴（BOW） : 移動はナナメ1マス（討てない）／討つのはタテヨコ2〜3マス先（間は空き・自分は動かない）
+   蛇（WHEEL） : タテヨコに何マスでも（飛び越え不可）
+   核（KING）  : 8方向1マス（討っても姿は変わらない）
+   化身: 相手の駒を討つと、討った駒は「討たれた駒の種類」に変わる（核を除く）
    ========================================================= */
 
 const N = 7, SZ = N * N;
 const EMPTY = 0, FOOT = 1, SHADOW = 2, BOW = 3, WHEEL = 4, KING = 5;
 const B = 1, W = 2;
-const NAMES = { 1: '歩', 2: '忍', 3: '弓', 4: '車', 5: '王' };
-const FULLNAMES = { 1: '歩', 2: '忍', 3: '弓', 4: '車', 5: '王' };
+const NAMES = { 1: '芽', 2: '蛙', 3: '蜥蜴', 4: '蛇', 5: '核' };
 const VALUE = [0, 100, 330, 300, 520, 0];
 const D4 = [[0,-1],[1,0],[0,1],[-1,0]];
 const D8 = [[0,-1],[1,-1],[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1]];
@@ -223,7 +222,7 @@ function createState() {
 }
 const cloneState = s => ({ t: s.t.slice(), c: s.c.slice(), turn: s.turn, ply: s.ply, quiet: s.quiet, over: s.over });
 
-/** 王手の判定を除いた着手候補。mv = {from, to, cap, shot} */
+/** 核への攻撃判定を除いた着手候補。mv = {from, to, cap, shot} */
 function pseudoMoves(s, side) {
     const out = [];
     const me = side === undefined ? s.turn : side, opp = 3 - me;
@@ -362,7 +361,7 @@ function makeMove(s, mv) {
     return ns;
 }
 
-/** 自分の王が討たれる手は指せない */
+/** 自分の核が討たれる手は指せない */
 function legalMoves(s, side) {
     const me = side === undefined ? s.turn : side;
     const base = (me === s.turn) ? s : Object.assign({}, s, { turn: me });
@@ -532,35 +531,94 @@ function pointToCell(px, py) {
 }
 function coordName(i) { const [x, y] = XY(i); return FILES[x] + (N - y); }
 
-/** 将棋の駒のような五角形のコマ */
+/** 生き物ごとの姿を持つ、六角の甲殻トークン */
+const CREATURE_INK = { 1: '#166534', 2: '#166534', 3: '#166534', 4: '#166534', 5: '#78350f' };
+
+function iconSprout(g, r) {                 // 芽：土から伸びる双葉
+    g.beginPath();
+    g.moveTo(0, r * 0.55); g.quadraticCurveTo(r * 0.05, r * 0.1, 0, -r * 0.5);
+    g.quadraticCurveTo(-r * 0.55, -r * 0.05, -r * 0.08, r * 0.32);
+    g.moveTo(0, r * 0.15);
+    g.quadraticCurveTo(r * 0.05, -r * 0.35, r * 0.55, -r * 0.5);
+    g.quadraticCurveTo(r * 0.15, r * 0.05, 0.02, r * 0.15);
+    g.closePath();
+    g.fill();
+    g.beginPath();
+    g.moveTo(-r * 0.32, r * 0.6); g.lineTo(r * 0.32, r * 0.6);
+    g.lineWidth = r * 0.16; g.lineCap = 'round'; g.stroke();
+}
+function iconFrog(g, r) {                   // 蛙：見上げる目玉と丸い体
+    g.beginPath(); g.ellipse(0, r * 0.18, r * 0.62, r * 0.46, 0, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.arc(-r * 0.34, -r * 0.28, r * 0.24, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.arc(r * 0.34, -r * 0.28, r * 0.24, 0, Math.PI * 2); g.fill();
+    g.save(); g.fillStyle = '#0b1a12';
+    g.beginPath(); g.arc(-r * 0.34, -r * 0.28, r * 0.09, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.arc(r * 0.34, -r * 0.28, r * 0.09, 0, Math.PI * 2); g.fill();
+    g.restore();
+    g.beginPath(); g.moveTo(-r * 0.32, r * 0.26); g.quadraticCurveTo(0, r * 0.42, r * 0.32, r * 0.26);
+    g.lineWidth = r * 0.1; g.lineCap = 'round'; g.stroke();
+}
+function iconLizard(g, r) {                 // 蜥蜴：獲物へ伸びる長い舌
+    g.beginPath(); g.ellipse(-r * 0.42, 0, r * 0.3, r * 0.22, -0.2, 0, Math.PI * 2); g.fill();
+    g.beginPath();
+    g.moveTo(-r * 0.14, -r * 0.06);
+    g.quadraticCurveTo(r * 0.2, -r * 0.22, r * 0.42, -r * 0.02);
+    g.quadraticCurveTo(r * 0.2, r * 0.14, -r * 0.14, r * 0.08);
+    g.lineWidth = r * 0.12; g.lineCap = 'round'; g.stroke();
+    g.beginPath(); g.arc(r * 0.5, -r * 0.03, r * 0.05, 0, Math.PI * 2); g.fillStyle = g.strokeStyle; g.fill();
+}
+function iconSnake(g, r) {                   // 蛇：一直線に滑る波形の体
+    g.beginPath();
+    g.moveTo(-r * 0.6, r * 0.2);
+    g.bezierCurveTo(-r * 0.25, -r * 0.5, r * 0.05, r * 0.5, r * 0.35, -r * 0.05);
+    g.lineWidth = r * 0.18; g.lineCap = 'round'; g.stroke();
+    g.beginPath(); g.arc(r * 0.42, -r * 0.14, r * 0.13, 0, Math.PI * 2); g.fill();
+}
+function iconCore(g, r) {                   // 核：変わらぬ結晶
+    const pts = 6, R = r * 0.58;
+    g.beginPath();
+    for (let k = 0; k < pts; k++) {
+        const a = -Math.PI / 2 + k * Math.PI * 2 / pts;
+        const px = Math.cos(a) * R, py = Math.sin(a) * R;
+        k === 0 ? g.moveTo(px, py) : g.lineTo(px, py);
+    }
+    g.closePath(); g.fill();
+    g.save(); g.globalAlpha = 0.55; g.lineWidth = r * 0.045;
+    for (let k = 0; k < pts; k++) {
+        const a = -Math.PI / 2 + k * Math.PI * 2 / pts;
+        g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a) * R, Math.sin(a) * R); g.stroke();
+    }
+    g.restore();
+    g.beginPath(); g.arc(0, 0, r * 0.12, 0, Math.PI * 2); g.fillStyle = '#fde68a'; g.fill();
+}
+const ICONS = { 1: iconSprout, 2: iconFrog, 3: iconLizard, 4: iconSnake, 5: iconCore };
+
 function drawPiece(cx, cy, size, type, color, opts) {
-    const up = (color === B);
-    const w = size * 0.86, h = size * 0.92;
+    const R = size * 0.46;
     ctx.save();
     ctx.translate(cx, cy);
-    if (!up) ctx.rotate(Math.PI);
+    // 六角の甲殻（将棋の駒を思わせる五角形を避け、生き物の甲殻/鱗をイメージした六角形にする）
     ctx.beginPath();
-    ctx.moveTo(0, -h / 2);
-    ctx.lineTo(w / 2, -h / 4);
-    ctx.lineTo(w / 2 * 0.86, h / 2);
-    ctx.lineTo(-w / 2 * 0.86, h / 2);
-    ctx.lineTo(-w / 2, -h / 4);
+    for (let k = 0; k < 6; k++) {
+        const a = Math.PI / 6 + k * Math.PI / 3;
+        const px = Math.cos(a) * R, py = Math.sin(a) * R;
+        k === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+    }
     ctx.closePath();
-    const g = ctx.createLinearGradient(0, -h / 2, 0, h / 2);
-    if (color === B) { g.addColorStop(0, '#f5e3bd'); g.addColorStop(1, '#d9bd88'); }
-    else { g.addColorStop(0, '#9a7d55'); g.addColorStop(1, '#6f5738'); }
+    const g = ctx.createLinearGradient(0, -R, 0, R);
+    if (color === B) { g.addColorStop(0, '#5f7a5a'); g.addColorStop(1, '#2c3d29'); }
+    else { g.addColorStop(0, '#f4ead2'); g.addColorStop(1, '#d8c9a3'); }
     ctx.fillStyle = g;
     ctx.shadowColor = 'rgba(0,0,0,0.5)'; ctx.shadowBlur = size * 0.12; ctx.shadowOffsetY = size * 0.04;
     ctx.fill();
     ctx.shadowColor = 'transparent';
     ctx.lineWidth = Math.max(1, size * 0.03);
-    ctx.strokeStyle = opts && opts.selected ? '#fbbf24' : (color === B ? 'rgba(120,90,50,0.9)' : 'rgba(35,25,15,0.9)');
+    ctx.strokeStyle = opts && opts.selected ? '#fbbf24' : (color === B ? 'rgba(15,25,14,0.85)' : 'rgba(120,100,60,0.7)');
     if (opts && opts.selected) ctx.lineWidth = Math.max(2, size * 0.07);
     ctx.stroke();
-    ctx.fillStyle = color === B ? '#2b1c0c' : '#f5e8d0';
-    ctx.font = '700 ' + Math.round(size * 0.52) + 'px "Hiragino Mincho ProN", "Yu Mincho", serif';
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(NAMES[type], 0, h * 0.06);
+    // 生き物の姿（種類ごとのアイコン）
+    ctx.fillStyle = ctx.strokeStyle = color === B ? '#eaf5e6' : '#3f3218';
+    ICONS[type](ctx, R);
     ctx.restore();
     if (opts && opts.check) {
         ctx.save();
@@ -717,7 +775,7 @@ function doMove(mv) {
     updateUI();
     render();
     if (game.st.over) announce();
-    else if (inCheck(game.st, game.st.turn)) setMsg('王手！', true);
+    else if (inCheck(game.st, game.st.turn)) setMsg('核が狙われています！', true);
     return true;
 }
 
@@ -745,9 +803,9 @@ function logMove(side, mv, moverType, victimType) {
 function announce() {
     const o = game.st.over;
     let text;
-    if (o.reason === 'mate') text = sideLabel(o.winner) + 'の勝ち　― 詰み';
+    if (o.reason === 'mate') text = sideLabel(o.winner) + 'の勝ち　― 核を仕留めた';
     else if (o.reason === 'stale') text = sideLabel(o.winner) + 'の勝ち　― 相手が動けません';
-    else if (o.reason === 'bare') text = sideLabel(o.winner) + 'の勝ち　― 裸王';
+    else if (o.reason === 'bare') text = sideLabel(o.winner) + 'の勝ち　― 孤立';
     else if (o.winner === 0) text = '引き分け（駒の価値が同じ）';
     else text = sideLabel(o.winner) + 'の勝ち　― 駒の価値判定（先手 ' + o.black + ' / 後手 ' + o.white + '）';
     const div = document.createElement('div');
@@ -861,7 +919,7 @@ window.addEventListener('resize', resizeCanvas);
 (function buildGuide() {
     const info = [
         { t: FOOT,   desc: 'タテヨコに1マス。最弱だが、強い駒を討てば一瞬でその駒になる。' },
-        { t: SHADOW, desc: '桂馬のように跳ぶ。駒を飛び越えられる唯一の駒。' },
+        { t: SHADOW, desc: '跳躍して間の駒を飛び越える。盤上で唯一、飛び越えられる駒。' },
         { t: BOW,    desc: '移動はナナメ1マス（討てない）。討つのはタテヨコ2〜3マス先を射抜く（自分は動かない）。' },
         { t: WHEEL,  desc: 'タテヨコに何マスでも。最強だが、雑魚を討つと自分も雑魚になる。' },
         { t: KING,   desc: '8方向に1マス。討っても姿が変わらない唯一の駒。' }
