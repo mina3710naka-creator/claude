@@ -673,7 +673,8 @@ function chooseMove(st, kids, level) {
             }
         } catch (e) {
             if (e !== TIMEOUT) throw e;
-            if (localBest) bestMove = localBest;
+            // 時間切れで途中までしか読めなかった反復は信用できないので捨て、
+            // ひとつ浅い「読み切った」深さの最善手を返す
             return bestMove;
         }
         if (localBest) bestMove = localBest;
