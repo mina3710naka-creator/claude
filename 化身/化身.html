@@ -184,9 +184,9 @@
 /* =========================================================
    化身 KESHIN ― ルールエンジン
    芽（FOOT）  : タテヨコ1マス
-   蛙（SHADOW）: 跳躍する（8方向・間の駒を飛び越える）
+   忍（SHADOW）: 跳躍する（8方向・間の駒を飛び越える）
    蜥蜴（BOW） : 移動はナナメ1マス（討てない）／討つのはタテヨコ2〜3マス先（間は空き・自分は動かない）
-   蛇（WHEEL） : タテヨコに何マスでも（飛び越え不可）
+   蛇（WHEEL） : タテヨコに最大4マスまで（飛び越え不可）
    核（KING）  : 8方向1マス（討っても姿は変わらない）
    化身: 相手の駒を討つと、討った駒は「討たれた駒の種類」に変わる（核を除く）
    ========================================================= */
@@ -194,13 +194,13 @@
 const N = 7, SZ = N * N;
 const EMPTY = 0, FOOT = 1, SHADOW = 2, BOW = 3, WHEEL = 4, KING = 5;
 const B = 1, W = 2;
-const NAMES = { 1: '芽', 2: '蛙', 3: '蜥蜴', 4: '蛇', 5: '核' };
+const NAMES = { 1: '芽', 2: '忍', 3: '蜥蜴', 4: '蛇', 5: '核' };
 const VALUE = [0, 100, 330, 300, 520, 0];
 const D4 = [[0,-1],[1,0],[0,1],[-1,0]];
 const D8 = [[0,-1],[1,-1],[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1]];
 const DX = [[1,1],[1,-1],[-1,1],[-1,-1]];
 const DL = [[1,2],[2,1],[2,-1],[1,-2],[-1,-2],[-2,-1],[-2,1],[-1,2]];
-const QUIET_LIMIT = 60, MAX_PLY = 300;
+const QUIET_LIMIT = 60, MAX_PLY = 300, WHEEL_RANGE = 4;   // 小さなルール変更: 蛇の直進を最大4マスに制限
 
 const inside = (x, y) => x >= 0 && x < N && y >= 0 && y < N;
 const idx = (x, y) => y * N + x;
@@ -268,13 +268,13 @@ function pseudoMoves(s, side) {
             }
         } else if (type === WHEEL) {
             for (const [dx, dy] of D4) {
-                let nx = x + dx, ny = y + dy;
-                while (inside(nx, ny)) {
+                for (let d = 1; d <= WHEEL_RANGE; d++) {
+                    const nx = x + dx * d, ny = y + dy * d;
+                    if (!inside(nx, ny)) break;
                     const j = idx(nx, ny);
                     if (s.c[j] === me) break;
                     out.push({ from: i, to: j, cap: s.c[j] === opp ? j : -1 });
                     if (s.c[j] === opp) break;
-                    nx += dx; ny += dy;
                 }
             }
         } else if (type === KING) {
@@ -299,11 +299,11 @@ function isAttacked(s, sq, side) {
             const j = idx(nx, ny);
             if (s.c[j] === side && (s.t[j] === FOOT || s.t[j] === KING)) return true;
         }
-        let cx = x + dx, cy = y + dy;
-        while (inside(cx, cy)) {
+        for (let d = 1; d <= WHEEL_RANGE; d++) {
+            const cx = x + dx * d, cy = y + dy * d;
+            if (!inside(cx, cy)) break;
             const j = idx(cx, cy);
             if (s.c[j] !== EMPTY) { if (s.c[j] === side && s.t[j] === WHEEL) return true; break; }
-            cx += dx; cy += dy;
         }
         for (let d = 2; d <= 3; d++) {
             const nx2 = x + dx * d, ny2 = y + dy * d;
@@ -547,16 +547,18 @@ function iconSprout(g, r) {                 // 芽：土から伸びる双葉
     g.moveTo(-r * 0.32, r * 0.6); g.lineTo(r * 0.32, r * 0.6);
     g.lineWidth = r * 0.16; g.lineCap = 'round'; g.stroke();
 }
-function iconFrog(g, r) {                   // 蛙：見上げる目玉と丸い体
-    g.beginPath(); g.ellipse(0, r * 0.18, r * 0.62, r * 0.46, 0, 0, Math.PI * 2); g.fill();
-    g.beginPath(); g.arc(-r * 0.34, -r * 0.28, r * 0.24, 0, Math.PI * 2); g.fill();
-    g.beginPath(); g.arc(r * 0.34, -r * 0.28, r * 0.24, 0, Math.PI * 2); g.fill();
-    g.save(); g.fillStyle = '#0b1a12';
-    g.beginPath(); g.arc(-r * 0.34, -r * 0.28, r * 0.09, 0, Math.PI * 2); g.fill();
-    g.beginPath(); g.arc(r * 0.34, -r * 0.28, r * 0.09, 0, Math.PI * 2); g.fill();
+function iconNinja(g, r) {                   // 忍：闇に紛れる四方手裏剣
+    const spin = Math.PI / 4;
+    g.save();
+    g.rotate(spin);
+    g.beginPath();
+    g.moveTo(0, -r * 0.62); g.lineTo(r * 0.14, -r * 0.14); g.lineTo(r * 0.62, 0);
+    g.lineTo(r * 0.14, r * 0.14); g.lineTo(0, r * 0.62); g.lineTo(-r * 0.14, r * 0.14);
+    g.lineTo(-r * 0.62, 0); g.lineTo(-r * 0.14, -r * 0.14);
+    g.closePath();
+    g.fill();
     g.restore();
-    g.beginPath(); g.moveTo(-r * 0.32, r * 0.26); g.quadraticCurveTo(0, r * 0.42, r * 0.32, r * 0.26);
-    g.lineWidth = r * 0.1; g.lineCap = 'round'; g.stroke();
+    g.beginPath(); g.arc(0, 0, r * 0.13, 0, Math.PI * 2); g.fill();
 }
 function iconLizard(g, r) {                 // 蜥蜴：獲物へ伸びる長い舌
     g.beginPath(); g.ellipse(-r * 0.42, 0, r * 0.3, r * 0.22, -0.2, 0, Math.PI * 2); g.fill();
@@ -591,7 +593,7 @@ function iconCore(g, r) {                   // 核：変わらぬ結晶
     g.restore();
     g.beginPath(); g.arc(0, 0, r * 0.12, 0, Math.PI * 2); g.fillStyle = '#fde68a'; g.fill();
 }
-const ICONS = { 1: iconSprout, 2: iconFrog, 3: iconLizard, 4: iconSnake, 5: iconCore };
+const ICONS = { 1: iconSprout, 2: iconNinja, 3: iconLizard, 4: iconSnake, 5: iconCore };
 
 function drawPiece(cx, cy, size, type, color, opts) {
     const R = size * 0.46;
@@ -921,7 +923,7 @@ window.addEventListener('resize', resizeCanvas);
         { t: FOOT,   desc: 'タテヨコに1マス。最弱だが、強い駒を討てば一瞬でその駒になる。' },
         { t: SHADOW, desc: '跳躍して間の駒を飛び越える。盤上で唯一、飛び越えられる駒。' },
         { t: BOW,    desc: '移動はナナメ1マス（討てない）。討つのはタテヨコ2〜3マス先を射抜く（自分は動かない）。' },
-        { t: WHEEL,  desc: 'タテヨコに何マスでも。最強だが、雑魚を討つと自分も雑魚になる。' },
+        { t: WHEEL,  desc: 'タテヨコに最大4マスまで。最強だが、雑魚を討つと自分も雑魚になる。' },
         { t: KING,   desc: '8方向に1マス。討っても姿が変わらない唯一の駒。' }
     ];
     const probe = { t: new Uint8Array(SZ), c: new Uint8Array(SZ), turn: B, ply: 0, quiet: 0, over: null };
