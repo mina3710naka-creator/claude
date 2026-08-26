@@ -19,7 +19,7 @@
         /* 設定モーダル */
         #settings-modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 1100; align-items: center; justify-content: center; }
         #settings-backdrop { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.55); }
-        #settings-panel { position: relative; background: #1a1a1a; border: 1px solid #555; border-radius: 10px; padding: 20px 24px; color: white; font-size: 13px; display: flex; flex-direction: column; gap: 10px; min-width: 260px; box-shadow: 0 8px 32px rgba(0,0,0,0.7); }
+        #settings-panel { position: relative; background: #1a1a1a; border: 1px solid #555; border-radius: 10px; padding: 20px 24px; color: white; font-size: 13px; display: flex; flex-direction: column; gap: 10px; min-width: 260px; max-width: 90vw; max-height: 85vh; overflow-y: auto; box-shadow: 0 8px 32px rgba(0,0,0,0.7); }
         #settings-panel h2 { margin: 0 0 6px 0; font-size: 15px; color: #ddd; border-bottom: 1px solid #444; padding-bottom: 8px; }
         #settings-close { position: absolute; top: 12px; right: 14px; background: none; border: none; color: #aaa; font-size: 20px; cursor: pointer; line-height: 1; }
         #settings-close:hover { color: #fff; }
@@ -28,6 +28,13 @@
         #control-panel { display: flex; flex-direction: column; gap: 8px; }
         .toggle-container { display: flex; align-items: center; gap: 8px; }
         .toggle-container label { cursor: pointer; }
+
+        /* 操作説明（折りたたみ） */
+        #controls-help { border-top: 1px solid #444; margin-top: 4px; padding-top: 10px; }
+        #controls-help summary { cursor: pointer; font-size: 13px; font-weight: bold; color: #ddd; outline: none; user-select: none; }
+        #controls-help summary:hover { color: #fff; }
+        #controls-help-body { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; font-size: 12px; color: #ccc; line-height: 1.6; }
+        #controls-help-body b { color: #fff; }
         
         /* スコアボードUI */
         #scoreboard { position: absolute; bottom: 30px; right: 20px; background: rgba(0,0,0,0.9); border: 2px solid #555; border-radius: 10px; padding: 15px; text-align: left; color: white; width: 230px; box-shadow: 0 4px 15px rgba(0,0,0,0.6); transition: opacity 0.3s ease, visibility 0.3s ease; opacity: 1; visibility: visible; }
@@ -461,6 +468,31 @@
                 <label for="ui-display-switch">情報UIを表示する</label>
             </div>
         </div>
+
+        <details id="controls-help">
+            <summary>📖 操作説明</summary>
+            <div id="controls-help-body">
+                <p><b>視点切り替え</b><br>
+                    ↑キー：俯瞰視点（テーブル全体を見渡す）<br>
+                    ↓キー：プレイヤー視点（狙う視点。球が全て静止している時だけ切り替えられます）</p>
+                <p><b>狙いの調整（プレイヤー視点）</b><br>
+                    A / D キー：狙いの角度を左右に大きく回転<br>
+                    ← / → キー：狙いの角度を左右に細かく微調整<br>
+                    W / S キー：視点の高さ（構えの低さ）を上下</p>
+                <p><b>ショット</b><br>
+                    手球をクリックしたまま押さえるとパワーゲージが上下し、離すとその強さでショットします。クリックする位置で撞点（スピン）を指定でき、中心からずらすほど縦回転（押し／引き）・横回転がかかります。</p>
+                <p><b>スペースキー</b><br>
+                    ショットで球が動いている間、物理演算を早送りしてすぐに止まった状態まで進めます。</p>
+                <p><b>フリーボール配置</b><br>
+                    ファウル後などで手球を自由に置ける時は、俯瞰視点でテーブル上をクリックして手球を配置します。</p>
+                <p><b>スキル使用（特別ルールでスキルモードが有効な場合）</b><br>
+                    画面下の「🎯スキル使用」ボタンから使うスキルを選び、内容を確認して確定します。「障害物」スキルは1回目のクリックで設置位置、マウス移動で向きを決め、2回目のクリックで確定します。</p>
+                <p><b>8番指定ポケット（8ボールで自分の8番を狙う番の時）</b><br>
+                    画面左下に出るパネルから、8番を沈める予定のポケットをクリックして指定します。</p>
+                <p><b>Escキー</b><br>
+                    この設定画面を閉じます。</p>
+            </div>
+        </details>
     </div>
 </div>
 
