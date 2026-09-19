@@ -200,49 +200,6 @@
         100%{ transform:scale(1); }
     }
 
-    .grid{
-        display:grid;
-        grid-template-columns:repeat(10, 1fr);
-        gap:4px;
-        margin-bottom:20px;
-    }
-    .cell{
-        aspect-ratio:1/1;
-        display:flex;
-        align-items:center;
-        justify-content:center;
-        font-size:0.7rem;
-        border-radius:6px;
-        background:rgba(255,255,255,0.04);
-        border:1px solid rgba(255,255,255,0.06);
-        color:#64748b;
-        transition:all .3s;
-    }
-    .cell.said-player{
-        background:rgba(56,189,248,0.22);
-        border-color:rgba(56,189,248,0.5);
-        color:#e0f2fe;
-        font-weight:700;
-    }
-    .cell.said-cpu{
-        background:rgba(244,114,182,0.22);
-        border-color:rgba(244,114,182,0.5);
-        color:#fce7f3;
-        font-weight:700;
-    }
-    .cell.danger{
-        background:linear-gradient(135deg, #ff3355, #b91c3c);
-        border-color:#ff3355;
-        color:#fff;
-        font-weight:800;
-        box-shadow:0 0 14px rgba(255,51,85,0.7);
-        animation:pulse 0.9s ease-in-out infinite;
-    }
-    @keyframes pulse{
-        0%,100%{ transform:scale(1); }
-        50%{ transform:scale(1.12); }
-    }
-
     .choices{
         display:flex;
         gap:10px;
@@ -413,8 +370,6 @@
             </div>
         </div>
 
-        <div class="grid" id="grid"></div>
-
         <div class="choices" id="choices">
             <button class="choice-btn" data-k="1"><span class="num">+1</span><span class="preview" id="prev-1"></span></button>
             <button class="choice-btn" data-k="2"><span class="num">+2</span><span class="preview" id="prev-2"></span></button>
@@ -459,7 +414,6 @@
     var firstSeg = document.getElementById('first-seg');
     var diffSeg = document.getElementById('diff-seg');
     var startBtn = document.getElementById('start-btn');
-    var grid = document.getElementById('grid');
     var turnIndicator = document.getElementById('turn-indicator');
     var currentNumberValue = document.getElementById('current-number-value');
     var currentNumberCircle = document.getElementById('current-number-circle');
@@ -488,30 +442,6 @@
     }
     setupSeg(firstSeg, function(val){ state.firstPlayer = val; });
     setupSeg(diffSeg, function(val){ state.difficulty = val; });
-
-    // --- 盤面(1-100)の生成 ---
-    function buildGrid(){
-        grid.innerHTML = '';
-        for(var i = 1; i <= TARGET; i++){
-            var cell = document.createElement('div');
-            cell.className = 'cell';
-            cell.textContent = i;
-            cell.id = 'cell-' + i;
-            grid.appendChild(cell);
-        }
-    }
-
-    function markNumbers(numbers, who){
-        numbers.forEach(function(n){
-            var cell = document.getElementById('cell-' + n);
-            if(!cell) return;
-            if(n === TARGET){
-                cell.classList.add('danger');
-            } else {
-                cell.classList.add(who === 'player' ? 'said-player' : 'said-cpu');
-            }
-        });
-    }
 
     function addLog(who, numbers){
         var cls = who === 'player' ? 'p' : 'c';
@@ -604,7 +534,6 @@
         if(numbers.length === 0) return;
 
         state.current = numbers[numbers.length - 1];
-        markNumbers(numbers, who);
         addLog(who, numbers);
         updateCurrentNumberDisplay();
 
@@ -660,7 +589,6 @@
         state.gameOver = false;
         state.turn = state.firstPlayer;
         logBox.innerHTML = '';
-        buildGrid();
         updateTurnIndicator();
         updateCurrentNumberDisplay();
         updateChoicePreviews();
