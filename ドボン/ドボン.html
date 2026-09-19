@@ -133,9 +133,9 @@
     /* --- game area --- */
     .status-row{
         display:flex;
-        justify-content:space-between;
+        justify-content:center;
         align-items:center;
-        margin-bottom:14px;
+        margin-bottom:18px;
         gap:10px;
         flex-wrap:wrap;
     }
@@ -150,13 +150,54 @@
     .turn-indicator.player{ color:var(--player-color); border-color:rgba(56,189,248,0.4); }
     .turn-indicator.cpu{ color:var(--cpu-color); border-color:rgba(244,114,182,0.4); }
 
-    .last-said{
-        font-size:0.85rem;
-        color:#94a3b8;
+    .current-number-wrap{
+        display:flex;
+        flex-direction:column;
+        align-items:center;
+        margin:4px 0 26px;
     }
-    .last-said b{
-        color:#f8fafc;
-        font-size:1.1rem;
+    .current-number-label{
+        font-size:0.75rem;
+        color:#94a3b8;
+        letter-spacing:0.1em;
+        margin-bottom:10px;
+    }
+    .current-number-circle{
+        width:140px;
+        height:140px;
+        border-radius:50%;
+        display:flex;
+        align-items:center;
+        justify-content:center;
+        background:radial-gradient(circle at 30% 30%, rgba(56,189,248,0.22), rgba(129,140,248,0.1) 60%, rgba(255,255,255,0.03) 100%);
+        border:2px solid rgba(255,255,255,0.14);
+        box-shadow:0 0 30px rgba(56,189,248,0.15), inset 0 0 16px rgba(255,255,255,0.05);
+        transition:border-color .3s, box-shadow .3s;
+    }
+    .current-number-circle.danger-glow{
+        border-color:rgba(255,51,85,0.65);
+        box-shadow:0 0 34px rgba(255,51,85,0.45), inset 0 0 16px rgba(255,51,85,0.18);
+    }
+    .current-number-value{
+        font-size:3.4rem;
+        font-weight:800;
+        line-height:1;
+        background:linear-gradient(45deg, var(--accent1), var(--accent2), var(--accent3));
+        -webkit-background-clip:text;
+        -webkit-text-fill-color:transparent;
+    }
+    .current-number-value.danger-text{
+        background:linear-gradient(45deg, #ff3355, #ff8fa3);
+        -webkit-background-clip:text;
+        -webkit-text-fill-color:transparent;
+    }
+    .current-number-value.pop{
+        animation:popNum .35s ease;
+    }
+    @keyframes popNum{
+        0%{ transform:scale(0.55); opacity:0.3; }
+        60%{ transform:scale(1.18); opacity:1; }
+        100%{ transform:scale(1); }
     }
 
     .grid{
@@ -363,7 +404,13 @@
     <div class="panel hidden" id="game-panel">
         <div class="status-row">
             <div class="turn-indicator" id="turn-indicator">-</div>
-            <div class="last-said">最後に言った数字: <b id="last-said-num">0</b></div>
+        </div>
+
+        <div class="current-number-wrap">
+            <div class="current-number-label">今の数字</div>
+            <div class="current-number-circle" id="current-number-circle">
+                <div class="current-number-value" id="current-number-value">0</div>
+            </div>
         </div>
 
         <div class="grid" id="grid"></div>
@@ -414,7 +461,8 @@
     var startBtn = document.getElementById('start-btn');
     var grid = document.getElementById('grid');
     var turnIndicator = document.getElementById('turn-indicator');
-    var lastSaidNum = document.getElementById('last-said-num');
+    var currentNumberValue = document.getElementById('current-number-value');
+    var currentNumberCircle = document.getElementById('current-number-circle');
     var choicesBox = document.getElementById('choices');
     var cpuThinking = document.getElementById('cpu-thinking');
     var logBox = document.getElementById('log');
@@ -482,7 +530,19 @@
             turnIndicator.textContent = 'CPUの番です';
             turnIndicator.className = 'turn-indicator cpu';
         }
-        lastSaidNum.textContent = state.current;
+    }
+
+    // --- 中央に表示する「今の数字」を更新（ポップアニメーション付き） ---
+    function updateCurrentNumberDisplay(){
+        currentNumberValue.textContent = state.current;
+
+        var isDanger = (state.current === TARGET);
+        currentNumberValue.classList.toggle('danger-text', isDanger);
+        currentNumberCircle.classList.toggle('danger-glow', isDanger);
+
+        currentNumberValue.classList.remove('pop');
+        void currentNumberValue.offsetWidth; // reflow でアニメーションを再トリガー
+        currentNumberValue.classList.add('pop');
     }
 
     function updateChoicePreviews(){
@@ -546,6 +606,7 @@
         state.current = numbers[numbers.length - 1];
         markNumbers(numbers, who);
         addLog(who, numbers);
+        updateCurrentNumberDisplay();
 
         if(bust){
             endGame(who === 'player' ? 'cpu' : 'player', who);
@@ -601,6 +662,7 @@
         logBox.innerHTML = '';
         buildGrid();
         updateTurnIndicator();
+        updateCurrentNumberDisplay();
         updateChoicePreviews();
         setupPanel.classList.add('hidden');
         gamePanel.classList.remove('hidden');
