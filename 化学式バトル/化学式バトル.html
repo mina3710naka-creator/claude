@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>化学式バトル CHEMSTRIKE</title>
+<style>
+  :root{
+    --bg1:#0f172a; --bg2:#1e1b4b;
+    --panel:rgba(255,255,255,0.04); --panel-b:rgba(255,255,255,0.09);
+    --text:#f1f5f9; --sub:#94a3b8;
+    --acc1:#38bdf8; --acc2:#818cf8; --acc3:#c084fc;
+    --hp:#f43f5e; --shieldc:#38bdf8; --heal:#4ade80; --poison:#a3e635; --para:#fbbf24;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; min-height:100vh; font-family:'Helvetica Neue',Arial,'Hiragino Kaku Gothic ProN','Hiragino Sans',sans-serif;
+    background:radial-gradient(circle at 20% -10%, #26265e 0%, transparent 55%),
+               linear-gradient(135deg,var(--bg1) 0%, var(--bg2) 100%);
+    color:var(--text); padding:20px 12px 60px; display:flex; flex-direction:column; align-items:center;
+  }
+  h1{
+    font-size:1.7rem; text-align:center; margin:6px 0 4px; font-weight:800; letter-spacing:.04em;
+    background:linear-gradient(45deg,var(--acc1),var(--acc2),var(--acc3));
+    -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+  }
+  .subtitle{color:var(--sub); font-size:.85rem; text-align:center; margin-bottom:18px;}
+  .wrap{width:100%; max-width:620px;}
+  .panel{
+    background:var(--panel); border:1px solid var(--panel-b); border-radius:18px; padding:18px;
+    backdrop-filter:blur(6px); margin-bottom:14px; box-shadow:0 8px 24px -8px rgba(0,0,0,.4);
+  }
+  .btn{
+    display:inline-flex; align-items:center; justify-content:center; gap:6px;
+    padding:12px 18px; border-radius:12px; border:1px solid rgba(255,255,255,.12);
+    background:rgba(255,255,255,.04); color:var(--text); font-weight:700; letter-spacing:.02em;
+    cursor:pointer; transition:.2s; font-size:.92rem; user-select:none;
+  }
+  .btn:hover{ background:rgba(255,255,255,.09); transform:translateY(-2px); border-color:rgba(56,189,248,.4);}
+  .btn:active{ transform:translateY(0) scale(.98); }
+  .btn:disabled{ opacity:.35; cursor:not-allowed; transform:none; }
+  .btn.primary{ background:linear-gradient(135deg,#0ea5e9,#6366f1); border-color:transparent; }
+  .btn.primary:hover{ filter:brightness(1.12); }
+  .btn.danger{ background:linear-gradient(135deg,#f43f5e,#be123c); border-color:transparent;}
+  .mode-card{ text-align:left; width:100%; padding:18px; margin-bottom:12px; cursor:pointer; }
+  .mode-card h3{ margin:0 0 6px; font-size:1.05rem; }
+  .mode-card p{ margin:0; color:var(--sub); font-size:.82rem; line-height:1.5; }
+
+  .row{ display:flex; gap:10px; }
+  .col{ flex:1; min-width:0; }
+
+  .barBg{ width:100%; height:16px; border-radius:8px; background:rgba(255,255,255,.08); overflow:hidden; position:relative; }
+  .barFill{ height:100%; border-radius:8px; transition:width .35s ease; }
+  .barFill.hp{ background:linear-gradient(90deg,#fb7185,var(--hp)); }
+  .barFill.shield{ background:linear-gradient(90deg,#7dd3fc,var(--shieldc)); }
+  .barFill.core{ background:linear-gradient(90deg,#fca5a5,#dc2626); }
+  .barLabel{ display:flex; justify-content:space-between; font-size:.72rem; color:var(--sub); margin-bottom:3px; }
+
+  .statusRow{ display:flex; gap:6px; margin-top:6px; flex-wrap:wrap; min-height:22px; }
+  .chip{ font-size:.68rem; padding:3px 8px; border-radius:999px; border:1px solid rgba(255,255,255,.15); }
+  .chip.poison{ background:rgba(163,230,53,.15); color:var(--poison); }
+  .chip.para{ background:rgba(251,191,36,.15); color:var(--para); }
+  .chip.buff{ background:rgba(129,140,248,.18); color:#a5b4fc; }
+  .chip.shieldc{ background:rgba(56,189,248,.15); color:var(--shieldc); }
+
+  .shieldTrack{ display:flex; gap:8px; margin:10px 0; }
+  .shieldSlot{
+    flex:1; text-align:center; padding:10px 4px; border-radius:12px; border:1px solid rgba(255,255,255,.1);
+    background:rgba(255,255,255,.03); font-size:.72rem; position:relative; overflow:hidden;
+  }
+  .shieldSlot.broken{ opacity:.3; }
+  .shieldSlot .name{ font-weight:700; display:block; margin-bottom:4px; }
+  .shieldSlot .weak{ color:var(--sub); font-size:.65rem; }
+  .shieldSlot.active{ border-color:rgba(56,189,248,.6); box-shadow:0 0 0 1px rgba(56,189,248,.4) inset; }
+
+  .log{
+    height:110px; overflow-y:auto; background:rgba(0,0,0,.25); border-radius:12px; padding:10px 12px;
+    font-size:.78rem; line-height:1.55; color:#cbd5e1; border:1px solid rgba(255,255,255,.06);
+  }
+  .log div{ margin-bottom:2px; }
+  .log .sys{ color:#64748b; }
+  .log .pl{ color:#7dd3fc; }
+  .log .en{ color:#fca5a5; }
+  .log .fx{ color:#facc15; }
+
+  .builderBox{
+    min-height:52px; border:1.5px dashed rgba(255,255,255,.18); border-radius:12px; padding:8px 10px;
+    display:flex; align-items:center; flex-wrap:wrap; gap:6px; margin:10px 0;
+  }
+  .formulaPreview{ font-size:1.2rem; font-weight:700; }
+  .formulaPreview sub{ font-size:.7em; }
+  .matchInfo{ margin-top:6px; font-size:.78rem; }
+  .matchInfo .name{ color:var(--acc1); font-weight:700; }
+  .matchInfo .desc{ color:var(--sub); }
+
+  .hand{ display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+  .card{
+    width:58px; height:66px; border-radius:12px; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    cursor:pointer; border:2px solid rgba(255,255,255,.12); font-weight:800; user-select:none;
+    transition:.15s; position:relative; color:#0f172a;
+  }
+  .card:hover{ transform:translateY(-3px); }
+  .card.sel{ border-color:#facc15; box-shadow:0 0 0 2px rgba(250,204,21,.5); transform:translateY(-5px); }
+  .card .sym{ font-size:1.15rem; line-height:1; }
+  .card .name{ font-size:.55rem; margin-top:2px; opacity:.8; }
+  .card .qty{
+    position:absolute; top:-6px; right:-6px; background:#0f172a; color:#fff; border-radius:999px;
+    width:20px; height:20px; display:flex; align-items:center; justify-content:center; font-size:.68rem;
+    border:1px solid rgba(255,255,255,.3);
+  }
+
+  .actionRow{ display:flex; gap:8px; margin-top:12px; flex-wrap:wrap; }
+  .actionRow .btn{ flex:1; }
+
+  .resultBox{ text-align:center; padding:40px 18px; }
+  .resultBox h2{ font-size:1.7rem; margin-bottom:8px; }
+  .resultBox.win h2{ color:#4ade80; }
+  .resultBox.lose h2{ color:#f43f5e; }
+
+  .compendium{
+    position:fixed; inset:0; background:rgba(5,8,20,.85); backdrop-filter:blur(4px); display:none;
+    align-items:flex-start; justify-content:center; padding:24px 12px; overflow-y:auto; z-index:50;
+  }
+  .compendium.open{ display:flex; }
+  .compendium-inner{ width:100%; max-width:640px; }
+  .cItem{ display:flex; gap:12px; padding:10px 4px; border-bottom:1px solid rgba(255,255,255,.06); align-items:flex-start; }
+  .cItem .f{ min-width:90px; font-weight:800; }
+  .cItem .info{ font-size:.78rem; color:var(--sub); }
+  .cItem .info b{ color:var(--text); }
+  .topbar{ display:flex; justify-content:space-between; align-items:center; width:100%; max-width:620px; margin-bottom:4px;}
+  .linkBtn{ background:none;border:none;color:var(--acc1);font-size:.78rem;cursor:pointer;text-decoration:underline;padding:4px;}
+  .hint{ font-size:.72rem; color:var(--sub); margin-top:6px; }
+  ::-webkit-scrollbar{ width:8px; } ::-webkit-scrollbar-thumb{ background:rgba(255,255,255,.15); border-radius:4px; }
+</style>
+</head>
+<body>
+
+<h1>化学式バトル CHEMSTRIKE</h1>
+<div class="subtitle">原子カードを組み合わせて化学式をぶつけろ</div>
+
+<div class="topbar">
+  <button class="linkBtn" id="btnBack" style="visibility:hidden;" onclick="backToTitle()">← タイトルへ戻る</button>
+  <button class="linkBtn" onclick="openCompendium()">📖 化学式図鑑</button>
+</div>
+
+<div class="wrap" id="app"></div>
+
+<div class="compendium" id="compendium">
+  <div class="compendium-inner panel">
+    <div class="row" style="justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <h3 style="margin:0;">化学式図鑑</h3>
+      <button class="btn" onclick="closeCompendium()">閉じる</button>
+    </div>
+    <div id="compendiumList"></div>
+  </div>
+</div>
+
+<script>
+/* ===================== データ定義 ===================== */
+const ATOMS = {
+  H:  { name:'水素',       color:'#bfe4ff' },
+  O:  { name:'酸素',       color:'#ffb4b4' },
+  C:  { name:'炭素',       color:'#94a3b8' },
+  N:  { name:'窒素',       color:'#93c5fd' },
+  Cl: { name:'塩素',       color:'#86efac' },
+  Na: { name:'ナトリウム', color:'#d8b4fe' },
+  S:  { name:'硫黄',       color:'#fde047' },
+  Mn: { name:'マンガン',   color:'#f9a8d4' },
+  K:  { name:'カリウム',   color:'#fdba74' },
+};
+const ATOM_WEIGHTS = { H:22, O:20, C:16, N:8, Cl:8, Na:6, S:6, Mn:6, K:6 };
+
+const RECIPES = [
+  { comp:{H:2,O:1}, categories:['stable','water'], power:0, selfHeal:14,
+    desc:'安定した水。相手を攻撃する代わりに自分のHPを回復する。' },
+  { comp:{O:2}, categories:['gas'], power:8, buffSelf:{mult:1.5,turns:1},
+    desc:'酸素。次に繰り出す攻撃のダメージが1.5倍になる。' },
+  { comp:{C:1,O:2}, categories:['gas','stable'], power:16,
+    desc:'二酸化炭素。安定した燃焼の産物。堅実なダメージ。' },
+  { comp:{C:1,H:4}, categories:['organic','gas','flammable'], power:24,
+    desc:'メタン。可燃性の気体で燃焼させると高威力。' },
+  { comp:{C:2,H:6,O:1}, categories:['organic','flammable'], power:28,
+    desc:'エタノール。燃えやすい有機化合物。' },
+  { comp:{C:6,H:12,O:6}, categories:['organic','stable'], power:58,
+    desc:'グルコース(ブドウ糖)。分子が大きく破壊力も抜群の必殺分子。' },
+  { comp:{H:1,Cl:1}, categories:['acid'], power:22, pierce:true, weaknessKey:'acid',
+    desc:'塩酸。強酸で相手の防御を貫通し、金属を溶かす。' },
+  { comp:{H:2,S:1,O:4}, categories:['acid','strong'], power:38, pierce:true, weaknessKey:'acid',
+    desc:'硫酸。強力な酸で防御無視の大ダメージ。' },
+  { comp:{Na:1,O:1,H:1}, categories:['base'], power:16, weaknessKey:'base',
+    desc:'水酸化ナトリウム。酸を中和するアルカリ。' },
+  { comp:{N:1,H:3}, categories:['base','toxic','gas'], power:14, statusOnEnemy:{type:'poison',turns:3,dmg:6},
+    desc:'アンモニア。刺激臭の毒ガスで相手に継続ダメージ。' },
+  { comp:{C:1,O:1}, categories:['toxic','gas'], power:12, statusOnEnemy:{type:'paralyze',turns:1},
+    desc:'一酸化炭素。無臭の毒で相手の1ターンを止める。' },
+  { comp:{Cl:2}, categories:['toxic','gas'], power:20, statusOnEnemy:{type:'poison',turns:2,dmg:7},
+    desc:'塩素ガス。強い毒性で継続ダメージを与える。' },
+  { comp:{H:2,O:2}, categories:['oxidizer','unstable'], power:24,
+    desc:'過酸化水素。不安定な酸化剤。そのままでも高威力。' },
+  { comp:{Mn:1,O:2}, categories:['catalyst'], power:4, weaknessKey:'catalyst',
+    desc:'二酸化マンガン。触媒として過酸化水素を水と酸素に分解する。' },
+  { comp:{Na:1,Cl:1}, categories:['salt','stable'], power:6, selfShield:20,
+    desc:'塩化ナトリウム(食塩)。安定していて自分の盾になる。' },
+  { comp:{K:1,Mn:1,O:4}, categories:['oxidizer','strong'], power:34, pierce:true, weaknessKey:'oxidizer',
+    desc:'過マンガン酸カリウム。強力な酸化剤でプラスチックなどの有機物を分解する。' },
+];
+
+const SHIELD_POOL = [
+  { id:'iron', name:'鉄 (Fe)', weakness:'acid', hp:34, desc:'金属の盾。酸で溶かして破壊できる。' },
+  { id:'peroxide', name:'過酸化水素 (H2O2)', weakness:'catalyst', hp:26, desc:'触媒を当てると水と酸素に分解して消える。' },
+  { id:'strongacid', name:'硫酸 (H2SO4)', weakness:'base', hp:32, desc:'アルカリで中和すると消える。' },
+  { id:'lye', name:'水酸化ナトリウム (NaOH)', weakness:'acid', hp:28, desc:'酸で中和すると消える。' },
+  { id:'plastic', name:'プラスチック(有機物)', weakness:'oxidizer', hp:36, desc:'強力な酸化剤で分解・破壊できる。' },
+];
+
+const WEAKNESS_LABEL = { acid:'酸', base:'アルカリ', catalyst:'触媒', oxidizer:'強力な酸化剤' };
+
+/* ===================== ユーティリティ ===================== */
+function formulaHTML(comp){
+  return Object.keys(comp).map(el=>{
+    const n = comp[el];
+    return el + (n>1 ? `<sub>${n}</sub>` : '');
+  }).join('');
+}
+function weightedAtom(){
+  const total = Object.values(ATOM_WEIGHTS).reduce((a,b)=>a+b,0);
+  let r = Math.random()*total;
+  for(const el in ATOM_WEIGHTS){ r-=ATOM_WEIGHTS[el]; if(r<=0) return el; }
+  return 'H';
+}
+function randomQty(){
+  const r = Math.random();
+  if(r<0.35) return 1;
+  if(r<0.60) return 2;
+  if(r<0.80) return 3;
+  if(r<0.93) return 4;
+  return 5;
+}
+let cardSeq = 0;
+function drawHand(n){
+  const arr=[];
+  for(let i=0;i<n;i++) arr.push({ id:'c'+(cardSeq++), el:weightedAtom(), qty:randomQty() });
+  return arr;
+}
+function matchRecipe(selComp){
+  const selKeys = Object.keys(selComp).filter(k=>selComp[k]>0);
+  if(selKeys.length===0) return null;
+  for(const r of RECIPES){
+    const rKeys = Object.keys(r.comp);
+    if(rKeys.length!==selKeys.length) continue;
+    if(!rKeys.every(k=>selKeys.includes(k))) continue;
+    let k = null, ok = true;
+    for(const el of rKeys){
+      const ratio = selComp[el]/r.comp[el];
+      if(!Number.isInteger(ratio) || ratio<1){ ok=false; break; }
+      if(k===null) k=ratio; else if(k!==ratio){ ok=false; break; }
+    }
+    if(ok) return { recipe:r, mult:k };
+  }
+  return null;
+}
+function scalePower(base, mult){ return Math.round(base * (1 + 0.4*(mult-1))); }
+function clamp(v,min,max){ return Math.max(min,Math.min(max,v)); }
+function pick(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+function shuffle(arr){ const a=arr.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+
+/* ===================== ゲーム状態 ===================== */
+let G = null;
+
+function newActor(hp){
+  return { hp, maxHp:hp, shield:0, poison:null, paralyzeTurns:0, buff:null };
+}
+
+function startGame(mode){
+  const player = newActor(100);
+  let enemy;
+  if(mode==='style1'){
+    enemy = newActor(110);
+  } else {
+    const shields = shuffle(SHIELD_POOL).slice(0,3).map(s=>({...s, curHp:s.hp, broken:false}));
+    enemy = { shields, shieldIdx:0, core:{hp:90,maxHp:90}, poison:null, paralyzeTurns:0 };
+  }
+  G = {
+    mode, screen:'battle', player, enemy,
+    hand: drawHand(10), selected:new Set(),
+    log: [], turnBusy:false, redraws:2, over:false,
+  };
+  addLog('sys', mode==='style1' ? '化学式アタック戦、開始！ 相手のHPをゼロにしよう。' : '要塞崩し戦、開始！ 盾の弱点を突いてコアを破壊しよう。');
+  document.getElementById('btnBack').style.visibility='visible';
+  render();
+}
+
+function backToTitle(){
+  G = null;
+  document.getElementById('btnBack').style.visibility='hidden';
+  render();
+}
+
+function addLog(kind,text){
+  G.log.push({kind,text});
+  if(G.log.length>60) G.log.shift();
+}
+
+/* ===================== 選択中の組成計算 ===================== */
+function currentSelectionComp(){
+  const comp = {};
+  G.hand.forEach(c=>{
+    if(G.selected.has(c.id)){
+      comp[c.el] = (comp[c.el]||0) + c.qty;
+    }
+  });
+  return comp;
+}
+
+function toggleCard(id){
+  if(G.turnBusy || G.over) return;
+  if(G.selected.has(id)) G.selected.delete(id); else G.selected.add(id);
+  render();
+}
+
+function clearSelection(){
+  if(G.turnBusy || G.over) return;
+  G.selected.clear();
+  render();
+}
+
+function redrawHand(){
+  if(G.turnBusy || G.over || G.redraws<=0) return;
+  G.redraws--;
+  G.hand = drawHand(10);
+  G.selected.clear();
+  addLog('sys', '手札を引き直した。(残り '+G.redraws+' 回)');
+  render();
+}
+
+/* ===================== 効果解決 ===================== */
+function tickStatusStart(actorLabel, actor){
+  let skip = false;
+  if(actor.poison && actor.poison.turns>0){
+    const dmg = actor.poison.dmg;
+    if(G.mode==='style1' || actorLabel!=='enemy'){
+      actor.hp = clamp(actor.hp-dmg,0,actor.maxHp);
+    }
+    actor.poison.turns--;
+    addLog('fx', (actorLabel==='player'?'あなた':'相手')+'は毒で '+dmg+' のダメージを受けた。');
+    if(actor.poison.turns<=0) actor.poison=null;
+  }
+  if(actor.paralyzeTurns>0){
+    actor.paralyzeTurns--;
+    skip = true;
+    addLog('fx', (actorLabel==='player'?'あなた':'相手')+'は麻痺していて動けない！');
+  }
+  return skip;
+}
+
+function applyStatus(target, status, mult){
+  if(!status) return;
+  if(status.type==='poison'){
+    const extraTurns = clamp(mult-1,0,2);
+    const dmgMul = 1 + 0.2*(mult-1);
+    target.poison = { turns: status.turns+extraTurns, dmg: Math.round(status.dmg*dmgMul) };
+  } else if(status.type==='paralyze'){
+    target.paralyzeTurns = status.turns + clamp(mult-1,0,1);
+  }
+}
+
+function dealDamageToActor(actor, dmg, pierce){
+  let remain = dmg;
+  if(!pierce && actor.shield>0){
+    const absorbed = Math.min(actor.shield, remain);
+    actor.shield -= absorbed;
+    remain -= absorbed;
+  }
+  if(remain>0) actor.hp = clamp(actor.hp-remain,0,actor.maxHp);
+  return dmg;
+}
+
+/* ---- スタイル1: HPバトルの行動解決 ---- */
+function resolveStyle1(attackerLabel, attacker, defenderLabel, defender, match){
+  const r = match.recipe, mult = match.mult;
+  let power = scalePower(r.power, mult);
+  if(attacker.buff && attacker.buff.turns>0){ power = Math.round(power*attacker.buff.mult); }
+  attacker.buff = null;
+
+  const fname = formulaHTML(r.comp);
+  if(r.selfHeal){
+    const heal = Math.round(r.selfHeal*(1+0.3*(mult-1)));
+    attacker.hp = clamp(attacker.hp+heal, 0, attacker.maxHp);
+    addLog(attackerLabel==='player'?'pl':'en', (attackerLabel==='player'?'あなた':'相手')+'は <b>'+fname+'</b> を生成！ HPを '+heal+' 回復した。');
+  } else if(r.selfShield){
+    const sh = Math.round(r.selfShield*(1+0.3*(mult-1)));
+    attacker.shield += sh;
+    addLog(attackerLabel==='player'?'pl':'en', (attackerLabel==='player'?'あなた':'相手')+'は <b>'+fname+'</b> を生成！ シールド+'+sh+'。');
+  } else if(r.buffSelf){
+    attacker.buff = { mult:r.buffSelf.mult, turns:r.buffSelf.turns };
+    addLog(attackerLabel==='player'?'pl':'en', (attackerLabel==='player'?'あなた':'相手')+'は <b>'+fname+'</b> を生成！ 次の攻撃が強化される。');
+  } else {
+    const dealt = dealDamageToActor(defender, power, !!r.pierce);
+    addLog(attackerLabel==='player'?'pl':'en',
+      (attackerLabel==='player'?'あなた':'相手')+'は <b>'+fname+'</b> で '+dealt+' ダメージ！' + (r.pierce?'（防御貫通）':''));
+    if(r.statusOnEnemy) applyStatus(defender, r.statusOnEnemy, mult);
+    if(r.statusOnEnemy && r.statusOnEnemy.type==='poison') addLog('fx',(defenderLabel==='player'?'あなた':'相手')+'は毒状態になった。');
+    if(r.statusOnEnemy && r.statusOnEnemy.type==='paralyze') addLog('fx',(defenderLabel==='player'?'あなた':'相手')+'は麻痺した。');
+  }
+}
+
+/* ---- スタイル2: 要塞崩しの行動解決 ---- */
+function resolveStyle2PlayerAttack(match){
+  const r = match.recipe, mult = match.mult;
+  let power = scalePower(r.power, mult);
+  if(G.player.buff && G.player.buff.turns>0){ power = Math.round(power*G.player.buff.mult); }
+  G.player.buff = null;
+  const fname = formulaHTML(r.comp);
+
+  if(r.selfHeal){
+    const heal = Math.round(r.selfHeal*(1+0.3*(mult-1)));
+    G.player.hp = clamp(G.player.hp+heal,0,G.player.maxHp);
+    addLog('pl','あなたは <b>'+fname+'</b> を生成！ HPを '+heal+' 回復した。');
+    return;
+  }
+  if(r.selfShield){
+    const sh = Math.round(r.selfShield*(1+0.3*(mult-1)));
+    G.player.shield += sh;
+    addLog('pl','あなたは <b>'+fname+'</b> を生成！ シールド+'+sh+'。');
+    return;
+  }
+  if(r.buffSelf){
+    G.player.buff = { mult:r.buffSelf.mult, turns:r.buffSelf.turns };
+    addLog('pl','あなたは <b>'+fname+'</b> を生成！ 次の攻撃が強化される。');
+    return;
+  }
+
+  const enemy = G.enemy;
+  const activeShield = enemy.shields.find(s=>!s.broken);
+  if(activeShield){
+    if(r.weaknessKey && r.weaknessKey===activeShield.weakness){
+      const dealt = Math.max(power*2, activeShield.curHp);
+      activeShield.curHp = 0;
+      addLog('fx','<b>'+fname+'</b> が命中！ 化学反応で「'+activeShield.name+'」は分解・崩壊した！');
+    } else {
+      const dealt = Math.round(power*0.35);
+      activeShield.curHp = clamp(activeShield.curHp-dealt,0,activeShield.hp);
+      addLog('pl','あなたは <b>'+fname+'</b> で「'+activeShield.name+'」に '+dealt+' の物理的ダメージ。（相性が悪く効果は薄い）');
+    }
+    if(activeShield.curHp<=0 && !activeShield.broken){
+      activeShield.broken = true;
+      addLog('sys','盾「'+activeShield.name+'」を突破した！');
+    }
+  } else {
+    const dealt = power;
+    enemy.core.hp = clamp(enemy.core.hp-dealt,0,enemy.core.maxHp);
+    addLog('pl','コアに <b>'+fname+'</b> が直撃！ '+dealt+' ダメージ！');
+  }
+}
+
+/* ===================== ターン進行 ===================== */
+function playerUseSelection(){
+  if(G.turnBusy || G.over) return;
+  const comp = currentSelectionComp();
+  const match = matchRecipe(comp);
+  if(!match){ return; }
+  G.turnBusy = true;
+
+  if(G.mode==='style1'){
+    resolveStyle1('player', G.player, 'enemy', G.enemy, match);
+  } else {
+    resolveStyle2PlayerAttack(match);
+  }
+
+  G.selected.clear();
+  G.hand = drawHand(10);
+  render();
+  checkAndProceed();
+}
+
+function skipTurn(){
+  if(G.turnBusy || G.over) return;
+  G.turnBusy = true;
+  addLog('sys','あなたは行動をスキップした。');
+  G.selected.clear();
+  G.hand = drawHand(10);
+  render();
+  checkAndProceed();
+}
+
+function checkAndProceed(){
+  if(checkGameOver()) return;
+  setTimeout(enemyTurn, 700);
+}
+
+function enemyTurn(){
+  if(G.over) return;
+  if(G.mode==='style1'){
+    const skip = tickStatusStart('enemy', G.enemy);
+    render();
+    if(checkGameOver()) return;
+    if(skip){ finishEnemyTurn(); return; }
+    setTimeout(()=>{
+      const candidates = RECIPES;
+      let choice = null;
+      if(G.enemy.hp < G.enemy.maxHp*0.3 && Math.random()<0.5){
+        choice = candidates.find(r=>r.selfHeal) || candidates.find(r=>r.selfShield);
+      }
+      if(!choice){
+        const attackers = candidates.filter(r=>!r.selfHeal);
+        choice = pick(attackers.length?attackers:candidates);
+      }
+      const mult = pick([1,1,1,2]);
+      resolveStyle1('enemy', G.enemy, 'player', G.player, { recipe:choice, mult });
+      render();
+      finishEnemyTurn();
+    }, 500);
+  } else {
+    const skip = tickStatusStart('enemy', G.enemy);
+    render();
+    if(checkGameOver()) return;
+    setTimeout(()=>{
+      const brokenCount = G.enemy.shields.filter(s=>s.broken).length;
+      const leak = 4 + brokenCount*3;
+      G.player.hp = clamp(G.player.hp - Math.max(0,leak - Math.min(G.player.shield,leak)),0,G.player.maxHp);
+      G.player.shield = clamp(G.player.shield-leak,0,999);
+      addLog('en','要塞から漏れ出た危険物質が '+leak+' ダメージ！');
+      render();
+      finishEnemyTurn();
+    }, 500);
+  }
+}
+
+function finishEnemyTurn(){
+  if(checkGameOver()) return;
+  const skip = tickStatusStart('player', G.player);
+  G.turnBusy = false;
+  if(skip){
+    render();
+    setTimeout(()=>{
+      if(checkGameOver()) return;
+      G.turnBusy = true;
+      G.selected.clear();
+      G.hand = drawHand(10);
+      render();
+      checkAndProceed();
+    }, 700);
+    return;
+  }
+  render();
+}
+
+function checkGameOver(){
+  if(G.over) return true;
+  if(G.player.hp<=0){
+    G.over = true; G.result='lose'; render(); return true;
+  }
+  if(G.mode==='style1'){
+    if(G.enemy.hp<=0){ G.over=true; G.result='win'; render(); return true; }
+  } else {
+    if(G.enemy.core.hp<=0){ G.over=true; G.result='win'; render(); return true; }
+  }
+  return false;
+}
+
+/* ===================== 描画 ===================== */
+function render(){
+  const app = document.getElementById('app');
+  if(!G){ app.innerHTML = renderTitle(); return; }
+  if(G.over){ app.innerHTML = renderResult(); return; }
+  app.innerHTML = renderBattle();
+}
+
+function renderTitle(){
+  return `
+  <div class="panel mode-card" onclick="startGame('style1')">
+    <h3>⚔️ HP制：化学式アタック戦</h3>
+    <p>手札の原子で化学式を組み立て、相手のHPを削り合う。危険な物質は毒や麻痺を、安定した物質は回復やシールドをもたらす。</p>
+  </div>
+  <div class="panel mode-card" onclick="startGame('style2')">
+    <h3>🛡️ 分解制：要塞崩し戦</h3>
+    <p>相手が展開する3つの盾と核（コア）を、相性の良い化学反応（溶解・分解・中和）で突破せよ。間違った反応では効果が薄い。</p>
+  </div>
+  <div class="panel">
+    <div class="hint">💡 原子カードを選ぶと下の欄に組成が表示されます。図鑑にある化学式の比率と一致すれば「発動」できます。倍数で選ぶと威力もアップ！</div>
+  </div>
+  `;
+}
+
+function statusChips(actor){
+  let html = '<div class="statusRow">';
+  if(actor.poison) html += `<span class="chip poison">☠ 毒 x${actor.poison.turns}</span>`;
+  if(actor.paralyzeTurns>0) html += `<span class="chip para">⚡ 麻痺</span>`;
+  if(actor.buff && actor.buff.turns>0) html += `<span class="chip buff">⬆ 強化中</span>`;
+  if(actor.shield>0) html += `<span class="chip shieldc">🛡 ${actor.shield}</span>`;
+  html += '</div>';
+  return html;
+}
+
+function renderBattle(){
+  const comp = currentSelectionComp();
+  const match = matchRecipe(comp);
+  const compKeys = Object.keys(comp).filter(k=>comp[k]>0);
+
+  let enemyBlock = '';
+  if(G.mode==='style1'){
+    enemyBlock = `
+    <div class="panel">
+      <div class="barLabel"><span>敵</span><span>${G.enemy.hp} / ${G.enemy.maxHp}</span></div>
+      <div class="barBg"><div class="barFill hp" style="width:${100*G.enemy.hp/G.enemy.maxHp}%;"></div></div>
+      ${G.enemy.shield>0?`<div class="barLabel" style="margin-top:6px;"><span>シールド</span><span>${G.enemy.shield}</span></div><div class="barBg"><div class="barFill shield" style="width:${clamp(100*G.enemy.shield/60,0,100)}%;"></div></div>`:''}
+      ${statusChips(G.enemy)}
+    </div>`;
+  } else {
+    const shieldsHtml = G.enemy.shields.map((s,i)=>{
+      const isActive = !s.broken && G.enemy.shields.findIndex(x=>!x.broken)===i;
+      return `<div class="shieldSlot ${s.broken?'broken':''} ${isActive?'active':''}">
+        <span class="name">${s.broken?'💥':'🛡'} ${s.name}</span>
+        <div class="barBg" style="height:8px;"><div class="barFill hp" style="width:${100*Math.max(s.curHp,0)/s.hp}%;"></div></div>
+        <span class="weak">弱点: ${WEAKNESS_LABEL[s.weakness]}</span>
+      </div>`;
+    }).join('');
+    const coreExposed = G.enemy.shields.every(s=>s.broken);
+    enemyBlock = `
+    <div class="panel">
+      <div class="shieldTrack">${shieldsHtml}</div>
+      <div class="barLabel"><span>${coreExposed?'⚠ コア露出中！':'コア（盾で保護中）'}</span><span>${G.enemy.core.hp} / ${G.enemy.core.maxHp}</span></div>
+      <div class="barBg"><div class="barFill ${coreExposed?'core':'shield'}" style="width:${100*G.enemy.core.hp/G.enemy.core.maxHp}%; opacity:${coreExposed?1:.35};"></div></div>
+    </div>`;
+  }
+
+  const handHtml = G.hand.map(c=>{
+    const a = ATOMS[c.el];
+    const sel = G.selected.has(c.id);
+    return `<div class="card ${sel?'sel':''}" style="background:${a.color};" onclick="toggleCard('${c.id}')">
+      <span class="qty">${c.qty}</span>
+      <span class="sym">${c.el}</span>
+      <span class="name">${a.name}</span>
+    </div>`;
+  }).join('');
+
+  let matchHtml = '<div class="matchInfo" style="color:var(--sub);">組成: ' + (compKeys.length? compKeys.map(k=>k+':'+comp[k]).join(' ') : '(未選択)') + '</div>';
+  if(match){
+    matchHtml += `<div class="matchInfo"><span class="name">${formulaHTML(match.recipe.comp)}</span> ${match.mult>1?`× ${match.mult}倍`:''} を生成可能<div class="desc">${match.recipe.desc}</div></div>`;
+  } else if(compKeys.length){
+    matchHtml += `<div class="matchInfo desc">一致する化学式がありません。</div>`;
+  }
+
+  return `
+  ${enemyBlock}
+  <div class="panel">
+    <div class="log" id="logBox">${G.log.map(l=>`<div class="${l.kind}">${l.text}</div>`).join('')}</div>
+  </div>
+  <div class="panel">
+    <div class="barLabel"><span>あなた</span><span>${G.player.hp} / ${G.player.maxHp}</span></div>
+    <div class="barBg"><div class="barFill hp" style="width:${100*G.player.hp/G.player.maxHp}%;"></div></div>
+    ${G.player.shield>0?`<div class="barLabel" style="margin-top:6px;"><span>シールド</span><span>${G.player.shield}</span></div><div class="barBg"><div class="barFill shield" style="width:${clamp(100*G.player.shield/60,0,100)}%;"></div></div>`:''}
+    ${statusChips(G.player)}
+
+    <div class="builderBox">${compKeys.length? `<span class="formulaPreview">${formulaHTML(comp)}</span>` : '<span style="color:var(--sub); font-size:.85rem;">原子カードを選んで化学式を組み立てよう</span>'}</div>
+    ${matchHtml}
+
+    <div class="hand">${handHtml}</div>
+
+    <div class="actionRow">
+      <button class="btn" onclick="clearSelection()" ${G.turnBusy?'disabled':''}>選択解除</button>
+      <button class="btn" onclick="redrawHand()" ${G.turnBusy||G.redraws<=0?'disabled':''}>引き直し(${G.redraws})</button>
+      <button class="btn" onclick="skipTurn()" ${G.turnBusy?'disabled':''}>スキップ</button>
+      <button class="btn primary" onclick="playerUseSelection()" ${(!match||G.turnBusy)?'disabled':''}>発動！</button>
+    </div>
+  </div>
+  `;
+}
+
+function renderResult(){
+  const win = G.result==='win';
+  return `
+  <div class="panel resultBox ${win?'win':'lose'}">
+    <h2>${win?'🎉 勝利！':'💀 敗北…'}</h2>
+    <p style="color:var(--sub);">${win? (G.mode==='style1'?'相手のHPをゼロにした！':'要塞のコアを撃破した！') : 'あなたのHPがゼロになってしまった…'}</p>
+    <div class="actionRow" style="margin-top:16px;">
+      <button class="btn primary" onclick="startGame('${G.mode}')">もう一度</button>
+      <button class="btn" onclick="backToTitle()">モード選択へ</button>
+    </div>
+  </div>
+  `;
+}
+
+/* ===================== 図鑑 ===================== */
+function openCompendium(){
+  const list = document.getElementById('compendiumList');
+  list.innerHTML = RECIPES.map(r=>{
+    let tag = '';
+    if(r.selfHeal) tag = '<b>回復</b>';
+    else if(r.selfShield) tag = '<b>シールド</b>';
+    else if(r.buffSelf) tag = '<b>攻撃力アップ</b>';
+    else {
+      tag = '<b>攻撃力 '+r.power+'</b>';
+      if(r.pierce) tag += ' / 貫通';
+      if(r.statusOnEnemy) tag += ' / '+(r.statusOnEnemy.type==='poison'?'毒':'麻痺');
+      if(r.weaknessKey) tag += ' / 弱点属性:'+WEAKNESS_LABEL[r.weaknessKey];
+    }
+    return `<div class="cItem">
+      <div class="f">${formulaHTML(r.comp)}</div>
+      <div class="info">${tag}<br>${r.desc}</div>
+    </div>`;
+  }).join('');
+  document.getElementById('compendium').classList.add('open');
+}
+function closeCompendium(){ document.getElementById('compendium').classList.remove('open'); }
+
+/* ===================== 初期化 ===================== */
+render();
+</script>
+</body>
+</html>
