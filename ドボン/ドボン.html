@@ -70,6 +70,12 @@
         line-height:1.7;
     }
     .rules b{ color:#f8fafc; }
+    .rules .card-list{
+        margin:6px 0 0;
+        padding-left:1.2em;
+        font-size:0.85rem;
+    }
+    .rules .card-list li{ margin-bottom:2px; }
 
     .setup-row{
         display:flex;
@@ -131,6 +137,34 @@
     .start-btn:active{ transform:translateY(0); }
 
     /* --- game area --- */
+    .hands-row{
+        display:flex;
+        flex-direction:column;
+        align-items:center;
+        margin-bottom:14px;
+    }
+    .hand-title{
+        font-size:0.72rem;
+        color:#94a3b8;
+        letter-spacing:0.08em;
+        margin-bottom:6px;
+    }
+    .card-backs{
+        display:flex;
+        gap:6px;
+        justify-content:center;
+        flex-wrap:wrap;
+        min-height:52px;
+    }
+    .card-back{
+        width:36px;
+        height:50px;
+        border-radius:8px;
+        background:repeating-linear-gradient(135deg, rgba(244,114,182,0.35) 0 6px, rgba(129,140,248,0.35) 6px 12px);
+        border:1px solid rgba(244,114,182,0.5);
+        box-shadow:0 4px 10px rgba(0,0,0,0.3);
+    }
+
     .status-row{
         display:flex;
         justify-content:center;
@@ -200,9 +234,14 @@
         100%{ transform:scale(1); }
     }
 
+    .hand-section{
+        margin-top:6px;
+    }
+
     .choices{
         display:flex;
         gap:10px;
+        margin-bottom:16px;
     }
     .choice-btn{
         flex:1;
@@ -237,6 +276,56 @@
         cursor:not-allowed;
     }
 
+    .special-cards{
+        display:flex;
+        gap:8px;
+        flex-wrap:wrap;
+        justify-content:center;
+    }
+    .special-card{
+        min-width:76px;
+        padding:10px 8px;
+        border-radius:12px;
+        border:1px solid rgba(255,255,255,0.14);
+        background:rgba(255,255,255,0.05);
+        color:#f8fafc;
+        cursor:pointer;
+        text-align:center;
+        transition:all .22s;
+    }
+    .special-card .s-icon{ font-size:1.3rem; display:block; }
+    .special-card .s-label{
+        display:block;
+        font-size:0.82rem;
+        font-weight:800;
+        margin-top:2px;
+    }
+    .special-card .s-desc{
+        display:block;
+        font-size:0.62rem;
+        color:#94a3b8;
+        margin-top:3px;
+        line-height:1.3;
+    }
+    .special-card:hover:not(:disabled){
+        transform:translateY(-3px);
+        background:rgba(255,255,255,0.1);
+    }
+    .special-card:disabled{
+        opacity:0.32;
+        cursor:not-allowed;
+    }
+    .special-card.type-minus{ border-color:rgba(251,146,60,0.55); }
+    .special-card.type-minus .s-label{ color:#fb923c; }
+    .special-card.type-rest{ border-color:rgba(148,163,184,0.55); }
+    .special-card.type-rest .s-label{ color:#cbd5e1; }
+    .special-card.type-skip{ border-color:rgba(192,132,252,0.6); }
+    .special-card.type-skip .s-label{ color:#c084fc; }
+    .special-card.type-plus{ border-color:rgba(74,222,128,0.55); }
+    .special-card.type-plus .s-label{ color:#4ade80; }
+    .special-card.type-steal{ border-color:rgba(244,114,182,0.6); }
+    .special-card.type-steal .s-label{ color:#f472b6; }
+
     .cpu-thinking{
         text-align:center;
         color:#f472b6;
@@ -247,7 +336,7 @@
 
     .log{
         margin-top:16px;
-        max-height:110px;
+        max-height:130px;
         overflow-y:auto;
         font-size:0.78rem;
         color:#94a3b8;
@@ -330,8 +419,15 @@
     <div class="panel" id="setup-panel">
         <div class="rules">
             <p><b>ルール</b></p>
-            <p>1から順番に数字を数えていくゲームです。自分の番になったら、続く数字を <b>1個・2個・3個</b> のいずれかだけ声に出します。</p>
-            <p>例：相手が「5」まで言ったら、次の人は「6」だけ、「6、7」、「6、7、8」のいずれかを選べます。</p>
+            <p>1から順番に数字を数えていくカードゲームです。自分の番になったら、手札のカードを1枚使います。</p>
+            <p><b>+1・+2・+3</b> のカードは必ず手札にあり、何度でも使えます。それとは別に、ゲーム開始時に <b>特殊効果カードが2枚</b> ランダムに配られます（1回使うとなくなります）。</p>
+            <ul class="card-list">
+                <li>➖ <b>マイナスカード（-1/-2/-3）</b>：今の数字を減らして仕切り直す</li>
+                <li>💤 <b>休み</b>：数字を変えずに手番だけ相手に渡す（自分を守る）</li>
+                <li>⏭ <b>スキップ</b>：相手の番を1回飛ばし、続けて自分の番にする</li>
+                <li>🔥💥 <b>+5・+10</b>：一気に数字を進める大技</li>
+                <li>🕵️ <b>スティール</b>：相手の特殊カードを1枚奪う</li>
+            </ul>
             <p>そして、数字の <b style="color:#ff6b81;">「100」を言ってしまった人が負け（ドボン）</b> です！</p>
         </div>
         <div class="setup-row">
@@ -359,6 +455,11 @@
 
     <!-- ゲーム画面 -->
     <div class="panel hidden" id="game-panel">
+        <div class="hands-row">
+            <div class="hand-title">CPUの手札</div>
+            <div class="card-backs" id="cpu-hand"></div>
+        </div>
+
         <div class="status-row">
             <div class="turn-indicator" id="turn-indicator">-</div>
         </div>
@@ -370,10 +471,14 @@
             </div>
         </div>
 
-        <div class="choices" id="choices">
-            <button class="choice-btn" data-k="1"><span class="num">+1</span><span class="preview" id="prev-1"></span></button>
-            <button class="choice-btn" data-k="2"><span class="num">+2</span><span class="preview" id="prev-2"></span></button>
-            <button class="choice-btn" data-k="3"><span class="num">+3</span><span class="preview" id="prev-3"></span></button>
+        <div class="hand-section">
+            <div class="hand-title">あなたの手札</div>
+            <div class="choices" id="choices">
+                <button class="choice-btn" data-k="1"><span class="num">+1</span><span class="preview" id="prev-1"></span></button>
+                <button class="choice-btn" data-k="2"><span class="num">+2</span><span class="preview" id="prev-2"></span></button>
+                <button class="choice-btn" data-k="3"><span class="num">+3</span><span class="preview" id="prev-3"></span></button>
+            </div>
+            <div class="special-cards" id="player-hand"></div>
         </div>
 
         <div class="cpu-thinking" id="cpu-thinking"></div>
@@ -398,12 +503,26 @@
     var TARGET = 100;
     var SAFE_LANDING = TARGET - 1; // 99 -- 相手に「100」を言わせるための着地目標
 
+    // --- 特殊カードの定義 ---
+    var CARD_DEFS = [
+        { type:'minus', value:1,  label:'-1',  icon:'➖', desc:'今の数字を1減らす' },
+        { type:'minus', value:2,  label:'-2',  icon:'➖', desc:'今の数字を2減らす' },
+        { type:'minus', value:3,  label:'-3',  icon:'➖', desc:'今の数字を3減らす' },
+        { type:'rest',                label:'休み', icon:'💤', desc:'数字を変えず手番を渡す' },
+        { type:'skip',                label:'スキップ', icon:'⏭', desc:'相手の番を飛ばす' },
+        { type:'plus',  value:5,  label:'+5',  icon:'🔥', desc:'今の数字を5進める' },
+        { type:'plus',  value:10, label:'+10', icon:'💥', desc:'今の数字を10進める' },
+        { type:'steal',               label:'スティール', icon:'🕵️', desc:'相手のカードを1枚奪う' }
+    ];
+    var cardUidCounter = 0;
+
     var state = {
         current: 0,          // 最後に言われた数字
         turn: 'player',      // 'player' or 'cpu'
         firstPlayer: 'player',
         difficulty: 'easy',
-        gameOver: false
+        gameOver: false,
+        hands: { player: [], cpu: [] }
     };
 
     var scoreWin = 0, scoreLose = 0;
@@ -418,6 +537,8 @@
     var currentNumberValue = document.getElementById('current-number-value');
     var currentNumberCircle = document.getElementById('current-number-circle');
     var choicesBox = document.getElementById('choices');
+    var playerHandBox = document.getElementById('player-hand');
+    var cpuHandBox = document.getElementById('cpu-hand');
     var cpuThinking = document.getElementById('cpu-thinking');
     var logBox = document.getElementById('log');
     var resultOverlay = document.getElementById('result-overlay');
@@ -443,13 +564,36 @@
     setupSeg(firstSeg, function(val){ state.firstPlayer = val; });
     setupSeg(diffSeg, function(val){ state.difficulty = val; });
 
-    function addLog(who, numbers){
+    function otherOf(who){ return who === 'player' ? 'cpu' : 'player'; }
+
+    function dealHand(){
+        var picks = [];
+        for(var i = 0; i < 2; i++){
+            var def = CARD_DEFS[Math.floor(Math.random() * CARD_DEFS.length)];
+            var card = {};
+            for(var key in def){ card[key] = def[key]; }
+            card.uid = 'card-' + (cardUidCounter++);
+            picks.push(card);
+        }
+        return picks;
+    }
+
+    function removeCardFromHand(who, uid){
+        state.hands[who] = state.hands[who].filter(function(c){ return c.uid !== uid; });
+    }
+
+    function addLog(who, text){
         var cls = who === 'player' ? 'p' : 'c';
         var name = who === 'player' ? 'あなた' : 'CPU';
         var line = document.createElement('div');
-        line.innerHTML = '<span class="' + cls + '">' + name + '</span>：「' + numbers.join('、') + '」';
+        line.innerHTML = '<span class="' + cls + '">' + name + '</span>：' + text;
         logBox.appendChild(line);
         logBox.scrollTop = logBox.scrollHeight;
+    }
+
+    function formatNumbers(numbers){
+        if(numbers.length <= 4){ return '「' + numbers.join('、') + '」'; }
+        return '「' + numbers[0] + '〜' + numbers[numbers.length - 1] + '」';
     }
 
     function updateTurnIndicator(){
@@ -493,31 +637,45 @@
         });
     }
 
-    // --- CPUの手を決める ---
-    // 目標: state.current + k が 99(=TARGET-1) と 4で割った余りが一致するように選ぶ(mod4戦略)
-    function cpuChooseK(){
-        if(state.difficulty === 'easy'){
-            var max = Math.min(3, TARGET - state.current);
-            return 1 + Math.floor(Math.random() * max);
+    // --- カードが今プレイ可能かどうか ---
+    function canPlayCard(who, card){
+        if(state.gameOver || state.turn !== who) return false;
+        switch(card.type){
+            case 'minus': return state.current >= card.value;
+            case 'rest':  return true;
+            case 'skip':  return true;
+            case 'plus':  return true;
+            case 'steal': return state.hands[otherOf(who)].length > 0;
+            default: return false;
         }
-        // hard: 最適戦略
-        var remain = SAFE_LANDING - state.current; // 99に届くまでの残り
-        var k;
-        if(remain <= 0){
-            // すでに99以上 -> 何を選んでも100を言うしかない可能性が高い
-            k = 1;
-        } else {
-            var mod = remain % 4;
-            k = (mod === 0) ? 1 : mod; // 完全な必勝手がない場合は最小手で粘る
-        }
-        if(k < 1) k = 1;
-        if(k > 3) k = 3;
-        if(state.current + k > TARGET) k = TARGET - state.current;
-        return k;
     }
 
-    // --- 手番の処理 ---
-    function sayNumbers(who, k){
+    // --- 手札の描画 ---
+    function renderHands(){
+        playerHandBox.innerHTML = '';
+        state.hands.player.forEach(function(card){
+            var btn = document.createElement('button');
+            btn.className = 'special-card type-' + card.type;
+            btn.disabled = !canPlayCard('player', card);
+            btn.innerHTML = '<span class="s-icon">' + card.icon + '</span>' +
+                             '<span class="s-label">' + card.label + '</span>' +
+                             '<span class="s-desc">' + card.desc + '</span>';
+            btn.addEventListener('click', function(c){
+                return function(){ playCard('player', c); };
+            }(card));
+            playerHandBox.appendChild(btn);
+        });
+
+        cpuHandBox.innerHTML = '';
+        state.hands.cpu.forEach(function(){
+            var back = document.createElement('div');
+            back.className = 'card-back';
+            cpuHandBox.appendChild(back);
+        });
+    }
+
+    // --- 数字を進めるカード（基本の+1/+2/+3、特殊の+5/+10）の処理 ---
+    function sayNumbers(who, k, cardUid){
         if(state.gameOver) return;
         var start = state.current + 1;
         var numbers = [];
@@ -534,7 +692,12 @@
         if(numbers.length === 0) return;
 
         state.current = numbers[numbers.length - 1];
-        addLog(who, numbers);
+        if(cardUid){
+            addLog(who, 'カード「+' + k + '」を使って' + formatNumbers(numbers) + '！');
+            removeCardFromHand(who, cardUid);
+        } else {
+            addLog(who, formatNumbers(numbers));
+        }
         updateCurrentNumberDisplay();
 
         if(bust){
@@ -542,9 +705,61 @@
             return;
         }
 
-        state.turn = (who === 'player') ? 'cpu' : 'player';
+        advanceTurn(who);
+    }
+
+    // --- 特殊カードの発動処理 ---
+    function playCard(who, card){
+        if(!canPlayCard(who, card)) return;
+
+        switch(card.type){
+            case 'minus': {
+                var before = state.current;
+                state.current = Math.max(0, state.current - card.value);
+                removeCardFromHand(who, card.uid);
+                updateCurrentNumberDisplay();
+                addLog(who, 'カード「' + card.label + '」を使用！ 数字が' + before + '→' + state.current + 'に戻った');
+                advanceTurn(who);
+                break;
+            }
+            case 'rest': {
+                removeCardFromHand(who, card.uid);
+                addLog(who, 'カード「休み」を使用（数字はそのまま、手番だけ渡す）');
+                advanceTurn(who);
+                break;
+            }
+            case 'skip': {
+                removeCardFromHand(who, card.uid);
+                addLog(who, 'カード「スキップ」を使用！ 相手の番を飛ばして連続ターン！');
+                repeatTurn(who);
+                break;
+            }
+            case 'plus': {
+                sayNumbers(who, card.value, card.uid);
+                break;
+            }
+            case 'steal': {
+                var target = otherOf(who);
+                if(state.hands[target].length === 0) return;
+                var idx = Math.floor(Math.random() * state.hands[target].length);
+                var stolen = state.hands[target].splice(idx, 1)[0];
+                state.hands[who].push(stolen);
+                removeCardFromHand(who, card.uid);
+                addLog(who, 'カード「スティール」を使用！ 相手から「' + stolen.label + '」を奪った');
+                advanceTurn(who);
+                break;
+            }
+        }
+    }
+
+    // --- 手番を相手に渡す ---
+    function advanceTurn(who){
+        state.turn = otherOf(who);
         updateTurnIndicator();
         updateChoicePreviews();
+        renderHands();
+
+        if(state.gameOver) return;
 
         if(state.turn === 'cpu'){
             setChoicesEnabled(false);
@@ -552,13 +767,98 @@
             var delay = 550 + Math.random() * 500;
             setTimeout(function(){
                 cpuThinking.textContent = '';
-                var k2 = cpuChooseK();
-                sayNumbers('cpu', k2);
+                cpuTakeTurn();
             }, delay);
         } else {
             setChoicesEnabled(true);
             cpuThinking.textContent = '';
         }
+    }
+
+    // --- スキップカードで自分の番を継続する ---
+    function repeatTurn(who){
+        updateChoicePreviews();
+        renderHands();
+
+        if(state.gameOver) return;
+
+        if(who === 'cpu'){
+            setChoicesEnabled(false);
+            cpuThinking.textContent = 'CPUが連続ターン中…';
+            var delay = 550 + Math.random() * 500;
+            setTimeout(function(){
+                cpuThinking.textContent = '';
+                cpuTakeTurn();
+            }, delay);
+        } else {
+            setChoicesEnabled(true);
+            cpuThinking.textContent = '';
+        }
+    }
+
+    // --- CPUの手を決めて実行する ---
+    function cpuTakeTurn(){
+        if(state.gameOver) return;
+        var hand = state.hands.cpu;
+
+        function findCard(type){
+            for(var i = 0; i < hand.length; i++){ if(hand[i].type === type) return hand[i]; }
+            return null;
+        }
+        function bestMinus(){
+            var candidates = hand.filter(function(c){ return c.type === 'minus' && c.value <= state.current; });
+            if(candidates.length === 0) return null;
+            candidates.sort(function(a, b){ return b.value - a.value; });
+            return candidates[0];
+        }
+
+        if(state.difficulty === 'easy'){
+            var playableCards = hand.filter(function(c){ return canPlayCard('cpu', c); });
+            if(playableCards.length > 0 && Math.random() < 0.25){
+                playCard('cpu', playableCards[Math.floor(Math.random() * playableCards.length)]);
+                return;
+            }
+            var maxK = Math.min(3, TARGET - state.current);
+            sayNumbers('cpu', 1 + Math.floor(Math.random() * maxK));
+            return;
+        }
+
+        // --- つよいCPU：mod4戦略＋カードの使いどころ ---
+        var forced = (state.current === TARGET - 1);
+        var remain = SAFE_LANDING - state.current;
+
+        if(forced){
+            var rest = findCard('rest');
+            if(rest){ playCard('cpu', rest); return; }
+            var minus = bestMinus();
+            if(minus){ playCard('cpu', minus); return; }
+            sayNumbers('cpu', 1);
+            return;
+        }
+
+        var mod = remain % 4;
+
+        if(remain > 0 && mod === 0){
+            // 不利な局面：数字を進めずにやり過ごし、相手に不利な局面を押し付ける
+            var rest2 = findCard('rest');
+            if(rest2){ playCard('cpu', rest2); return; }
+            var steal = findCard('steal');
+            if(steal && state.hands.player.length > 0){ playCard('cpu', steal); return; }
+            sayNumbers('cpu', 1);
+            return;
+        }
+
+        var idealK = mod === 0 ? 1 : mod;
+
+        // 有利な局面：カードでちょうど99に届くなら即決着を狙う
+        var winCard = hand.find(function(c){ return c.type === 'plus' && c.value === remain; });
+        if(winCard){ playCard('cpu', winCard); return; }
+
+        // まだ序盤〜中盤で余裕があるならスキップで連続ターンを稼ぐ
+        var skipCard = findCard('skip');
+        if(skipCard && remain > 8){ playCard('cpu', skipCard); return; }
+
+        sayNumbers('cpu', idealK);
     }
 
     function endGame(winner, loser){
@@ -577,7 +877,7 @@
             resultEmoji.textContent = '💥';
             resultTitle.textContent = 'ドボン…あなたの負け';
             resultTitle.className = 'result-title lose';
-            resultDesc.textContent = '「100」を言ってしまいました。次はmod4戦略を狙ってみましょう！';
+            resultDesc.textContent = '「100」を言ってしまいました。カードの使いどころを見極めましょう！';
         }
         scoreWinEl.textContent = scoreWin;
         scoreLoseEl.textContent = scoreLose;
@@ -588,10 +888,13 @@
         state.current = 0;
         state.gameOver = false;
         state.turn = state.firstPlayer;
+        state.hands.player = dealHand();
+        state.hands.cpu = dealHand();
         logBox.innerHTML = '';
         updateTurnIndicator();
         updateCurrentNumberDisplay();
         updateChoicePreviews();
+        renderHands();
         setupPanel.classList.add('hidden');
         gamePanel.classList.remove('hidden');
         resultOverlay.classList.remove('show');
@@ -601,8 +904,7 @@
             cpuThinking.textContent = 'CPUが考え中…';
             setTimeout(function(){
                 cpuThinking.textContent = '';
-                var k = cpuChooseK();
-                sayNumbers('cpu', k);
+                cpuTakeTurn();
             }, 700);
         } else {
             setChoicesEnabled(true);
