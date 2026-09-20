@@ -6,214 +6,286 @@
 <title>1から100 ドボン</title>
 <style>
     :root{
-        --bg1:#0f172a;
-        --bg2:#1e1b4b;
-        --accent1:#38bdf8;
-        --accent2:#818cf8;
-        --accent3:#c084fc;
-        --danger:#ff3355;
-        --player-color:#38bdf8;
-        --cpu-color:#f472b6;
+        --bg1:#7c3aed;
+        --bg2:#ec4899;
+        --bg3:#fb923c;
+        --panel-bg: rgba(255,255,255,0.96);
+        --panel-text:#1e1b4b;
+        --muted:#6b7280;
+        --accent1:#0ea5e9;
+        --accent2:#8b5cf6;
+        --accent3:#ec4899;
+        --success:#16a34a;
+        --danger:#ef4444;
+        --player-color:#0ea5e9;
+        --cpu-color:#ec4899;
     }
     *{ box-sizing:border-box; }
     body{
         margin:0;
         min-height:100vh;
         font-family:'Helvetica Neue', Arial, 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', sans-serif;
-        background:linear-gradient(135deg, var(--bg1) 0%, var(--bg2) 100%);
-        color:#f8fafc;
+        background:linear-gradient(135deg, var(--bg1) 0%, var(--bg2) 55%, var(--bg3) 100%);
+        background-attachment:fixed;
+        color:#fff;
         display:flex;
         flex-direction:column;
         align-items:center;
-        padding:32px 16px 60px;
+        padding:28px 14px 60px;
     }
-    .container{ width:100%; max-width:640px; }
+    .container{ width:100%; max-width:440px; }
     h1{
         font-size:1.9rem;
         text-align:center;
-        margin-bottom:6px;
-        font-weight:700;
-        letter-spacing:0.05em;
-        background:linear-gradient(45deg, var(--accent1), var(--accent2), var(--accent3));
-        -webkit-background-clip:text;
-        -webkit-text-fill-color:transparent;
+        margin-bottom:4px;
+        font-weight:800;
+        letter-spacing:0.04em;
+        color:#fff;
+        text-shadow:0 3px 0 rgba(76,29,149,0.35), 0 0 20px rgba(255,255,255,0.45);
     }
     .subtitle{
         text-align:center;
-        color:#94a3b8;
+        color:#fff;
+        opacity:0.92;
         font-size:0.9rem;
-        margin-bottom:22px;
+        margin-bottom:18px;
+        text-shadow:0 1px 4px rgba(0,0,0,0.2);
     }
     .back-link{
         display:block;
         text-align:center;
-        color:#64748b;
+        color:#fff;
+        opacity:0.8;
         font-size:0.8rem;
         text-decoration:none;
-        margin-bottom:18px;
+        margin-bottom:16px;
     }
-    .back-link:hover{ color:var(--accent1); }
+    .back-link:hover{ opacity:1; }
 
-    .panel{
-        background:rgba(255,255,255,0.03);
-        border:1px solid rgba(255,255,255,0.08);
-        border-radius:18px;
-        padding:20px;
-        margin-bottom:20px;
-        backdrop-filter:blur(8px);
-        box-shadow:0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -1px rgba(0,0,0,0.06);
+    .panel, .game-board{
+        background:var(--panel-bg);
+        color:var(--panel-text);
+        border:2px solid rgba(255,255,255,0.7);
+        border-radius:26px;
+        padding:18px;
+        margin-bottom:16px;
+        box-shadow:0 18px 36px rgba(76,29,149,0.35), 0 2px 0 rgba(255,255,255,0.6) inset;
     }
 
     .rules{
-        font-size:0.88rem;
-        color:#cbd5e1;
-        line-height:1.7;
+        font-size:0.86rem;
+        color:#374151;
+        line-height:1.65;
     }
-    .rules b{ color:#f8fafc; }
+    .rules b{ color:var(--panel-text); }
     .rules .card-list{
         margin:6px 0 0;
         padding-left:1.2em;
-        font-size:0.85rem;
+        font-size:0.83rem;
     }
     .rules .card-list li{ margin-bottom:2px; }
 
     .setup-row{
         display:flex;
-        gap:12px;
+        gap:10px;
         flex-wrap:wrap;
         margin-top:14px;
     }
     .setup-group{
         flex:1;
-        min-width:160px;
+        min-width:140px;
     }
     .setup-group label{
         display:block;
-        font-size:0.78rem;
-        color:#94a3b8;
+        font-size:0.76rem;
+        color:var(--muted);
         margin-bottom:6px;
-        letter-spacing:0.04em;
+        letter-spacing:0.03em;
+        font-weight:700;
     }
     .seg{
         display:flex;
         border-radius:12px;
         overflow:hidden;
-        border:1px solid rgba(255,255,255,0.12);
+        border:2px solid rgba(139,92,246,0.25);
+        background:#f1f0fb;
     }
     .seg button{
         flex:1;
-        padding:10px 8px;
+        padding:10px 6px;
         border:none;
         background:transparent;
-        color:#cbd5e1;
-        font-size:0.85rem;
-        font-weight:600;
+        color:#6d28d9;
+        font-size:0.8rem;
+        font-weight:700;
         cursor:pointer;
-        transition:all .25s;
+        transition:all .2s;
     }
     .seg button.active{
         background:linear-gradient(135deg, var(--accent1), var(--accent2));
-        color:#0f172a;
+        color:#fff;
     }
     .seg button:not(.active):hover{
-        background:rgba(255,255,255,0.06);
+        background:rgba(139,92,246,0.12);
     }
 
     .start-btn{
         margin-top:18px;
         width:100%;
-        padding:14px;
+        padding:15px;
         border:none;
-        border-radius:14px;
-        background:linear-gradient(135deg, var(--accent2), var(--accent3));
-        color:#0f172a;
-        font-weight:700;
-        font-size:1.02rem;
+        border-radius:16px;
+        background:linear-gradient(135deg, #f97316, #ec4899);
+        color:#fff;
+        font-weight:800;
+        font-size:1.05rem;
         letter-spacing:0.03em;
         cursor:pointer;
-        transition:transform .25s, filter .25s;
+        box-shadow:0 10px 20px rgba(236,72,153,0.4);
+        transition:transform .2s, filter .2s;
     }
-    .start-btn:hover{ transform:translateY(-2px); filter:brightness(1.08); }
-    .start-btn:active{ transform:translateY(0); }
+    .start-btn:hover{ transform:translateY(-2px) scale(1.01); filter:brightness(1.06); }
+    .start-btn:active{ transform:translateY(0) scale(0.99); }
 
-    /* --- game area --- */
-    .hands-row{
+    .hidden{ display:none !important; }
+
+    .scoreboard{
+        display:flex;
+        justify-content:center;
+        gap:20px;
+        font-size:0.82rem;
+        color:var(--muted);
+        margin-top:14px;
+        font-weight:600;
+    }
+    .scoreboard b{ color:var(--panel-text); font-size:1rem; }
+
+    /* ===== ゲーム盤（スクエアレイアウト） ===== */
+    .game-board{
         display:flex;
         flex-direction:column;
-        align-items:center;
-        margin-bottom:14px;
+        gap:10px;
+        padding:16px;
     }
+
+    .hand-panel{
+        border-radius:18px;
+        padding:10px 8px;
+        transition:opacity .25s, box-shadow .25s, border-color .25s;
+        border:2px solid transparent;
+    }
+    .hand-panel.top{
+        background:#f4f3fb;
+        opacity:0.62;
+        filter:grayscale(0.15);
+    }
+    .hand-panel.bottom{
+        background:#fff7ed;
+    }
+    .hand-panel.bottom.role-player{
+        border-color:rgba(14,165,233,0.55);
+        box-shadow:0 0 0 3px rgba(14,165,233,0.15);
+        background:#eef8ff;
+    }
+    .hand-panel.bottom.role-cpu{
+        border-color:rgba(236,72,153,0.55);
+        box-shadow:0 0 0 3px rgba(236,72,153,0.15);
+        background:#fff0f7;
+    }
+
     .hand-title{
         font-size:0.72rem;
-        color:#94a3b8;
-        letter-spacing:0.08em;
+        color:var(--muted);
+        letter-spacing:0.04em;
         margin-bottom:6px;
+        font-weight:700;
+        text-align:center;
     }
-    .card-backs{
+
+    .mini-cards{
         display:flex;
         gap:6px;
         justify-content:center;
         flex-wrap:wrap;
-        min-height:52px;
     }
-    .card-back{
-        width:36px;
-        height:50px;
-        border-radius:8px;
-        background:repeating-linear-gradient(135deg, rgba(244,114,182,0.35) 0 6px, rgba(129,140,248,0.35) 6px 12px);
-        border:1px solid rgba(244,114,182,0.5);
-        box-shadow:0 4px 10px rgba(0,0,0,0.3);
-    }
-
-    .status-row{
-        display:flex;
-        justify-content:center;
-        align-items:center;
-        margin-bottom:18px;
-        gap:10px;
-        flex-wrap:wrap;
-    }
-    .turn-indicator{
-        font-size:1rem;
-        font-weight:700;
-        padding:8px 16px;
-        border-radius:999px;
-        background:rgba(255,255,255,0.06);
-        border:1px solid rgba(255,255,255,0.1);
-    }
-    .turn-indicator.player{ color:var(--player-color); border-color:rgba(56,189,248,0.4); }
-    .turn-indicator.cpu{ color:var(--cpu-color); border-color:rgba(244,114,182,0.4); }
-
-    .current-number-wrap{
+    .mini-card{
+        width:58px;
+        min-height:58px;
+        border-radius:12px;
+        border:2px solid rgba(0,0,0,0.08);
+        background:#fff;
         display:flex;
         flex-direction:column;
         align-items:center;
-        margin:4px 0 26px;
+        justify-content:center;
+        cursor:pointer;
+        transition:transform .18s, box-shadow .18s;
+        padding:4px 2px;
     }
-    .current-number-label{
-        font-size:0.75rem;
-        color:#94a3b8;
-        letter-spacing:0.1em;
-        margin-bottom:10px;
+    .mini-card .mc-icon{ font-size:1.15rem; line-height:1; }
+    .mini-card .mc-label{ font-size:0.68rem; font-weight:800; margin-top:2px; }
+    .mini-card:hover:not(:disabled){ transform:translateY(-3px) scale(1.05); box-shadow:0 8px 14px rgba(0,0,0,0.15); }
+    .mini-card:active:not(:disabled){ transform:translateY(0) scale(0.97); }
+    .mini-card:disabled{ opacity:0.4; cursor:not-allowed; }
+
+    .mini-card.type-minus{ border-color:#fb923c; background:#fff7ed; }
+    .mini-card.type-minus .mc-label{ color:#ea580c; }
+    .mini-card.type-rest{ border-color:#94a3b8; background:#f8fafc; }
+    .mini-card.type-rest .mc-label{ color:#475569; }
+    .mini-card.type-skip{ border-color:#c084fc; background:#faf5ff; }
+    .mini-card.type-skip .mc-label{ color:#9333ea; }
+    .mini-card.type-plus{ border-color:#4ade80; background:#f0fdf4; }
+    .mini-card.type-plus .mc-label{ color:#16a34a; }
+    .mini-card.type-steal{ border-color:#f472b6; background:#fdf2f8; }
+    .mini-card.type-steal .mc-label{ color:#db2777; }
+
+    .mini-card.card-fresh{ animation:cardPopIn .45s ease; }
+    @keyframes cardPopIn{
+        0%{ transform:scale(0.3) rotate(-8deg); opacity:0; }
+        60%{ transform:scale(1.15) rotate(3deg); opacity:1; }
+        100%{ transform:scale(1) rotate(0); }
     }
+
+    .center-area{
+        display:flex;
+        flex-direction:column;
+        align-items:center;
+        padding:8px 0 4px;
+    }
+    .turn-indicator{
+        font-size:0.95rem;
+        font-weight:800;
+        padding:7px 18px;
+        border-radius:999px;
+        margin-bottom:12px;
+        color:#fff;
+        animation:turnPulse 1.6s ease-in-out infinite;
+    }
+    .turn-indicator.player{ background:linear-gradient(135deg, #0ea5e9, #38bdf8); box-shadow:0 0 0 0 rgba(14,165,233,0.5); }
+    .turn-indicator.cpu{ background:linear-gradient(135deg, #ec4899, #f472b6); box-shadow:0 0 0 0 rgba(236,72,153,0.5); }
+    @keyframes turnPulse{
+        0%,100%{ transform:scale(1); }
+        50%{ transform:scale(1.05); }
+    }
+
     .current-number-circle{
-        width:140px;
-        height:140px;
+        width:128px;
+        height:128px;
         border-radius:50%;
         display:flex;
         align-items:center;
         justify-content:center;
-        background:radial-gradient(circle at 30% 30%, rgba(56,189,248,0.22), rgba(129,140,248,0.1) 60%, rgba(255,255,255,0.03) 100%);
-        border:2px solid rgba(255,255,255,0.14);
-        box-shadow:0 0 30px rgba(56,189,248,0.15), inset 0 0 16px rgba(255,255,255,0.05);
-        transition:border-color .3s, box-shadow .3s;
+        background:radial-gradient(circle at 32% 28%, #ffffff, #fde7ff 55%, #e9e3ff 100%);
+        border:4px solid #fff;
+        box-shadow:0 12px 24px rgba(124,58,237,0.35), 0 0 0 6px rgba(255,255,255,0.5);
+        transition:box-shadow .3s;
     }
     .current-number-circle.danger-glow{
-        border-color:rgba(255,51,85,0.65);
-        box-shadow:0 0 34px rgba(255,51,85,0.45), inset 0 0 16px rgba(255,51,85,0.18);
+        background:radial-gradient(circle at 32% 28%, #fff, #ffd4d4 55%, #ffb4c0 100%);
+        box-shadow:0 12px 28px rgba(239,68,68,0.55), 0 0 0 6px rgba(255,180,190,0.7);
     }
     .current-number-value{
-        font-size:3.4rem;
+        font-size:3.1rem;
         font-weight:800;
         line-height:1;
         background:linear-gradient(45deg, var(--accent1), var(--accent2), var(--accent3));
@@ -221,163 +293,89 @@
         -webkit-text-fill-color:transparent;
     }
     .current-number-value.danger-text{
-        background:linear-gradient(45deg, #ff3355, #ff8fa3);
+        background:linear-gradient(45deg, #ef4444, #f97316);
         -webkit-background-clip:text;
         -webkit-text-fill-color:transparent;
     }
-    .current-number-value.pop{
-        animation:popNum .35s ease;
-    }
+    .current-number-value.pop{ animation:popNum .35s ease; }
     @keyframes popNum{
-        0%{ transform:scale(0.55); opacity:0.3; }
-        60%{ transform:scale(1.18); opacity:1; }
+        0%{ transform:scale(0.5); opacity:0.3; }
+        60%{ transform:scale(1.22); opacity:1; }
         100%{ transform:scale(1); }
-    }
-
-    .hand-section{
-        margin-top:6px;
     }
 
     .choices{
         display:flex;
-        gap:10px;
-        margin-bottom:16px;
+        gap:8px;
+        margin-bottom:10px;
     }
     .choice-btn{
         flex:1;
-        padding:16px 8px;
+        padding:14px 6px;
         border-radius:14px;
-        border:1px solid rgba(255,255,255,0.12);
-        background:rgba(255,255,255,0.04);
-        color:#f8fafc;
+        border:none;
+        color:#fff;
         cursor:pointer;
         text-align:center;
-        transition:all .25s;
-    }
-    .choice-btn .num{
-        display:block;
-        font-size:1.4rem;
+        font-size:1.15rem;
         font-weight:800;
+        box-shadow:0 8px 16px rgba(0,0,0,0.18);
+        transition:all .2s;
     }
-    .choice-btn .preview{
-        display:block;
-        font-size:0.72rem;
-        color:#94a3b8;
-        margin-top:4px;
-    }
-    .choice-btn:hover:not(:disabled){
-        transform:translateY(-3px);
-        border-color:var(--accent1);
-        background:rgba(56,189,248,0.1);
-    }
-    .choice-btn:active:not(:disabled){ transform:translateY(0); }
-    .choice-btn:disabled{
-        opacity:0.35;
-        cursor:not-allowed;
-    }
+    .choice-btn:nth-child(1){ background:linear-gradient(135deg, #38bdf8, #0ea5e9); }
+    .choice-btn:nth-child(2){ background:linear-gradient(135deg, #4ade80, #16a34a); }
+    .choice-btn:nth-child(3){ background:linear-gradient(135deg, #c084fc, #7c3aed); }
+    .choice-btn:hover:not(:disabled){ transform:translateY(-3px) scale(1.03); }
+    .choice-btn:active:not(:disabled){ transform:translateY(0) scale(0.96); }
+    .choice-btn:disabled{ opacity:0.35; filter:grayscale(0.5); cursor:not-allowed; }
 
-    .special-cards{
-        display:flex;
-        gap:8px;
-        flex-wrap:wrap;
-        justify-content:center;
-    }
-    .special-card{
-        min-width:76px;
-        padding:10px 8px;
-        border-radius:12px;
-        border:1px solid rgba(255,255,255,0.14);
-        background:rgba(255,255,255,0.05);
-        color:#f8fafc;
-        cursor:pointer;
-        text-align:center;
-        transition:all .22s;
-    }
-    .special-card .s-icon{ font-size:1.3rem; display:block; }
-    .special-card .s-label{
-        display:block;
-        font-size:0.82rem;
-        font-weight:800;
-        margin-top:2px;
-    }
-    .special-card .s-desc{
-        display:block;
-        font-size:0.62rem;
-        color:#94a3b8;
-        margin-top:3px;
-        line-height:1.3;
-    }
-    .special-card:hover:not(:disabled){
-        transform:translateY(-3px);
-        background:rgba(255,255,255,0.1);
-    }
-    .special-card:disabled{
-        opacity:0.32;
-        cursor:not-allowed;
-    }
-    .special-card.type-minus{ border-color:rgba(251,146,60,0.55); }
-    .special-card.type-minus .s-label{ color:#fb923c; }
-    .special-card.type-rest{ border-color:rgba(148,163,184,0.55); }
-    .special-card.type-rest .s-label{ color:#cbd5e1; }
-    .special-card.type-skip{ border-color:rgba(192,132,252,0.6); }
-    .special-card.type-skip .s-label{ color:#c084fc; }
-    .special-card.type-plus{ border-color:rgba(74,222,128,0.55); }
-    .special-card.type-plus .s-label{ color:#4ade80; }
-    .special-card.type-steal{ border-color:rgba(244,114,182,0.6); }
-    .special-card.type-steal .s-label{ color:#f472b6; }
-
-    .cpu-thinking{
-        text-align:center;
-        color:#f472b6;
-        font-size:0.88rem;
-        margin-top:14px;
-        min-height:1.2em;
-    }
-
+    .log-panel{ width:100%; max-width:440px; }
     .log{
-        margin-top:16px;
-        max-height:130px;
+        max-height:120px;
         overflow-y:auto;
         font-size:0.78rem;
-        color:#94a3b8;
-        border-top:1px solid rgba(255,255,255,0.08);
-        padding-top:10px;
+        color:#fff;
+        opacity:0.95;
         line-height:1.6;
+        background:rgba(0,0,0,0.18);
+        border-radius:14px;
+        padding:10px 12px;
     }
-    .log span.p{ color:var(--player-color); font-weight:700; }
-    .log span.c{ color:var(--cpu-color); font-weight:700; }
+    .log span.p{ color:#7dd3fc; font-weight:800; }
+    .log span.c{ color:#f9a8d4; font-weight:800; }
 
     .result-overlay{
         position:fixed;
         inset:0;
-        background:rgba(5,8,20,0.82);
+        background:rgba(30,10,50,0.72);
         display:none;
         align-items:center;
         justify-content:center;
-        z-index:50;
+        z-index:80;
         padding:20px;
     }
     .result-overlay.show{ display:flex; }
     .result-card{
-        background:linear-gradient(160deg, #1e1b4b, #0f172a);
-        border:1px solid rgba(255,255,255,0.14);
-        border-radius:22px;
+        background:#fff;
+        color:var(--panel-text);
+        border-radius:24px;
         padding:36px 30px;
         text-align:center;
-        max-width:380px;
+        max-width:360px;
         width:100%;
-        box-shadow:0 20px 60px rgba(0,0,0,0.5);
+        box-shadow:0 24px 60px rgba(0,0,0,0.4);
+        border:3px solid #fff;
     }
-    .result-emoji{ font-size:3rem; margin-bottom:10px; }
+    .result-emoji{ font-size:3.2rem; margin-bottom:10px; }
     .result-title{
         font-size:1.6rem;
         font-weight:800;
         margin-bottom:10px;
     }
-    .result-title.win{ color:#4ade80; }
+    .result-title.win{ color:var(--success); }
     .result-title.lose{ color:var(--danger); }
     .result-desc{
-        color:#cbd5e1;
+        color:#475569;
         font-size:0.92rem;
         margin-bottom:22px;
         line-height:1.6;
@@ -387,25 +385,49 @@
         padding:14px;
         border:none;
         border-radius:14px;
-        background:linear-gradient(135deg, var(--accent1), var(--accent2));
-        color:#0f172a;
-        font-weight:700;
+        background:linear-gradient(135deg, #0ea5e9, #8b5cf6);
+        color:#fff;
+        font-weight:800;
         font-size:1rem;
         cursor:pointer;
     }
     .result-btn:hover{ filter:brightness(1.08); }
 
-    .hidden{ display:none !important; }
-
-    .scoreboard{
-        display:flex;
-        justify-content:center;
-        gap:24px;
-        font-size:0.82rem;
-        color:#94a3b8;
-        margin-top:8px;
+    /* ===== エフェクト層 ===== */
+    .fx-layer{
+        position:fixed;
+        inset:0;
+        pointer-events:none;
+        overflow:hidden;
+        z-index:200;
     }
-    .scoreboard b{ color:#f8fafc; }
+    .fx-flash{
+        position:absolute;
+        inset:0;
+        background:rgba(239,68,68,0.5);
+        animation:flashOut .5s ease forwards;
+    }
+    @keyframes flashOut{ 0%{ opacity:1; } 100%{ opacity:0; } }
+    .confetti-piece{
+        position:absolute;
+        top:-20px;
+        width:9px;
+        height:14px;
+        border-radius:2px;
+        animation:confettiFall linear forwards;
+    }
+    @keyframes confettiFall{
+        0%{ transform:translateY(0) rotate(0deg); opacity:1; }
+        100%{ transform:translateY(112vh) rotate(720deg); opacity:0.85; }
+    }
+    .game-board.shake{ animation:boardShake .4s; }
+    @keyframes boardShake{
+        0%,100%{ transform:translate(0,0); }
+        20%{ transform:translate(-8px,4px); }
+        40%{ transform:translate(8px,-4px); }
+        60%{ transform:translate(-6px,3px); }
+        80%{ transform:translate(6px,-2px); }
+    }
 </style>
 </head>
 <body>
@@ -420,17 +442,24 @@
         <div class="rules">
             <p><b>ルール</b></p>
             <p>1から順番に数字を数えていくカードゲームです。自分の番になったら、手札のカードを1枚使います。</p>
-            <p><b>+1・+2・+3</b> のカードは必ず手札にあり、何度でも使えます。それとは別に、ゲーム開始時に <b>特殊効果カードが2枚</b> ランダムに配られます（1回使うとなくなります）。</p>
+            <p><b>+1・+2・+3</b> のカードは必ず手札にあり、何度でも使えます。それとは別に、<b>特殊効果カードを3枚</b> 持った状態でスタートし、<b>使うとすぐに新しいカードが補給される</b>ので何度でも使えます。</p>
             <ul class="card-list">
-                <li>➖ <b>マイナスカード（-1/-2/-3）</b>：今の数字を減らして仕切り直す</li>
+                <li>➖ <b>マイナス（-1/-2/-3）</b>：今の数字を減らして仕切り直す</li>
                 <li>💤 <b>休み</b>：数字を変えずに手番だけ相手に渡す（自分を守る）</li>
                 <li>⏭ <b>スキップ</b>：相手の番を1回飛ばし、続けて自分の番にする</li>
                 <li>🔥💥 <b>+5・+10</b>：一気に数字を進める大技</li>
-                <li>🕵️ <b>スティール</b>：相手の特殊カードを1枚奪う</li>
+                <li>🕵️ <b>スティール</b>：相手の特殊カードを1枚奪う（奪われた方には新しいカードが補給される）</li>
             </ul>
-            <p>そして、数字の <b style="color:#ff6b81;">「100」を言ってしまった人が負け（ドボン）</b> です！</p>
+            <p>相手の手札もすべて見えるので、駆け引きを楽しめます。そして数字の <b style="color:#ef4444;">「100」を言ってしまった人が負け（ドボン）</b> です！</p>
         </div>
         <div class="setup-row">
+            <div class="setup-group">
+                <label>対戦相手</label>
+                <div class="seg" id="mode-seg">
+                    <button data-val="cpu" class="active">CPU対戦</button>
+                    <button data-val="pvp">PvP（2人）</button>
+                </div>
+            </div>
             <div class="setup-group">
                 <label>先攻・後攻</label>
                 <div class="seg" id="first-seg">
@@ -438,7 +467,7 @@
                     <button data-val="cpu">CPUが先攻</button>
                 </div>
             </div>
-            <div class="setup-group">
+            <div class="setup-group" id="diff-group">
                 <label>CPUの強さ</label>
                 <div class="seg" id="diff-seg">
                     <button data-val="easy" class="active">かんたん</button>
@@ -448,41 +477,37 @@
         </div>
         <button class="start-btn" id="start-btn">ゲームスタート</button>
         <div class="scoreboard">
-            <div>あなたの勝ち: <b id="score-win">0</b></div>
-            <div>CPUの勝ち: <b id="score-lose">0</b></div>
+            <div><span id="score-label-a">あなたの勝ち</span>: <b id="score-a">0</b></div>
+            <div><span id="score-label-b">CPUの勝ち</span>: <b id="score-b">0</b></div>
         </div>
     </div>
 
-    <!-- ゲーム画面 -->
-    <div class="panel hidden" id="game-panel">
-        <div class="hands-row">
-            <div class="hand-title">CPUの手札</div>
-            <div class="card-backs" id="cpu-hand"></div>
+    <!-- ゲーム画面（正方形に近いボード） -->
+    <div class="game-board hidden" id="game-panel">
+        <div class="hand-panel top" id="top-hand-panel">
+            <div class="hand-title" id="top-hand-title">相手の手札</div>
+            <div class="mini-cards" id="top-cards"></div>
         </div>
 
-        <div class="status-row">
+        <div class="center-area">
             <div class="turn-indicator" id="turn-indicator">-</div>
-        </div>
-
-        <div class="current-number-wrap">
-            <div class="current-number-label">今の数字</div>
             <div class="current-number-circle" id="current-number-circle">
                 <div class="current-number-value" id="current-number-value">0</div>
             </div>
         </div>
 
-        <div class="hand-section">
-            <div class="hand-title">あなたの手札</div>
+        <div class="hand-panel bottom" id="bottom-hand-panel">
+            <div class="hand-title" id="bottom-hand-title">あなたの手札</div>
             <div class="choices" id="choices">
-                <button class="choice-btn" data-k="1"><span class="num">+1</span><span class="preview" id="prev-1"></span></button>
-                <button class="choice-btn" data-k="2"><span class="num">+2</span><span class="preview" id="prev-2"></span></button>
-                <button class="choice-btn" data-k="3"><span class="num">+3</span><span class="preview" id="prev-3"></span></button>
+                <button class="choice-btn" data-k="1">+1</button>
+                <button class="choice-btn" data-k="2">+2</button>
+                <button class="choice-btn" data-k="3">+3</button>
             </div>
-            <div class="special-cards" id="player-hand"></div>
+            <div class="mini-cards" id="bottom-cards"></div>
         </div>
+    </div>
 
-        <div class="cpu-thinking" id="cpu-thinking"></div>
-
+    <div class="log-panel">
         <div class="log" id="log"></div>
     </div>
 </div>
@@ -496,12 +521,15 @@
     </div>
 </div>
 
+<div class="fx-layer" id="fx-layer"></div>
+
 <script>
 (function(){
     "use strict";
 
     var TARGET = 100;
     var SAFE_LANDING = TARGET - 1; // 99 -- 相手に「100」を言わせるための着地目標
+    var HAND_SIZE = 3;
 
     // --- 特殊カードの定義 ---
     var CARD_DEFS = [
@@ -518,36 +546,42 @@
 
     var state = {
         current: 0,          // 最後に言われた数字
-        turn: 'player',      // 'player' or 'cpu'
+        turn: 'player',      // 'player' or 'cpu'（PvPでは 'cpu' = プレイヤー2 として扱う）
         firstPlayer: 'player',
         difficulty: 'easy',
+        mode: 'cpu',          // 'cpu' or 'pvp'
         gameOver: false,
         hands: { player: [], cpu: [] }
     };
 
-    var scoreWin = 0, scoreLose = 0;
+    var scores = { player: 0, cpu: 0 };
 
     // --- 要素取得 ---
     var setupPanel = document.getElementById('setup-panel');
     var gamePanel = document.getElementById('game-panel');
+    var modeSeg = document.getElementById('mode-seg');
     var firstSeg = document.getElementById('first-seg');
     var diffSeg = document.getElementById('diff-seg');
+    var diffGroup = document.getElementById('diff-group');
     var startBtn = document.getElementById('start-btn');
     var turnIndicator = document.getElementById('turn-indicator');
     var currentNumberValue = document.getElementById('current-number-value');
     var currentNumberCircle = document.getElementById('current-number-circle');
     var choicesBox = document.getElementById('choices');
-    var playerHandBox = document.getElementById('player-hand');
-    var cpuHandBox = document.getElementById('cpu-hand');
-    var cpuThinking = document.getElementById('cpu-thinking');
+    var topHandTitle = document.getElementById('top-hand-title');
+    var bottomHandTitle = document.getElementById('bottom-hand-title');
+    var bottomHandPanel = document.getElementById('bottom-hand-panel');
     var logBox = document.getElementById('log');
     var resultOverlay = document.getElementById('result-overlay');
     var resultEmoji = document.getElementById('result-emoji');
     var resultTitle = document.getElementById('result-title');
     var resultDesc = document.getElementById('result-desc');
     var resultBtn = document.getElementById('result-btn');
-    var scoreWinEl = document.getElementById('score-win');
-    var scoreLoseEl = document.getElementById('score-lose');
+    var scoreLabelA = document.getElementById('score-label-a');
+    var scoreLabelB = document.getElementById('score-label-b');
+    var scoreAEl = document.getElementById('score-a');
+    var scoreBEl = document.getElementById('score-b');
+    var fxLayer = document.getElementById('fx-layer');
 
     // --- セグメントボタンの選択処理 ---
     function setupSeg(segEl, onChange){
@@ -561,32 +595,74 @@
             onChange(btn.getAttribute('data-val'));
         });
     }
-    setupSeg(firstSeg, function(val){ state.firstPlayer = val; });
-    setupSeg(diffSeg, function(val){ state.difficulty = val; });
 
     function otherOf(who){ return who === 'player' ? 'cpu' : 'player'; }
-
-    function dealHand(){
-        var picks = [];
-        for(var i = 0; i < 2; i++){
-            var def = CARD_DEFS[Math.floor(Math.random() * CARD_DEFS.length)];
-            var card = {};
-            for(var key in def){ card[key] = def[key]; }
-            card.uid = 'card-' + (cardUidCounter++);
-            picks.push(card);
+    function isAI(role){ return state.mode === 'cpu' && role === 'cpu'; }
+    function roleName(role){
+        if(state.mode === 'pvp'){
+            return role === 'player' ? 'プレイヤー1' : 'プレイヤー2';
         }
+        return role === 'player' ? 'あなた' : 'CPU';
+    }
+
+    function updateScoreLabels(){
+        scoreLabelA.textContent = roleName('player') + 'の勝ち';
+        scoreLabelB.textContent = roleName('cpu') + 'の勝ち';
+    }
+
+    setupSeg(modeSeg, function(val){
+        state.mode = val;
+        diffGroup.classList.toggle('hidden', val === 'pvp');
+        var btns = firstSeg.querySelectorAll('button');
+        if(val === 'pvp'){
+            btns[0].textContent = 'プレイヤー1が先攻';
+            btns[1].textContent = 'プレイヤー2が先攻';
+        } else {
+            btns[0].textContent = '自分が先攻';
+            btns[1].textContent = 'CPUが先攻';
+        }
+        scores.player = 0;
+        scores.cpu = 0;
+        scoreAEl.textContent = 0;
+        scoreBEl.textContent = 0;
+        updateScoreLabels();
+    });
+    setupSeg(firstSeg, function(val){ state.firstPlayer = val; });
+    setupSeg(diffSeg, function(val){ state.difficulty = val; });
+    updateScoreLabels();
+
+    // --- カード生成 ---
+    function randomCardInstance(){
+        var def = CARD_DEFS[Math.floor(Math.random() * CARD_DEFS.length)];
+        var card = {};
+        for(var key in def){ card[key] = def[key]; }
+        card.uid = 'card-' + (cardUidCounter++);
+        return card;
+    }
+
+    function dealHand(n){
+        var picks = [];
+        for(var i = 0; i < n; i++){ picks.push(randomCardInstance()); }
         return picks;
     }
 
-    function removeCardFromHand(who, uid){
-        state.hands[who] = state.hands[who].filter(function(c){ return c.uid !== uid; });
+    // --- 使ったカードのスロットに新しいカードを補給する ---
+    function refillCard(who, uid){
+        var hand = state.hands[who];
+        for(var i = 0; i < hand.length; i++){
+            if(hand[i].uid === uid){
+                var fresh = randomCardInstance();
+                fresh.justDrawn = true;
+                hand[i] = fresh;
+                return;
+            }
+        }
     }
 
     function addLog(who, text){
         var cls = who === 'player' ? 'p' : 'c';
-        var name = who === 'player' ? 'あなた' : 'CPU';
         var line = document.createElement('div');
-        line.innerHTML = '<span class="' + cls + '">' + name + '</span>：' + text;
+        line.innerHTML = '<span class="' + cls + '">' + roleName(who) + '</span>：' + text;
         logBox.appendChild(line);
         logBox.scrollTop = logBox.scrollHeight;
     }
@@ -596,17 +672,31 @@
         return '「' + numbers[0] + '〜' + numbers[numbers.length - 1] + '」';
     }
 
-    function updateTurnIndicator(){
-        if(state.turn === 'player'){
-            turnIndicator.textContent = 'あなたの番です';
-            turnIndicator.className = 'turn-indicator player';
-        } else {
-            turnIndicator.textContent = 'CPUの番です';
-            turnIndicator.className = 'turn-indicator cpu';
-        }
+    // ===== エフェクト =====
+    function triggerShakeAndFlash(){
+        gamePanel.classList.remove('shake');
+        void gamePanel.offsetWidth;
+        gamePanel.classList.add('shake');
+        var flash = document.createElement('div');
+        flash.className = 'fx-flash';
+        fxLayer.appendChild(flash);
+        setTimeout(function(){ if(flash.remove) flash.remove(); }, 550);
     }
 
-    // --- 中央に表示する「今の数字」を更新（ポップアニメーション付き） ---
+    function triggerConfetti(){
+        var colors = ['#f97316', '#facc15', '#4ade80', '#38bdf8', '#818cf8', '#f472b6'];
+        for(var i = 0; i < 30; i++){
+            var p = document.createElement('div');
+            p.className = 'confetti-piece';
+            p.style.left = (Math.random() * 100) + '%';
+            p.style.background = colors[Math.floor(Math.random() * colors.length)];
+            p.style.animationDuration = (1.1 + Math.random() * 0.9) + 's';
+            p.style.animationDelay = (Math.random() * 0.3) + 's';
+            fxLayer.appendChild(p);
+        }
+        setTimeout(function(){ fxLayer.innerHTML = ''; }, 2200);
+    }
+
     function updateCurrentNumberDisplay(){
         currentNumberValue.textContent = state.current;
 
@@ -619,16 +709,23 @@
         currentNumberValue.classList.add('pop');
     }
 
+    function updateTurnIndicator(){
+        var active = state.turn;
+        turnIndicator.className = 'turn-indicator ' + (active === 'player' ? 'player' : 'cpu');
+        turnIndicator.textContent = isAI(active) ? (roleName(active) + 'が考え中…') : ('▶ ' + roleName(active) + ' のばん！');
+    }
+
     function updateChoicePreviews(){
-        for(var k = 1; k <= 3; k++){
+        Array.prototype.forEach.call(choicesBox.querySelectorAll('.choice-btn'), function(btn){
+            var k = parseInt(btn.getAttribute('data-k'), 10);
             var nums = [];
             for(var i = 1; i <= k; i++){
                 var n = state.current + i;
                 if(n > TARGET) break;
                 nums.push(n);
             }
-            document.getElementById('prev-' + k).textContent = nums.join('、');
-        }
+            btn.title = nums.join('、');
+        });
     }
 
     function setChoicesEnabled(enabled){
@@ -650,28 +747,51 @@
         }
     }
 
-    // --- 手札の描画 ---
-    function renderHands(){
-        playerHandBox.innerHTML = '';
-        state.hands.player.forEach(function(card){
+    // --- 手札1列分の描画（上段=相手：閲覧のみ／下段=手番側：操作可） ---
+    function renderCardRow(containerId, role, interactive){
+        var box = document.getElementById(containerId);
+        box.innerHTML = '';
+        state.hands[role].forEach(function(card){
             var btn = document.createElement('button');
-            btn.className = 'special-card type-' + card.type;
-            btn.disabled = !canPlayCard('player', card);
-            btn.innerHTML = '<span class="s-icon">' + card.icon + '</span>' +
-                             '<span class="s-label">' + card.label + '</span>' +
-                             '<span class="s-desc">' + card.desc + '</span>';
-            btn.addEventListener('click', function(c){
-                return function(){ playCard('player', c); };
-            }(card));
-            playerHandBox.appendChild(btn);
+            btn.className = 'mini-card type-' + card.type + (card.justDrawn ? ' card-fresh' : '');
+            btn.title = card.desc;
+            btn.disabled = !(interactive && canPlayCard(role, card));
+            btn.innerHTML = '<span class="mc-icon">' + card.icon + '</span><span class="mc-label">' + card.label + '</span>';
+            if(interactive){
+                btn.addEventListener('click', (function(c){ return function(){ playCard(role, c); }; })(card));
+            }
+            box.appendChild(btn);
+            card.justDrawn = false;
         });
+    }
 
-        cpuHandBox.innerHTML = '';
-        state.hands.cpu.forEach(function(){
-            var back = document.createElement('div');
-            back.className = 'card-back';
-            cpuHandBox.appendChild(back);
-        });
+    // --- 盤面全体の再描画 ---
+    function renderBoard(){
+        var active = state.turn;
+        var inactive = otherOf(active);
+
+        topHandTitle.textContent = roleName(inactive) + 'の手札';
+        bottomHandTitle.textContent = roleName(active) + 'の手札';
+
+        bottomHandPanel.classList.remove('role-player', 'role-cpu');
+        bottomHandPanel.classList.add(active === 'player' ? 'role-player' : 'role-cpu');
+
+        renderCardRow('top-cards', inactive, false);
+        renderCardRow('bottom-cards', active, !isAI(active));
+
+        setChoicesEnabled(!isAI(active) && !state.gameOver);
+        updateChoicePreviews();
+        updateTurnIndicator();
+    }
+
+    // --- 1つの行動が終わった後の共通処理（盤面更新＋必要ならCPUを起動） ---
+    function endOfAction(){
+        renderBoard();
+        if(state.gameOver) return;
+        if(isAI(state.turn)){
+            setChoicesEnabled(false);
+            setTimeout(function(){ cpuTakeTurn(); }, 550 + Math.random() * 500);
+        }
     }
 
     // --- 数字を進めるカード（基本の+1/+2/+3、特殊の+5/+10）の処理 ---
@@ -694,18 +814,20 @@
         state.current = numbers[numbers.length - 1];
         if(cardUid){
             addLog(who, 'カード「+' + k + '」を使って' + formatNumbers(numbers) + '！');
-            removeCardFromHand(who, cardUid);
+            refillCard(who, cardUid);
         } else {
             addLog(who, formatNumbers(numbers));
         }
         updateCurrentNumberDisplay();
 
         if(bust){
-            endGame(who === 'player' ? 'cpu' : 'player', who);
+            triggerShakeAndFlash();
+            endGame(otherOf(who), who);
             return;
         }
 
-        advanceTurn(who);
+        state.turn = otherOf(who);
+        endOfAction();
     }
 
     // --- 特殊カードの発動処理 ---
@@ -716,22 +838,25 @@
             case 'minus': {
                 var before = state.current;
                 state.current = Math.max(0, state.current - card.value);
-                removeCardFromHand(who, card.uid);
+                refillCard(who, card.uid);
                 updateCurrentNumberDisplay();
                 addLog(who, 'カード「' + card.label + '」を使用！ 数字が' + before + '→' + state.current + 'に戻った');
-                advanceTurn(who);
+                state.turn = otherOf(who);
+                endOfAction();
                 break;
             }
             case 'rest': {
-                removeCardFromHand(who, card.uid);
+                refillCard(who, card.uid);
                 addLog(who, 'カード「休み」を使用（数字はそのまま、手番だけ渡す）');
-                advanceTurn(who);
+                state.turn = otherOf(who);
+                endOfAction();
                 break;
             }
             case 'skip': {
-                removeCardFromHand(who, card.uid);
+                refillCard(who, card.uid);
                 addLog(who, 'カード「スキップ」を使用！ 相手の番を飛ばして連続ターン！');
-                repeatTurn(who);
+                // state.turn は変わらず、そのまま自分の番が続く
+                endOfAction();
                 break;
             }
             case 'plus': {
@@ -740,66 +865,33 @@
             }
             case 'steal': {
                 var target = otherOf(who);
-                if(state.hands[target].length === 0) return;
+                if(state.hands[target].length === 0){
+                    refillCard(who, card.uid);
+                    state.turn = otherOf(who);
+                    endOfAction();
+                    break;
+                }
                 var idx = Math.floor(Math.random() * state.hands[target].length);
                 var stolen = state.hands[target].splice(idx, 1)[0];
+                var replacement = randomCardInstance();
+                replacement.justDrawn = true;
+                state.hands[target].splice(idx, 0, replacement);
+                stolen.justDrawn = true;
                 state.hands[who].push(stolen);
-                removeCardFromHand(who, card.uid);
+                refillCard(who, card.uid);
                 addLog(who, 'カード「スティール」を使用！ 相手から「' + stolen.label + '」を奪った');
-                advanceTurn(who);
+                state.turn = otherOf(who);
+                endOfAction();
                 break;
             }
-        }
-    }
-
-    // --- 手番を相手に渡す ---
-    function advanceTurn(who){
-        state.turn = otherOf(who);
-        updateTurnIndicator();
-        updateChoicePreviews();
-        renderHands();
-
-        if(state.gameOver) return;
-
-        if(state.turn === 'cpu'){
-            setChoicesEnabled(false);
-            cpuThinking.textContent = 'CPUが考え中…';
-            var delay = 550 + Math.random() * 500;
-            setTimeout(function(){
-                cpuThinking.textContent = '';
-                cpuTakeTurn();
-            }, delay);
-        } else {
-            setChoicesEnabled(true);
-            cpuThinking.textContent = '';
-        }
-    }
-
-    // --- スキップカードで自分の番を継続する ---
-    function repeatTurn(who){
-        updateChoicePreviews();
-        renderHands();
-
-        if(state.gameOver) return;
-
-        if(who === 'cpu'){
-            setChoicesEnabled(false);
-            cpuThinking.textContent = 'CPUが連続ターン中…';
-            var delay = 550 + Math.random() * 500;
-            setTimeout(function(){
-                cpuThinking.textContent = '';
-                cpuTakeTurn();
-            }, delay);
-        } else {
-            setChoicesEnabled(true);
-            cpuThinking.textContent = '';
         }
     }
 
     // --- CPUの手を決めて実行する ---
     function cpuTakeTurn(){
         if(state.gameOver) return;
-        var hand = state.hands.cpu;
+        var aiRole = state.turn;
+        var hand = state.hands[aiRole];
 
         function findCard(type){
             for(var i = 0; i < hand.length; i++){ if(hand[i].type === type) return hand[i]; }
@@ -813,13 +905,13 @@
         }
 
         if(state.difficulty === 'easy'){
-            var playableCards = hand.filter(function(c){ return canPlayCard('cpu', c); });
+            var playableCards = hand.filter(function(c){ return canPlayCard(aiRole, c); });
             if(playableCards.length > 0 && Math.random() < 0.25){
-                playCard('cpu', playableCards[Math.floor(Math.random() * playableCards.length)]);
+                playCard(aiRole, playableCards[Math.floor(Math.random() * playableCards.length)]);
                 return;
             }
             var maxK = Math.min(3, TARGET - state.current);
-            sayNumbers('cpu', 1 + Math.floor(Math.random() * maxK));
+            sayNumbers(aiRole, 1 + Math.floor(Math.random() * maxK));
             return;
         }
 
@@ -829,85 +921,68 @@
 
         if(forced){
             var rest = findCard('rest');
-            if(rest){ playCard('cpu', rest); return; }
+            if(rest){ playCard(aiRole, rest); return; }
             var minus = bestMinus();
-            if(minus){ playCard('cpu', minus); return; }
-            sayNumbers('cpu', 1);
+            if(minus){ playCard(aiRole, minus); return; }
+            sayNumbers(aiRole, 1);
             return;
         }
 
         var mod = remain % 4;
 
         if(remain > 0 && mod === 0){
-            // 不利な局面：数字を進めずにやり過ごし、相手に不利な局面を押し付ける
             var rest2 = findCard('rest');
-            if(rest2){ playCard('cpu', rest2); return; }
+            if(rest2){ playCard(aiRole, rest2); return; }
             var steal = findCard('steal');
-            if(steal && state.hands.player.length > 0){ playCard('cpu', steal); return; }
-            sayNumbers('cpu', 1);
+            if(steal && state.hands[otherOf(aiRole)].length > 0){ playCard(aiRole, steal); return; }
+            sayNumbers(aiRole, 1);
             return;
         }
 
         var idealK = mod === 0 ? 1 : mod;
 
-        // 有利な局面：カードでちょうど99に届くなら即決着を狙う
         var winCard = hand.find(function(c){ return c.type === 'plus' && c.value === remain; });
-        if(winCard){ playCard('cpu', winCard); return; }
+        if(winCard){ playCard(aiRole, winCard); return; }
 
-        // まだ序盤〜中盤で余裕があるならスキップで連続ターンを稼ぐ
         var skipCard = findCard('skip');
-        if(skipCard && remain > 8){ playCard('cpu', skipCard); return; }
+        if(skipCard && remain > 8){ playCard(aiRole, skipCard); return; }
 
-        sayNumbers('cpu', idealK);
+        sayNumbers(aiRole, idealK);
     }
 
     function endGame(winner, loser){
         state.gameOver = true;
         setChoicesEnabled(false);
-        cpuThinking.textContent = '';
 
-        if(winner === 'player'){
-            scoreWin++;
-            resultEmoji.textContent = '🎉';
-            resultTitle.textContent = 'あなたの勝ち！';
-            resultTitle.className = 'result-title win';
-            resultDesc.textContent = 'CPUが「100」を言ってドボンしました。お見事です！';
-        } else {
-            scoreLose++;
-            resultEmoji.textContent = '💥';
-            resultTitle.textContent = 'ドボン…あなたの負け';
-            resultTitle.className = 'result-title lose';
-            resultDesc.textContent = '「100」を言ってしまいました。カードの使いどころを見極めましょう！';
-        }
-        scoreWinEl.textContent = scoreWin;
-        scoreLoseEl.textContent = scoreLose;
+        scores[winner] = (scores[winner] || 0) + 1;
+        scoreAEl.textContent = scores.player;
+        scoreBEl.textContent = scores.cpu;
+
+        resultEmoji.textContent = '🎉';
+        resultTitle.textContent = roleName(winner) + 'の勝ち！';
+        resultTitle.className = 'result-title win';
+        resultDesc.textContent = roleName(loser) + 'が「100」を言ってドボンしました！';
+
         resultOverlay.classList.add('show');
+        triggerConfetti();
     }
 
     function startGame(){
         state.current = 0;
         state.gameOver = false;
         state.turn = state.firstPlayer;
-        state.hands.player = dealHand();
-        state.hands.cpu = dealHand();
+        state.hands.player = dealHand(HAND_SIZE);
+        state.hands.cpu = dealHand(HAND_SIZE);
         logBox.innerHTML = '';
-        updateTurnIndicator();
         updateCurrentNumberDisplay();
-        updateChoicePreviews();
-        renderHands();
         setupPanel.classList.add('hidden');
         gamePanel.classList.remove('hidden');
         resultOverlay.classList.remove('show');
+        renderBoard();
 
-        if(state.turn === 'cpu'){
+        if(isAI(state.turn)){
             setChoicesEnabled(false);
-            cpuThinking.textContent = 'CPUが考え中…';
-            setTimeout(function(){
-                cpuThinking.textContent = '';
-                cpuTakeTurn();
-            }, 700);
-        } else {
-            setChoicesEnabled(true);
+            setTimeout(function(){ cpuTakeTurn(); }, 700);
         }
     }
 
@@ -917,13 +992,14 @@
         var btn = e.target.closest('.choice-btn');
         if(!btn || btn.disabled) return;
         var k = parseInt(btn.getAttribute('data-k'), 10);
-        sayNumbers('player', k);
+        sayNumbers(state.turn, k);
     });
 
     resultBtn.addEventListener('click', function(){
         resultOverlay.classList.remove('show');
         setupPanel.classList.remove('hidden');
         gamePanel.classList.add('hidden');
+        updateScoreLabels();
     });
 
 })();
