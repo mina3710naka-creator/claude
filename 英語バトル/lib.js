@@ -136,7 +136,8 @@
     'grab', 'slip', 'skip', 'step', 'tap', 'pin', 'stir', 'ban', 'beg', 'nod',
     'pat', 'rub', 'tag', 'wet', 'spin', 'grin', 'knit', 'admit', 'permit',
     'occur', 'prefer', 'refer', 'submit', 'regret', 'control', 'equip',
-    'transfer', 'commit', 'omit', 'plot', 'scan', 'trim', 'wed', 'clap'
+    'transfer', 'commit', 'omit', 'plot', 'scan', 'trim', 'wed', 'clap',
+    'cut', 'get', 'run', 'swim', 'sit', 'begin', 'put', 'forget', 'win', 'hit', 'forbid', 'shrug'
   ].forEach(function (w) { DOUBLE_CONSONANT_VERBS[w] = true; });
 
   var NO_E_DROP_ING = { see: true, agree: true, free: true, flee: true, dye: true, hoe: true, canoe: true, tiptoe: true, shoe: true, be: true };
