@@ -138,6 +138,11 @@
     var dictForm = (dictFormRaw || '').split('、')[0];
     return conjugateVerb(dictForm).plain;
   }
+  /* ～たい形 (願望): 食べたい／飲みたい／したい／来たい (ます形の「ます」を「たい」に置き換える) */
+  function taiForm(dictFormRaw) {
+    var dictForm = (dictFormRaw || '').split('、')[0];
+    return conjugateVerb(dictForm).masu.replace(/ます$/, 'たい');
+  }
   function dictOnly(dictFormRaw) {
     return (dictFormRaw || '').split('、')[0];
   }
@@ -207,6 +212,7 @@
     verbForm: verbForm,
     teForm: teForm,
     taForm: taForm,
+    taiForm: taiForm,
     naiForm: naiForm,
     passiveDict: passiveDict,
     passivePolite: passivePolite,

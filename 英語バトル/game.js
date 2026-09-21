@@ -7,7 +7,7 @@
   var L = window.EigoLib;
   var JL = window.JaLib;
   var WORDS = window.EigoWords;
-  var UNITS = window.EigoUnits;
+  var QUESTIONS = window.EigoQuestions;
   var READING = window.EigoReading;
 
   /* ---------------- ユーティリティ ---------------- */
@@ -130,7 +130,9 @@
     wrap.appendChild(grid);
 
     var footer = el('div', 'home-footer');
-    footer.innerHTML = '文法ユニット ' + UNITS.allUnits().length + '種 × 肯定・否定・疑問 × 主語バリエーションで、理論上2000通り以上の文を自動生成します。';
+    var unitCount = {};
+    QUESTIONS.forEach(function (q) { unitCount[q.unitId] = 1; });
+    footer.innerHTML = '文法ユニット ' + Object.keys(unitCount).length + '種、厳選・検証済みの文法問題を' + QUESTIONS.length + '問収録しています。';
     wrap.appendChild(footer);
     return wrap;
   }
@@ -203,31 +205,47 @@
     render(wrap);
   }
 
-  /* ================= クイズ開始 ================= */
-  function makeGrammarItem(mode, level) {
-    var filter = level ? { level: level } : null;
-    var q = UNITS.generate(filter);
-    if (mode === 'fill') return grammarToFillBlank(q);
-    if (mode === 'choice') return grammarToChoice(q);
-    if (mode === 'compose') return grammarToCompose(q);
-    if (mode === 'jtranslate') return grammarToTranslateJa(q);
-    if (mode === 'etranslate') return grammarToCompose(q);
+  /* ================= クイズ開始 =================
+     文法問題は questions.js に事前生成・検証済みの固定データとして
+     持たせてあり、プレイ中に単語をランダムに組み合わせて文を作ることはしない。
+     ここではその固定プールから出題形式(穴埋め/選択/英作文/和訳)に整形するだけ。 */
+  function applyKind(kind, q) {
+    if (kind === 'fill') return grammarToFillBlank(q);
+    if (kind === 'choice') return grammarToChoice(q);
+    if (kind === 'compose') return grammarToCompose(q);
+    if (kind === 'jtranslate') return grammarToTranslateJa(q);
+    if (kind === 'etranslate') return grammarToCompose(q);
     return grammarToFillBlank(q);
   }
-  function makeMixItem(level) {
-    var kinds = ['word', 'fill', 'choice', 'compose', 'jtranslate', 'etranslate'];
-    var k = pick(kinds);
-    if (k === 'word') return generateWordQuestion();
-    return makeGrammarItem(k, level);
+  function questionPool(level) {
+    var pool = level ? QUESTIONS.filter(function (q) { return q.level === level; }) : QUESTIONS;
+    return pool.length ? pool : QUESTIONS;
+  }
+  /* 同じ問題プールから count 問選ぶ。プールが十分あれば重複なしで選ぶ。 */
+  function pickQuestions(level, count) {
+    var pool = questionPool(level);
+    var picked = pickN(pool, Math.min(count, pool.length));
+    while (picked.length < count) picked.push(pick(pool));
+    return picked;
   }
 
   function startQuiz(mode, level, count) {
     STATE.total = count; STATE.index = 0; STATE.score = 0; STATE.streak = 0; STATE.bestStreakSession = 0; STATE.wrongList = [];
     STATE.items = [];
-    for (var i = 0; i < count; i++) {
-      if (mode === 'word') STATE.items.push(generateWordQuestion());
-      else if (mode === 'mix') STATE.items.push(makeMixItem(level));
-      else STATE.items.push(makeGrammarItem(mode, level));
+    if (mode === 'word') {
+      for (var i = 0; i < count; i++) STATE.items.push(generateWordQuestion());
+    } else if (mode === 'mix') {
+      var kinds = ['word', 'fill', 'choice', 'compose', 'jtranslate', 'etranslate'];
+      var grammarQueue = shuffle(questionPool(level));
+      var gi = 0;
+      for (var j = 0; j < count; j++) {
+        var k = pick(kinds);
+        if (k === 'word') { STATE.items.push(generateWordQuestion()); continue; }
+        var q = grammarQueue[gi % grammarQueue.length]; gi++;
+        STATE.items.push(applyKind(k, q));
+      }
+    } else {
+      STATE.items = pickQuestions(level, count).map(function (q) { return applyKind(mode, q); });
     }
     showQuestion();
   }
