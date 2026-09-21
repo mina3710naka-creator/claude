@@ -49,8 +49,10 @@
   .btn.toggle.active{ background:linear-gradient(135deg,#0ea5e9,#6366f1); border-color:transparent; }
 
   .mode-card{ text-align:left; width:100%; padding:18px; margin-bottom:12px; cursor:pointer; }
-  .mode-card h3{ margin:0 0 6px; font-size:1.05rem; }
+  .mode-card h3{ margin:0 0 6px; font-size:1.05rem; display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
   .mode-card p{ margin:0; color:var(--sub); font-size:.82rem; line-height:1.5; }
+  .mode-card.featured{ border-color:rgba(74,222,128,.5); background:rgba(74,222,128,.06); }
+  .badge-new{ font-size:.62rem; font-weight:700; padding:2px 8px; border-radius:999px; background:linear-gradient(135deg,#4ade80,#22c55e); color:#052e16; letter-spacing:.02em; }
 
   .row{ display:flex; gap:10px; }
   .col{ flex:1; min-width:0; }
@@ -197,6 +199,13 @@
   .token .tbadge{ font-size:.55rem; padding:1px 4px; border-radius:6px; background:rgba(0,0,0,.35); color:#f1f5f9; }
   .faceTarget{ border:2px dashed rgba(255,255,255,.18); border-radius:12px; padding:8px 10px; text-align:center; margin-bottom:6px; font-size:.8rem; }
   .faceTarget.targetable{ border-color:#f43f5e; cursor:pointer; animation:pulseTarget 1s infinite; }
+  .activeSlot-empty{ min-height:70px; display:flex; align-items:center; justify-content:center; color:var(--sub); font-size:.78rem; border:2px dashed rgba(255,255,255,.15); border-radius:12px; margin-bottom:8px; }
+  .activeToken{ width:100%; max-width:230px; margin:0 auto 8px; min-height:112px; }
+  .activeLabel{ position:absolute; top:-9px; left:10px; background:#0f172a; color:#fbbf24; font-size:.55rem; font-weight:800; padding:2px 8px; border-radius:6px; letter-spacing:.06em; border:1px solid rgba(255,255,255,.2); }
+  .benchRow{ display:flex; gap:8px; flex-wrap:wrap; margin-bottom:6px; justify-content:center; }
+  .benchToken{ width:76px; min-height:84px; }
+  .benchEmpty{ color:var(--sub); font-size:.72rem; padding:8px; text-align:center; width:100%; }
+  .stepGuide{ font-size:.68rem; color:var(--sub); text-align:center; margin-bottom:10px; padding:7px; background:rgba(255,255,255,.03); border-radius:8px; }
   .deckPresetCard{ padding:12px; border-radius:12px; border:2px solid rgba(255,255,255,.1); cursor:pointer; margin-bottom:8px; }
   .deckPresetCard.active{ border-color:#38bdf8; background:rgba(56,189,248,.1); }
   .deckPresetCard h4{ margin:0 0 4px; font-size:.9rem; }
@@ -266,7 +275,7 @@
       <p><b>要塞崩し戦のコツ：</b>盾には弱点属性（酸・アルカリ・触媒・強力な酸化剤）があります。図鑑で弱点属性を確認し、一致する式をぶつけると一撃で突破できます。外れると効果はごくわずかです。</p>
       <p><b>ローカル対人戦：</b>同じ端末を回して遊びます。ターンが変わるときに「交代してください」の画面が挟まるので、次の人に渡してからタップして手札を確認しましょう。</p>
       <p><b>設定：</b>⚙設定から、原子の腕（結合価）の表示・手札枚数・CPUの強さ・アニメーション速度・効果音のオンオフを変更できます。</p>
-      <p><b>🎴進化バトル（TCG式）：</b>デッキを選んでスタート。手札の原子カードを場に出し、2枚以上選んで「合体」させると図鑑の化学式どおりに分子へ進化します（可燃性の反応には🔥熱エネルギー、酸化剤の反応には⚡電気エネルギーを場のカードに付けておく必要がある場合があります）。⚔攻撃モードで進化させたカードを選び、相手のカード（いなければライフ）に自由に攻撃できます。🧪硫酸で相手の金属系カードを溶かす、⚡電気分解で相手の強い分子を原子に戻す、⚖中和で酸・塩基カードを無力化するなど特殊カードも駆使しましょう。ライフ20を先に0にすれば勝利です。</p>
+      <p><b>🎴進化バトル（TCG式・ポケモンカード風）：</b>デッキを選んでスタート。原子カードを場に出すと、最初の1枚が「バトル場（ACTIVE）」、それ以降は「ベンチ」に並びます。攻撃・被弾できるのはバトル場のカードだけです。バトル場とベンチから2枚以上選んで「合体」させると、図鑑の化学式どおりに分子へ進化（ATK・HPが大幅アップ）。すでに進化したカード同士をさらに合体させれば、もっと大きな分子にも進化できます。攻撃にはバトル場のカードにエネルギーが1つ必要（可燃性の反応には🔥熱、酸化剤の反応には⚡電気が必須）。🧪硫酸で相手のカードを溶かす、⚡電気分解で分子を原子に戻す、⚖中和で酸・塩基カードを破壊するなど特殊カードも駆使しましょう。バトル場のカードが倒れるとベンチから自動で交代し、相手の場にカードが1枚もいなくなれば勝利です。</p>
     </div>
   </div>
 </div>
@@ -421,6 +430,13 @@ const RECIPES = [
     desc:'トリニトロトルエン(TNT)。強力な炸薬。爆風の反動が使用者にも届く。' },
 ];
 
+function compKey(comp){ return Object.keys(comp).sort().map(k=>k+':'+comp[k]).join(','); }
+const EASY_COMPS = [
+  {H:2,O:1},{O:2},{C:1,O:2},{C:1,O:1},{C:1,H:4},{H:1,Cl:1},{Na:1,O:1,H:1},
+  {N:1,H:3},{Na:1,Cl:1},{Cl:2},{N:2},{H:2,O:2},{Ca:1,Cl:2},{C:2,H:6,O:1},
+];
+const RECIPES_EASY = RECIPES.filter(r=>EASY_COMPS.some(c=>compKey(c)===compKey(r.comp)));
+
 const WEAKNESS_LABEL = { acid:'酸', base:'アルカリ', catalyst:'触媒', oxidizer:'強力な酸化剤' };
 const CATEGORY_LABEL = {
   stable:'安定', water:'水', gas:'気体', oxidizer:'酸化剤', toxic:'毒性', organic:'有機物',
@@ -525,10 +541,10 @@ function drawHand(n){
   for(let i=0;i<n;i++) arr.push({ id:'c'+(cardSeq++), el:weightedAtom(), qty:randomQty() });
   return arr;
 }
-function matchRecipe(selComp){
+function matchRecipe(selComp, pool){
   const selKeys = Object.keys(selComp).filter(k=>selComp[k]>0);
   if(selKeys.length===0) return null;
-  for(const r of RECIPES){
+  for(const r of (pool||RECIPES)){
     const rKeys = Object.keys(r.comp);
     if(rKeys.length!==selKeys.length) continue;
     if(!rKeys.every(k=>selKeys.includes(k))) continue;
@@ -541,8 +557,9 @@ function pick(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
 function shuffle(arr){ const a=arr.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
 
 /* ===================== ファイター（HP型 / 要塞型） ===================== */
-function makeHpFighter(name, control){
-  return { type:'hp', control, name, hp:100, maxHp:100, shield:0, poison:null, paralyzeTurns:0, buff:null, redraws:2 };
+function makeHpFighter(name, control, hp){
+  hp = hp || 100;
+  return { type:'hp', control, name, hp, maxHp:hp, shield:0, poison:null, paralyzeTurns:0, buff:null, redraws:2 };
 }
 function makeFortressFighter(name, control){
   const shields = shuffle(SHIELD_POOL).slice(0,3).map(s=>({...s, curHp:s.hp, broken:false}));
@@ -555,8 +572,12 @@ let G = null;
 let T = null; // TCGモード（進化バトル）の状態
 
 function startGame(battleMode, vsMode){
+  const easyHp = 60;
   let fA, fB;
-  if(vsMode==='cpu'){
+  if(battleMode==='easy'){
+    fA = makeHpFighter(vsMode==='pvp'?'プレイヤー1':'あなた','human', easyHp);
+    fB = vsMode==='cpu' ? makeHpFighter('相手','cpu', easyHp) : makeHpFighter('プレイヤー2','human', easyHp);
+  } else if(vsMode==='cpu'){
     fA = makeHpFighter('あなた','human');
     fB = battleMode==='hp' ? makeHpFighter('相手','cpu') : makeFortressFighter('敵の要塞','cpu');
   } else {
@@ -565,10 +586,14 @@ function startGame(battleMode, vsMode){
   }
   G = {
     battleMode, vsMode, fighters:[fA,fB], turnIndex:0,
+    recipePool: battleMode==='easy' ? RECIPES_EASY : RECIPES,
     hand: drawHand(SETTINGS.handSize), selected:new Set(),
     log: [], turnBusy:false, over:false, result:null, screen:'battle', handoffFor:null,
   };
-  addLog('sys', battleMode==='hp' ? '化学式アタック戦、開始！ 相手のHPをゼロにしよう。' : '要塞崩し戦、開始！ 盾の弱点を突いてコアを破壊しよう。');
+  const introText = battleMode==='easy'
+    ? 'かんたん対戦、開始！ よく知られた身近な物質だけで戦います。相手のHPをゼロにしよう。'
+    : (battleMode==='hp' ? '化学式アタック戦、開始！ 相手のHPをゼロにしよう。' : '要塞崩し戦、開始！ 盾の弱点を突いてコアを破壊しよう。');
+  addLog('sys', introText);
   document.getElementById('btnBack').style.visibility='visible';
   render();
 }
@@ -756,7 +781,7 @@ function resolveAction(attacker, defender, recipe){
 function playerUseSelection(){
   if(G.turnBusy || G.over) return;
   const comp = currentSelectionComp();
-  const recipe = matchRecipe(comp);
+  const recipe = matchRecipe(comp, G.recipePool);
   if(!recipe) return;
   G.turnBusy = true;
   resolveAction(cur(), opp(), recipe);
@@ -866,14 +891,15 @@ function cpuTakeTurn(fighter){
   const target = opp();
   const diff = SETTINGS.cpuDifficulty;
   let choice;
+  const pool = G.recipePool || RECIPES;
   const lowHp = fighter.type==='hp' && fighter.hp < fighter.maxHp*0.3;
-  const supportRecipes = RECIPES.filter(r=>r.selfHeal || r.selfShield);
-  const allAttack = RECIPES.filter(r=>!r.selfHeal && !r.selfShield && !r.buffSelf);
+  const supportRecipes = pool.filter(r=>r.selfHeal || r.selfShield);
+  const allAttack = pool.filter(r=>!r.selfHeal && !r.selfShield && !r.buffSelf);
   const normalAttack = allAttack.filter(r=>!(r.categories||[]).includes('explosive'));
   const explosiveAttack = allAttack.filter(r=>(r.categories||[]).includes('explosive'));
 
   if(diff==='easy'){
-    choice = pick(RECIPES.filter(r=>!(r.categories||[]).includes('explosive')));
+    choice = pick(pool.filter(r=>!(r.categories||[]).includes('explosive')));
   } else if(diff==='hard'){
     if(lowHp && Math.random()<0.6 && supportRecipes.length){
       choice = pick(supportRecipes);
@@ -890,7 +916,7 @@ function cpuTakeTurn(fighter){
       choice = pick(normalAttack.length?normalAttack:allAttack);
     }
   }
-  if(!choice) choice = pick(RECIPES.filter(r=>!(r.categories||[]).includes('explosive')));
+  if(!choice) choice = pick(pool.filter(r=>!(r.categories||[]).includes('explosive')));
 
   resolveAction(fighter, target, choice);
   flashPanels();
@@ -932,6 +958,10 @@ function renderTitle(){
       <button class="btn toggle ${titleOpponent==='pvp'?'active':''}" onclick="setTitleOpponent('pvp')">🧑‍🤝‍🧑 ローカル対人 2P</button>
     </div>
   </div>
+  <div class="panel mode-card featured" onclick="startGame('easy','${titleOpponent}')">
+    <h3>🔰 かんたん対戦 <span class="badge-new">はじめての方はこちら</span></h3>
+    <p>水・二酸化炭素・食塩など、誰でも知ってる身近な物質だけで戦う入門モード。化学が苦手でも大丈夫、直感的にすぐ遊べます。</p>
+  </div>
   <div class="panel mode-card" onclick="startGame('hp','${titleOpponent}')">
     <h3>⚔️ HP制：化学式アタック戦</h3>
     <p>手札の原子で化学式を組み立て、HPを削り合う。危険な物質は毒や麻痺を、安定した物質は回復やシールドをもたらす。</p>
@@ -942,7 +972,7 @@ function renderTitle(){
   </div>
   <div class="panel mode-card" onclick="startTcgSetup('${titleOpponent}')">
     <h3>🎴 進化バトル（TCG式）</h3>
-    <p>デッキを組んで原子を引き、場に出して合体させ分子へ進化。育てたカードで自由に攻撃し、熱・電気エネルギーや、硫酸で溶かす／電気分解で分解する／中和するなどの特殊カードも駆使して戦う本格カードバトル。</p>
+    <p>ポケモンカード風の本格カードバトル。デッキを組んで原子を引き、バトル場とベンチに展開して合体させ分子へ進化。エネルギーを付けたバトル場のカードで1体攻撃し、硫酸で溶かす／電気分解で分解する／中和するなどの特殊カードも駆使して戦う。</p>
   </div>
   <div class="panel">
     <div class="hint">💡 原子カードを選ぶと下の欄に組成が表示されます。図鑑にある化学式と原子の数がぴったり一致すれば「発動」できます。困ったら❓遊び方、⚙設定もチェック！</div>
@@ -997,7 +1027,7 @@ function renderBattle(){
   const attacker = cur();
   const defender = opp();
   const comp = currentSelectionComp();
-  const recipe = matchRecipe(comp);
+  const recipe = matchRecipe(comp, G.recipePool);
   const compKeys = Object.keys(comp).filter(k=>comp[k]>0);
 
   let turnLabel;
@@ -1186,7 +1216,7 @@ function setSetting(key,val){
 /* ===================== TCGモード（進化バトル）データ ===================== */
 const METAL_SET = new Set(['Na','K','Ca','Mg','Al','Cu','Zn','Ag','Ba']);
 const SPELLS = {
-  sulfuric:     { name:'硫酸',     icon:'🧪', desc:'相手の金属系カードを1枚、溶かして破壊する。', targetSide:'opponent' },
+  sulfuric:     { name:'硫酸',     icon:'🧪', desc:'相手のバトル場かベンチの金属系カードを1枚、溶かして破壊する。', targetSide:'opponent' },
   electrolysis: { name:'電気分解', icon:'⚡', desc:'分子カードを1枚選び、元の原子カードへ分解する（対象の場に原子が戻る）。', targetSide:'any' },
   neutralize:   { name:'中和',     icon:'⚖', desc:'相手の酸・塩基カードを1枚、中和して破壊する。', targetSide:'opponent' },
   catalyst:     { name:'触媒',     icon:'🌀', desc:'このターン、合体を追加で1回でき、エネルギー条件も無視できる。', targetSide:'none' },
@@ -1199,10 +1229,16 @@ const DECK_PRESETS = {
   metal:   { name:'金属デッキ',     desc:'金属元素と塩・酸化物で守りを固める。相手の硫酸には要注意。', atoms:{Na:3,K:2,Ca:2,Mg:2,Al:2,Cu:2,Zn:2,Ag:1,Ba:1,Cl:2,O:1} },
   toxic:   { name:'毒ガスデッキ',   desc:'Cl・N・S・Br・Fで毒ガスを量産し、じわじわ削る。', atoms:{Cl:3,N:3,S:3,Br:2,F:2,H:3,C:2,O:2} },
 };
+function tcgRandomQty(){
+  const r = Math.random();
+  if(r<0.5) return 1;
+  if(r<0.8) return 2;
+  return 3;
+}
 function buildTcgDeck(presetId){
   const preset = DECK_PRESETS[presetId] || DECK_PRESETS.balance;
   const cards = [];
-  Object.keys(preset.atoms).forEach(el=>{ for(let i=0;i<preset.atoms[el];i++) cards.push({kind:'atom', el}); });
+  Object.keys(preset.atoms).forEach(el=>{ for(let i=0;i<preset.atoms[el];i++) cards.push({kind:'atom', el, qty:tcgRandomQty()}); });
   for(let i=0;i<3;i++) cards.push({kind:'energy', energy:'heat'});
   for(let i=0;i<3;i++) cards.push({kind:'energy', energy:'electric'});
   cards.push({kind:'spell', spell:'sulfuric'});
@@ -1225,29 +1261,50 @@ function isAcidBaseToken(tok){
   if(tok.isAtom) return false;
   return (tok.recipe.categories||[]).some(c=>['acid','base'].includes(c));
 }
-function tokenName(tok){ return tok.isAtom ? (ATOMS[tok.el].name+'('+tok.el+')') : formulaHTML(tok.comp); }
+function tokenName(tok){ return tok.isAtom ? (ATOMS[tok.el].name+(tok.qty>1?' ×'+tok.qty:'')) : formulaHTML(tok.comp); }
 
 /* ===================== TCGモード：トークン／プレイヤー生成 ===================== */
 let tokenSeq = 0;
-function makeAtomToken(el){
+function makeAtomToken(el, qty){
+  qty = qty||1;
   const a = ATOMS[el];
-  const atk = a.valence*4;
-  const hp = 20 + a.valence*6;
-  return { uid:'t'+(tokenSeq++), isAtom:true, el, recipe:null, comp:{[el]:1}, atk, hp, maxHp:hp, energyHeat:0, energyElectric:0, sick:true, attackedThisTurn:false, status:null };
+  const atk = a.valence*4 + (qty-1)*3;
+  const hp = 20 + a.valence*6 + (qty-1)*8;
+  return { uid:'t'+(tokenSeq++), isAtom:true, el, qty, recipe:null, comp:{[el]:qty}, atk, hp, maxHp:hp, energyHeat:0, energyElectric:0, sick:true, attackedThisTurn:false, status:null };
 }
 function makeMoleculeToken(recipe, energyHeat, energyElectric){
   const base = recipe.power>0 ? recipe.power : 12;
   const hp = Math.round(base*1.5)+40;
-  return { uid:'t'+(tokenSeq++), isAtom:false, el:null, recipe, comp:recipe.comp, atk:base, hp, maxHp:hp, energyHeat:energyHeat||0, energyElectric:energyElectric||0, sick:true, attackedThisTurn:false, status:null };
+  return { uid:'t'+(tokenSeq++), isAtom:false, el:null, qty:1, recipe, comp:recipe.comp, atk:base, hp, maxHp:hp, energyHeat:energyHeat||0, energyElectric:energyElectric||0, sick:true, attackedThisTurn:false, status:null };
 }
 function makeTcgPlayer(name, control, presetId){
   const deck = buildTcgDeck(presetId);
   const hand = deck.splice(0,5);
-  return { name, control, deck, hand, field:[], life:20, energyUsed:false, spellUsed:false, combinesUsed:0, catalystActive:false, selected:new Set() };
+  return { name, control, deck, hand, active:null, bench:[], energyUsed:false, spellUsed:false, combinesUsed:0, catalystActive:false, retreatUsed:false, selected:new Set() };
 }
 function tcgCur(){ return T.players[T.turnIndex]; }
 function tcgOpp(){ return T.players[1-T.turnIndex]; }
 function tcgLog(kind,text){ T.log.push({kind,text}); if(T.log.length>60) T.log.shift(); }
+function tcgBoardCards(player){ return player.active ? [player.active].concat(player.bench) : player.bench.slice(); }
+function tcgFindCard(player, uid){ return tcgBoardCards(player).find(t=>t.uid===uid); }
+function tcgRemoveCard(player, uid){
+  if(player.active && player.active.uid===uid){ player.active=null; }
+  else { player.bench = player.bench.filter(t=>t.uid!==uid); }
+}
+function tcgPlaceCard(player, token){
+  if(!player.active){ player.active=token; return true; }
+  if(player.bench.length<4){ player.bench.push(token); return true; }
+  return false;
+}
+function tcgEnsureActive(player){
+  if(!player.active && player.bench.length>0){
+    const best = player.bench.reduce((a,b)=> b.hp>a.hp?b:a);
+    player.bench = player.bench.filter(t=>t.uid!==best.uid);
+    player.active = best;
+    tcgLog('sys', tokenName(best)+'がバトル場に出た！');
+  }
+  return !!player.active;
+}
 
 /* ===================== TCGモード：セットアップ ===================== */
 function startTcgSetup(vsMode){
@@ -1263,34 +1320,34 @@ function confirmTcgStart(){
     ? makeTcgPlayer('相手CPU', 'cpu', pick(Object.keys(DECK_PRESETS)))
     : makeTcgPlayer('プレイヤー2', 'human', T.preset2);
   T = {
-    phase:'battle', vsMode, players:[p1,p2], turnIndex:0, pendingAction:null, uiMode:'combine',
+    phase:'battle', vsMode, players:[p1,p2], turnIndex:0, pendingAction:null,
     log:[], turnBusy:false, over:false, result:null, winnerName:null, handoffFor:null, firstTurn:true,
   };
-  tcgLog('sys', '進化バトル、開始！ お互いライフ20。原子を合体させて分子に進化させよう。');
+  tcgLog('sys', '進化バトル、開始！ バトル場のカードだけが攻撃・被弾する。原子を合体させて分子に進化させよう。');
   tcgStartTurn();
 }
 
 /* ===================== TCGモード：ターン進行 ===================== */
 function tcgStartTurn(){
   const me = tcgCur();
-  me.energyUsed=false; me.spellUsed=false; me.combinesUsed=0; me.catalystActive=false;
+  tcgEnsureActive(me);
+  me.energyUsed=false; me.spellUsed=false; me.combinesUsed=0; me.catalystActive=false; me.retreatUsed=false;
   me.selected.clear();
-  me.field.forEach(t=>{ t.sick=false; t.attackedThisTurn=false; });
-  me.field.slice().forEach(t=>{
-    if(!t.status) return;
+  tcgBoardCards(me).forEach(t=>{ t.sick=false; t.attackedThisTurn=false; });
+  if(me.active && me.active.status){
+    const t = me.active;
     if(t.status.type==='poison'){
       t.hp -= t.status.dmg;
       tcgLog('fx', tokenName(t)+'は毒で'+t.status.dmg+'ダメージ！');
       t.status.turns--;
-      if(t.hp<=0){ me.field = me.field.filter(x=>x.uid!==t.uid); tcgLog('sys', tokenName(t)+'は毒で崩壊した！'); }
+      if(t.hp<=0){ tcgRemoveCard(me, t.uid); tcgLog('sys', tokenName(t)+'は毒で崩壊した！'); tcgEnsureActive(me); }
       else if(t.status.turns<=0) t.status=null;
     } else if(t.status.type==='paralyze'){
       t.status.turns--;
       if(t.status.turns<=0) t.status=null;
     }
-  });
+  }
   T.pendingAction = null;
-  T.uiMode = 'combine';
   if(!(T.firstTurn && T.turnIndex===0)){
     if(me.deck.length===0){
       T.over=true; T.result='lose'; T.winnerName=tcgOpp().name;
@@ -1303,7 +1360,6 @@ function tcgStartTurn(){
   T.firstTurn = false;
   tcgLog('sys', '--- '+me.name+'のターン ---');
   render();
-  if(tcgCheckOver()) return;
   if(me.control==='cpu'){
     T.turnBusy = true;
     render();
@@ -1323,26 +1379,23 @@ function tcgConfirmHandoff(){ T.handoffFor=null; render(); }
 function tcgCheckOver(){
   if(T.over) return true;
   const [a,b] = T.players;
-  if(a.life<=0 && b.life<=0){ T.over=true; T.result = T.vsMode==='pvp'?'draw':'lose'; render(); playSfx('lose'); return true; }
-  if(b.life<=0){ T.over=true; T.result='win'; T.winnerName=a.name; render(); playSfx('win'); return true; }
-  if(a.life<=0){ T.over=true; T.result='lose'; T.winnerName=b.name; render(); playSfx('lose'); return true; }
+  const dead = p => !p.active && p.bench.length===0;
+  const aDead = dead(a), bDead = dead(b);
+  if(aDead && bDead){ T.over=true; T.result = T.vsMode==='pvp'?'draw':'lose'; render(); playSfx('lose'); return true; }
+  if(bDead){ T.over=true; T.result='win'; T.winnerName=a.name; render(); playSfx('win'); return true; }
+  if(aDead){ T.over=true; T.result='lose'; T.winnerName=b.name; render(); playSfx('lose'); return true; }
   return false;
-}
-function setTcgUiMode(mode){
-  if(T.turnBusy || T.pendingAction || tcgCur().control!=='human') return;
-  T.uiMode = mode;
-  render();
 }
 
 /* ===================== TCGモード：手札からのアクション ===================== */
 function tcgPlayAtom(idx){
   const me = tcgCur();
   if(me.control!=='human' || T.turnBusy || T.pendingAction) return;
-  if(me.field.length>=5){ tcgLog('sys','場がいっぱいです（最大5枚）。'); render(); return; }
   const card = me.hand[idx];
   if(!card || card.kind!=='atom') return;
+  if(me.active && me.bench.length>=4){ tcgLog('sys','ベンチがいっぱいです（最大4体）。'); render(); return; }
   me.hand.splice(idx,1);
-  me.field.push(makeAtomToken(card.el));
+  tcgPlaceCard(me, makeAtomToken(card.el, card.qty));
   playSfx('click');
   render();
 }
@@ -1351,7 +1404,7 @@ function tcgPlayEnergy(idx){
   if(me.control!=='human' || T.turnBusy || me.energyUsed || T.pendingAction) return;
   const card = me.hand[idx];
   if(!card || card.kind!=='energy') return;
-  if(me.field.length===0){ tcgLog('sys','エネルギーを付ける場のカードがありません。'); render(); return; }
+  if(!me.active && me.bench.length===0){ tcgLog('sys','エネルギーを付ける場のカードがありません。'); render(); return; }
   T.pendingAction = { type:'attachEnergy', cardIndex:idx, energy:card.energy };
   render();
 }
@@ -1373,28 +1426,36 @@ function tcgPlaySpell(idx){
   T.pendingAction = { type:'spell', spellId:card.spell, cardIndex:idx };
   render();
 }
-function tcgAttemptCombine(){
-  const me = tcgCur();
-  if(me.control!=='human' || T.turnBusy || T.pendingAction) return;
-  const limit = 1 + (me.catalystActive?1:0);
-  if(me.combinesUsed>=limit){ tcgLog('sys','このターンはもう合体できません。'); me.selected.clear(); render(); return; }
-  const selectedTokens = me.field.filter(t=>me.selected.has(t.uid));
-  if(selectedTokens.length<2) return;
+function tcgPreviewCombine(me){
+  const all = tcgBoardCards(me);
+  const selectedTokens = all.filter(t=>me.selected.has(t.uid));
+  if(selectedTokens.length<2) return null;
   const comp = {}; let heat=0, electric=0;
   selectedTokens.forEach(t=>{
     Object.keys(t.comp).forEach(el=>{ comp[el]=(comp[el]||0)+t.comp[el]; });
     heat += t.energyHeat; electric += t.energyElectric;
   });
-  const recipe = matchRecipe(comp);
-  if(!recipe){
+  return { comp, recipe: matchRecipe(comp), heat, electric };
+}
+function tcgAttemptCombine(){
+  const me = tcgCur();
+  if(me.control!=='human' || T.turnBusy || T.pendingAction) return;
+  const limit = 1 + (me.catalystActive?1:0);
+  if(me.combinesUsed>=limit){ tcgLog('sys','このターンはもう合体できません。'); me.selected.clear(); render(); return; }
+  const all = tcgBoardCards(me);
+  const selectedTokens = all.filter(t=>me.selected.has(t.uid));
+  if(selectedTokens.length<2) return;
+  const preview = tcgPreviewCombine(me);
+  if(!preview || !preview.recipe){
     tcgLog('sys','反応が起きませんでした。原子の組み合わせを見直そう。');
     me.selected.clear();
     render();
     return;
   }
+  const recipe = preview.recipe;
   const req = recipeEnergyRequirement(recipe);
   if(req && !me.catalystActive){
-    const have = req==='heat' ? heat : electric;
+    const have = req==='heat' ? preview.heat : preview.electric;
     if(have<1){
       tcgLog('sys', formulaHTML(recipe.comp)+'の生成には'+ENERGY_LABEL[req]+'が必要です。');
       me.selected.clear();
@@ -1402,14 +1463,78 @@ function tcgAttemptCombine(){
       return;
     }
   }
-  me.field = me.field.filter(t=>!me.selected.has(t.uid));
-  const newTok = makeMoleculeToken(recipe, heat, electric);
-  me.field.push(newTok);
+  const activeInvolved = me.active && me.selected.has(me.active.uid);
+  selectedTokens.forEach(t=>tcgRemoveCard(me, t.uid));
+  const newTok = makeMoleculeToken(recipe, preview.heat, preview.electric);
+  if(activeInvolved || !me.active){ me.active = newTok; } else { me.bench.push(newTok); }
   me.selected.clear();
   me.combinesUsed++;
   tcgLog('fx', me.name+'は合体させて<b>'+formulaHTML(recipe.comp)+'</b>に進化した！（⚔'+newTok.atk+' ❤'+newTok.maxHp+'）');
   playSfx('shield');
   render();
+}
+function tcgRetreat(){
+  const me = tcgCur();
+  if(me.control!=='human' || T.turnBusy || T.pendingAction || me.retreatUsed) return;
+  if(!me.active || me.bench.length===0) return;
+  if(me.bench.length===1){
+    const benchCard = me.bench[0];
+    me.bench[0] = me.active;
+    me.active = benchCard;
+    me.retreatUsed = true;
+    tcgLog('sys', me.name+'は'+tokenName(benchCard)+'と交代した！');
+    playSfx('click');
+    render();
+    return;
+  }
+  T.pendingAction = { type:'retreat' };
+  render();
+}
+function tcgDeclareAttack(){
+  const me = tcgCur();
+  if(me.control!=='human' || T.turnBusy || T.pendingAction) return;
+  const atk = me.active;
+  if(!atk) return;
+  if(atk.sick){ tcgLog('sys','出したばかりのカードは攻撃できません。'); render(); return; }
+  if(atk.attackedThisTurn){ return; }
+  if(atk.status && atk.status.type==='paralyze' && atk.status.turns>0){ tcgLog('sys','麻痺していて攻撃できません。'); render(); return; }
+  const req = atk.isAtom ? null : recipeEnergyRequirement(atk.recipe);
+  if(atk.energyHeat+atk.energyElectric<1){ tcgLog('sys','攻撃にはエネルギーが1つ必要です。'); render(); return; }
+  if(req==='heat' && atk.energyHeat<1){ tcgLog('sys','この攻撃には🔥熱エネルギーが必要です。'); render(); return; }
+  if(req==='electric' && atk.energyElectric<1){ tcgLog('sys','この攻撃には⚡電気エネルギーが必要です。'); render(); return; }
+  const other = tcgOpp();
+  tcgEnsureActive(other);
+  if(!other.active) return;
+  resolveTcgAttack(me, atk, other, other.active);
+}
+function resolveTcgAttack(attackerPlayer, attacker, defenderPlayer, defender){
+  defender.hp -= attacker.atk;
+  tcgLog(attackerPlayer.control==='human'?'pl':'en', tokenName(attacker)+'が'+tokenName(defender)+'を攻撃！ '+attacker.atk+'ダメージ！');
+  playSfx('attack');
+  attacker.attackedThisTurn = true;
+  if(attacker.recipe && attacker.recipe.selfRecoil){
+    attacker.hp -= attacker.recipe.selfRecoil;
+    tcgLog('fx', tokenName(attacker)+'は反動で'+attacker.recipe.selfRecoil+'ダメージ！');
+  }
+  let defenderKO=false, attackerKO=false;
+  if(defender.hp<=0){
+    tcgRemoveCard(defenderPlayer, defender.uid);
+    tcgLog('sys', tokenName(defender)+'は倒された！');
+    playSfx('break');
+    defenderKO = true;
+  } else if(attacker.recipe && attacker.recipe.statusOnEnemy){
+    defender.status = Object.assign({}, attacker.recipe.statusOnEnemy);
+    tcgLog('fx', tokenName(defender)+'は'+(defender.status.type==='poison'?'毒状態':'麻痺状態')+'になった。');
+  }
+  if(attacker.hp<=0){
+    tcgRemoveCard(attackerPlayer, attacker.uid);
+    tcgLog('sys', tokenName(attacker)+'は反動で倒れた！');
+    attackerKO = true;
+  }
+  render();
+  if(tcgCheckOver()) return;
+  if(defenderKO){ tcgEnsureActive(defenderPlayer); render(); if(tcgCheckOver()) return; }
+  if(attackerKO){ tcgEnsureActive(attackerPlayer); render(); if(tcgCheckOver()) return; }
 }
 function tcgCancelPending(){ T.pendingAction=null; render(); }
 
@@ -1420,11 +1545,11 @@ function spellTargetValid(spellId, tok){
   if(spellId==='neutralize') return isAcidBaseToken(tok);
   return false;
 }
-function isTokenTargetable(side, tok){
+function isTokenTargetable(side, tok, slotType){
   const pa = T.pendingAction;
   if(!pa) return false;
   if(pa.type==='attachEnergy') return side==='self';
-  if(pa.type==='attack') return side==='opp';
+  if(pa.type==='retreat') return side==='self' && slotType==='bench';
   if(pa.type==='spell'){
     const spell = SPELLS[pa.spellId];
     if(spell.targetSide==='opponent') return side==='opp' && spellTargetValid(pa.spellId, tok);
@@ -1438,40 +1563,16 @@ function onFieldTokenClick(side, uid){
   if(side!=='self') return;
   const me = tcgCur();
   if(me.control!=='human') return;
-  if(T.uiMode==='combine'){
-    if(me.selected.has(uid)) me.selected.delete(uid); else me.selected.add(uid);
-    playSfx('click');
-    render();
-  } else if(T.uiMode==='attack'){
-    const tok = me.field.find(t=>t.uid===uid);
-    if(!tok) return;
-    if(tok.sick || tok.attackedThisTurn){ tcgLog('sys','このカードは今は攻撃できません。'); render(); return; }
-    if(tok.status && tok.status.type==='paralyze' && tok.status.turns>0){ tcgLog('sys','麻痺していて攻撃できません。'); render(); return; }
-    T.pendingAction = { type:'attack', uid };
-    render();
-  }
-}
-function onFaceClick(side){
-  if(!T.pendingAction || T.pendingAction.type!=='attack' || side!=='opp') return;
-  const me = tcgCur();
-  const other = tcgOpp();
-  if(other.field.length>0) return;
-  const attacker = me.field.find(t=>t.uid===T.pendingAction.uid);
-  if(!attacker){ T.pendingAction=null; render(); return; }
-  other.life = clamp(other.life-attacker.atk,0,20);
-  attacker.attackedThisTurn = true;
-  tcgLog('pl', tokenName(attacker)+'が'+other.name+'に直接攻撃！ '+attacker.atk+'ダメージ！');
-  playSfx('attack');
-  T.pendingAction=null;
+  if(me.selected.has(uid)) me.selected.delete(uid); else me.selected.add(uid);
+  playSfx('click');
   render();
-  tcgCheckOver();
 }
 function tcgResolvePending(side, uid){
   const pa = T.pendingAction;
+  const me = tcgCur(); const other = tcgOpp();
   if(pa.type==='attachEnergy'){
     if(side!=='self') return;
-    const me = tcgCur();
-    const tok = me.field.find(t=>t.uid===uid);
+    const tok = tcgFindCard(me, uid);
     if(!tok) return;
     if(pa.energy==='heat') tok.energyHeat++; else tok.energyElectric++;
     me.hand.splice(pa.cardIndex,1);
@@ -1482,58 +1583,39 @@ function tcgResolvePending(side, uid){
     render();
     return;
   }
-  if(pa.type==='attack'){
-    if(side!=='opp') return;
-    const me = tcgCur(); const other = tcgOpp();
-    const attacker = me.field.find(t=>t.uid===pa.uid);
-    const target = other.field.find(t=>t.uid===uid);
-    if(!attacker || !target){ T.pendingAction=null; render(); return; }
-    target.hp -= attacker.atk;
-    tcgLog('pl', tokenName(attacker)+'が'+tokenName(target)+'を攻撃！ '+attacker.atk+'ダメージ！');
-    playSfx('attack');
-    attacker.attackedThisTurn = true;
-    if(attacker.recipe && attacker.recipe.selfRecoil){
-      attacker.hp -= attacker.recipe.selfRecoil;
-      tcgLog('fx', tokenName(attacker)+'は反動で'+attacker.recipe.selfRecoil+'ダメージ！');
-    }
-    if(target.hp<=0){
-      other.field = other.field.filter(t=>t.uid!==target.uid);
-      tcgLog('sys', tokenName(target)+'は破壊された！');
-      playSfx('break');
-    } else if(attacker.recipe && attacker.recipe.statusOnEnemy){
-      target.status = { type:attacker.recipe.statusOnEnemy.type, turns:attacker.recipe.statusOnEnemy.turns, dmg:attacker.recipe.statusOnEnemy.dmg||0 };
-      tcgLog('fx', tokenName(target)+'は'+(target.status.type==='poison'?'毒状態':'麻痺状態')+'になった。');
-    }
-    if(attacker.hp<=0){
-      me.field = me.field.filter(t=>t.uid!==attacker.uid);
-      tcgLog('sys', tokenName(attacker)+'は反動で自壊した！');
-    }
+  if(pa.type==='retreat'){
+    if(side!=='self') return;
+    const idx = me.bench.findIndex(t=>t.uid===uid);
+    if(idx<0) return;
+    const benchCard = me.bench[idx];
+    me.bench[idx] = me.active;
+    me.active = benchCard;
+    me.retreatUsed = true;
+    tcgLog('sys', me.name+'は'+tokenName(benchCard)+'と交代した！');
+    playSfx('click');
     T.pendingAction=null;
     render();
-    tcgCheckOver();
     return;
   }
   if(pa.type==='spell'){
-    const me = tcgCur(); const other = tcgOpp();
-    const spell = SPELLS[pa.spellId];
     const ownerPlayer = side==='self' ? me : other;
-    const tok = ownerPlayer.field.find(t=>t.uid===uid);
+    const tok = tcgFindCard(ownerPlayer, uid);
     if(!tok || !spellTargetValid(pa.spellId, tok)) return;
 
     if(pa.spellId==='sulfuric'){
-      ownerPlayer.field = ownerPlayer.field.filter(t=>t.uid!==uid);
+      tcgRemoveCard(ownerPlayer, uid);
       tcgLog('fx', me.name+'は🧪硫酸で'+tokenName(tok)+'を溶かした！');
       playSfx('break');
     } else if(pa.spellId==='neutralize'){
-      ownerPlayer.field = ownerPlayer.field.filter(t=>t.uid!==uid);
+      tcgRemoveCard(ownerPlayer, uid);
       tcgLog('fx', me.name+'は⚖中和で'+tokenName(tok)+'を無力化した！');
       playSfx('break');
     } else if(pa.spellId==='electrolysis'){
-      ownerPlayer.field = ownerPlayer.field.filter(t=>t.uid!==uid);
+      tcgRemoveCard(ownerPlayer, uid);
       const atoms = [];
       Object.keys(tok.comp).forEach(el=>{ for(let i=0;i<tok.comp[el]; i++) atoms.push(el); });
       let placed=0;
-      atoms.forEach(el=>{ if(ownerPlayer.field.length<5){ ownerPlayer.field.push(makeAtomToken(el)); placed++; } });
+      atoms.forEach(el=>{ if(tcgPlaceCard(ownerPlayer, makeAtomToken(el,1))) placed++; });
       tcgLog('fx', me.name+'は⚡電気分解で'+tokenName(tok)+'を'+placed+'個の原子に分解した！'+(placed<atoms.length?'（場の空きが足りず一部は消滅）':''));
       playSfx('shield');
     }
@@ -1541,6 +1623,7 @@ function tcgResolvePending(side, uid){
     me.spellUsed = true;
     T.pendingAction = null;
     render();
+    tcgEnsureActive(ownerPlayer);
     tcgCheckOver();
   }
 }
@@ -1556,7 +1639,7 @@ function combinations(arr, size){
   return result;
 }
 function findCpuCombo(me){
-  const tokens = me.field;
+  const tokens = tcgBoardCards(me);
   for(let size=2; size<=Math.min(4,tokens.length); size++){
     const combos = combinations(tokens, size);
     for(const set of combos){
@@ -1579,14 +1662,17 @@ function tcgCpuTurn(){
   const me = tcgCur();
   const other = tcgOpp();
   for(let i=me.hand.length-1;i>=0;i--){
-    if(me.field.length>=5) break;
-    if(me.hand[i].kind==='atom'){ const c=me.hand.splice(i,1)[0]; me.field.push(makeAtomToken(c.el)); }
+    if(me.hand[i].kind==='atom' && (me.active===null || me.bench.length<4)){
+      const c = me.hand.splice(i,1)[0];
+      tcgPlaceCard(me, makeAtomToken(c.el, c.qty));
+    }
   }
   if(!me.energyUsed){
     const idx = me.hand.findIndex(c=>c.kind==='energy');
-    if(idx>=0 && me.field.length>0){
+    const targets = tcgBoardCards(me);
+    if(idx>=0 && targets.length>0){
       const c = me.hand.splice(idx,1)[0];
-      const tok = pick(me.field);
+      const tok = me.active || pick(me.bench);
       if(c.energy==='heat') tok.energyHeat++; else tok.energyElectric++;
       me.energyUsed=true;
       tcgLog('en', me.name+'は'+tokenName(tok)+'に'+ENERGY_LABEL[c.energy]+'を付けた。');
@@ -1596,51 +1682,47 @@ function tcgCpuTurn(){
   while(me.combinesUsed<limit){
     const found = findCpuCombo(me);
     if(!found) break;
-    me.field = me.field.filter(t=>!found.uids.includes(t.uid));
-    me.field.push(makeMoleculeToken(found.recipe, found.heat, found.electric));
+    const activeInvolved = me.active && found.uids.includes(me.active.uid);
+    found.uids.forEach(uid=>tcgRemoveCard(me,uid));
+    const newTok = makeMoleculeToken(found.recipe, found.heat, found.electric);
+    if(activeInvolved || !me.active){ me.active = newTok; } else { me.bench.push(newTok); }
     me.combinesUsed++;
     tcgLog('en', me.name+'は合体させて'+formulaHTML(found.recipe.comp)+'に進化した！');
   }
   if(!me.spellUsed){
+    const oppCards = tcgBoardCards(other);
     const sIdx = me.hand.findIndex(c=>c.kind==='spell' && c.spell==='sulfuric');
-    const metalTarget = other.field.find(t=>isMetallicToken(t));
+    const metalTarget = oppCards.find(t=>isMetallicToken(t));
     if(sIdx>=0 && metalTarget){
       me.hand.splice(sIdx,1);
-      other.field = other.field.filter(t=>t.uid!==metalTarget.uid);
+      tcgRemoveCard(other, metalTarget.uid);
       me.spellUsed=true;
       tcgLog('en', me.name+'は🧪硫酸で'+tokenName(metalTarget)+'を溶かした！');
+      tcgEnsureActive(other);
     } else {
       const nIdx = me.hand.findIndex(c=>c.kind==='spell' && c.spell==='neutralize');
-      const abTarget = other.field.find(t=>isAcidBaseToken(t));
+      const abTarget = oppCards.find(t=>isAcidBaseToken(t));
       if(nIdx>=0 && abTarget){
         me.hand.splice(nIdx,1);
-        other.field = other.field.filter(t=>t.uid!==abTarget.uid);
+        tcgRemoveCard(other, abTarget.uid);
         me.spellUsed=true;
         tcgLog('en', me.name+'は⚖中和で'+tokenName(abTarget)+'を無力化した！');
+        tcgEnsureActive(other);
       }
     }
   }
   render();
   if(tcgCheckOver()) return;
   setTimeout(()=>{
-    const attackers = me.field.filter(t=>!t.sick && !t.attackedThisTurn && !(t.status && t.status.type==='paralyze' && t.status.turns>0));
-    attackers.forEach(attacker=>{
-      if(T.over || attacker.hp<=0) return;
-      if(other.field.length>0){
-        const target = other.field.slice().sort((a,b)=>a.hp-b.hp)[0];
-        target.hp -= attacker.atk;
-        tcgLog('en', tokenName(attacker)+'が'+tokenName(target)+'を攻撃！ '+attacker.atk+'ダメージ！');
-        attacker.attackedThisTurn = true;
-        if(attacker.recipe && attacker.recipe.selfRecoil) attacker.hp -= attacker.recipe.selfRecoil;
-        if(target.hp<=0){ other.field = other.field.filter(t=>t.uid!==target.uid); tcgLog('sys', tokenName(target)+'は破壊された！'); }
-        else if(attacker.recipe && attacker.recipe.statusOnEnemy){ target.status = Object.assign({}, attacker.recipe.statusOnEnemy); }
-        if(attacker.hp<=0){ me.field = me.field.filter(t=>t.uid!==attacker.uid); }
-      } else {
-        other.life = clamp(other.life-attacker.atk,0,20);
-        attacker.attackedThisTurn = true;
-        tcgLog('en', tokenName(attacker)+'が'+other.name+'に直接攻撃！ '+attacker.atk+'ダメージ！');
+    const atk = me.active;
+    if(atk && !atk.sick && !atk.attackedThisTurn && !(atk.status && atk.status.type==='paralyze' && atk.status.turns>0)){
+      const req = atk.isAtom ? null : recipeEnergyRequirement(atk.recipe);
+      const hasEnergy = atk.energyHeat+atk.energyElectric>=1 && (!req || (req==='heat'?atk.energyHeat>=1:atk.energyElectric>=1));
+      if(hasEnergy){
+        tcgEnsureActive(other);
+        if(other.active) resolveTcgAttack(me, atk, other, other.active);
       }
-    });
+    }
     render();
     if(tcgCheckOver()) return;
     T.turnBusy=false;
@@ -1678,33 +1760,44 @@ function tokenBadges(tok){
   if(tok.sick) html+=`<span class="tbadge">💤</span>`;
   return html;
 }
-function renderFieldGrid(owner, side){
-  const cardsHtml = owner.field.map(tok=>{
-    const targetable = isTokenTargetable(side, tok);
-    const selected = side==='self' && owner.selected.has(tok.uid);
-    const label = tok.isAtom ? tok.el : formulaHTML(tok.comp);
+function tokenLabel(tok){ return tok.isAtom ? (tok.el+(tok.qty>1?'×'+tok.qty:'')) : formulaHTML(tok.comp); }
+function renderActiveSlot(player, side){
+  const tok = player.active;
+  if(!tok){
+    return `<div class="activeSlot-empty">（バトル場が空）</div>`;
+  }
+  const targetable = isTokenTargetable(side, tok, 'active');
+  const selected = side==='self' && player.selected.has(tok.uid);
+  const bg = tok.isAtom ? ATOMS[tok.el].color : '#1e293b';
+  const fg = tok.isAtom ? '#0f172a' : '#f1f5f9';
+  return `<div class="token activeToken ${selected?'selfsel':''} ${targetable?'targetable':''} ${tok.sick?'sick':''}" style="background:${bg};" onclick="onFieldTokenClick('${side}','${tok.uid}')">
+    <span class="activeLabel">ACTIVE</span>
+    <div class="tf" style="color:${fg};">${tokenLabel(tok)}</div>
+    <div class="tstats">⚔${tok.atk} ❤${Math.max(tok.hp,0)}/${tok.maxHp}</div>
+    <div class="tbar"><div class="tbarfill" style="width:${clamp(100*tok.hp/tok.maxHp,0,100)}%;"></div></div>
+    <div class="tbadges">${tokenBadges(tok)}</div>
+  </div>`;
+}
+function renderBenchRow(player, side){
+  if(player.bench.length===0) return `<div class="benchRow"><div class="benchEmpty">（ベンチは空）</div></div>`;
+  const html = player.bench.map(tok=>{
+    const targetable = isTokenTargetable(side, tok, 'bench');
+    const selected = side==='self' && player.selected.has(tok.uid);
     const bg = tok.isAtom ? ATOMS[tok.el].color : '#1e293b';
     const fg = tok.isAtom ? '#0f172a' : '#f1f5f9';
-    return `<div class="token ${selected?'selfsel':''} ${targetable?'targetable':''} ${tok.sick?'sick':''}" style="background:${bg};" onclick="onFieldTokenClick('${side}','${tok.uid}')">
-      <div class="tf" style="color:${fg};">${label}</div>
+    return `<div class="token benchToken ${selected?'selfsel':''} ${targetable?'targetable':''} ${tok.sick?'sick':''}" style="background:${bg};" onclick="onFieldTokenClick('${side}','${tok.uid}')">
+      <div class="tf" style="color:${fg};">${tokenLabel(tok)}</div>
       <div class="tstats">⚔${tok.atk} ❤${Math.max(tok.hp,0)}/${tok.maxHp}</div>
-      <div class="tbar"><div class="tbarfill" style="width:${clamp(100*tok.hp/tok.maxHp,0,100)}%;"></div></div>
       <div class="tbadges">${tokenBadges(tok)}</div>
     </div>`;
   }).join('');
-  return `<div class="tokenGrid">${cardsHtml || '<div style="color:var(--sub); font-size:.78rem;">（場にカードがありません）</div>'}</div>`;
-}
-function renderFaceTarget(player, side){
-  const targetable = !!(T.pendingAction && T.pendingAction.type==='attack' && side==='opp' && player.field.length===0);
-  return `<div class="faceTarget ${targetable?'targetable':''}" ${targetable?`onclick="onFaceClick('${side}')"`:''}>
-    ライフ: <b style="font-size:1.3rem;">${player.life}</b> / 20
-  </div>`;
+  return `<div class="benchRow">${html}</div>`;
 }
 function renderTcgHand(player){
   return player.hand.map((c,idx)=>{
     if(c.kind==='atom'){
       const a = ATOMS[c.el];
-      return `<div class="handCard" style="background:${a.color};" onclick="tcgPlayAtom(${idx})" title="${a.name}">${c.el}<br><span style="font-size:.55rem;">${a.name}</span></div>`;
+      return `<div class="handCard" style="background:${a.color};" onclick="tcgPlayAtom(${idx})" title="${a.name}">${c.el}${c.qty>1?'×'+c.qty:''}<br><span style="font-size:.55rem;">${a.name}</span></div>`;
     }
     if(c.kind==='energy'){
       const disabled = player.energyUsed;
@@ -1718,42 +1811,69 @@ function renderTcgHand(player){
 function renderTcgBoard(){
   const me = tcgCur();
   const other = tcgOpp();
+  const canAct = me.control==='human' && !T.turnBusy;
   const turnLabel = T.vsMode==='cpu' ? (me.control==='human'?'あなたのターン':'相手のターン') : me.name+' のターン';
+
   let pendingBanner = '';
   if(T.pendingAction){
     const pa = T.pendingAction;
     let msg = '';
     if(pa.type==='attachEnergy') msg = 'エネルギーを付けるカードを選んでください（自分の場）';
-    else if(pa.type==='attack') msg = '攻撃対象を選んでください（相手の場、いなければライフ）';
+    else if(pa.type==='retreat') msg = '交代する控えのカードを選んでください';
     else if(pa.type==='spell') msg = SPELLS[pa.spellId].name+'の対象を選んでください';
     pendingBanner = `<div class="pendingBanner">🎯 ${msg}<button class="btn sm" onclick="tcgCancelPending()">キャンセル</button></div>`;
   }
-  const canAct = me.control==='human' && !T.turnBusy;
+
+  let previewHtml = '';
+  if(canAct && me.selected.size>=2){
+    const preview = tcgPreviewCombine(me);
+    if(preview && preview.recipe){
+      const r = preview.recipe;
+      const req = recipeEnergyRequirement(r);
+      const have = req==='heat'?preview.heat:preview.electric;
+      const okEnergy = !req || have>=1 || me.catalystActive;
+      previewHtml = `<div class="matchInfo">合体すると → <span class="name">${formulaHTML(r.comp)}</span>（⚔${r.power>0?r.power:12}）
+        ${req?`<span class="tag" style="${okEnergy?'':'background:rgba(244,63,94,.3);'}">${okEnergy?'✓ ':'⚠ 不足: '}${ENERGY_LABEL[req]}</span>`:''}
+        <div class="desc">${r.desc}</div></div>`;
+    } else {
+      previewHtml = `<div class="matchInfo desc">⚠ この組み合わせでは反応しません。原子の数を見直そう。</div>`;
+    }
+  }
+
+  const atk = me.active;
+  const canAttack = !!(canAct && !T.pendingAction && atk && !atk.sick && !atk.attackedThisTurn && !(atk.status && atk.status.type==='paralyze' && atk.status.turns>0));
+  const canRetreat = !!(canAct && !T.pendingAction && me.active && me.bench.length>0 && !me.retreatUsed);
+
   return `
   <div class="turnBanner">${turnLabel}</div>
   ${pendingBanner}
+  <div class="stepGuide">① 場に出す　→　② 選んで合体　→　③ エネルギーを付ける　→　④ こうげき！</div>
+
   <div class="panel">
     <div class="barLabel"><span>${other.name}</span><span>手札${other.hand.length} / 山札${other.deck.length}</span></div>
-    ${renderFaceTarget(other,'opp')}
-    ${renderFieldGrid(other,'opp')}
+    ${renderActiveSlot(other,'opp')}
+    ${renderBenchRow(other,'opp')}
   </div>
   <div class="panel">
     <div class="log" id="logBox">${T.log.map(l=>`<div class="${l.kind}">${l.text}</div>`).join('')}</div>
   </div>
   <div class="panel">
     <div class="barLabel"><span>${me.name}${canAct?' ▶':''}</span><span>山札${me.deck.length}</span></div>
-    ${renderFaceTarget(me,'self')}
-    ${renderFieldGrid(me,'self')}
-    <div class="segGroup" style="margin-top:10px;">
-      <button class="btn toggle ${T.uiMode==='combine'?'active':''}" onclick="setTcgUiMode('combine')" ${canAct?'':'disabled'}>🧪 合体モード</button>
-      <button class="btn toggle ${T.uiMode==='attack'?'active':''}" onclick="setTcgUiMode('attack')" ${canAct?'':'disabled'}>⚔ 攻撃モード</button>
-    </div>
+    ${renderActiveSlot(me,'self')}
     <div class="actionRow">
-      <button class="btn primary" onclick="tcgAttemptCombine()" ${(canAct && !T.pendingAction && me.selected.size>=2)?'':'disabled'}>合体させる (${me.selected.size})</button>
+      <button class="btn primary" onclick="tcgDeclareAttack()" ${canAttack?'':'disabled'}>⚔ こうげき</button>
+      <button class="btn" onclick="tcgRetreat()" ${canRetreat?'':'disabled'}>🔄 にげる</button>
+    </div>
+    ${renderBenchRow(me,'self')}
+
+    <div class="actionRow">
+      <button class="btn primary" onclick="tcgAttemptCombine()" ${(canAct && !T.pendingAction && me.selected.size>=2)?'':'disabled'}>🧪 合体させる (${me.selected.size})</button>
       <button class="btn" onclick="tcgEndTurn()" ${(canAct && !T.pendingAction)?'':'disabled'}>ターン終了</button>
     </div>
+    ${previewHtml}
+
     <div class="handRow">${renderTcgHand(me)}</div>
-    <div class="legendBox">🧪硫酸：相手の金属系を溶かして破壊｜⚡電気分解：分子を原子に分解｜⚖中和：相手の酸/塩基を破壊｜🌀触媒：このターン合体+1・エネルギー条件無視｜🔥熱／⚡電気エネルギーは場のカードに付けて反応条件を満たす（可燃性の合体には熱、酸化剤の合体には電気が必要）</div>
+    <div class="legendBox">🧪硫酸：相手の金属系を溶かして破壊｜⚡電気分解：分子を原子に分解｜⚖中和：相手の酸/塩基を破壊｜🌀触媒：このターン合体+1・エネルギー条件無視｜こうげきには⚔担当カードにエネルギーが1つ必要（可燃性は🔥熱、酸化剤は⚡電気が必須）｜💡すでに進化したカード同士を合体させると、さらに大きな分子にも進化できる</div>
   </div>
   `;
 }
@@ -1771,8 +1891,8 @@ function renderTcgResult(){
   const draw = T.result==='draw';
   const title = win ? '🎉 勝利！' : (draw ? '🤝 引き分け' : '💀 敗北…');
   let sub;
-  if(draw){ sub = '両者相打ちに終わった…'; }
-  else if(win){ sub = (T.winnerName||'あなた')+'の勝利！'; }
+  if(draw){ sub = '両者とも場のカードが尽きた…'; }
+  else if(win){ sub = (T.winnerName||'あなた')+'の勝利！ 相手の場のカードを全て倒した！'; }
   else { sub = (T.winnerName||'相手')+'の勝利…'; }
   return `
   <div class="panel resultBox ${win?'win':(draw?'':'lose')}">
