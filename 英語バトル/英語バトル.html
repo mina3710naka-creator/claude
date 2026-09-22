@@ -102,6 +102,19 @@
   .q-main.jp { font-size: 1.15rem; }
   .q-sub { font-size: 0.8rem; color: var(--muted); font-weight: 400; }
 
+  .hint-row { display: flex; margin-top: -6px; }
+  .hint-btn {
+    background: rgba(192,132,252,0.12); border: 1px solid rgba(192,132,252,0.4); color: var(--accent3);
+    border-radius: 999px; padding: 7px 14px; font-size: 0.78rem; font-weight: 700; cursor: pointer;
+    font-family: inherit; transition: all 0.2s;
+  }
+  .hint-btn:hover { background: rgba(192,132,252,0.2); }
+  .hint-box {
+    background: rgba(192,132,252,0.08); border: 1px solid rgba(192,132,252,0.35); border-radius: 14px;
+    padding: 12px 14px; font-size: 0.85rem; line-height: 1.6; color: var(--text); margin-top: -6px;
+  }
+  .hint-box.hidden { display: none; }
+
   .choice-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .choice-grid.two-col { grid-template-columns: 1fr 1fr; }
   .choice-btn {
