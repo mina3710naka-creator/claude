@@ -73,9 +73,11 @@
   }
   function grammarToChoice(q) {
     var display = q.tokensEn.map(function (t, i) { return i === q.blankIndex ? '〇〇〇' : t; });
+    /* distractors が重複除去で2個未満になることがある(read等、原形/過去形/
+       過去分詞形が同じ綴りの動詞)。その場合はダミーの "-" で水増しせず、
+       実際にある選択肢だけを表示する。 */
     var choices = shuffle([q.answer].concat(q.distractors.slice(0, 3)));
-    while (choices.length < 4) choices.push('-');
-    return { kind: 'choice', prompt: L.joinSentence(display, q.form === 'question' ? '?' : '.'), answer: q.answer, choices: choices.slice(0, 4), ja: q.ja, full: q.full, unitName: q.unitName };
+    return { kind: 'choice', prompt: L.joinSentence(display, q.form === 'question' ? '?' : '.'), answer: q.answer, choices: choices, ja: q.ja, full: q.full, unitName: q.unitName };
   }
   function grammarToCompose(q) {
     return { kind: 'compose', direction: 'en', prompt: q.ja, answer: q.full, unitName: q.unitName };
