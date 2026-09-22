@@ -48,6 +48,31 @@
   /* ---------------- 単語クイズ生成 ---------------- */
   var WORD_POOL = WORDS.filter(function (w) { return w.pos !== 'num' && w.ja && w.en; });
   function jaFirst(w) { return w.ja.split('、')[0]; }
+
+  /* ---------------- 単語のヒント(表記・発音のコツ) ---------------- */
+  var WORD_HINT_PATTERNS = [
+    { re: /^kn/, tip: '最初の"k"は発音しません（例: know, knife）。' },
+    { re: /^wr/, tip: '最初の"w"は発音しません（例: write, wrong）。' },
+    { re: /mb$/, tip: '語尾の"b"は発音しません（例: climb, comb）。' },
+    { re: /ough/, tip: '"ough"は単語によって発音が変わるので注意（though, enough, through など）。' },
+    { re: /gh/, tip: '"gh"は発音しないことが多いつづりです（例: night, light）。' },
+    { re: /tion$/, tip: '語尾の"-tion"は「ション」と読みます。' },
+    { re: /sion$/, tip: '語尾の"-sion"は「ジョン」または「ション」と読みます。' },
+    { re: /([bcdfgklmnprstvz])\1/, tip: '同じ文字が連続するつづりに注意しましょう。' }
+  ];
+  function wordHint(w) {
+    if (w.pos === 'v' && w.past) {
+      return '不規則動詞です。過去形は "' + w.past + '"、過去分詞は "' + (w.pp || w.past) + '"。';
+    }
+    if (w.plural && w.plural !== w.en + 's') {
+      return '複数形は "' + w.plural + '"。不規則な変化なのでそのまま覚えよう。';
+    }
+    for (var i = 0; i < WORD_HINT_PATTERNS.length; i++) {
+      if (WORD_HINT_PATTERNS[i].re.test(w.en)) return WORD_HINT_PATTERNS[i].tip;
+    }
+    return 'つづり(' + w.en.length + '文字)をひとかたまりで覚えましょう。';
+  }
+
   function generateWordQuestion(levelWords) {
     var pool = levelWords && levelWords.length ? levelWords : WORD_POOL;
     var w = pick(pool);
@@ -55,21 +80,98 @@
     var sameCat = WORD_POOL.filter(function (x) { return x.cat === w.cat && x.en !== w.en; });
     var distractorPool = sameCat.length >= 3 ? sameCat : WORD_POOL.filter(function (x) { return x.en !== w.en; });
     var distractors = pickN(distractorPool, 3);
+    var hint = wordHint(w);
     if (dir === 'en2ja') {
       var choices = shuffle([jaFirst(w)].concat(distractors.map(jaFirst)));
       return {
-        kind: 'word', dir: dir, prompt: w.en, answer: jaFirst(w), choices: choices,
+        kind: 'word', dir: dir, prompt: w.en, answer: jaFirst(w), choices: choices, hint: hint,
         sub: w.pos === 'v' ? '(動詞)' : w.pos === 'adj' ? '(形容詞)' : ''
       };
     }
     var choicesEn = shuffle([w.en].concat(distractors.map(function (x) { return x.en; })));
-    return { kind: 'word', dir: dir, prompt: jaFirst(w), answer: w.en, choices: choicesEn, sub: '' };
+    return { kind: 'word', dir: dir, prompt: jaFirst(w), answer: w.en, choices: choicesEn, hint: hint, sub: '' };
   }
+
+  /* ---------------- 文法のヒント(文法パターンごとのコツ) ---------------- */
+  var UNIT_HINTS = {
+    'be-present': 'am/is/areの使い分けに注意。I→am、He/She/It→is、You/We/They→are。否定文はbe動詞の後ろにnotを置くだけ。',
+    'be-past': 'wasとwereの使い分け: I/He/She/It→was、You/We/They→were。',
+    'gv-present': '3人称単数(He/She/It)が主語のときは動詞にsをつける。否定文・疑問文はdo/doesを使う。',
+    'gv-past': '一般動詞の過去形は主語が何でも同じ形。否定文・疑問文はdidを使い、動詞は原形に戻す。',
+    'present-prog': 'be動詞+動詞のing形で「今〜している最中」を表す。',
+    'past-prog': 'was/were+動詞のing形で「そのとき〜していた」を表す。',
+    'future-will': 'will+動詞の原形。主語が何でも形は変わらない。否定はwill notまたはwon’t。',
+    'future-going': 'be going to+動詞の原形。be動詞は主語によってam/is/areを使い分ける。',
+    'perfect-experience': 'have/has+過去分詞。once, twice, many times, beforeなど経験を表す語とセットで使う。',
+    'perfect-result': 'have/has+過去分詞。already(肯定文)・just・yet(疑問文・否定文)とセットで覚える。',
+    'perfect-continue': 'have/has+過去分詞。for(期間)・since(起点)と一緒に使い「ずっと〜している」を表す。',
+    'perfect-prog': 'have/has been+動詞のing形。現在完了よりも動作が続いていることを強調する。',
+    'past-perfect': 'had+過去分詞。過去のさらに前に起きたことを表す。beforeなどで2つの過去の出来事の順序をはっきりさせる。',
+    'modal-can': 'can+動詞の原形で「〜できる」。否定はcan’t[cannot]。',
+    'modal-could': 'could+動詞の原形で「〜できた」(canの過去形)。',
+    'modal-may': 'may+動詞の原形で「〜してもよい」(許可)。否定may notは「〜してはいけない」。',
+    'modal-might': 'might+動詞の原形で「〜かもしれない」(mayより控えめな推量)。',
+    'modal-must': 'must+動詞の原形で「〜しなければならない」。否定must notは「〜してはいけない」という意味になるので注意。',
+    'modal-should': 'should+動詞の原形で「〜するべきだ」(アドバイス)。',
+    'modal-haveto': 'have to/has toで「〜しなければならない」。否定のdon’t have toは「〜する必要はない」(mustと違い禁止ではない)。',
+    'svc': '主語=補語の関係。be動詞のあとに名詞や形容詞がきて主語を説明する。',
+    'svoo': '「(人)に(物)を〜する」の順で目的語が2つ。giveなどはto、buyなどはforを使う。',
+    'there-is': 'There is+単数/数えられない名詞、There are+複数名詞。「〜がある」という意味。',
+    'imperative-pos': '主語を省略し、動詞の原形から文を始める。',
+    'imperative-neg': 'Don’t+動詞の原形で「〜してはいけない」。',
+    'lets': 'Let’s+動詞の原形で「〜しましょう」と誘う表現。',
+    'comparative': '比較級はふつう語尾に-erをつける。長い形容詞はmoreを前に置く。あとにthanを使う。',
+    'superlative': '最上級はふつう語尾に-estをつけ、theをつける。長い形容詞はthe mostを使う。',
+    'as-as': 'as+形容詞+asで「〜と同じくらい」。not as 〜 asで「〜ほど…ない」。',
+    'infinitive-noun': 'to+動詞の原形が名詞のはたらきをする(「〜すること」)。want to, try to, begin toなど。',
+    'infinitive-adverb': 'to+動詞の原形が「目的(〜するために)」を表す。',
+    'infinitive-adj': 'to+動詞の原形が直前の名詞を修飾する(「〜するための…」)。',
+    'gerund-object': '動詞のing形が動詞の目的語になる(「〜すること」)。enjoy, finish, stopなどはing形しかとらない。',
+    'gerund-subject': '動詞のing形が主語になるときは3人称単数扱いになる。',
+    'it-for-to': 'It is 形容詞 for 人 to 動詞の原形。仮の主語Itを使い、本当の主語(for以下)は後ろに置く。',
+    'too-to': 'too 形容詞 to 動詞の原形で「〜すぎて…できない」という意味になる。',
+    'enough-to': '形容詞 enough to 動詞の原形で「…できるほど〜だ」という意味になる。enoughは形容詞のあとに置く。',
+    'passive-present': 'be動詞(is/are)+過去分詞で「〜される」。動作をする人はby〜で表す。',
+    'passive-past': 'be動詞(was/were)+過去分詞で「〜された」。',
+    'passive-modal': '助動詞+be+過去分詞の語順に注意(can be made など)。',
+    'participle-ing': '動詞のing形が名詞を後ろから説明する(「〜している…」)。',
+    'participle-pp': '過去分詞が名詞を後ろから説明する(「〜された…」)。',
+    'relative-who': 'who以下が直前の人を説明する関係代名詞。whoの後ろには動詞が続く。',
+    'relative-which': 'which(that)以下が直前のもの(物・動物)を説明する。',
+    'relative-whose': 'whose+名詞で「〜の…」という所有の関係を表す。',
+    'relative-where': '場所を表す名詞の後ろに置き、whereのあとは普通の文の形が続く。',
+    'relative-when': '時を表す名詞の後ろに置き、whenのあとは普通の文の形が続く。',
+    'conj-when': '「〜するとき」。〜, when …の順でも、When …, 〜の順でも使える。',
+    'conj-if': '「もし〜なら」。if節の中では未来のことでも現在形を使うことが多い。',
+    'conj-because': '「〜なので」。理由を表す接続詞。',
+    'conj-although': '「〜だけれども」。前後で対照的な内容が続く。',
+    'conj-while': '「〜している間に」。同時に起こっていることを表す。',
+    'conj-before': '「〜する前に」。2つの出来事の順番に注目しよう。',
+    'conj-after': '「〜した後で」。2つの出来事の順番に注目しよう。',
+    'conj-until': '「〜するまで(ずっと)」。ある状態が続く期限を表す。',
+    'conj-since': '「〜して以来」。現在完了(have/has+過去分詞)とセットで使うことが多い。',
+    'conj-sothat': 'so that 主語+can/could〜で「〜できるように」という目的を表す。',
+    'wh-what': '「何を」とたずねる疑問詞。Do/Does+主語+動詞の原形?の前に置く。',
+    'wh-who': '「誰を/誰が」とたずねる疑問詞。',
+    'wh-where': '「どこで」とたずねる疑問詞。',
+    'wh-when': '「いつ」とたずねる疑問詞。',
+    'wh-why': '「なぜ」とたずねる疑問詞。Becauseで答えることが多い。',
+    'wh-how': '「どうやって/どのように」とたずねる疑問詞。',
+    'not-only-but-also': 'not only A but also Bで「AだけでなくBも」という意味。',
+    'both-and': 'both A and Bで「AとBの両方」。主語になるときは複数扱い(areを使う)。',
+    'either-or': 'either A or Bで「AかBのどちらか」。動詞はBに合わせる。',
+    'neither-nor': 'neither A nor Bで「AもBも〜ない」。すでに否定の意味を含む。',
+    'many-much': 'manyは数えられる名詞、muchは数えられない名詞につく。',
+    'few-little': 'fewは数えられる名詞、littleは数えられない名詞につく。どちらも「ほとんどない」という否定的な意味。',
+    'idiom-drill': '熟語はひとまとまりで覚える。前置詞や副詞の部分が変わると意味も変わるので注意。',
+    'preposition-drill': '前置詞は場所・時間・方向のイメージで覚えると使い分けやすい。'
+  };
+  function grammarHint(q) { return UNIT_HINTS[q.unitId] || 'この文法パターンの形をもう一度確認してみよう。'; }
 
   /* ---------------- 文法クイズ整形 ---------------- */
   function grammarToFillBlank(q) {
     var display = q.tokensEn.map(function (t, i) { return i === q.blankIndex ? '〇〇〇' : t; });
-    return { kind: 'fill', prompt: L.joinSentence(display, q.form === 'question' ? '?' : '.'), answer: q.answer, ja: q.ja, full: q.full, unitName: q.unitName };
+    return { kind: 'fill', prompt: L.joinSentence(display, q.form === 'question' ? '?' : '.'), answer: q.answer, ja: q.ja, full: q.full, unitName: q.unitName, hint: grammarHint(q) };
   }
   function grammarToChoice(q) {
     var display = q.tokensEn.map(function (t, i) { return i === q.blankIndex ? '〇〇〇' : t; });
@@ -77,13 +179,13 @@
        過去分詞形が同じ綴りの動詞)。その場合はダミーの "-" で水増しせず、
        実際にある選択肢だけを表示する。 */
     var choices = shuffle([q.answer].concat(q.distractors.slice(0, 3)));
-    return { kind: 'choice', prompt: L.joinSentence(display, q.form === 'question' ? '?' : '.'), answer: q.answer, choices: choices, ja: q.ja, full: q.full, unitName: q.unitName };
+    return { kind: 'choice', prompt: L.joinSentence(display, q.form === 'question' ? '?' : '.'), answer: q.answer, choices: choices, ja: q.ja, full: q.full, unitName: q.unitName, hint: grammarHint(q) };
   }
   function grammarToCompose(q) {
-    return { kind: 'compose', direction: 'en', prompt: q.ja, answer: q.full, unitName: q.unitName };
+    return { kind: 'compose', direction: 'en', prompt: q.ja, answer: q.full, unitName: q.unitName, hint: grammarHint(q) };
   }
   function grammarToTranslateJa(q) {
-    return { kind: 'compose', direction: 'ja', prompt: q.full, answer: q.ja, unitName: q.unitName };
+    return { kind: 'compose', direction: 'ja', prompt: q.full, answer: q.ja, unitName: q.unitName, hint: grammarHint(q) };
   }
 
   /* ---------------- ゲーム状態 ---------------- */
@@ -273,6 +375,7 @@
     if (item.kind === 'word') {
       wrap.appendChild(el('div', 'q-tag', item.dir === 'en2ja' ? 'この英単語の意味は？' : 'この日本語の英単語は？'));
       wrap.appendChild(el('div', 'q-main', item.prompt + (item.sub ? ' <span class="q-sub">' + item.sub + '</span>' : '')));
+      appendHint(wrap, item);
       var choiceWrap = el('div', 'choice-grid');
       item.choices.forEach(function (c, i) {
         var b = el('button', 'choice-btn');
@@ -284,6 +387,7 @@
     } else if (item.kind === 'choice') {
       wrap.appendChild(el('div', 'q-tag', '空所に入る語を選びなさい'));
       wrap.appendChild(el('div', 'q-main', esc(item.prompt)));
+      appendHint(wrap, item);
       var choiceWrap2 = el('div', 'choice-grid');
       item.choices.forEach(function (c, i) {
         var b = el('button', 'choice-btn');
@@ -295,6 +399,7 @@
     } else if (item.kind === 'fill') {
       wrap.appendChild(el('div', 'q-tag', '〇〇〇 に入る語を入力してください'));
       wrap.appendChild(el('div', 'q-main', esc(item.prompt)));
+      appendHint(wrap, item);
       appendTextAnswer(wrap, function (val) {
         var ok = normalize(val) === normalize(item.answer);
         return ok;
@@ -303,6 +408,7 @@
       var isEn = item.direction === 'en';
       wrap.appendChild(el('div', 'q-tag', isEn ? '次の日本語を英文にしてください' : '次の英文を日本語にしてください'));
       wrap.appendChild(el('div', 'q-main jp', esc(item.prompt)));
+      appendHint(wrap, item);
       appendTextAnswer(wrap, function (val) {
         if (isEn) return normalize(val) === normalize(item.answer);
         return normalizeJa(val) === normalizeJa(item.answer);
@@ -311,6 +417,21 @@
     render(wrap);
   }
   function esc(s) { var d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+
+  /* ---------------- ヒントボタン ---------------- */
+  function appendHint(wrap, item) {
+    if (!item.hint) return;
+    var row = el('div', 'hint-row');
+    var btn = el('button', 'hint-btn', '💡 ヒントを見る');
+    var box = el('div', 'hint-box hidden', esc(item.hint));
+    btn.addEventListener('click', function () {
+      var hidden = box.classList.toggle('hidden');
+      btn.textContent = hidden ? '💡 ヒントを見る' : '💡 ヒントを隠す';
+    });
+    row.appendChild(btn);
+    wrap.appendChild(row);
+    wrap.appendChild(box);
+  }
 
   function appendTextAnswer(wrap, checkFn, item) {
     var inputRow = el('div', 'input-row');
