@@ -2,369 +2,545 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>反応連鎖 CHAIN REACTION</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>化学式バトル CHEMSTRIKE</title>
 <style>
   :root{
     --bg1:#0f172a; --bg2:#1e1b4b;
     --panel:rgba(255,255,255,0.05); --panel-b:rgba(255,255,255,0.1);
-    --text:#f1f5f9; --sub:#94a3b8; --acc1:#38bdf8; --acc2:#818cf8; --acc3:#c084fc;
+    --text:#f1f5f9; --sub:#94a3b8; --acc1:#38bdf8; --acc2:#818cf8; --acc3:#c084fc; --hp:#f43f5e;
   }
-  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
-  html,body{ overscroll-behavior:none; touch-action:none; }
+  *{box-sizing:border-box;}
   body{
     margin:0; min-height:100vh; font-family:'Helvetica Neue',Arial,'Hiragino Kaku Gothic ProN','Hiragino Sans',sans-serif;
     background:radial-gradient(circle at 20% -10%, #26265e 0%, transparent 55%),
                linear-gradient(135deg,var(--bg1) 0%, var(--bg2) 100%);
-    color:var(--text); padding:18px 12px 40px; display:flex; flex-direction:column; align-items:center;
-    -webkit-user-select:none; user-select:none;
+    color:var(--text); padding:20px 12px 50px; display:flex; flex-direction:column; align-items:center;
   }
   h1{
-    font-size:1.55rem; text-align:center; margin:4px 0 2px; font-weight:800; letter-spacing:.03em;
+    font-size:1.65rem; text-align:center; margin:6px 0 4px; font-weight:800; letter-spacing:.04em;
     background:linear-gradient(45deg,var(--acc1),var(--acc2),var(--acc3));
     -webkit-background-clip:text; -webkit-text-fill-color:transparent;
   }
-  .subtitle{color:var(--sub); font-size:.8rem; text-align:center; margin-bottom:14px;}
-  .wrap{width:100%; max-width:420px;}
-
-  .scoreRow{ display:flex; gap:10px; margin-bottom:12px; }
-  .scoreBox{ flex:1; background:var(--panel); border:1px solid var(--panel-b); border-radius:14px; padding:8px 10px; text-align:center; }
-  .scoreBox .lbl{ font-size:.65rem; color:var(--sub); font-weight:700; letter-spacing:.05em; }
-  .scoreBox .val{ font-size:1.25rem; font-weight:800; margin-top:2px; }
-  .scoreBox .val.gain{ color:#4ade80; }
-
-  .toolRow{ display:flex; gap:8px; margin-bottom:12px; }
+  .subtitle{color:var(--sub); font-size:.85rem; text-align:center; margin-bottom:14px;}
+  .wrap{width:100%; max-width:480px;}
+  .panel{
+    background:var(--panel); border:1px solid var(--panel-b); border-radius:18px; padding:16px;
+    margin-bottom:14px; box-shadow:0 8px 24px -8px rgba(0,0,0,.4); transition:box-shadow .3s, border-color .3s;
+  }
+  .panel.flash{ border-color:rgba(244,63,94,.7); box-shadow:0 0 0 2px rgba(244,63,94,.35); }
   .btn{
-    flex:1; display:inline-flex; align-items:center; justify-content:center; gap:6px;
-    padding:10px; border-radius:12px; border:1px solid rgba(255,255,255,.14);
-    background:rgba(255,255,255,.05); color:var(--text); font-weight:700; font-size:.82rem;
-    cursor:pointer; transition:.15s;
+    display:inline-flex; align-items:center; justify-content:center; gap:6px;
+    padding:14px; border-radius:14px; border:1px solid rgba(255,255,255,.12);
+    background:rgba(255,255,255,.05); color:var(--text); font-weight:800; letter-spacing:.02em;
+    cursor:pointer; transition:.15s; font-size:.95rem; width:100%; margin-bottom:10px;
   }
-  .btn:hover{ background:rgba(255,255,255,.1); }
-  .btn:active{ transform:scale(.96); }
-  .btn:disabled{ opacity:.35; cursor:not-allowed; }
+  .btn:hover{ background:rgba(255,255,255,.1); transform:translateY(-2px); }
+  .btn:active{ transform:translateY(0) scale(.98); }
+  .btn:disabled{ opacity:.35; cursor:not-allowed; transform:none; }
   .btn.primary{ background:linear-gradient(135deg,#0ea5e9,#6366f1); border-color:transparent; }
+  .btn.sm{ padding:9px; font-size:.8rem; width:auto; margin:0; flex:1; }
+  .row{ display:flex; gap:8px; }
+  .topbar{ display:flex; justify-content:space-between; align-items:center; width:100%; max-width:480px; margin-bottom:6px; }
+  .linkBtn{ background:none; border:none; color:var(--acc1); font-size:.78rem; cursor:pointer; text-decoration:underline; padding:4px; }
 
-  .board{
-    position:relative; width:100%; aspect-ratio:1/1; background:rgba(0,0,0,.35);
-    border-radius:16px; padding:8px; display:grid; grid-template-columns:repeat(4,1fr);
-    grid-template-rows:repeat(4,1fr); gap:8px; border:1px solid rgba(255,255,255,.08);
-  }
-  .cell{ background:rgba(255,255,255,.04); border-radius:10px; }
-  .tileLayer{ position:absolute; inset:8px; display:grid; grid-template-columns:repeat(4,1fr); grid-template-rows:repeat(4,1fr); gap:8px; pointer-events:none; }
-  .tile{
-    border-radius:10px; display:flex; flex-direction:column; align-items:center; justify-content:center;
-    font-weight:800; text-align:center; padding:2px; line-height:1.15; box-shadow:0 4px 10px -2px rgba(0,0,0,.5);
-    animation:pop .18s ease-out;
-  }
-  .tile .f{ font-size:1rem; word-break:break-word; }
-  .tile .n{ font-size:.6rem; opacity:.85; margin-top:2px; }
-  @keyframes pop{ 0%{ transform:scale(.55); opacity:.4; } 70%{ transform:scale(1.08); } 100%{ transform:scale(1); opacity:1; } }
-  @keyframes shake{ 0%,100%{transform:translateX(0);} 20%{transform:translateX(-6px);} 40%{transform:translateX(6px);} 60%{transform:translateX(-4px);} 80%{transform:translateX(4px);} }
-  .board.shake{ animation:shake .3s; }
+  .barLabel{ display:flex; justify-content:space-between; font-size:.78rem; color:var(--sub); margin-bottom:4px; font-weight:700; }
+  .barBg{ width:100%; height:18px; border-radius:9px; background:rgba(255,255,255,.08); overflow:hidden; }
+  .barFill{ height:100%; border-radius:9px; transition:width .4s ease; background:linear-gradient(90deg,#fb7185,var(--hp)); }
 
-  .hint{ font-size:.72rem; color:var(--sub); text-align:center; margin-top:12px; line-height:1.6; }
-  .toast{
-    position:fixed; top:96px; left:50%; transform:translateX(-50%); z-index:60; max-width:88vw;
-    background:linear-gradient(135deg,#f97316,#dc2626); color:#fff; font-weight:800; font-size:.95rem;
-    padding:12px 22px; border-radius:999px; box-shadow:0 8px 24px -4px rgba(220,38,38,.6);
-    opacity:0; transition:opacity .3s, transform .3s; pointer-events:none;
+  .turnBanner{
+    text-align:center; font-weight:800; font-size:.95rem; padding:9px; border-radius:12px; margin-bottom:12px;
+    background:linear-gradient(90deg, rgba(56,189,248,.18), rgba(129,140,248,.18)); border:1px solid rgba(255,255,255,.12);
   }
-  .toast.show{ opacity:1; transform:translateX(-50%) translateY(6px); }
+  .log{ min-height:56px; font-size:.82rem; line-height:1.7; color:#e2e8f0; }
+  .log div{ margin-bottom:2px; }
+  .log .fx{ color:#facc15; font-weight:700; }
+  .log .sub{ color:var(--sub); font-size:.76rem; }
+
+  .builderBox{
+    min-height:48px; border:1.5px dashed rgba(255,255,255,.2); border-radius:12px; padding:8px 10px;
+    display:flex; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:8px;
+  }
+  .formulaPreview{ font-size:1.15rem; font-weight:800; }
+  .formulaPreview sub{ font-size:.7em; }
+  .matchInfo{ font-size:.8rem; margin-bottom:10px; }
+  .matchInfo .name{ color:var(--acc1); font-weight:800; }
+  .matchInfo .score{ color:#facc15; font-weight:800; }
+  .matchInfo .desc{ color:var(--sub); font-size:.75rem; }
+
+  .hand{ display:flex; flex-wrap:wrap; gap:8px; margin-bottom:10px; }
+  .card{
+    width:62px; height:74px; border-radius:12px; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    cursor:pointer; border:2px solid rgba(255,255,255,.14); font-weight:800; user-select:none; color:#0f172a;
+    transition:.15s; position:relative;
+  }
+  .card:hover{ transform:translateY(-3px); }
+  .card.sel{ border-color:#facc15; box-shadow:0 0 0 2px rgba(250,204,21,.5); transform:translateY(-5px); }
+  .card .sym{ font-size:1.1rem; line-height:1; }
+  .card .name{ font-size:.5rem; margin-top:2px; opacity:.8; text-align:center; }
+  .card .qty{
+    position:absolute; top:-6px; right:-6px; background:#0f172a; color:#fff; border-radius:999px;
+    width:19px; height:19px; display:flex; align-items:center; justify-content:center; font-size:.65rem;
+    border:1px solid rgba(255,255,255,.3);
+  }
+  .actionRow{ display:flex; gap:8px; }
+  .actionRow .btn{ margin-bottom:0; }
+
+  .resultBox{ text-align:center; padding:36px 18px; }
+  .resultBox h2{ font-size:1.7rem; margin-bottom:8px; }
+  .resultBox.win h2{ color:#4ade80; }
+  .resultBox.lose h2{ color:#f43f5e; }
+  .handoffBox{ text-align:center; padding:50px 18px; }
+  .handoffBox h2{ font-size:1.3rem; margin-bottom:10px; }
+  .handoffBox p{ color:var(--sub); font-size:.85rem; margin-bottom:18px; }
+  .hint{ font-size:.74rem; color:var(--sub); margin-top:6px; line-height:1.6; }
 
   .modalOverlay{
     position:fixed; inset:0; background:rgba(5,8,20,.88); backdrop-filter:blur(4px); display:none;
-    align-items:center; justify-content:center; padding:20px; z-index:50;
+    align-items:flex-start; justify-content:center; padding:24px 12px; overflow-y:auto; z-index:50;
   }
   .modalOverlay.open{ display:flex; }
-  .modalBox{ width:100%; max-width:380px; background:var(--panel); border:1px solid var(--panel-b); border-radius:18px; padding:24px; text-align:center; }
-  .modalBox h2{ font-size:1.5rem; margin:0 0 8px; }
-  .modalBox p{ color:var(--sub); font-size:.85rem; margin:0 0 18px; line-height:1.6; }
-  .linkBtn{ background:none;border:none;color:var(--acc1);font-size:.78rem;cursor:pointer;text-decoration:underline;padding:4px;}
+  .modal-inner{ width:100%; max-width:480px; }
+  .cItem{ display:flex; gap:12px; padding:9px 4px; border-bottom:1px solid rgba(255,255,255,.06); align-items:flex-start; }
+  .cItem .f{ min-width:92px; font-weight:800; }
+  .cItem .info{ font-size:.76rem; color:var(--sub); }
+  .cItem .info b{ color:#facc15; }
+  .searchInput{
+    width:100%; padding:10px 12px; border-radius:10px; border:1px solid rgba(255,255,255,.12);
+    background:rgba(255,255,255,.04); color:var(--text); font-size:.85rem; margin-bottom:10px;
+  }
   ::-webkit-scrollbar{ width:8px; } ::-webkit-scrollbar-thumb{ background:rgba(255,255,255,.15); border-radius:4px; }
+  @keyframes shake{ 0%,100%{transform:translateX(0);} 20%{transform:translateX(-5px);} 40%{transform:translateX(5px);} 60%{transform:translateX(-3px);} 80%{transform:translateX(3px);} }
+  .shake{ animation:shake .3s; }
 </style>
 </head>
 <body>
 
-<h1>反応連鎖 CHAIN REACTION</h1>
-<div class="subtitle">同じ物質を合体させ、より危険な物質へ進化させろ</div>
+<h1>化学式バトル CHEMSTRIKE</h1>
+<div class="subtitle">原子カードを組み合わせて化学式を作り、殴り合え</div>
 
-<div class="wrap">
-  <div class="scoreRow">
-    <div class="scoreBox"><div class="lbl">SCORE</div><div class="val" id="scoreVal">0</div></div>
-    <div class="scoreBox"><div class="lbl">BEST</div><div class="val" id="bestVal">0</div></div>
-  </div>
-  <div class="toolRow">
-    <button class="btn" id="undoBtn" onclick="undoMove()">↩ 元に戻す</button>
-    <button class="btn primary" onclick="newGame()">🔄 新しい実験</button>
-    <button class="btn" onclick="openModal('helpModal')">❓ 図鑑</button>
-  </div>
-
-  <div class="board" id="board">
-    <div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div>
-    <div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div>
-    <div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div>
-    <div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div>
-    <div class="tileLayer" id="tileLayer"></div>
-  </div>
-
-  <div class="hint">スワイプ／矢印キーで移動。同じ物質同士がぶつかると合体して次の物質に進化する。1手に2組以上まとめて合体させるとコンボボーナス！</div>
+<div class="topbar">
+  <button class="linkBtn" id="btnBack" style="visibility:hidden;" onclick="backToTitle()">← タイトルへ戻る</button>
+  <button class="linkBtn" onclick="openCompendium()">📖 図鑑</button>
 </div>
 
-<div class="toast" id="toast"></div>
+<div class="wrap" id="app"></div>
 
-<div class="modalOverlay" id="helpModal">
-  <div class="modalBox" style="max-width:420px; text-align:left;">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-      <h2 style="margin:0; font-size:1.15rem;">進化テーブル</h2>
-      <button class="linkBtn" onclick="closeModal('helpModal')">閉じる</button>
+<div class="modalOverlay" id="compendium">
+  <div class="modal-inner panel">
+    <div class="row" style="justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <h3 style="margin:0;">化学式図鑑</h3>
+      <button class="btn sm" onclick="closeModal('compendium')">閉じる</button>
     </div>
-    <div id="tierList" style="font-size:.82rem; line-height:1.9; color:var(--sub);"></div>
-  </div>
-</div>
-
-<div class="modalOverlay" id="gameOverModal">
-  <div class="modalBox">
-    <h2>💥 実験終了</h2>
-    <p>これ以上、反応させる場所がありません。<br>スコア: <b id="finalScore" style="color:var(--text);"></b></p>
-    <button class="btn primary" onclick="closeModal('gameOverModal'); newGame();">もう一度実験する</button>
+    <input class="searchInput" id="compSearch" placeholder="式・説明で検索…" oninput="renderCompendiumList()">
+    <div id="compendiumList"></div>
   </div>
 </div>
 
 <script>
-/* ===================== 進化テーブル ===================== */
-const TIERS = [null,
-  { f:'H',        n:'水素原子',           c:'#7dd3fc', dark:false },
-  { f:'H₂',       n:'水素分子',           c:'#38bdf8', dark:false },
-  { f:'H₂O',      n:'水',                 c:'#4ade80', dark:false },
-  { f:'CO₂',      n:'二酸化炭素',         c:'#a3e635', dark:false },
-  { f:'CH₄',      n:'メタン',             c:'#facc15', dark:false },
-  { f:'C₂H₅OH',   n:'エタノール',         c:'#fbbf24', dark:true  },
-  { f:'C₆H₆',     n:'ベンゼン',           c:'#fb923c', dark:true  },
-  { f:'C₆H₁₂O₆',  n:'グルコース',         c:'#f97316', dark:true  },
-  { f:'C₁₂H₂₂O₁₁',n:'スクロース',         c:'#f87171', dark:true  },
-  { f:'H₂SO₄',    n:'硫酸',               c:'#ef4444', dark:true  },
-  { f:'TNT',      n:'トリニトロトルエン', c:'#dc2626', dark:true, milestone:true },
-  { f:'ニトログリセリン', n:'ニトログリセリン', c:'#b91c1c', dark:true },
-  { f:'反物質',   n:'??? 未知の物質',     c:'#7c3aed', dark:true, glow:true },
+/* ===================== 原子データ ===================== */
+const ATOMS = {
+  H:  { name:'水素',         color:'#bfe4ff', valence:1 },
+  O:  { name:'酸素',         color:'#ffb4b4', valence:2 },
+  C:  { name:'炭素',         color:'#94a3b8', valence:4 },
+  N:  { name:'窒素',         color:'#93c5fd', valence:3 },
+  Cl: { name:'塩素',         color:'#86efac', valence:1 },
+  Na: { name:'ナトリウム',   color:'#d8b4fe', valence:1 },
+  K:  { name:'カリウム',     color:'#fdba74', valence:1 },
+  S:  { name:'硫黄',         color:'#fde047', valence:2 },
+  Mn: { name:'マンガン',     color:'#f9a8d4', valence:2 },
+  Ca: { name:'カルシウム',   color:'#fca5a5', valence:2 },
+  Mg: { name:'マグネシウム', color:'#bef264', valence:2 },
+  Al: { name:'アルミニウム', color:'#cbd5e1', valence:3 },
+  F:  { name:'フッ素',       color:'#a7f3d0', valence:1 },
+  Br: { name:'臭素',         color:'#fdba74', valence:1 },
+  P:  { name:'リン',         color:'#fcd34d', valence:3 },
+  Si: { name:'ケイ素',       color:'#a5b4fc', valence:4 },
+  Cu: { name:'銅',           color:'#fb923c', valence:2 },
+  Zn: { name:'亜鉛',         color:'#e2e8f0', valence:2 },
+  Ag: { name:'銀',           color:'#f1f5f9', valence:1 },
+  Ba: { name:'バリウム',     color:'#fecaca', valence:2 },
+};
+const ATOM_WEIGHTS = { H:20, O:18, C:14, N:7, Cl:7, Na:5, K:4, S:5, Mn:4, Ca:4, Mg:4, Al:3, F:4, Br:3, P:3, Si:3, Cu:3, Zn:3, Ag:2, Ba:2 };
+
+/* ===================== 化学式データ（60種、スコア表として使用） ===================== */
+const RECIPES = [
+  { comp:{H:2,O:1}, categories:['stable'], power:14, desc:'水。安定していて基礎点は低い。' },
+  { comp:{O:2}, categories:['gas'], power:8, desc:'酸素。ふつうの気体。' },
+  { comp:{O:3}, categories:['gas','oxidizer'], power:22, desc:'オゾン。強力な酸化剤。' },
+  { comp:{N:2}, categories:['gas','stable'], power:10, desc:'窒素。反応しにくい安定した気体。' },
+  { comp:{C:1,O:2}, categories:['gas'], power:16, desc:'二酸化炭素。堅実な一撃。' },
+  { comp:{C:1,O:1}, categories:['toxic','gas'], power:15, desc:'一酸化炭素。無臭の毒。' },
+  { comp:{C:1,H:4}, categories:['organic','flammable'], power:24, desc:'メタン。可燃性の気体。' },
+  { comp:{C:2,H:6}, categories:['organic','flammable'], power:30, desc:'エタン。天然ガスの主成分。' },
+  { comp:{C:2,H:4}, categories:['organic','flammable'], power:26, desc:'エチレン。植物ホルモンにもなる。' },
+  { comp:{C:2,H:2}, categories:['organic','flammable'], power:32, desc:'アセチレン。溶接にも使う高発熱ガス。' },
+  { comp:{C:3,H:8}, categories:['organic','flammable'], power:38, desc:'プロパン。家庭用燃料。' },
+  { comp:{C:2,H:6,O:1}, categories:['organic','flammable'], power:28, desc:'エタノール。燃えやすい有機化合物。' },
+  { comp:{C:1,H:4,O:1}, categories:['organic','toxic'], power:26, desc:'メタノール。毒性が強いアルコール。' },
+  { comp:{C:2,H:4,O:2}, categories:['acid'], power:24, desc:'酢酸。お酢の主成分の弱酸。' },
+  { comp:{C:6,H:12,O:6}, categories:['organic'], power:58, desc:'グルコース。分子が大きく高得点の必殺分子。' },
+  { comp:{C:12,H:22,O:11}, categories:['organic'], power:90, desc:'スクロース。桁違いの分子量を誇る至高の甘味必殺分子。' },
+  { comp:{C:6,H:6}, categories:['organic','toxic'], power:44, desc:'ベンゼン。芳香族の代表格。' },
+  { comp:{H:1,Cl:1}, categories:['acid'], power:22, desc:'塩酸。強酸で金属を溶かす。' },
+  { comp:{H:1,F:1}, categories:['acid'], power:24, desc:'フッ化水素酸。ガラスすら溶かす。' },
+  { comp:{H:1,Br:1}, categories:['acid'], power:23, desc:'臭化水素酸。強い酸性。' },
+  { comp:{H:2,S:1,O:4}, categories:['acid'], power:38, desc:'硫酸。強力な酸の必殺分子。' },
+  { comp:{H:2,S:1,O:3}, categories:['acid'], power:26, desc:'亜硫酸。二酸化硫黄が水に溶けた酸。' },
+  { comp:{H:1,N:1,O:3}, categories:['acid','oxidizer'], power:34, desc:'硝酸。強い酸化力を持つ強酸。' },
+  { comp:{H:3,P:1,O:4}, categories:['acid'], power:27, desc:'リン酸。清涼飲料水にも使われる。' },
+  { comp:{H:2,C:1,O:3}, categories:['acid'], power:16, desc:'炭酸。すぐ分解してしまう弱酸。' },
+  { comp:{Na:1,O:1,H:1}, categories:['base'], power:16, desc:'水酸化ナトリウム。強塩基。' },
+  { comp:{K:1,O:1,H:1}, categories:['base'], power:17, desc:'水酸化カリウム。せっけん作りにも。' },
+  { comp:{Ca:1,O:2,H:2}, categories:['base'], power:20, desc:'水酸化カルシウム。石灰水の正体。' },
+  { comp:{Mg:1,O:2,H:2}, categories:['base'], power:18, desc:'水酸化マグネシウム。胃薬にも使われる。' },
+  { comp:{Na:1,H:1,C:1,O:3}, categories:['base'], power:17, desc:'重曹。掃除にも使われる優しい物質。' },
+  { comp:{N:1,H:3}, categories:['base','toxic'], power:14, desc:'アンモニア。刺激臭の毒ガス。' },
+  { comp:{N:1,H:4,Cl:1}, categories:['salt'], power:20, desc:'塩化アンモニウム。刺激臭を持つ白い塩。' },
+  { comp:{Na:1,Cl:1}, categories:['salt','stable'], power:12, desc:'食塩。ありふれた安定した塩。' },
+  { comp:{K:1,Cl:1}, categories:['salt'], power:13, desc:'塩化カリウム。食塩の代用品。' },
+  { comp:{Ca:1,Cl:2}, categories:['salt'], power:16, desc:'塩化カルシウム。融雪剤や乾燥剤。' },
+  { comp:{Mg:1,Cl:2}, categories:['salt'], power:16, desc:'塩化マグネシウム。にがりの主成分。' },
+  { comp:{Ca:1,C:1,O:3}, categories:['salt','stable'], power:18, desc:'炭酸カルシウム。貝殻や石灰岩の主成分。' },
+  { comp:{Na:2,C:1,O:3}, categories:['base','salt'], power:18, desc:'炭酸ナトリウム。ガラスの原料。' },
+  { comp:{Cu:1,S:1,O:4}, categories:['oxidizer','toxic'], power:30, desc:'硫酸銅。鮮やかな青色の有毒な酸化剤。' },
+  { comp:{Ag:1,N:1,O:3}, categories:['oxidizer'], power:24, desc:'硝酸銀。感光性を持つ酸化剤。' },
+  { comp:{Zn:1,Cl:2}, categories:['salt'], power:16, desc:'塩化亜鉛。脱臭剤などに使われる。' },
+  { comp:{Ba:1,S:1,O:4}, categories:['salt','stable'], power:20, desc:'硫酸バリウム。極めて安定した塩。' },
+  { comp:{Ca:1,F:2}, categories:['salt','stable'], power:18, desc:'フッ化カルシウム。美しい結晶を持つ。' },
+  { comp:{Ca:1,O:1}, categories:['oxide'], power:16, desc:'酸化カルシウム。水と反応し発熱する。' },
+  { comp:{Mg:1,O:1}, categories:['oxide'], power:14, desc:'酸化マグネシウム。胃薬や耐火材にも。' },
+  { comp:{Al:2,O:3}, categories:['oxide','stable'], power:22, desc:'酸化アルミニウム。非常に硬いセラミック。' },
+  { comp:{Si:1,O:2}, categories:['oxide','stable'], power:18, desc:'二酸化ケイ素。ガラスや砂の主成分。' },
+  { comp:{Zn:1,O:1}, categories:['oxide'], power:15, desc:'酸化亜鉛。日焼け止めにも使われる。' },
+  { comp:{Cl:2}, categories:['toxic','gas'], power:20, desc:'塩素ガス。強い毒性。' },
+  { comp:{Br:2}, categories:['toxic'], power:21, desc:'臭素。常温で液体になる珍しいハロゲン。' },
+  { comp:{F:2}, categories:['toxic','oxidizer'], power:30, desc:'フッ素。最も反応性が高いハロゲン。' },
+  { comp:{S:1,O:2}, categories:['toxic','gas'], power:18, desc:'二酸化硫黄。酸性雨の原因にもなる。' },
+  { comp:{S:1,O:3}, categories:['oxidizer'], power:26, desc:'三酸化硫黄。硫酸のもとになる。' },
+  { comp:{N:1,O:2}, categories:['toxic','gas'], power:19, desc:'二酸化窒素。大気汚染物質。' },
+  { comp:{H:2,S:1}, categories:['toxic','gas'], power:17, desc:'硫化水素。腐乱臭を持つ猛毒ガス。' },
+  { comp:{H:2,O:2}, categories:['oxidizer','unstable'], power:24, desc:'過酸化水素。不安定な酸化剤。' },
+  { comp:{Mn:1,O:2}, categories:['catalyst'], power:14, desc:'二酸化マンガン。触媒として働く。' },
+  { comp:{K:1,Mn:1,O:4}, categories:['oxidizer'], power:34, desc:'過マンガン酸カリウム。強力な酸化剤。' },
+  { comp:{C:3,H:5,N:3,O:9}, categories:['explosive'], power:120, desc:'ニトログリセリン。桁外れの威力を誇る最強の必殺分子。' },
+  { comp:{C:7,H:5,N:3,O:6}, categories:['explosive'], power:100, desc:'トリニトロトルエン(TNT)。強力な炸薬の必殺分子。' },
 ];
-function tierInfo(idx){
-  if(idx>=1 && idx<TIERS.length) return TIERS[idx];
-  return { f:'???', n:'観測不能な超物質', c:'#a21caf', dark:true, glow:true };
-}
-function valueOf(idx){ return Math.pow(2, idx); }
+function recipeScore(r){ return r.power; }
 
 /* ===================== サウンド ===================== */
+let soundOn = true;
 let audioCtx = null;
-function playSfx(freq, type, dur, vol){
+function toggleSound(){ soundOn = !soundOn; const b=document.getElementById('soundBtn'); if(b) b.textContent = soundOn?'🔊 音ON':'🔇 音OFF'; }
+function playSfx(type){
+  if(!soundOn) return;
   try{
     if(!audioCtx) audioCtx = new (window.AudioContext||window.webkitAudioContext)();
     const now = audioCtx.currentTime;
     const o = audioCtx.createOscillator(); const g = audioCtx.createGain();
     o.connect(g); g.connect(audioCtx.destination);
-    o.type = type||'sine';
-    o.frequency.setValueAtTime(freq, now);
-    g.gain.setValueAtTime(vol||0.08, now);
-    g.gain.exponentialRampToValueAtTime(0.001, now+(dur||0.15));
-    o.start(now); o.stop(now+(dur||0.15)+0.02);
+    const p = { atk:{f:180,t:'square',d:.16,v:.1,s:-80}, big:{f:140,t:'sawtooth',d:.3,v:.13,s:-60},
+                click:{f:500,t:'sine',d:.05,v:.05,s:0}, win:{f:440,t:'sine',d:.45,v:.11,s:200},
+                lose:{f:200,t:'sine',d:.45,v:.11,s:-90} }[type] || {f:500,t:'sine',d:.05,v:.05,s:0};
+    o.type = p.t; o.frequency.setValueAtTime(p.f, now); o.frequency.linearRampToValueAtTime(p.f+p.s, now+p.d);
+    g.gain.setValueAtTime(p.v, now); g.gain.exponentialRampToValueAtTime(.001, now+p.d);
+    o.start(now); o.stop(now+p.d+.02);
   }catch(e){}
 }
-function mergeSfx(tier){ playSfx(220+tier*35, 'triangle', 0.18, 0.09); }
-function gameOverSfx(){ playSfx(160, 'sawtooth', 0.5, 0.1); }
-function milestoneSfx(){ playSfx(440,'sine',0.5,0.12); setTimeout(()=>playSfx(660,'sine',0.5,0.12),150); }
 
-/* ===================== ゲーム状態 ===================== */
-let grid, score, best, undoState, milestoneShown, over;
-
-function loadBest(){ try{ return parseInt(localStorage.getItem('chainreaction_best')||'0',10); }catch(e){ return 0; } }
-function saveBest(v){ try{ localStorage.setItem('chainreaction_best', String(v)); }catch(e){} }
-
-function emptyGrid(){ return Array.from({length:4},()=>[0,0,0,0]); }
-function emptyCells(g){
-  const cells=[];
-  for(let r=0;r<4;r++) for(let c=0;c<4;c++) if(g[r][c]===0) cells.push([r,c]);
-  return cells;
+/* ===================== ユーティリティ ===================== */
+function formulaHTML(comp){ return Object.keys(comp).map(el=>{ const n=comp[el]; return el+(n>1?`<sub>${n}</sub>`:''); }).join(''); }
+function weightedAtom(){
+  const total = Object.values(ATOM_WEIGHTS).reduce((a,b)=>a+b,0);
+  let r = Math.random()*total;
+  for(const el in ATOM_WEIGHTS){ r-=ATOM_WEIGHTS[el]; if(r<=0) return el; }
+  return 'H';
 }
-function spawnTile(g){
-  const cells = emptyCells(g);
-  if(cells.length===0) return false;
-  const [r,c] = cells[Math.floor(Math.random()*cells.length)];
-  g[r][c] = Math.random()<0.9 ? 1 : 2;
-  return true;
+function randomQty(){ const r=Math.random(); if(r<0.5) return 1; if(r<0.8) return 2; return 3; }
+let cardSeq = 0;
+function drawHand(n){ return Array.from({length:n},()=>({ id:'c'+(cardSeq++), el:weightedAtom(), qty:randomQty() })); }
+function matchRecipe(selComp){
+  const selKeys = Object.keys(selComp).filter(k=>selComp[k]>0);
+  if(selKeys.length===0) return null;
+  for(const r of RECIPES){
+    const rKeys = Object.keys(r.comp);
+    if(rKeys.length!==selKeys.length) continue;
+    if(!rKeys.every(k=>selKeys.includes(k))) continue;
+    if(rKeys.every(k=>selComp[k]===r.comp[k])) return r;
+  }
+  return null;
 }
-function newGame(){
-  grid = emptyGrid();
-  score = 0; undoState = null; milestoneShown = false; over = false;
-  spawnTile(grid); spawnTile(grid);
-  best = loadBest();
-  render();
+function clamp(v,a,b){ return Math.max(a,Math.min(b,v)); }
+function pick(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+function combinations(arr, size){
+  const result=[];
+  (function helper(start, combo){
+    if(combo.length===size){ result.push(combo.slice()); return; }
+    for(let i=start;i<arr.length;i++){ combo.push(arr[i]); helper(i+1, combo); combo.pop(); }
+  })(0,[]);
+  return result;
 }
-
-function cloneGrid(g){ return g.map(row=>row.slice()); }
-
-function mergeLine(line){
-  const filtered = line.filter(v=>v!==0);
-  const merged = [];
-  let gained = 0, mergeCount = 0;
-  let i=0;
-  while(i<filtered.length){
-    if(i+1<filtered.length && filtered[i]===filtered[i+1]){
-      const t = filtered[i]+1;
-      merged.push(t);
-      gained += valueOf(t);
-      mergeCount++;
-      mergeSfxQueue.push(t);
-      i+=2;
-    } else {
-      merged.push(filtered[i]);
-      i+=1;
+function findBestCombo(hand){
+  let best = null;
+  for(let size=2; size<=Math.min(5,hand.length); size++){
+    for(const set of combinations(hand,size)){
+      const comp={};
+      set.forEach(c=>{ comp[c.el]=(comp[c.el]||0)+c.qty; });
+      const recipe = matchRecipe(comp);
+      if(recipe){
+        const score = recipeScore(recipe);
+        if(!best || score>best.score) best = { ids:set.map(c=>c.id), recipe, score };
+      }
     }
   }
-  while(merged.length<4) merged.push(0);
-  return { line:merged, gained, mergeCount };
+  return best;
 }
-function transpose(g){
-  const t = emptyGrid();
-  for(let r=0;r<4;r++) for(let c=0;c<4;c++) t[c][r]=g[r][c];
-  return t;
-}
-function reverseRows(g){ return g.map(row=>row.slice().reverse()); }
 
-let mergeSfxQueue = [];
-function move(dir){
-  if(over) return;
-  mergeSfxQueue = [];
-  let working = cloneGrid(grid);
-  let flipped=false, rotated=false;
-  if(dir==='up' || dir==='down'){ working = transpose(working); rotated=true; }
-  if(dir==='right' || dir==='down'){ working = reverseRows(working); flipped=true; }
+/* ===================== ゲーム状態 ===================== */
+let G = null;
 
-  let totalGained=0, totalMerges=0, changed=false;
-  const resultRows = working.map(row=>{
-    const res = mergeLine(row);
-    if(!arraysEqual(row,res.line)) changed=true;
-    totalGained += res.gained; totalMerges += res.mergeCount;
-    return res.line;
-  });
-  let result = resultRows;
-  if(flipped) result = reverseRows(result);
-  if(rotated) result = transpose(result);
-
-  if(!changed) return;
-
-  undoState = { grid: cloneGrid(grid), score };
-  document.getElementById('undoBtn').disabled = false;
-
-  const comboMult = totalMerges>=2 ? (1 + 0.15*(totalMerges-1)) : 1;
-  const finalGained = Math.round(totalGained*comboMult);
-  score += finalGained;
-  grid = result;
-  spawnTile(grid);
-
-  mergeSfxQueue.forEach((t,i)=>setTimeout(()=>mergeSfx(t), i*40));
-  if(totalMerges>=2){ showToast('🔥 '+totalMerges+'連鎖コンボ！ ×'+comboMult.toFixed(2)); }
-
-  if(score>best){ best = score; saveBest(best); }
-
-  let reachedMilestone=null;
-  for(let r=0;r<4;r++) for(let c=0;c<4;c++){
-    const idx = grid[r][c];
-    if(idx>0 && tierInfo(idx).milestone && !milestoneShown){ reachedMilestone = idx; }
-  }
-  if(reachedMilestone){
-    milestoneShown = true;
-    milestoneSfx();
-    showToast('🎉 '+tierInfo(reachedMilestone).n+'（TNT）に到達！ 続けて記録を伸ばそう');
-  }
-
+function startGame(vsMode){
+  G = {
+    vsMode,
+    names: vsMode==='cpu' ? ['あなた','相手CPU'] : ['プレイヤー1','プレイヤー2'],
+    controls: vsMode==='cpu' ? ['human','cpu'] : ['human','human'],
+    hp:[50,50], turnIndex:0,
+    hand: drawHand(8), selected:new Set(), redraws:2,
+    log:[], over:false, result:null, winnerIdx:null, turnBusy:false, handoffFor:null,
+  };
+  addLog('sub', 'バトル開始！ HP50を先に0にした方が勝ち。原子を組み合わせて化学式で攻撃しよう。');
+  document.getElementById('btnBack').style.visibility='visible';
   render();
+}
+function backToTitle(){ G=null; document.getElementById('btnBack').style.visibility='hidden'; render(); }
+function addLog(kind,text){ G.log.push({kind,text}); if(G.log.length>5) G.log.shift(); }
 
-  if(isGameOver(grid)){
-    over = true;
-    gameOverSfx();
-    setTimeout(()=>{
-      document.getElementById('finalScore').textContent = score;
-      openModal('gameOverModal');
-    }, 350);
+function currentSelectionComp(){
+  const comp = {};
+  G.hand.forEach(c=>{ if(G.selected.has(c.id)) comp[c.el]=(comp[c.el]||0)+c.qty; });
+  return comp;
+}
+function toggleCard(id){
+  if(G.turnBusy || G.over || G.controls[G.turnIndex]!=='human') return;
+  playSfx('click');
+  if(G.selected.has(id)) G.selected.delete(id); else G.selected.add(id);
+  render();
+}
+function redrawHand(){
+  if(G.turnBusy || G.over || G.controls[G.turnIndex]!=='human' || G.redraws<=0) return;
+  G.redraws--;
+  G.hand = drawHand(8);
+  G.selected.clear();
+  addLog('sub', G.names[G.turnIndex]+'は手札を引き直した。（残り'+G.redraws+'回）');
+  render();
+}
+function passTurn(){
+  if(G.turnBusy || G.over || G.controls[G.turnIndex]!=='human') return;
+  addLog('sub', G.names[G.turnIndex]+'はパスした。');
+  G.turnBusy = true;
+  render();
+  finishTurn();
+}
+function confirmAttack(){
+  if(G.turnBusy || G.over || G.controls[G.turnIndex]!=='human') return;
+  const recipe = matchRecipe(currentSelectionComp());
+  if(!recipe) return;
+  G.turnBusy = true;
+  dealAttack(G.turnIndex, recipe);
+  render();
+  finishTurn();
+}
+function dealAttack(attackerIdx, recipe){
+  const opp = 1-attackerIdx;
+  const score = recipeScore(recipe);
+  G.hp[opp] = clamp(G.hp[opp]-score, 0, 50);
+  addLog('fx', G.names[attackerIdx]+'は「'+formulaHTMLPlain(recipe.comp)+'」で'+score+'ダメージ！');
+  playSfx(score>=50?'big':'atk');
+  shakePanel(opp);
+}
+function formulaHTMLPlain(comp){ return Object.keys(comp).map(el=>el+(comp[el]>1?comp[el]:'')).join(''); }
+function shakePanel(idx){
+  setTimeout(()=>{
+    const el = document.getElementById('hpPanel'+idx);
+    if(el){ el.classList.add('shake'); setTimeout(()=>el.classList.remove('shake'), 320); }
+  }, 30);
+}
+function checkOver(){
+  if(G.hp[0]<=0 || G.hp[1]<=0){
+    G.over = true;
+    if(G.hp[0]<=0 && G.hp[1]<=0){ G.result='draw'; }
+    else if(G.hp[1]<=0){ G.result='win'; G.winnerIdx=0; }
+    else { G.result='lose'; G.winnerIdx=1; }
+    playSfx(G.result==='lose'?'lose':'win');
+    render();
+    return true;
+  }
+  return false;
+}
+function finishTurn(){
+  if(checkOver()) return;
+  G.turnIndex = 1-G.turnIndex;
+  G.hand = drawHand(8);
+  G.selected.clear();
+  G.redraws = 2;
+  G.turnBusy = false;
+  const next = G.turnIndex;
+  if(G.controls[next]==='cpu'){
+    G.turnBusy = true;
+    render();
+    setTimeout(cpuTurn, 700);
+  } else if(G.vsMode==='pvp'){
+    G.handoffFor = G.names[next];
+    render();
+  } else {
+    render();
   }
 }
-function arraysEqual(a,b){ return a.length===b.length && a.every((v,i)=>v===b[i]); }
-function isGameOver(g){
-  if(emptyCells(g).length>0) return false;
-  for(let r=0;r<4;r++) for(let c=0;c<4;c++){
-    const v = g[r][c];
-    if(c<3 && g[r][c+1]===v) return false;
-    if(r<3 && g[r+1][c]===v) return false;
+function confirmHandoff(){ G.handoffFor=null; render(); }
+
+function cpuTurn(){
+  if(G.over) return;
+  const me = G.turnIndex;
+  let best = findBestCombo(G.hand);
+  let tries = 0;
+  while((!best || best.score<22) && tries<2){
+    G.hand = drawHand(8);
+    const alt = findBestCombo(G.hand);
+    if(alt && (!best || alt.score>best.score)) best = alt;
+    tries++;
   }
-  return true;
-}
-function undoMove(){
-  if(!undoState) return;
-  grid = undoState.grid; score = undoState.score;
-  undoState = null;
-  document.getElementById('undoBtn').disabled = true;
-  over = false;
+  if(best){
+    dealAttack(me, best.recipe);
+  } else {
+    addLog('sub', G.names[me]+'は良い反応を作れずパスした。');
+  }
+  render();
+  if(checkOver()) return;
+  G.turnIndex = 1-G.turnIndex;
+  G.hand = drawHand(8);
+  G.selected.clear();
+  G.redraws = 2;
+  G.turnBusy = false;
   render();
 }
 
 /* ===================== 描画 ===================== */
 function render(){
-  document.getElementById('scoreVal').textContent = score;
-  document.getElementById('bestVal').textContent = best;
-  const layer = document.getElementById('tileLayer');
-  const cellPct = 100/4;
-  let html = '';
-  for(let r=0;r<4;r++){
-    for(let c=0;c<4;c++){
-      const idx = grid[r][c];
-      if(idx===0) continue;
-      const info = tierInfo(idx);
-      const left = c*cellPct, top = r*cellPct;
-      const glow = info.glow ? 'box-shadow:0 0 18px 4px '+info.c+';' : '';
-      html += `<div class="tile" style="position:absolute; left:calc(${left}% + ${c*8/4}px); top:calc(${top}% + ${r*8/4}px); width:calc(${cellPct}% - 6px); height:calc(${cellPct}% - 6px); background:${info.c}; color:${info.dark?'#fff':'#0f172a'}; ${glow}">
-        <div class="f">${info.f}</div>
-        <div class="n">${info.n}</div>
-      </div>`;
-    }
+  const app = document.getElementById('app');
+  if(!G){ app.innerHTML = renderTitle(); return; }
+  if(G.over){ app.innerHTML = renderResult(); return; }
+  if(G.handoffFor){ app.innerHTML = renderHandoff(); return; }
+  app.innerHTML = renderBattle();
+}
+function renderTitle(){
+  return `
+  <div class="panel">
+    <button class="btn primary" onclick="startGame('cpu')">🤖 CPUと対戦</button>
+    <button class="btn" onclick="startGame('pvp')">🧑‍🤝‍🧑 2人で対戦（交代プレイ）</button>
+    <div class="hint">
+      毎ターン原子カード8枚が配られる。2枚以上選んで組み合わせ、化学式が完成すればその威力ぶんダメージ！<br>
+      気に入らない手札は1ターンに2回まで引き直せる。大きく育てて狙うか、手堅くまとめるか——駆け引きが鍵。<br>
+      HP50を先に0にした方が勝ち。📖図鑑で狙い目の化学式を確認できます。
+    </div>
+  </div>
+  `;
+}
+function renderBattle(){
+  const me = G.turnIndex, opp = 1-me;
+  const canAct = G.controls[me]==='human' && !G.turnBusy;
+  const turnLabel = G.vsMode==='cpu' ? (me===0?'あなたのターン':'相手のターン') : G.names[me]+'のターン';
+  const comp = currentSelectionComp();
+  const compKeys = Object.keys(comp).filter(k=>comp[k]>0);
+  const recipe = matchRecipe(comp);
+
+  const handHtml = G.hand.map(c=>{
+    const a = ATOMS[c.el];
+    const sel = G.selected.has(c.id);
+    return `<div class="card ${sel?'sel':''}" style="background:${a.color};" onclick="toggleCard('${c.id}')">
+      <span class="qty">${c.qty}</span>
+      <span class="sym">${c.el}</span>
+      <span class="name">${a.name}</span>
+    </div>`;
+  }).join('');
+
+  let matchHtml = '<div class="matchInfo" style="color:var(--sub);">組成: '+(compKeys.length?compKeys.map(k=>k+':'+comp[k]).join(' '):'(未選択)')+'</div>';
+  if(recipe){
+    matchHtml += `<div class="matchInfo"><span class="name">${formulaHTML(recipe.comp)}</span> <span class="score">⚔${recipeScore(recipe)}</span><div class="desc">${recipe.desc}</div></div>`;
+  } else if(compKeys.length){
+    matchHtml += `<div class="matchInfo desc">一致する化学式がありません。</div>`;
   }
-  layer.innerHTML = html;
+
+  return `
+  <div class="turnBanner">${turnLabel}</div>
+  <div class="panel" id="hpPanel${1}">
+    <div class="barLabel"><span>${G.names[1]}</span><span>${G.hp[1]} / 50</span></div>
+    <div class="barBg"><div class="barFill" style="width:${100*G.hp[1]/50}%;"></div></div>
+  </div>
+  <div class="panel">
+    <div class="log">${G.log.map(l=>`<div class="${l.kind}">${l.text}</div>`).join('') || '<div class="sub">原子カードを選んで化学式を組み立てよう。</div>'}</div>
+  </div>
+  <div class="panel" id="hpPanel${0}">
+    <div class="barLabel"><span>${G.names[0]}</span><span>${G.hp[0]} / 50</span></div>
+    <div class="barBg"><div class="barFill" style="width:${100*G.hp[0]/50}%;"></div></div>
+  </div>
+  <div class="panel">
+    <div class="builderBox">${compKeys.length?`<span class="formulaPreview">${formulaHTML(comp)}</span>`:'<span style="color:var(--sub); font-size:.85rem;">原子カードをタップして選ぼう</span>'}</div>
+    ${matchHtml}
+    <div class="hand">${handHtml}</div>
+    <div class="actionRow">
+      <button class="btn sm" onclick="redrawHand()" ${(canAct && G.redraws>0)?'':'disabled'}>引き直す(${G.redraws})</button>
+      <button class="btn sm" onclick="passTurn()" ${canAct?'':'disabled'}>パス</button>
+      <button class="btn sm primary" onclick="confirmAttack()" ${(recipe && canAct)?'':'disabled'}>⚔ 発動！</button>
+    </div>
+  </div>
+  `;
 }
-function showToast(text){
-  const t = document.getElementById('toast');
-  t.textContent = text;
-  t.classList.add('show');
-  clearTimeout(showToast._h);
-  showToast._h = setTimeout(()=>t.classList.remove('show'), 1600);
+function renderHandoff(){
+  return `
+  <div class="panel handoffBox">
+    <h2>🔄 交代してください</h2>
+    <p>端末を <b>${G.handoffFor}</b> に渡してください。</p>
+    <button class="btn primary" onclick="confirmHandoff()">タップして手札を見る</button>
+  </div>
+  `;
 }
+function renderResult(){
+  const win = G.result==='win', draw = G.result==='draw';
+  const title = win ? '🎉 勝利！' : (draw ? '🤝 引き分け' : '💀 敗北…');
+  const sub = draw ? '両者同時にHPが0になった！' : (G.names[G.winnerIdx]+'の勝ち！');
+  return `
+  <div class="panel resultBox ${win?'win':(draw?'':'lose')}">
+    <h2>${title}</h2>
+    <p style="color:var(--sub);">${sub}</p>
+    <div class="row" style="margin-top:16px;">
+      <button class="btn sm primary" onclick="startGame('${G.vsMode}')">もう一度</button>
+      <button class="btn sm" onclick="backToTitle()">タイトルへ</button>
+    </div>
+  </div>
+  `;
+}
+
+/* ===================== モーダル・図鑑 ===================== */
 function openModal(id){ document.getElementById(id).classList.add('open'); }
 function closeModal(id){ document.getElementById(id).classList.remove('open'); }
-function renderTierList(){
-  document.getElementById('tierList').innerHTML = TIERS.slice(1).map((t,i)=>{
-    return `<div><b style="color:${t.c};">${t.f}</b>（${t.n}） … ${valueOf(i+1)}点タイル</div>`;
-  }).join('');
+function openCompendium(){ renderCompendiumList(); openModal('compendium'); }
+function renderCompendiumList(){
+  const list = document.getElementById('compendiumList');
+  const q = (document.getElementById('compSearch').value||'').trim().toLowerCase();
+  const sorted = RECIPES.slice().sort((a,b)=>b.power-a.power);
+  const filtered = sorted.filter(r=>{
+    if(!q) return true;
+    return (Object.keys(r.comp).join(' ')+' '+r.desc).toLowerCase().includes(q);
+  });
+  list.innerHTML = filtered.map(r=>`
+    <div class="cItem">
+      <div class="f">${formulaHTML(r.comp)}</div>
+      <div class="info"><b>⚔${r.power}</b><br>${r.desc}</div>
+    </div>
+  `).join('') || '<div style="color:var(--sub); font-size:.85rem; padding:16px 4px;">該当する化学式が見つかりません。</div>';
 }
 
-/* ===================== 入力 ===================== */
-document.addEventListener('keydown', e=>{
-  const map = { ArrowLeft:'left', ArrowRight:'right', ArrowUp:'up', ArrowDown:'down', a:'left', d:'right', w:'up', s:'down' };
-  if(map[e.key]){ e.preventDefault(); move(map[e.key]); }
-});
-let touchStartX=0, touchStartY=0;
-const boardEl = document.getElementById('board');
-boardEl.addEventListener('touchstart', e=>{
-  touchStartX = e.touches[0].clientX; touchStartY = e.touches[0].clientY;
-}, {passive:true});
-boardEl.addEventListener('touchend', e=>{
-  const dx = e.changedTouches[0].clientX - touchStartX;
-  const dy = e.changedTouches[0].clientY - touchStartY;
-  if(Math.max(Math.abs(dx),Math.abs(dy)) < 24) return;
-  if(Math.abs(dx) > Math.abs(dy)){ move(dx>0?'right':'left'); }
-  else { move(dy>0?'down':'up'); }
-}, {passive:true});
-
-/* ===================== 初期化 ===================== */
-renderTierList();
-newGame();
+render();
 </script>
 </body>
 </html>
