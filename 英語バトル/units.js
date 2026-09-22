@@ -209,6 +209,17 @@
   function mkEnQ(tokens) { return L.joinSentence(tokens, '?'); }
   function mkJa(tokens) { return JL.dictOnly ? tokens.filter(Boolean).join('') : tokens.join(''); }
 
+  /* 選択肢の重複除去: read/put のように原形・過去形・過去分詞形が
+     同じ綴りの動詞があるため、正解と同じ文字列や重複した文字列が
+     誤答選択肢に紛れ込まないようにする。 */
+  function dedupeDistractors(list, answer) {
+    var seen = {}; seen[answer] = 1;
+    var out = [];
+    (list || []).forEach(function (c) {
+      if (c != null && c !== '' && !seen[c]) { seen[c] = 1; out.push(c); }
+    });
+    return out;
+  }
   function record(unit, level, tokens, blankIndex, distractors, ja, formLabel) {
     var answer = tokens[blankIndex];
     return {
@@ -216,7 +227,7 @@
       tokensEn: tokens.slice(),
       blankIndex: blankIndex,
       answer: answer,
-      distractors: distractors || [],
+      distractors: dedupeDistractors(distractors, answer),
       full: L.joinSentence(tokens, formLabel === 'question' ? '?' : '.'),
       ja: ja,
       form: formLabel || 'affirmative'
@@ -401,9 +412,11 @@
   });
 
   /* ---- 13) 現在完了進行形 ---- */
+  /* "for two hours" と組み合わせると不自然な、長期間を前提とする動詞(live等)は除く */
+  var ACTION_VERBS_SHORT_DURATION = ACTION_VERBS.filter(function (v) { return v.en !== 'live'; });
   reg('perfect-prog', '現在完了進行形', 3, function () {
     var subj = subjectProfile();
-    var verb = pick(ACTION_VERBS);
+    var verb = pick(ACTION_VERBS_SHORT_DURATION);
     var obj = DEMO_TRANS.indexOf(verb) !== -1 ? objectFor(verb) : null;
     verb = applyJaOverride(verb, obj);
     var have = haveFor(subj);
@@ -414,17 +427,28 @@
     return record('perfect-prog', 3, tokens, 3, distractors, ja, 'affirmative');
   });
 
-  /* ---- 14) 過去完了 ---- */
+  /* ---- 14) 過去完了 ----
+     2つの動作をランダムに組み合わせると意味的なつながりのない
+     不自然な文になるため(例: 「傘を借りる」→「働く」)、自然な
+     時系列でつながる例文を手作りする。 */
+  var PAST_PERFECT_EXAMPLES = [
+    { en: 'I had finished my homework before I watched TV.', ja: '私はテレビを見る前に、宿題を終えていました', pp: 'finished', d: ['finish', 'finishing'] },
+    { en: 'She had cleaned her room before she went to bed.', ja: '彼女は寝る前に、部屋を掃除していました', pp: 'cleaned', d: ['clean', 'cleaning'] },
+    { en: 'He had eaten breakfast before he left home.', ja: '彼は家を出る前に、朝食を食べていました', pp: 'eaten', d: ['eat', 'ate'] },
+    { en: 'We had practiced a lot before we played the game.', ja: '私たちは試合をする前に、たくさん練習していました', pp: 'practiced', d: ['practice', 'practicing'] },
+    { en: 'They had studied English before they visited America.', ja: '彼らはアメリカを訪れる前に、英語を勉強していました', pp: 'studied', d: ['study', 'studying'] },
+    { en: 'I had washed the dishes before I watched TV.', ja: '私はテレビを見る前に、お皿を洗っていました', pp: 'washed', d: ['wash', 'washing'] },
+    { en: 'She had learned the words before she took the test.', ja: '彼女はテストを受ける前に、その単語を覚えていました', pp: 'learned', d: ['learn', 'learning'] },
+    { en: 'He had closed the shop before he went home.', ja: '彼は家に帰る前に、店を閉めていました', pp: 'closed', d: ['close', 'closing'] },
+    { en: 'I had written the letter before I called her.', ja: '私は彼女に電話する前に、手紙を書いていました', pp: 'written', d: ['write', 'wrote'] },
+    { en: 'She had made dinner before she went to work.', ja: '彼女は仕事に行く前に、夕食を作っていました', pp: 'made', d: ['make', 'making'] },
+    { en: 'We had watched the movie before we went to sleep.', ja: '私たちは寝る前に、その映画を見ていました', pp: 'watched', d: ['watch', 'watching'] },
+    { en: 'They had built the house before they moved in.', ja: '彼らは引っ越す前に、家を建てていました', pp: 'built', d: ['build', 'building'] }
+  ];
   reg('past-perfect', '過去完了', 3, function () {
-    var v1 = pick(MODAL_VERBS);
-    var v2 = pick(DEMO_INTR);
-    var obj1 = DEMO_TRANS.indexOf(v1) !== -1 ? objectFor(v1) : null;
-    v1 = applyJaOverride(v1, obj1);
-    var subj = subjectProfile();
-    var tokens = [subj.en, 'had', L.verbPP(v1)].concat(obj1 ? [objectPhrase(obj1)] : []).concat(['before', subj.en, L.verbPast(v2)]);
-    var distractors = [L.verbBase(v1), L.verbPast(v1)];
-    var ja = subj.ja + 'は' + JL.dictOnly(v2.ja) + '前に、' + (obj1 ? objectJa(obj1) + objParticle(v1) : '') + progJa(v1, 'past', false);
-    return record('past-perfect', 3, tokens, 2, distractors, ja, 'affirmative');
+    var ex = pick(PAST_PERFECT_EXAMPLES);
+    var built = tokenizeFind(ex.en, ex.pp);
+    return record('past-perfect', 3, built.tokens, built.blankIndex, ex.d, ex.ja, 'affirmative');
   });
 
   /* ---- 15-23) 助動詞 ---- */
@@ -752,8 +776,11 @@
     verb = applyJaOverride(verb, subjObj);
     var be = 'is';
     var neg = Math.random() < 0.3;
-    var tokens = [L.withArticle(subjObj.word), neg ? be + ' not' : be, L.verbPP(verb), 'by', 'many people'];
-    var distractors = [L.verbBase(verb), L.verbIng(verb), L.verbPast(verb)];
+    var pp1 = L.verbPP(verb);
+    var tokens = [L.withArticle(subjObj.word), neg ? be + ' not' : be, pp1, 'by', 'many people'];
+    /* 規則動詞は過去形=過去分詞形になるため、正解と同じ文字列が
+       選択肢に重複しないようフィルタする */
+    var distractors = [L.verbBase(verb), L.verbIng(verb), L.verbPast(verb)].filter(function (x) { return x !== pp1; });
     var ja = objectJa(subjObj) + 'は多くの人に' + JL.passivePolite(verb.ja, 'present', neg);
     return record('passive-present', 3, tokens, 1, distractors, ja, neg ? 'negative' : 'affirmative');
   });
@@ -763,8 +790,9 @@
     verb = applyJaOverride(verb, subjObj);
     var was = 'was';
     var neg = Math.random() < 0.3;
-    var tokens = [L.withArticle(subjObj.word), neg ? was + ' not' : was, L.verbPP(verb), 'by', 'him'];
-    var distractors = [L.verbBase(verb), L.verbIng(verb)];
+    var pp2 = L.verbPP(verb);
+    var tokens = [L.withArticle(subjObj.word), neg ? was + ' not' : was, pp2, 'by', 'him'];
+    var distractors = [L.verbBase(verb), L.verbIng(verb), L.verbPast(verb)].filter(function (x) { return x !== pp2; });
     var ja = objectJa(subjObj) + 'は彼に' + JL.passivePolite(verb.ja, 'past', neg);
     return record('passive-past', 3, tokens, 1, distractors, ja, neg ? 'negative' : 'affirmative');
   });
@@ -773,8 +801,9 @@
     var subjObj = objectFor(verb);
     verb = applyJaOverride(verb, subjObj);
     var modal = pick(['can', 'must', 'should']);
-    var tokens = [L.withArticle(subjObj.word), modal, 'be', L.verbPP(verb), 'here'];
-    var distractors = [L.verbIng(verb), L.verbBase(verb)];
+    var pp3 = L.verbPP(verb);
+    var tokens = [L.withArticle(subjObj.word), modal, 'be', pp3, 'here'];
+    var distractors = [L.verbIng(verb), L.verbBase(verb), L.verbPast(verb)].filter(function (x) { return x !== pp3; });
     var ja = objectJa(subjObj) + 'はここで' + JL.passivePolite(verb.ja, 'present', false);
     return record('passive-modal', 3, tokens, 3, distractors, ja, 'affirmative');
   });
@@ -798,7 +827,7 @@
     var thing = thingObj.word;
     var pp = L.verbPP(verb);
     var tokens = ['The', thing.en, pp, 'by', 'her', 'is', 'nice'];
-    var distractors = [L.verbBase(verb), L.verbIng(verb), L.verbPast(verb)];
+    var distractors = [L.verbBase(verb), L.verbIng(verb), L.verbPast(verb)].filter(function (x) { return x !== pp; });
     var ja = '彼女に' + JL.passiveDict(verb.ja) + 'その' + thing.ja.split('、')[0] + 'は素敵です';
     return record('participle-pp', 3, tokens, 2, distractors, ja, 'affirmative');
   });
@@ -861,7 +890,9 @@
   });
   reg('relative-when', '関係副詞（when）', 3, function () {
     var timeWord = pick(['day', 'year', 'time', 'moment'].map(byEn));
-    var verb = pick(DEMO_TRANS.concat(DEMO_INTR));
+    /* 主節が固定で "remember" を使うため、従属節にも remember を選ぶと
+       "I remember ... when I remembered ..." のように不自然に重複する */
+    var verb = pick(DEMO_TRANS.concat(DEMO_INTR).filter(function (v) { return v.en !== 'remember'; }));
     var obj = DEMO_TRANS.indexOf(verb) !== -1 ? objectFor(verb) : null;
     verb = applyJaOverride(verb, obj);
     var tokens = ['I', 'remember', 'the', timeWord.en, 'when', 'I', L.verbPast(verb)].concat(obj ? [objectPhrase(obj)] : []);
