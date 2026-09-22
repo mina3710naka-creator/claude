@@ -57,20 +57,47 @@
     { re: /ough/, tip: '"ough"は単語によって発音が変わるので注意（though, enough, through など）。' },
     { re: /gh/, tip: '"gh"は発音しないことが多いつづりです（例: night, light）。' },
     { re: /tion$/, tip: '語尾の"-tion"は「ション」と読みます。' },
-    { re: /sion$/, tip: '語尾の"-sion"は「ジョン」または「ション」と読みます。' },
-    { re: /([bcdfgklmnprstvz])\1/, tip: '同じ文字が連続するつづりに注意しましょう。' }
+    { re: /sion$/, tip: '語尾の"-sion"は「ジョン」または「ション」と読みます。' }
   ];
-  function wordHint(w) {
+  /* 「本当に難しい」語だけに反応するチェック(活用・複数形が不規則、
+     または読み方に注意が必要なつづり)。該当しなければ null を返す。
+     文法文中の難語を検出して文法のコツより優先表示するのに使う。 */
+  function notableWordHint(w) {
+    if (!w) return null;
     if (w.pos === 'v' && w.past) {
-      return '不規則動詞です。過去形は "' + w.past + '"、過去分詞は "' + (w.pp || w.past) + '"。';
+      return '"' + w.en + '"は不規則動詞。過去形は "' + w.past + '"、過去分詞は "' + (w.pp || w.past) + '"。';
     }
     if (w.plural && w.plural !== w.en + 's') {
-      return '複数形は "' + w.plural + '"。不規則な変化なのでそのまま覚えよう。';
+      return '"' + w.en + '"の複数形は "' + w.plural + '"（不規則な変化なのでそのまま覚えよう）。';
     }
     for (var i = 0; i < WORD_HINT_PATTERNS.length; i++) {
-      if (WORD_HINT_PATTERNS[i].re.test(w.en)) return WORD_HINT_PATTERNS[i].tip;
+      if (WORD_HINT_PATTERNS[i].re.test(w.en)) return '"' + w.en + '": ' + WORD_HINT_PATTERNS[i].tip;
     }
-    return 'つづり(' + w.en.length + '文字)をひとかたまりで覚えましょう。';
+    return null;
+  }
+  function wordHint(w) {
+    return notableWordHint(w) || 'つづり(' + w.en.length + '文字)をひとかたまりで覚えましょう。';
+  }
+  /* 文中の単語を英単語データベースと照合し、難しい語が含まれていれば
+     その語のヒントを返す(文法パターンより優先させる)。 */
+  var WORDS_BY_EN = {}, WORDS_BY_EN_LC = {};
+  WORDS.forEach(function (w) {
+    if (!WORDS_BY_EN[w.en]) WORDS_BY_EN[w.en] = w;
+    var lc = w.en.toLowerCase();
+    if (!WORDS_BY_EN_LC[lc]) WORDS_BY_EN_LC[lc] = w;
+  });
+  function lookupWord(raw) { return WORDS_BY_EN[raw] || WORDS_BY_EN_LC[raw.toLowerCase()]; }
+  function findDifficultWordHint(tokensEn) {
+    for (var i = 0; i < (tokensEn || []).length; i++) {
+      var raw = (tokensEn[i] || '').replace(/[.,!?"]/g, '');
+      var parts = raw.split(' ');
+      for (var j = 0; j < parts.length; j++) {
+        var part = parts[j].replace(/['’]s$/, '');
+        var hint = notableWordHint(lookupWord(part));
+        if (hint) return hint;
+      }
+    }
+    return null;
   }
 
   function generateWordQuestion(levelWords) {
@@ -166,7 +193,10 @@
     'idiom-drill': '熟語はひとまとまりで覚える。前置詞や副詞の部分が変わると意味も変わるので注意。',
     'preposition-drill': '前置詞は場所・時間・方向のイメージで覚えると使い分けやすい。'
   };
-  function grammarHint(q) { return UNIT_HINTS[q.unitId] || 'この文法パターンの形をもう一度確認してみよう。'; }
+  function grammarHint(q) {
+    /* 文法パターンより、文中に難しい単語があればそちらを優先して表示する */
+    return findDifficultWordHint(q.tokensEn) || UNIT_HINTS[q.unitId] || 'この文法パターンの形をもう一度確認してみよう。';
+  }
 
   /* ---------------- 文法クイズ整形 ---------------- */
   function grammarToFillBlank(q) {
