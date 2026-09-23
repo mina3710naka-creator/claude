@@ -8,107 +8,112 @@
   :root{
     --bg1:#0f172a; --bg2:#1e1b4b;
     --panel:rgba(255,255,255,0.05); --panel-b:rgba(255,255,255,0.1);
-    --text:#f1f5f9; --sub:#94a3b8; --acc1:#38bdf8; --acc2:#818cf8; --acc3:#c084fc; --hp:#f43f5e;
+    --text:#f1f5f9; --sub:#94a3b8; --acc1:#38bdf8; --acc2:#818cf8; --acc3:#c084fc;
   }
   *{box-sizing:border-box;}
   body{
     margin:0; min-height:100vh; font-family:'Helvetica Neue',Arial,'Hiragino Kaku Gothic ProN','Hiragino Sans',sans-serif;
     background:radial-gradient(circle at 20% -10%, #26265e 0%, transparent 55%),
                linear-gradient(135deg,var(--bg1) 0%, var(--bg2) 100%);
-    color:var(--text); padding:20px 12px 50px; display:flex; flex-direction:column; align-items:center;
+    color:var(--text); padding:18px 12px 50px; display:flex; flex-direction:column; align-items:center;
   }
   h1{
-    font-size:1.65rem; text-align:center; margin:6px 0 4px; font-weight:800; letter-spacing:.04em;
+    font-size:1.6rem; text-align:center; margin:6px 0 4px; font-weight:800; letter-spacing:.04em;
     background:linear-gradient(45deg,var(--acc1),var(--acc2),var(--acc3));
     -webkit-background-clip:text; -webkit-text-fill-color:transparent;
   }
-  .subtitle{color:var(--sub); font-size:.85rem; text-align:center; margin-bottom:14px;}
+  .subtitle{color:var(--sub); font-size:.83rem; text-align:center; margin-bottom:12px;}
   .wrap{width:100%; max-width:480px;}
   .panel{
-    background:var(--panel); border:1px solid var(--panel-b); border-radius:18px; padding:16px;
-    margin-bottom:14px; box-shadow:0 8px 24px -8px rgba(0,0,0,.4); transition:box-shadow .3s, border-color .3s;
+    background:var(--panel); border:1px solid var(--panel-b); border-radius:16px; padding:14px;
+    margin-bottom:12px; box-shadow:0 8px 24px -8px rgba(0,0,0,.4);
   }
-  .panel.flash{ border-color:rgba(244,63,94,.7); box-shadow:0 0 0 2px rgba(244,63,94,.35); }
   .btn{
     display:inline-flex; align-items:center; justify-content:center; gap:6px;
-    padding:14px; border-radius:14px; border:1px solid rgba(255,255,255,.12);
-    background:rgba(255,255,255,.05); color:var(--text); font-weight:800; letter-spacing:.02em;
-    cursor:pointer; transition:.15s; font-size:.95rem; width:100%; margin-bottom:10px;
+    padding:11px 14px; border-radius:12px; border:1px solid rgba(255,255,255,.14);
+    background:rgba(255,255,255,.05); color:var(--text); font-weight:700; letter-spacing:.01em;
+    cursor:pointer; transition:.15s; font-size:.85rem;
   }
-  .btn:hover{ background:rgba(255,255,255,.1); transform:translateY(-2px); }
-  .btn:active{ transform:translateY(0) scale(.98); }
-  .btn:disabled{ opacity:.35; cursor:not-allowed; transform:none; }
+  .btn:hover{ background:rgba(255,255,255,.1); }
+  .btn:active{ transform:scale(.97); }
+  .btn:disabled{ opacity:.35; cursor:not-allowed; }
   .btn.primary{ background:linear-gradient(135deg,#0ea5e9,#6366f1); border-color:transparent; }
-  .btn.sm{ padding:9px; font-size:.8rem; width:auto; margin:0; flex:1; }
+  .btn.block{ width:100%; padding:15px; font-size:.95rem; margin-bottom:10px; }
+  .btn.sm{ padding:8px 10px; font-size:.75rem; }
   .row{ display:flex; gap:8px; }
+  .row .btn{ flex:1; }
   .topbar{ display:flex; justify-content:space-between; align-items:center; width:100%; max-width:480px; margin-bottom:6px; }
-  .linkBtn{ background:none; border:none; color:var(--acc1); font-size:.78rem; cursor:pointer; text-decoration:underline; padding:4px; }
+  .linkBtn{ background:none; border:none; color:var(--acc1); font-size:.76rem; cursor:pointer; text-decoration:underline; padding:4px; }
 
-  .barLabel{ display:flex; justify-content:space-between; font-size:.78rem; color:var(--sub); margin-bottom:4px; font-weight:700; }
-  .barBg{ width:100%; height:18px; border-radius:9px; background:rgba(255,255,255,.08); overflow:hidden; }
-  .barFill{ height:100%; border-radius:9px; transition:width .4s ease; background:linear-gradient(90deg,#fb7185,var(--hp)); }
+  .turnBanner{ text-align:center; font-weight:800; font-size:.92rem; padding:8px; border-radius:10px; margin-bottom:10px;
+    background:linear-gradient(90deg, rgba(56,189,248,.18), rgba(129,140,248,.18)); border:1px solid rgba(255,255,255,.12); }
+  .pendingBanner{ display:flex; align-items:center; justify-content:center; gap:8px; text-align:center; font-weight:700; font-size:.78rem;
+    padding:8px; border-radius:10px; background:rgba(244,63,94,.15); border:1px solid rgba(244,63,94,.4); margin-bottom:10px; flex-wrap:wrap; }
+  .prizeRow{ display:flex; justify-content:center; gap:5px; margin-bottom:6px; }
+  .prizeDot{ width:11px; height:11px; border-radius:999px; background:rgba(255,255,255,.15); }
+  .prizeDot.got{ background:#facc15; }
 
-  .turnBanner{
-    text-align:center; font-weight:800; font-size:.95rem; padding:9px; border-radius:12px; margin-bottom:12px;
-    background:linear-gradient(90deg, rgba(56,189,248,.18), rgba(129,140,248,.18)); border:1px solid rgba(255,255,255,.12);
-  }
-  .log{ min-height:56px; font-size:.82rem; line-height:1.7; color:#e2e8f0; }
+  .log{ min-height:50px; font-size:.78rem; line-height:1.6; color:#e2e8f0; }
   .log div{ margin-bottom:2px; }
   .log .fx{ color:#facc15; font-weight:700; }
-  .log .sub{ color:var(--sub); font-size:.76rem; }
+  .log .sub{ color:var(--sub); font-size:.72rem; }
 
-  .builderBox{
-    min-height:48px; border:1.5px dashed rgba(255,255,255,.2); border-radius:12px; padding:8px 10px;
-    display:flex; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:8px;
-  }
-  .formulaPreview{ font-size:1.15rem; font-weight:800; }
-  .formulaPreview sub{ font-size:.7em; }
-  .matchInfo{ font-size:.8rem; margin-bottom:10px; }
-  .matchInfo .name{ color:var(--acc1); font-weight:800; }
-  .matchInfo .score{ color:#facc15; font-weight:800; }
-  .matchInfo .desc{ color:var(--sub); font-size:.75rem; }
-
-  .hand{ display:flex; flex-wrap:wrap; gap:8px; margin-bottom:10px; }
+  .zoneLabel{ font-size:.75rem; color:var(--sub); font-weight:700; margin:2px 0 6px; display:flex; justify-content:space-between; }
+  .activeSlot-empty{ min-height:64px; display:flex; align-items:center; justify-content:center; color:var(--sub); font-size:.76rem;
+    border:2px dashed rgba(255,255,255,.15); border-radius:12px; margin-bottom:8px; }
   .card{
-    width:62px; height:74px; border-radius:12px; display:flex; flex-direction:column; align-items:center; justify-content:center;
-    cursor:pointer; border:2px solid rgba(255,255,255,.14); font-weight:800; user-select:none; color:#0f172a;
-    transition:.15s; position:relative;
+    border-radius:12px; padding:8px; position:relative; cursor:pointer; border:2px solid rgba(255,255,255,.15);
+    transition:.15s; color:#0f172a;
   }
-  .card:hover{ transform:translateY(-3px); }
-  .card.sel{ border-color:#facc15; box-shadow:0 0 0 2px rgba(250,204,21,.5); transform:translateY(-5px); }
-  .card .sym{ font-size:1.1rem; line-height:1; }
-  .card .name{ font-size:.5rem; margin-top:2px; opacity:.8; text-align:center; }
-  .card .qty{
-    position:absolute; top:-6px; right:-6px; background:#0f172a; color:#fff; border-radius:999px;
-    width:19px; height:19px; display:flex; align-items:center; justify-content:center; font-size:.65rem;
-    border:1px solid rgba(255,255,255,.3);
-  }
-  .actionRow{ display:flex; gap:8px; }
-  .actionRow .btn{ margin-bottom:0; }
+  .card:hover{ transform:translateY(-2px); }
+  .card.targetable{ border-color:#f43f5e; box-shadow:0 0 0 2px rgba(244,63,94,.5); animation:pulseTarget 1s infinite; }
+  .card.selected{ border-color:#facc15; box-shadow:0 0 0 2px rgba(250,204,21,.5); }
+  @keyframes pulseTarget{ 0%,100%{box-shadow:0 0 0 2px rgba(244,63,94,.5);} 50%{box-shadow:0 0 0 5px rgba(244,63,94,.22);} }
+  .card .stageTag{ font-size:.55rem; font-weight:800; opacity:.7; }
+  .card .f{ font-weight:800; font-size:.95rem; margin-top:1px; }
+  .card .n{ font-size:.62rem; opacity:.85; }
+  .card .stats{ font-size:.68rem; font-weight:700; margin-top:4px; }
+  .card .bar{ width:100%; height:5px; border-radius:3px; background:rgba(0,0,0,.25); margin-top:3px; overflow:hidden; }
+  .card .barfill{ height:100%; background:#16a34a; }
+  .card .badges{ display:flex; gap:2px; margin-top:3px; flex-wrap:wrap; }
+  .card .badge{ font-size:.55rem; padding:1px 4px; border-radius:5px; background:rgba(0,0,0,.3); color:#fff; }
+  .activeCard{ max-width:230px; margin:0 auto 8px; }
+  .benchRow{ display:flex; gap:8px; flex-wrap:wrap; margin-bottom:6px; }
+  .benchCard{ width:88px; }
+  .benchEmpty{ color:var(--sub); font-size:.72rem; padding:6px; }
 
-  .resultBox{ text-align:center; padding:36px 18px; }
-  .resultBox h2{ font-size:1.7rem; margin-bottom:8px; }
+  .handRow{ display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
+  .handCard{
+    width:64px; min-height:76px; border-radius:10px; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    cursor:pointer; border:2px solid rgba(255,255,255,.15); font-weight:800; font-size:.68rem; text-align:center; color:#0f172a; padding:4px;
+  }
+  .handCard:hover{ transform:translateY(-2px); }
+  .handCard.energy.heat{ background:linear-gradient(135deg,#fb923c,#dc2626); color:#fff; }
+  .handCard.energy.electric{ background:linear-gradient(135deg,#38bdf8,#6366f1); color:#fff; }
+  .handCard.energy.light{ background:linear-gradient(135deg,#fef08a,#facc15); color:#422006; }
+  .handCard.trainer{ background:linear-gradient(135deg,#c084fc,#a855f7); color:#fff; }
+  .handCard.disabledCard{ opacity:.35; cursor:not-allowed; }
+  .costTag{ display:inline-flex; gap:2px; align-items:center; }
+
+  .resultBox{ text-align:center; padding:34px 18px; }
+  .resultBox h2{ font-size:1.6rem; margin-bottom:8px; }
   .resultBox.win h2{ color:#4ade80; }
   .resultBox.lose h2{ color:#f43f5e; }
-  .handoffBox{ text-align:center; padding:50px 18px; }
-  .handoffBox h2{ font-size:1.3rem; margin-bottom:10px; }
-  .handoffBox p{ color:var(--sub); font-size:.85rem; margin-bottom:18px; }
-  .hint{ font-size:.74rem; color:var(--sub); margin-top:6px; line-height:1.6; }
+  .handoffBox{ text-align:center; padding:46px 18px; }
+  .handoffBox h2{ font-size:1.2rem; margin-bottom:10px; }
+  .handoffBox p{ color:var(--sub); font-size:.83rem; margin-bottom:16px; }
+  .hint{ font-size:.73rem; color:var(--sub); margin-top:6px; line-height:1.6; }
+  .legendBox{ font-size:.66rem; color:var(--sub); line-height:1.7; margin-top:8px; padding-top:8px; border-top:1px dashed rgba(255,255,255,.1); }
 
-  .modalOverlay{
-    position:fixed; inset:0; background:rgba(5,8,20,.88); backdrop-filter:blur(4px); display:none;
-    align-items:flex-start; justify-content:center; padding:24px 12px; overflow-y:auto; z-index:50;
-  }
+  .modalOverlay{ position:fixed; inset:0; background:rgba(5,8,20,.9); backdrop-filter:blur(4px); display:none;
+    align-items:flex-start; justify-content:center; padding:22px 12px; overflow-y:auto; z-index:50; }
   .modalOverlay.open{ display:flex; }
-  .modal-inner{ width:100%; max-width:480px; }
-  .cItem{ display:flex; gap:12px; padding:9px 4px; border-bottom:1px solid rgba(255,255,255,.06); align-items:flex-start; }
-  .cItem .f{ min-width:92px; font-weight:800; }
-  .cItem .info{ font-size:.76rem; color:var(--sub); }
-  .cItem .info b{ color:#facc15; }
-  .searchInput{
-    width:100%; padding:10px 12px; border-radius:10px; border:1px solid rgba(255,255,255,.12);
-    background:rgba(255,255,255,.04); color:var(--text); font-size:.85rem; margin-bottom:10px;
-  }
+  .modal-inner{ width:100%; max-width:520px; }
+  .modal-inner h3{ margin:14px 0 6px; font-size:1rem; color:var(--acc1); }
+  .modal-inner p{ font-size:.83rem; line-height:1.75; color:#e2e8f0; margin:0 0 6px; }
+  .lineCard{ display:flex; gap:10px; padding:8px 4px; border-bottom:1px solid rgba(255,255,255,.06); align-items:center; }
+  .lineCard .f{ min-width:80px; font-weight:800; }
+  .lineCard .d{ font-size:.72rem; color:var(--sub); }
   ::-webkit-scrollbar{ width:8px; } ::-webkit-scrollbar-thumb{ background:rgba(255,255,255,.15); border-radius:4px; }
   @keyframes shake{ 0%,100%{transform:translateX(0);} 20%{transform:translateX(-5px);} 40%{transform:translateX(5px);} 60%{transform:translateX(-3px);} 80%{transform:translateX(3px);} }
   .shake{ animation:shake .3s; }
@@ -117,121 +122,122 @@
 <body>
 
 <h1>化学式バトル CHEMSTRIKE</h1>
-<div class="subtitle">原子カードを組み合わせて化学式を作り、殴り合え</div>
+<div class="subtitle">原子を進化させ、化学式カードで戦うTCG</div>
 
 <div class="topbar">
   <button class="linkBtn" id="btnBack" style="visibility:hidden;" onclick="backToTitle()">← タイトルへ戻る</button>
-  <button class="linkBtn" onclick="openCompendium()">📖 図鑑</button>
+  <div class="row">
+    <button class="linkBtn" onclick="openModal('rulesModal')">📜 ルール説明</button>
+    <button class="linkBtn" onclick="openModal('dexModal')">📖 図鑑</button>
+  </div>
 </div>
 
 <div class="wrap" id="app"></div>
 
-<div class="modalOverlay" id="compendium">
+<div class="modalOverlay" id="rulesModal">
   <div class="modal-inner panel">
-    <div class="row" style="justify-content:space-between; align-items:center; margin-bottom:10px;">
-      <h3 style="margin:0;">化学式図鑑</h3>
-      <button class="btn sm" onclick="closeModal('compendium')">閉じる</button>
+    <div class="row" style="justify-content:space-between; align-items:center;">
+      <h3 style="margin:0; color:var(--text);">ルール説明</h3>
+      <button class="btn sm" onclick="closeModal('rulesModal')">閉じる</button>
     </div>
-    <input class="searchInput" id="compSearch" placeholder="式・説明で検索…" oninput="renderCompendiumList()">
-    <div id="compendiumList"></div>
+    <h3>① 目的</h3>
+    <p>相手のバトル場のカードを倒すと「プライズ」を1枚獲得。<b>先にプライズ3枚</b>取るか、<b>相手の場のカードを全滅</b>させれば勝利。</p>
+    <h3>② 進化</h3>
+    <p>カードは第1形態（原子）→第2形態→③→④→⑤形態へと、手札の上位カードを重ねて進化する。<b>出したばかり・進化したばかりのカードは同じターンにもう一度は進化できない</b>（攻撃はできる）。通常は第5形態が上限。</p>
+    <h3>③ 秘密の第6形態</h3>
+    <p>特殊カード「🌀反応加速」を使うと、そのターン以降いつでも第5形態を<b>第6形態</b>に進化させられる（1回使い切り）。第6形態は各ラインの最強カードで、確定級の特殊効果を持つ。</p>
+    <h3>④ エネルギー</h3>
+    <p>🔥熱・⚡電気・✨光の3種類。1ターンに1枚だけ場のカードに付けられる。技のコストは「指定タイプ+無属性(any)」の形。無属性分はどのタイプでも払える。付けたエネルギーは使っても無くならない。</p>
+    <h3>⑤ ターンの流れ</h3>
+    <p>①ドロー → ②好きな順で「原子を出す／進化させる／エネルギーを付ける／特殊カードを使う」を必要なだけ行う → ③バトル場のカードで攻撃してターン終了、または攻撃せずにターン終了。<br>先攻1ターン目は攻撃できません。</p>
+    <h3>⑥ にげる</h3>
+    <p>1ターンに1回、バトル場のカードに付いたエネルギーを1つ払うことでベンチのカードと交代できる。</p>
+    <h3>⑦ 特殊状態</h3>
+    <p><b>使用不能</b>：指定ターン数のあいだ攻撃できない。<b>腐食</b>：自分のターン開始時に継続ダメージ。<b>溶解／崩壊</b>：確率または確定でそのカードを直接倒す強力な効果。</p>
+    <h3>⑧ デッキ</h3>
+    <p>両者共通の45枚デッキ（原子カード35種・エネルギー8枚・特殊カード2枚）を使用。手札に原子（第1形態）が1枚もなければ引き直し。</p>
+  </div>
+</div>
+
+<div class="modalOverlay" id="dexModal">
+  <div class="modal-inner panel">
+    <div class="row" style="justify-content:space-between; align-items:center; margin-bottom:8px;">
+      <h3 style="margin:0; color:var(--text);">進化ライン図鑑</h3>
+      <button class="btn sm" onclick="closeModal('dexModal')">閉じる</button>
+    </div>
+    <div id="dexList"></div>
   </div>
 </div>
 
 <script>
-/* ===================== 原子データ ===================== */
-const ATOMS = {
-  H:  { name:'水素',         color:'#bfe4ff', valence:1 },
-  O:  { name:'酸素',         color:'#ffb4b4', valence:2 },
-  C:  { name:'炭素',         color:'#94a3b8', valence:4 },
-  N:  { name:'窒素',         color:'#93c5fd', valence:3 },
-  Cl: { name:'塩素',         color:'#86efac', valence:1 },
-  Na: { name:'ナトリウム',   color:'#d8b4fe', valence:1 },
-  K:  { name:'カリウム',     color:'#fdba74', valence:1 },
-  S:  { name:'硫黄',         color:'#fde047', valence:2 },
-  Mn: { name:'マンガン',     color:'#f9a8d4', valence:2 },
-  Ca: { name:'カルシウム',   color:'#fca5a5', valence:2 },
-  Mg: { name:'マグネシウム', color:'#bef264', valence:2 },
-  Al: { name:'アルミニウム', color:'#cbd5e1', valence:3 },
-  F:  { name:'フッ素',       color:'#a7f3d0', valence:1 },
-  Br: { name:'臭素',         color:'#fdba74', valence:1 },
-  P:  { name:'リン',         color:'#fcd34d', valence:3 },
-  Si: { name:'ケイ素',       color:'#a5b4fc', valence:4 },
-  Cu: { name:'銅',           color:'#fb923c', valence:2 },
-  Zn: { name:'亜鉛',         color:'#e2e8f0', valence:2 },
-  Ag: { name:'銀',           color:'#f1f5f9', valence:1 },
-  Ba: { name:'バリウム',     color:'#fecaca', valence:2 },
+/* ===================== 進化ラインデータ（5ライン×6形態） ===================== */
+const ENERGY_LABEL = { heat:'🔥熱', electric:'⚡電気', light:'✨光' };
+const LINE_COLOR = { H:'#7dd3fc', C:'#fde047', N:'#fca5a5', Na:'#d8b4fe', Cl:'#86efac' };
+const LINE_ENERGY = { H:'light', C:'heat', N:'electric', Na:'heat', Cl:'light' };
+const LINES = {
+  H: { name:'酸化ライン', forms:[
+    { stage:1, f:'H',        n:'水素原子',   hp:40,  atk:{name:'打撃',     cost:{any:1}, dmg:10 } },
+    { stage:2, f:'H₂',       n:'水素分子',   hp:55,  atk:{name:'衝突',     cost:{any:1}, dmg:20 } },
+    { stage:3, f:'H₂O₂',     n:'過酸化水素', hp:75,  atk:{name:'酸化',     cost:{any:2}, dmg:35 } },
+    { stage:4, f:'H₂SO₄',    n:'硫酸',       hp:100, atk:{name:'強酸噴射', cost:{light:1,any:1}, dmg:55, effect:{type:'disableChance',chance:.3,turns:1} } },
+    { stage:5, f:'王水',     n:'王水',       hp:130, atk:{name:'溶解',     cost:{light:2,any:1}, dmg:80, effect:{type:'destroyChance',chance:.5} } },
+    { stage:6, f:'発煙硫酸', n:'発煙硫酸',   hp:160, atk:{name:'完全溶解', cost:{light:2,any:2}, dmg:110, effect:{type:'destroyChance',chance:1} } },
+  ]},
+  C: { name:'有機ライン', forms:[
+    { stage:1, f:'C',          n:'炭素原子',   hp:45,  atk:{name:'打撃',     cost:{any:1}, dmg:10 } },
+    { stage:2, f:'CH₄',        n:'メタン',     hp:60,  atk:{name:'燃焼',     cost:{any:1}, dmg:22 } },
+    { stage:3, f:'C₂H₅OH',     n:'エタノール', hp:80,  atk:{name:'発火',     cost:{heat:1,any:1}, dmg:38 } },
+    { stage:4, f:'C₆H₆',       n:'ベンゼン',   hp:105, atk:{name:'芳香毒',   cost:{heat:2}, dmg:58, effect:{type:'poisonChance',chance:.4,turns:2,dmg:12} } },
+    { stage:5, f:'C₆H₁₂O₆',    n:'グルコース', hp:135, atk:{name:'完全燃焼', cost:{heat:2,any:1}, dmg:85, effect:{type:'healSelf',amount:20} } },
+    { stage:6, f:'C₁₂H₂₂O₁₁',  n:'スクロース', hp:165, atk:{name:'爆熱反応', cost:{heat:3}, dmg:115, effect:{type:'healSelf',amount:30} } },
+  ]},
+  N: { name:'爆発ライン', forms:[
+    { stage:1, f:'N',    n:'窒素原子',       hp:42,  atk:{name:'打撃',     cost:{any:1}, dmg:10 } },
+    { stage:2, f:'N₂',   n:'窒素分子',       hp:58,  atk:{name:'圧縮',     cost:{any:1}, dmg:20 } },
+    { stage:3, f:'HNO₃', n:'硝酸',           hp:80,  atk:{name:'酸化爆破', cost:{electric:1,any:1}, dmg:40 } },
+    { stage:4, f:'TNT',  n:'トリニトロトルエン', hp:110, atk:{name:'起爆',   cost:{electric:2}, dmg:75, effect:{type:'selfRecoil',amount:15} } },
+    { stage:5, f:'ニトログリセリン', n:'ニトログリセリン', hp:130, atk:{name:'大爆発', cost:{electric:2,any:1}, dmg:100, effect:{type:'destroyChance',chance:.5,recoil:20} } },
+    { stage:6, f:'終末反応', n:'禁断の起爆物質', hp:170, atk:{name:'終末爆発', cost:{electric:3}, dmg:140, effect:{type:'destroyChance',chance:1,recoil:30} } },
+  ]},
+  Na: { name:'金属ライン', forms:[
+    { stage:1, f:'Na',    n:'ナトリウム原子',   hp:40,  atk:{name:'打撃',     cost:{any:1}, dmg:9 } },
+    { stage:2, f:'NaOH',  n:'水酸化ナトリウム', hp:58,  atk:{name:'腐食打撃', cost:{any:1}, dmg:18 } },
+    { stage:3, f:'NaCl',  n:'食塩',             hp:80,  atk:{name:'結晶化',   cost:{heat:1,any:1}, dmg:32, effect:{type:'shieldSelf',amount:15} } },
+    { stage:4, f:'Na₂CO₃',n:'炭酸ナトリウム',   hp:100, atk:{name:'発泡',     cost:{heat:2}, dmg:50 } },
+    { stage:5, f:'CuSO₄', n:'硫酸銅',           hp:125, atk:{name:'電食',     cost:{heat:2,any:1}, dmg:75, effect:{type:'stripEnergy'} } },
+    { stage:6, f:'KMnO₄', n:'過マンガン酸カリウム', hp:155, atk:{name:'酸化被膜', cost:{heat:3}, dmg:105, effect:{type:'disableChance',chance:1,turns:2} } },
+  ]},
+  Cl: { name:'毒ガスライン', forms:[
+    { stage:1, f:'Cl',   n:'塩素原子', hp:38,  atk:{name:'打撃',     cost:{any:1}, dmg:9 } },
+    { stage:2, f:'Cl₂',  n:'塩素ガス', hp:55,  atk:{name:'刺激',     cost:{any:1}, dmg:19, effect:{type:'poisonChance',chance:.25,turns:2,dmg:8} } },
+    { stage:3, f:'HCl',  n:'塩酸',     hp:78,  atk:{name:'酸撃',     cost:{light:1,any:1}, dmg:36 } },
+    { stage:4, f:'H₂S',  n:'硫化水素', hp:100, atk:{name:'猛毒霧',   cost:{light:2}, dmg:55, effect:{type:'poisonChance',chance:.6,turns:2,dmg:14} } },
+    { stage:5, f:'F₂',   n:'フッ素',   hp:125, atk:{name:'反応性侵食', cost:{light:2,any:1}, dmg:80, effect:{type:'disableChance',chance:.6,turns:2} } },
+    { stage:6, f:'ClF₃', n:'三フッ化塩素', hp:150, atk:{name:'何でも燃やす', cost:{light:3}, dmg:110, effect:{type:'destroyChance',chance:1} } },
+  ]},
 };
-const ATOM_WEIGHTS = { H:20, O:18, C:14, N:7, Cl:7, Na:5, K:4, S:5, Mn:4, Ca:4, Mg:4, Al:3, F:4, Br:3, P:3, Si:3, Cu:3, Zn:3, Ag:2, Ba:2 };
+function formOf(lineId, stage){ return LINES[lineId].forms[stage-1]; }
 
-/* ===================== 化学式データ（60種、スコア表として使用） ===================== */
-const RECIPES = [
-  { comp:{H:2,O:1}, categories:['stable'], power:14, desc:'水。安定していて基礎点は低い。' },
-  { comp:{O:2}, categories:['gas'], power:8, desc:'酸素。ふつうの気体。' },
-  { comp:{O:3}, categories:['gas','oxidizer'], power:22, desc:'オゾン。強力な酸化剤。' },
-  { comp:{N:2}, categories:['gas','stable'], power:10, desc:'窒素。反応しにくい安定した気体。' },
-  { comp:{C:1,O:2}, categories:['gas'], power:16, desc:'二酸化炭素。堅実な一撃。' },
-  { comp:{C:1,O:1}, categories:['toxic','gas'], power:15, desc:'一酸化炭素。無臭の毒。' },
-  { comp:{C:1,H:4}, categories:['organic','flammable'], power:24, desc:'メタン。可燃性の気体。' },
-  { comp:{C:2,H:6}, categories:['organic','flammable'], power:30, desc:'エタン。天然ガスの主成分。' },
-  { comp:{C:2,H:4}, categories:['organic','flammable'], power:26, desc:'エチレン。植物ホルモンにもなる。' },
-  { comp:{C:2,H:2}, categories:['organic','flammable'], power:32, desc:'アセチレン。溶接にも使う高発熱ガス。' },
-  { comp:{C:3,H:8}, categories:['organic','flammable'], power:38, desc:'プロパン。家庭用燃料。' },
-  { comp:{C:2,H:6,O:1}, categories:['organic','flammable'], power:28, desc:'エタノール。燃えやすい有機化合物。' },
-  { comp:{C:1,H:4,O:1}, categories:['organic','toxic'], power:26, desc:'メタノール。毒性が強いアルコール。' },
-  { comp:{C:2,H:4,O:2}, categories:['acid'], power:24, desc:'酢酸。お酢の主成分の弱酸。' },
-  { comp:{C:6,H:12,O:6}, categories:['organic'], power:58, desc:'グルコース。分子が大きく高得点の必殺分子。' },
-  { comp:{C:12,H:22,O:11}, categories:['organic'], power:90, desc:'スクロース。桁違いの分子量を誇る至高の甘味必殺分子。' },
-  { comp:{C:6,H:6}, categories:['organic','toxic'], power:44, desc:'ベンゼン。芳香族の代表格。' },
-  { comp:{H:1,Cl:1}, categories:['acid'], power:22, desc:'塩酸。強酸で金属を溶かす。' },
-  { comp:{H:1,F:1}, categories:['acid'], power:24, desc:'フッ化水素酸。ガラスすら溶かす。' },
-  { comp:{H:1,Br:1}, categories:['acid'], power:23, desc:'臭化水素酸。強い酸性。' },
-  { comp:{H:2,S:1,O:4}, categories:['acid'], power:38, desc:'硫酸。強力な酸の必殺分子。' },
-  { comp:{H:2,S:1,O:3}, categories:['acid'], power:26, desc:'亜硫酸。二酸化硫黄が水に溶けた酸。' },
-  { comp:{H:1,N:1,O:3}, categories:['acid','oxidizer'], power:34, desc:'硝酸。強い酸化力を持つ強酸。' },
-  { comp:{H:3,P:1,O:4}, categories:['acid'], power:27, desc:'リン酸。清涼飲料水にも使われる。' },
-  { comp:{H:2,C:1,O:3}, categories:['acid'], power:16, desc:'炭酸。すぐ分解してしまう弱酸。' },
-  { comp:{Na:1,O:1,H:1}, categories:['base'], power:16, desc:'水酸化ナトリウム。強塩基。' },
-  { comp:{K:1,O:1,H:1}, categories:['base'], power:17, desc:'水酸化カリウム。せっけん作りにも。' },
-  { comp:{Ca:1,O:2,H:2}, categories:['base'], power:20, desc:'水酸化カルシウム。石灰水の正体。' },
-  { comp:{Mg:1,O:2,H:2}, categories:['base'], power:18, desc:'水酸化マグネシウム。胃薬にも使われる。' },
-  { comp:{Na:1,H:1,C:1,O:3}, categories:['base'], power:17, desc:'重曹。掃除にも使われる優しい物質。' },
-  { comp:{N:1,H:3}, categories:['base','toxic'], power:14, desc:'アンモニア。刺激臭の毒ガス。' },
-  { comp:{N:1,H:4,Cl:1}, categories:['salt'], power:20, desc:'塩化アンモニウム。刺激臭を持つ白い塩。' },
-  { comp:{Na:1,Cl:1}, categories:['salt','stable'], power:12, desc:'食塩。ありふれた安定した塩。' },
-  { comp:{K:1,Cl:1}, categories:['salt'], power:13, desc:'塩化カリウム。食塩の代用品。' },
-  { comp:{Ca:1,Cl:2}, categories:['salt'], power:16, desc:'塩化カルシウム。融雪剤や乾燥剤。' },
-  { comp:{Mg:1,Cl:2}, categories:['salt'], power:16, desc:'塩化マグネシウム。にがりの主成分。' },
-  { comp:{Ca:1,C:1,O:3}, categories:['salt','stable'], power:18, desc:'炭酸カルシウム。貝殻や石灰岩の主成分。' },
-  { comp:{Na:2,C:1,O:3}, categories:['base','salt'], power:18, desc:'炭酸ナトリウム。ガラスの原料。' },
-  { comp:{Cu:1,S:1,O:4}, categories:['oxidizer','toxic'], power:30, desc:'硫酸銅。鮮やかな青色の有毒な酸化剤。' },
-  { comp:{Ag:1,N:1,O:3}, categories:['oxidizer'], power:24, desc:'硝酸銀。感光性を持つ酸化剤。' },
-  { comp:{Zn:1,Cl:2}, categories:['salt'], power:16, desc:'塩化亜鉛。脱臭剤などに使われる。' },
-  { comp:{Ba:1,S:1,O:4}, categories:['salt','stable'], power:20, desc:'硫酸バリウム。極めて安定した塩。' },
-  { comp:{Ca:1,F:2}, categories:['salt','stable'], power:18, desc:'フッ化カルシウム。美しい結晶を持つ。' },
-  { comp:{Ca:1,O:1}, categories:['oxide'], power:16, desc:'酸化カルシウム。水と反応し発熱する。' },
-  { comp:{Mg:1,O:1}, categories:['oxide'], power:14, desc:'酸化マグネシウム。胃薬や耐火材にも。' },
-  { comp:{Al:2,O:3}, categories:['oxide','stable'], power:22, desc:'酸化アルミニウム。非常に硬いセラミック。' },
-  { comp:{Si:1,O:2}, categories:['oxide','stable'], power:18, desc:'二酸化ケイ素。ガラスや砂の主成分。' },
-  { comp:{Zn:1,O:1}, categories:['oxide'], power:15, desc:'酸化亜鉛。日焼け止めにも使われる。' },
-  { comp:{Cl:2}, categories:['toxic','gas'], power:20, desc:'塩素ガス。強い毒性。' },
-  { comp:{Br:2}, categories:['toxic'], power:21, desc:'臭素。常温で液体になる珍しいハロゲン。' },
-  { comp:{F:2}, categories:['toxic','oxidizer'], power:30, desc:'フッ素。最も反応性が高いハロゲン。' },
-  { comp:{S:1,O:2}, categories:['toxic','gas'], power:18, desc:'二酸化硫黄。酸性雨の原因にもなる。' },
-  { comp:{S:1,O:3}, categories:['oxidizer'], power:26, desc:'三酸化硫黄。硫酸のもとになる。' },
-  { comp:{N:1,O:2}, categories:['toxic','gas'], power:19, desc:'二酸化窒素。大気汚染物質。' },
-  { comp:{H:2,S:1}, categories:['toxic','gas'], power:17, desc:'硫化水素。腐乱臭を持つ猛毒ガス。' },
-  { comp:{H:2,O:2}, categories:['oxidizer','unstable'], power:24, desc:'過酸化水素。不安定な酸化剤。' },
-  { comp:{Mn:1,O:2}, categories:['catalyst'], power:14, desc:'二酸化マンガン。触媒として働く。' },
-  { comp:{K:1,Mn:1,O:4}, categories:['oxidizer'], power:34, desc:'過マンガン酸カリウム。強力な酸化剤。' },
-  { comp:{C:3,H:5,N:3,O:9}, categories:['explosive'], power:120, desc:'ニトログリセリン。桁外れの威力を誇る最強の必殺分子。' },
-  { comp:{C:7,H:5,N:3,O:6}, categories:['explosive'], power:100, desc:'トリニトロトルエン(TNT)。強力な炸薬の必殺分子。' },
-];
-function recipeScore(r){ return r.power; }
+/* ===================== デッキ構築 ===================== */
+function buildDeck(){
+  const cards = [];
+  Object.keys(LINES).forEach(lineId=>{
+    cards.push({kind:'creature', lineId, stage:1});
+    cards.push({kind:'creature', lineId, stage:1});
+    for(let s=2;s<=6;s++) cards.push({kind:'creature', lineId, stage:s});
+  });
+  ['heat','heat','heat','electric','electric','electric','light','light'].forEach(t=>cards.push({kind:'energy', energy:t}));
+  cards.push({kind:'trainer', id:'catalyst'});
+  cards.push({kind:'trainer', id:'catalyst'});
+  return shuffle(cards);
+}
+function shuffle(arr){ const a=arr.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function pick(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+function clamp(v,a,b){ return Math.max(a,Math.min(b,v)); }
 
 /* ===================== サウンド ===================== */
 let soundOn = true;
 let audioCtx = null;
-function toggleSound(){ soundOn = !soundOn; const b=document.getElementById('soundBtn'); if(b) b.textContent = soundOn?'🔊 音ON':'🔇 音OFF'; }
 function playSfx(type){
   if(!soundOn) return;
   try{
@@ -239,259 +245,607 @@ function playSfx(type){
     const now = audioCtx.currentTime;
     const o = audioCtx.createOscillator(); const g = audioCtx.createGain();
     o.connect(g); g.connect(audioCtx.destination);
-    const p = { atk:{f:180,t:'square',d:.16,v:.1,s:-80}, big:{f:140,t:'sawtooth',d:.3,v:.13,s:-60},
-                click:{f:500,t:'sine',d:.05,v:.05,s:0}, win:{f:440,t:'sine',d:.45,v:.11,s:200},
-                lose:{f:200,t:'sine',d:.45,v:.11,s:-90} }[type] || {f:500,t:'sine',d:.05,v:.05,s:0};
+    const p = { atk:{f:180,t:'square',d:.16,v:.1,s:-80}, big:{f:130,t:'sawtooth',d:.32,v:.13,s:-60},
+      evolve:{f:340,t:'triangle',d:.22,v:.1,s:120}, energy:{f:420,t:'sine',d:.16,v:.08,s:80},
+      break:{f:120,t:'sawtooth',d:.3,v:.12,s:-60}, click:{f:500,t:'sine',d:.05,v:.05,s:0},
+      win:{f:440,t:'sine',d:.45,v:.11,s:200}, lose:{f:200,t:'sine',d:.45,v:.11,s:-90} }[type] || {f:500,t:'sine',d:.05,v:.05,s:0};
     o.type = p.t; o.frequency.setValueAtTime(p.f, now); o.frequency.linearRampToValueAtTime(p.f+p.s, now+p.d);
     g.gain.setValueAtTime(p.v, now); g.gain.exponentialRampToValueAtTime(.001, now+p.d);
     o.start(now); o.stop(now+p.d+.02);
   }catch(e){}
 }
 
-/* ===================== ユーティリティ ===================== */
-function formulaHTML(comp){ return Object.keys(comp).map(el=>{ const n=comp[el]; return el+(n>1?`<sub>${n}</sub>`:''); }).join(''); }
-function weightedAtom(){
-  const total = Object.values(ATOM_WEIGHTS).reduce((a,b)=>a+b,0);
-  let r = Math.random()*total;
-  for(const el in ATOM_WEIGHTS){ r-=ATOM_WEIGHTS[el]; if(r<=0) return el; }
-  return 'H';
+/* ===================== カード（場のトークン）生成 ===================== */
+let uidSeq = 0;
+function makeCardInPlay(lineId, stage){
+  const form = formOf(lineId, stage);
+  return { uid:'u'+(uidSeq++), lineId, stage, hp:form.hp, maxHp:form.hp, energy:{heat:0,electric:0,light:0},
+    shield:0, justPlayed:true, status:null };
 }
-function randomQty(){ const r=Math.random(); if(r<0.5) return 1; if(r<0.8) return 2; return 3; }
-let cardSeq = 0;
-function drawHand(n){ return Array.from({length:n},()=>({ id:'c'+(cardSeq++), el:weightedAtom(), qty:randomQty() })); }
-function matchRecipe(selComp){
-  const selKeys = Object.keys(selComp).filter(k=>selComp[k]>0);
-  if(selKeys.length===0) return null;
-  for(const r of RECIPES){
-    const rKeys = Object.keys(r.comp);
-    if(rKeys.length!==selKeys.length) continue;
-    if(!rKeys.every(k=>selKeys.includes(k))) continue;
-    if(rKeys.every(k=>selComp[k]===r.comp[k])) return r;
+function cardName(c){ const f=formOf(c.lineId,c.stage); return f.f+'('+f.n+')'; }
+function canPay(energy, cost){
+  const types=['heat','electric','light'];
+  let totalCost=(cost.any||0); types.forEach(t=>totalCost+=(cost[t]||0));
+  const totalHave=types.reduce((s,t)=>s+energy[t],0);
+  if(totalHave<totalCost) return false;
+  for(const t of types){ if((cost[t]||0)>energy[t]) return false; }
+  return true;
+}
+function costLabel(cost){
+  const parts=[];
+  ['heat','electric','light'].forEach(t=>{ if(cost[t]) parts.push(ENERGY_LABEL[t]+'×'+cost[t]); });
+  if(cost.any) parts.push('無属性×'+cost.any);
+  return parts.join(' + ');
+}
+
+/* ===================== プレイヤー生成 ===================== */
+function makePlayer(name, control){
+  const deck = buildDeck();
+  let hand = deck.splice(0,7);
+  let tries=0;
+  while(!hand.some(c=>c.kind==='creature'&&c.stage===1) && tries<5){
+    deck.push(...hand); const fresh=shuffle(deck);
+    deck.length=0; deck.push(...fresh);
+    hand = deck.splice(0,7);
+    tries++;
   }
-  return null;
-}
-function clamp(v,a,b){ return Math.max(a,Math.min(b,v)); }
-function pick(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
-function combinations(arr, size){
-  const result=[];
-  (function helper(start, combo){
-    if(combo.length===size){ result.push(combo.slice()); return; }
-    for(let i=start;i<arr.length;i++){ combo.push(arr[i]); helper(i+1, combo); combo.pop(); }
-  })(0,[]);
-  return result;
-}
-function findBestCombo(hand){
-  let best = null;
-  for(let size=2; size<=Math.min(5,hand.length); size++){
-    for(const set of combinations(hand,size)){
-      const comp={};
-      set.forEach(c=>{ comp[c.el]=(comp[c.el]||0)+c.qty; });
-      const recipe = matchRecipe(comp);
-      if(recipe){
-        const score = recipeScore(recipe);
-        if(!best || score>best.score) best = { ids:set.map(c=>c.id), recipe, score };
-      }
-    }
+  if(!hand.some(c=>c.kind==='creature'&&c.stage===1)){
+    const basicIdx = deck.findIndex(c=>c.kind==='creature'&&c.stage===1);
+    if(basicIdx>=0){ const basic = deck.splice(basicIdx,1)[0]; deck.push(hand.pop()); hand.push(basic); }
   }
-  return best;
+  return { name, control, deck, hand, active:null, bench:[], prizes:0,
+    energyUsed:false, trainerUsed:false, retreatUsed:false, catalystReady:false, selected:new Set() };
 }
 
 /* ===================== ゲーム状態 ===================== */
-let G = null;
+let T = null;
+function tCur(){ return T.players[T.turnIndex]; }
+function tOpp(){ return T.players[1-T.turnIndex]; }
+function tLog(kind,text){ T.log.push({kind,text}); if(T.log.length>50) T.log.shift(); }
+function boardCards(p){ return p.active ? [p.active].concat(p.bench) : p.bench.slice(); }
+function findCard(p, uid){ return boardCards(p).find(c=>c.uid===uid); }
+function removeCard(p, uid){
+  if(p.active && p.active.uid===uid){ p.active=null; }
+  else { p.bench = p.bench.filter(c=>c.uid!==uid); }
+}
+function placeCard(p, card){
+  if(!p.active){ p.active=card; return true; }
+  if(p.bench.length<3){ p.bench.push(card); return true; }
+  return false;
+}
+function ensureActive(p){
+  if(!p.active && p.bench.length>0){
+    const best = p.bench.reduce((a,b)=> b.hp>a.hp?b:a);
+    p.bench = p.bench.filter(c=>c.uid!==best.uid);
+    p.active = best;
+    tLog('sys', cardName(best)+'がバトル場に出た！');
+  }
+  return !!p.active;
+}
 
 function startGame(vsMode){
-  G = {
-    vsMode,
-    names: vsMode==='cpu' ? ['あなた','相手CPU'] : ['プレイヤー1','プレイヤー2'],
-    controls: vsMode==='cpu' ? ['human','cpu'] : ['human','human'],
-    hp:[50,50], turnIndex:0,
-    hand: drawHand(8), selected:new Set(), redraws:2,
-    log:[], over:false, result:null, winnerIdx:null, turnBusy:false, handoffFor:null,
-  };
-  addLog('sub', 'バトル開始！ HP50を先に0にした方が勝ち。原子を組み合わせて化学式で攻撃しよう。');
+  const p1 = makePlayer(vsMode==='pvp'?'プレイヤー1':'あなた','human');
+  const p2 = vsMode==='cpu' ? makePlayer('相手CPU','cpu') : makePlayer('プレイヤー2','human');
+  T = { vsMode, players:[p1,p2], turnIndex:0, pendingAction:null, firstTurnEver:true,
+    log:[], over:false, result:null, winnerName:null, turnBusy:false, handoffFor:null, phase:'setup' };
+  tLog('sys', 'バトル開始！ 第1形態(原子)を1枚選んでバトル場に出そう。残りはベンチに置ける。');
   document.getElementById('btnBack').style.visibility='visible';
   render();
 }
-function backToTitle(){ G=null; document.getElementById('btnBack').style.visibility='hidden'; render(); }
-function addLog(kind,text){ G.log.push({kind,text}); if(G.log.length>5) G.log.shift(); }
+function backToTitle(){ T=null; document.getElementById('btnBack').style.visibility='hidden'; render(); }
 
-function currentSelectionComp(){
-  const comp = {};
-  G.hand.forEach(c=>{ if(G.selected.has(c.id)) comp[c.el]=(comp[c.el]||0)+c.qty; });
-  return comp;
-}
-function toggleCard(id){
-  if(G.turnBusy || G.over || G.controls[G.turnIndex]!=='human') return;
-  playSfx('click');
-  if(G.selected.has(id)) G.selected.delete(id); else G.selected.add(id);
+/* ===================== セットアップ（先攻のみ手動、CPUは自動） ===================== */
+function setupPlaceActive(handIdx){
+  const p = tCur();
+  if(p.control!=='human' || p.active) return;
+  const card = p.hand[handIdx];
+  if(!card || card.kind!=='creature' || card.stage!==1) return;
+  p.hand.splice(handIdx,1);
+  p.active = makeCardInPlay(card.lineId, 1);
   render();
 }
-function redrawHand(){
-  if(G.turnBusy || G.over || G.controls[G.turnIndex]!=='human' || G.redraws<=0) return;
-  G.redraws--;
-  G.hand = drawHand(8);
-  G.selected.clear();
-  addLog('sub', G.names[G.turnIndex]+'は手札を引き直した。（残り'+G.redraws+'回）');
+function setupPlaceBench(handIdx){
+  const p = tCur();
+  if(p.control!=='human') return;
+  if(p.bench.length>=3){ tLog('sys','ベンチがいっぱいです。'); render(); return; }
+  const card = p.hand[handIdx];
+  if(!card || card.kind!=='creature' || card.stage!==1) return;
+  p.hand.splice(handIdx,1);
+  p.bench.push(makeCardInPlay(card.lineId, 1));
   render();
 }
-function passTurn(){
-  if(G.turnBusy || G.over || G.controls[G.turnIndex]!=='human') return;
-  addLog('sub', G.names[G.turnIndex]+'はパスした。');
-  G.turnBusy = true;
-  render();
-  finishTurn();
+function setupConfirm(){
+  const p = tCur();
+  if(p.control!=='human' || !p.active) return;
+  setupDoneFor(0);
 }
-function confirmAttack(){
-  if(G.turnBusy || G.over || G.controls[G.turnIndex]!=='human') return;
-  const recipe = matchRecipe(currentSelectionComp());
-  if(!recipe) return;
-  G.turnBusy = true;
-  dealAttack(G.turnIndex, recipe);
-  render();
-  finishTurn();
+function setupAutoCpu(p){
+  const basics = [];
+  for(let i=p.hand.length-1;i>=0;i--){ if(p.hand[i].kind==='creature' && p.hand[i].stage===1) basics.push(p.hand.splice(i,1)[0]); }
+  if(basics.length){ p.active = makeCardInPlay(basics[0].lineId,1); }
+  basics.slice(1,4).forEach(c=> p.bench.push(makeCardInPlay(c.lineId,1)));
 }
-function dealAttack(attackerIdx, recipe){
-  const opp = 1-attackerIdx;
-  const score = recipeScore(recipe);
-  G.hp[opp] = clamp(G.hp[opp]-score, 0, 50);
-  addLog('fx', G.names[attackerIdx]+'は「'+formulaHTMLPlain(recipe.comp)+'」で'+score+'ダメージ！');
-  playSfx(score>=50?'big':'atk');
-  shakePanel(opp);
-}
-function formulaHTMLPlain(comp){ return Object.keys(comp).map(el=>el+(comp[el]>1?comp[el]:'')).join(''); }
-function shakePanel(idx){
-  setTimeout(()=>{
-    const el = document.getElementById('hpPanel'+idx);
-    if(el){ el.classList.add('shake'); setTimeout(()=>el.classList.remove('shake'), 320); }
-  }, 30);
-}
-function checkOver(){
-  if(G.hp[0]<=0 || G.hp[1]<=0){
-    G.over = true;
-    if(G.hp[0]<=0 && G.hp[1]<=0){ G.result='draw'; }
-    else if(G.hp[1]<=0){ G.result='win'; G.winnerIdx=0; }
-    else { G.result='lose'; G.winnerIdx=1; }
-    playSfx(G.result==='lose'?'lose':'win');
-    render();
-    return true;
+function setupDoneFor(idx){
+  const p = T.players[idx];
+  if(p.control==='cpu' && !p.active) setupAutoCpu(p);
+  if(idx===0){
+    T.turnIndex=1;
+    if(T.players[1].control==='cpu'){ setupAutoCpu(T.players[1]); beginFirstTurn(); }
+    else { T.handoffFor=T.players[1].name; render(); } // p2 sets up in pvp
+  } else {
+    beginFirstTurn();
   }
+}
+function setupConfirmP2(){
+  const p = T.players[1];
+  if(p.control!=='human' || !p.active) return;
+  beginFirstTurn();
+}
+function beginFirstTurn(){
+  T.phase='battle';
+  T.turnIndex=0;
+  T.blockFirstAttack=true;
+  tLog('sys', '--- '+tCur().name+'のターン（先攻1ターン目は攻撃できません） ---');
+  if(T.vsMode==='pvp'){ T.handoffFor=tCur().name; }
+  render();
+}
+
+/* ===================== ターン進行 ===================== */
+function startTurn(){
+  const p = tCur();
+  if(T.turnIndex!==0) T.blockFirstAttack=false;
+  p.energyUsed=false; p.trainerUsed=false; p.retreatUsed=false;
+  p.selected.clear();
+  boardCards(p).forEach(c=> c.justPlayed=false);
+  if(p.active && p.active.status){
+    const s=p.active.status;
+    if(s.type==='corrode'){
+      p.active.hp -= s.dmg;
+      tLog('fx', cardName(p.active)+'は腐食で'+s.dmg+'ダメージ！');
+      s.turns--;
+      if(p.active.hp<=0){ handleKO(p, T.players[1-T.turnIndex]); }
+      else if(s.turns<=0) p.active.status=null;
+    } else if(s.type==='disable'){
+      s.turns--; if(s.turns<=0) p.active.status=null;
+    }
+  }
+  T.pendingAction=null;
+  if(!T.firstTurnEver){
+    if(p.deck.length===0){
+      T.over=true; T.result='lose'; T.winnerName=tOpp().name;
+      tLog('sys', p.name+'は山札切れで敗北した！'); render(); playSfx('lose'); return;
+    }
+    p.hand.push(p.deck.shift());
+  }
+  T.firstTurnEver=false;
+  tLog('sys', '--- '+p.name+'のターン ---');
+  render();
+  if(checkOver()) return;
+  if(p.control==='cpu'){ T.turnBusy=true; render(); setTimeout(cpuTurn, 700); }
+  else if(T.vsMode==='pvp'){ T.handoffFor=p.name; render(); }
+}
+function endTurn(){
+  const p=tCur();
+  if(p.control!=='human' || T.turnBusy || T.pendingAction) return;
+  T.turnIndex = 1-T.turnIndex;
+  startTurn();
+}
+function confirmHandoff(){ T.handoffFor=null; render(); }
+function checkOver(){
+  if(T.over) return true;
+  const [a,b]=T.players;
+  const dead = p => !p.active && p.bench.length===0;
+  if(a.prizes>=3){ T.over=true; T.result='win'; T.winnerName=a.name; render(); playSfx('win'); return true; }
+  if(b.prizes>=3){ T.over=true; T.result='lose'; T.winnerName=b.name; render(); playSfx('lose'); return true; }
+  const aDead=dead(a), bDead=dead(b);
+  if(aDead&&bDead){ T.over=true; T.result=T.vsMode==='pvp'?'draw':'lose'; render(); playSfx('lose'); return true; }
+  if(bDead){ T.over=true; T.result='win'; T.winnerName=a.name; render(); playSfx('win'); return true; }
+  if(aDead){ T.over=true; T.result='lose'; T.winnerName=b.name; render(); playSfx('lose'); return true; }
   return false;
 }
-function finishTurn(){
-  if(checkOver()) return;
-  G.turnIndex = 1-G.turnIndex;
-  G.hand = drawHand(8);
-  G.selected.clear();
-  G.redraws = 2;
-  G.turnBusy = false;
-  const next = G.turnIndex;
-  if(G.controls[next]==='cpu'){
-    G.turnBusy = true;
-    render();
-    setTimeout(cpuTurn, 700);
-  } else if(G.vsMode==='pvp'){
-    G.handoffFor = G.names[next];
-    render();
-  } else {
-    render();
-  }
-}
-function confirmHandoff(){ G.handoffFor=null; render(); }
 
-function cpuTurn(){
-  if(G.over) return;
-  const me = G.turnIndex;
-  let best = findBestCombo(G.hand);
-  let tries = 0;
-  while((!best || best.score<22) && tries<2){
-    G.hand = drawHand(8);
-    const alt = findBestCombo(G.hand);
-    if(alt && (!best || alt.score>best.score)) best = alt;
-    tries++;
+/* ===================== 手札アクション ===================== */
+function playBasicFromHand(idx){
+  const p=tCur();
+  if(p.control!=='human'||T.turnBusy||T.pendingAction) return;
+  const card=p.hand[idx];
+  if(!card||card.kind!=='creature'||card.stage!==1) return;
+  if(p.active && p.bench.length>=3){ tLog('sys','ベンチがいっぱいです（最大3体）。'); render(); return; }
+  p.hand.splice(idx,1);
+  placeCard(p, makeCardInPlay(card.lineId,1));
+  playSfx('click'); render();
+}
+function playEvolutionFromHand(idx){
+  const p=tCur();
+  if(p.control!=='human'||T.turnBusy||T.pendingAction) return;
+  const card=p.hand[idx];
+  if(!card||card.kind!=='creature'||card.stage<2) return;
+  const targets = boardCards(p).filter(c=>c.lineId===card.lineId && !c.justPlayed &&
+    ((card.stage<=5 && card.stage===c.stage+1) || (card.stage===6 && c.stage===5 && p.catalystReady)));
+  if(targets.length===0){ tLog('sys','このカードを進化させられる対象がありません。'); render(); return; }
+  T.pendingAction = { type:'evolve', handIdx:idx, card };
+  render();
+}
+function playEnergyFromHand(idx){
+  const p=tCur();
+  if(p.control!=='human'||T.turnBusy||p.energyUsed||T.pendingAction) return;
+  const card=p.hand[idx];
+  if(!card||card.kind!=='energy') return;
+  if(boardCards(p).length===0){ tLog('sys','エネルギーを付けるカードがありません。'); render(); return; }
+  T.pendingAction = { type:'energy', handIdx:idx, energyType:card.energy };
+  render();
+}
+function playTrainerFromHand(idx){
+  const p=tCur();
+  if(p.control!=='human'||T.turnBusy||p.trainerUsed||T.pendingAction) return;
+  const card=p.hand[idx];
+  if(!card||card.kind!=='trainer') return;
+  p.hand.splice(idx,1);
+  p.trainerUsed=true;
+  p.catalystReady=true;
+  tLog('sys', p.name+'は🌀反応加速を使った！ 次の進化で第6形態に到達できる。');
+  playSfx('energy');
+  render();
+}
+function cancelPending(){ T.pendingAction=null; render(); }
+
+function onCardClick(side, uid){
+  if(T.turnBusy) return;
+  if(T.pendingAction){ resolvePending(side, uid); return; }
+}
+function resolvePending(side, uid){
+  const pa = T.pendingAction;
+  const p = tCur(), o = tOpp();
+  if(pa.type==='evolve'){
+    if(side!=='self') return;
+    const target = findCard(p, uid);
+    if(!target) return;
+    const toStage6 = pa.card.stage===6;
+    const valid = target.lineId===pa.card.lineId && !target.justPlayed &&
+      ((pa.card.stage<=5 && pa.card.stage===target.stage+1) || (toStage6 && target.stage===5 && p.catalystReady));
+    if(!valid) return;
+    target.stage = pa.card.stage;
+    const form = formOf(target.lineId, target.stage);
+    target.maxHp = form.hp;
+    target.hp = form.hp;
+    target.justPlayed = true;
+    if(toStage6) p.catalystReady = false;
+    p.hand.splice(pa.handIdx,1);
+    tLog('fx', p.name+'は'+form.f+'('+form.n+')に進化した！');
+    playSfx('evolve');
+    T.pendingAction=null; render();
+    return;
   }
-  if(best){
-    dealAttack(me, best.recipe);
-  } else {
-    addLog('sub', G.names[me]+'は良い反応を作れずパスした。');
+  if(pa.type==='energy'){
+    if(side!=='self') return;
+    const target = findCard(p, uid);
+    if(!target) return;
+    target.energy[pa.energyType]++;
+    p.hand.splice(pa.handIdx,1);
+    p.energyUsed=true;
+    tLog('sys', p.name+'は'+cardName(target)+'に'+ENERGY_LABEL[pa.energyType]+'を付けた。');
+    playSfx('energy');
+    T.pendingAction=null; render();
+    return;
+  }
+  if(pa.type==='retreat'){
+    if(side!=='self') return;
+    const idx=p.bench.findIndex(c=>c.uid===uid);
+    if(idx<0) return;
+    doRetreatPay(p);
+    const bench=p.bench[idx];
+    p.bench[idx]=p.active;
+    p.active=bench;
+    p.retreatUsed=true;
+    tLog('sys', p.name+'は'+cardName(bench)+'と交代した！');
+    playSfx('click');
+    T.pendingAction=null; render();
+    return;
+  }
+}
+function isTargetable(side, card, slot){
+  const pa=T.pendingAction;
+  if(!pa) return false;
+  const p=tCur();
+  if(pa.type==='evolve'){
+    if(side!=='self') return false;
+    const toStage6 = pa.card.stage===6;
+    return card.lineId===pa.card.lineId && !card.justPlayed &&
+      ((pa.card.stage<=5 && pa.card.stage===card.stage+1) || (toStage6 && card.stage===5 && p.catalystReady));
+  }
+  if(pa.type==='energy') return side==='self';
+  if(pa.type==='retreat') return side==='self' && slot==='bench';
+  return false;
+}
+
+/* ===================== にげる ===================== */
+function retreat(){
+  const p=tCur();
+  if(p.control!=='human'||T.turnBusy||T.pendingAction||p.retreatUsed) return;
+  if(!p.active||p.bench.length===0) return;
+  const totalEnergy = Object.values(p.active.energy).reduce((a,b)=>a+b,0);
+  if(totalEnergy<1){ tLog('sys','にげるにはバトル場のカードにエネルギーが1つ必要です。'); render(); return; }
+  const types=['heat','electric','light'];
+  if(p.bench.length===1){
+    doRetreatPay(p);
+    const bench=p.bench[0]; p.bench[0]=p.active; p.active=bench; p.retreatUsed=true;
+    tLog('sys', p.name+'は'+cardName(bench)+'と交代した！');
+    playSfx('click'); render();
+    return;
+  }
+  T.pendingAction={type:'retreat'};
+  render();
+}
+function doRetreatPay(p){
+  const types=['heat','electric','light'];
+  for(const t of types){ if(p.active.energy[t]>0){ p.active.energy[t]--; return; } }
+}
+
+/* ===================== 攻撃 ===================== */
+function declareAttack(){
+  const p=tCur(), o=tOpp();
+  if(p.control!=='human'||T.turnBusy||T.pendingAction) return;
+  const atk=p.active;
+  if(!atk) return;
+  if(T.blockFirstAttack){ tLog('sys','先攻1ターン目は攻撃できません。'); render(); return; }
+  if(atk.status && atk.status.type==='disable' && atk.status.turns>0){ tLog('sys','使用不能で攻撃できません。'); render(); return; }
+  const form = formOf(atk.lineId, atk.stage);
+  if(!canPay(atk.energy, form.atk.cost)){ tLog('sys','エネルギーが足りません。'); render(); return; }
+  ensureActive(o);
+  if(!o.active) return;
+  T.turnBusy = true;
+  resolveAttack(p, atk, o, o.active, form.atk);
+}
+function handleKO(victimPlayer, killerPlayer){
+  const dead = victimPlayer.active;
+  removeCard(victimPlayer, dead.uid);
+  tLog('sys', cardName(dead)+'は倒された！');
+  playSfx('break');
+  killerPlayer.prizes++;
+  tLog('fx', killerPlayer.name+'はプライズを獲得！ ('+killerPlayer.prizes+'/3)');
+  ensureActive(victimPlayer);
+}
+function resolveAttack(attackerPlayer, attacker, defenderPlayer, defender, atk){
+  tLog(attackerPlayer.control==='human'?'pl':'en', cardName(attacker)+'の「'+atk.name+'」！');
+  let destroyed = false;
+  const eff = atk.effect;
+  if(eff){
+    if(eff.type==='destroyChance' && Math.random()<eff.chance){
+      destroyed = true;
+      tLog('fx', cardName(defender)+'は反応が進行しきって直接崩壊した！');
+      if(eff.recoil){ attacker.hp -= eff.recoil; tLog('fx', cardName(attacker)+'は反動で'+eff.recoil+'ダメージ！'); }
+    }
+  }
+  if(!destroyed){
+    let dmg = atk.dmg;
+    if(defender.shield>0){ const absorbed=Math.min(defender.shield,dmg); defender.shield-=absorbed; dmg-=absorbed; }
+    defender.hp -= dmg;
+    tLog('fx', cardName(defender)+'に'+dmg+'ダメージ！');
+    playSfx(dmg>=80?'big':'atk');
+    shakeSide(defenderPlayer===tCur()?'self':'opp');
+    if(defender.hp<=0){ destroyed = true; }
+    else if(eff){
+      if(eff.type==='disableChance' && Math.random()<eff.chance){ defender.status={type:'disable',turns:eff.turns}; tLog('fx', cardName(defender)+'は使用不能状態になった！'); }
+      else if(eff.type==='poisonChance' && Math.random()<eff.chance){ defender.status={type:'corrode',turns:eff.turns,dmg:eff.dmg}; tLog('fx', cardName(defender)+'は腐食状態になった！'); }
+      else if(eff.type==='stripEnergy'){
+        const types=Object.keys(defender.energy).filter(t=>defender.energy[t]>0);
+        if(types.length){ const t=pick(types); defender.energy[t]--; tLog('fx', cardName(defender)+'の'+ENERGY_LABEL[t]+'を1つ剥がした！'); }
+      } else if(eff.type==='shieldSelf'){ attacker.shield += eff.amount; tLog('fx', cardName(attacker)+'はシールド+'+eff.amount+'。'); }
+      else if(eff.type==='healSelf'){ attacker.hp=Math.min(attacker.maxHp, attacker.hp+eff.amount); tLog('fx', cardName(attacker)+'はHPを'+eff.amount+'回復した。'); }
+      else if(eff.type==='selfRecoil'){ attacker.hp -= eff.amount; tLog('fx', cardName(attacker)+'は反動で'+eff.amount+'ダメージ！'); }
+    }
+  }
+  if(destroyed){ handleKO(defenderPlayer, attackerPlayer); }
+  if(attacker.hp<=0){
+    tLog('sys', cardName(attacker)+'は自壊した！');
+    removeCard(attackerPlayer, attacker.uid);
+    defenderPlayer.prizes++;
+    tLog('fx', defenderPlayer.name+'はプライズを獲得！ ('+defenderPlayer.prizes+'/3)');
+    ensureActive(attackerPlayer);
   }
   render();
   if(checkOver()) return;
-  G.turnIndex = 1-G.turnIndex;
-  G.hand = drawHand(8);
-  G.selected.clear();
-  G.redraws = 2;
-  G.turnBusy = false;
-  render();
+  T.turnIndex = 1-T.turnIndex;
+  startTurn();
 }
+
+/* ===================== CPU AI ===================== */
+function cpuTurn(){
+  const p=tCur(), o=tOpp();
+  for(let i=p.hand.length-1;i>=0;i--){
+    if(p.hand[i].kind==='creature' && p.hand[i].stage===1 && (p.active===null||p.bench.length<3)){
+      const c=p.hand.splice(i,1)[0]; placeCard(p, makeCardInPlay(c.lineId,1));
+    }
+  }
+  if(!p.trainerUsed){
+    const tIdx = p.hand.findIndex(c=>c.kind==='trainer');
+    const hasStage5 = boardCards(p).some(c=>c.stage===5);
+    const hasStage6InHand = p.hand.some(c=>c.kind==='creature'&&c.stage===6 && boardCards(p).some(b=>b.lineId===c.lineId&&b.stage===5));
+    if(tIdx>=0 && hasStage5 && hasStage6InHand){ p.hand.splice(tIdx,1); p.trainerUsed=true; p.catalystReady=true; tLog('en', p.name+'は🌀反応加速を使った！'); }
+  }
+  let evolved=true;
+  while(evolved){
+    evolved=false;
+    for(let i=p.hand.length-1;i>=0;i--){
+      const c=p.hand[i];
+      if(c.kind!=='creature'||c.stage<2) continue;
+      const target = boardCards(p).find(b=>b.lineId===c.lineId && !b.justPlayed &&
+        ((c.stage<=5 && c.stage===b.stage+1) || (c.stage===6 && b.stage===5 && p.catalystReady)));
+      if(target){
+        const toStage6=c.stage===6;
+        target.stage=c.stage; const form=formOf(target.lineId,target.stage);
+        target.maxHp=form.hp; target.hp=form.hp; target.justPlayed=true;
+        if(toStage6) p.catalystReady=false;
+        p.hand.splice(i,1);
+        tLog('en', p.name+'は'+form.f+'('+form.n+')に進化した！');
+        evolved=true;
+        break;
+      }
+    }
+  }
+  if(!p.energyUsed){
+    const idx=p.hand.findIndex(c=>c.kind==='energy');
+    const targets=boardCards(p);
+    if(idx>=0 && targets.length>0){
+      const c=p.hand.splice(idx,1)[0];
+      const target = p.active || pick(p.bench);
+      target.energy[c.energy]++;
+      p.energyUsed=true;
+      tLog('en', p.name+'は'+cardName(target)+'に'+ENERGY_LABEL[c.energy]+'を付けた。');
+    }
+  }
+  render();
+  if(checkOver()) return;
+  setTimeout(()=>{
+    const atk=p.active;
+    if(atk && atk.hp < atk.maxHp*0.25 && p.bench.length>0 && !p.retreatUsed){
+      const totalEnergy=Object.values(atk.energy).reduce((a,b)=>a+b,0);
+      if(totalEnergy>=1){
+        doRetreatPay(p);
+        const best = p.bench.reduce((a,b)=>b.hp>a.hp?b:a);
+        p.bench = p.bench.filter(c=>c.uid!==best.uid);
+        p.bench.push(atk);
+        p.active = best;
+        p.retreatUsed=true;
+        tLog('en', p.name+'は'+cardName(best)+'と交代した！');
+      }
+    }
+    render();
+    const finalAtk = p.active;
+    if(finalAtk && !(finalAtk.status&&finalAtk.status.type==='disable'&&finalAtk.status.turns>0) && canPay(finalAtk.energy, formOf(finalAtk.lineId,finalAtk.stage).atk.cost)){
+      ensureActive(o);
+      if(o.active){
+        T.turnBusy=true;
+        resolveAttack(p, finalAtk, o, o.active, formOf(finalAtk.lineId,finalAtk.stage).atk);
+        return;
+      }
+    }
+    T.turnBusy=false;
+    T.turnIndex=1-T.turnIndex;
+    startTurn();
+  }, delayShort());
+}
+function delayShort(){ return 650; }
 
 /* ===================== 描画 ===================== */
 function render(){
-  const app = document.getElementById('app');
-  if(!G){ app.innerHTML = renderTitle(); return; }
-  if(G.over){ app.innerHTML = renderResult(); return; }
-  if(G.handoffFor){ app.innerHTML = renderHandoff(); return; }
-  app.innerHTML = renderBattle();
+  const app=document.getElementById('app');
+  if(!T){ app.innerHTML=renderTitle(); return; }
+  if(T.over){ app.innerHTML=renderResult(); return; }
+  if(T.handoffFor){ app.innerHTML=renderHandoff(); return; }
+  if(T.phase==='setup'){ app.innerHTML=renderSetup(); return; }
+  app.innerHTML=renderBoard();
 }
 function renderTitle(){
   return `
   <div class="panel">
-    <button class="btn primary" onclick="startGame('cpu')">🤖 CPUと対戦</button>
-    <button class="btn" onclick="startGame('pvp')">🧑‍🤝‍🧑 2人で対戦（交代プレイ）</button>
-    <div class="hint">
-      毎ターン原子カード8枚が配られる。2枚以上選んで組み合わせ、化学式が完成すればその威力ぶんダメージ！<br>
-      気に入らない手札は1ターンに2回まで引き直せる。大きく育てて狙うか、手堅くまとめるか——駆け引きが鍵。<br>
-      HP50を先に0にした方が勝ち。📖図鑑で狙い目の化学式を確認できます。
-    </div>
+    <button class="btn primary block" onclick="startGame('cpu')">🤖 CPUと対戦</button>
+    <button class="btn block" onclick="startGame('pvp')">🧑‍🤝‍🧑 2人で対戦（交代プレイ）</button>
+    <div class="hint">原子を進化させて化学式カードで戦う本格TCG。詳しいルールは📜ルール説明、カード一覧は📖図鑑をご覧ください。</div>
   </div>
   `;
 }
-function renderBattle(){
-  const me = G.turnIndex, opp = 1-me;
-  const canAct = G.controls[me]==='human' && !G.turnBusy;
-  const turnLabel = G.vsMode==='cpu' ? (me===0?'あなたのターン':'相手のターン') : G.names[me]+'のターン';
-  const comp = currentSelectionComp();
-  const compKeys = Object.keys(comp).filter(k=>comp[k]>0);
-  const recipe = matchRecipe(comp);
-
-  const handHtml = G.hand.map(c=>{
-    const a = ATOMS[c.el];
-    const sel = G.selected.has(c.id);
-    return `<div class="card ${sel?'sel':''}" style="background:${a.color};" onclick="toggleCard('${c.id}')">
-      <span class="qty">${c.qty}</span>
-      <span class="sym">${c.el}</span>
-      <span class="name">${a.name}</span>
-    </div>`;
-  }).join('');
-
-  let matchHtml = '<div class="matchInfo" style="color:var(--sub);">組成: '+(compKeys.length?compKeys.map(k=>k+':'+comp[k]).join(' '):'(未選択)')+'</div>';
-  if(recipe){
-    matchHtml += `<div class="matchInfo"><span class="name">${formulaHTML(recipe.comp)}</span> <span class="score">⚔${recipeScore(recipe)}</span><div class="desc">${recipe.desc}</div></div>`;
-  } else if(compKeys.length){
-    matchHtml += `<div class="matchInfo desc">一致する化学式がありません。</div>`;
+function renderSetup(){
+  const idx = T.turnIndex===0 ? 0 : 1;
+  const p = T.players[idx];
+  const basics = p.hand.map((c,i)=>({c,i})).filter(x=>x.c.kind==='creature'&&x.c.stage===1);
+  return `
+  <div class="panel">
+    <h3 style="margin-top:0;">🎴 セットアップ：${p.name}</h3>
+    <p class="hint" style="margin-top:0;">第1形態（原子）を1枚選んでバトル場に。残りはベンチ（最大3）に置けます。</p>
+    <div class="zoneLabel"><span>バトル場</span></div>
+    ${p.active ? renderCardHtml(p.active,'self','active') : '<div class="activeSlot-empty">（未選択）</div>'}
+    <div class="zoneLabel"><span>ベンチ</span></div>
+    <div class="benchRow">${p.bench.map(c=>renderCardHtml(c,'self','bench')).join('') || '<div class="benchEmpty">（なし）</div>'}</div>
+    <div class="zoneLabel"><span>手札</span></div>
+    <div class="handRow">${p.hand.map((c,i)=>renderHandCardHtml(c,i,p)).join('')}</div>
+    <div class="row" style="margin-top:10px;">
+      <button class="btn primary" onclick="${idx===0?'setupConfirm()':'setupConfirmP2()'}" ${p.active?'':'disabled'}>準備完了</button>
+    </div>
+    <div class="hint">${basics.length===0?'⚠ 手札に原子カードがありません（引き直しは自動処理済みのはずです）。':''}</div>
+  </div>
+  `;
+}
+function renderHandCardHtml(c, idx, p){
+  if(c.kind==='creature'){
+    if(c.stage===1){
+      return `<div class="handCard" style="background:${LINE_COLOR[c.lineId]};" onclick="${T.phase==='setup' ? (p.active?'setupPlaceBench('+idx+')':'setupPlaceActive('+idx+')') : 'playBasicFromHand('+idx+')'}">${formOf(c.lineId,1).f}<br><span style="font-size:.58rem;">${formOf(c.lineId,1).n}</span></div>`;
+    }
+    const disabled = T.phase==='setup';
+    return `<div class="handCard ${disabled?'disabledCard':''}" style="background:${LINE_COLOR[c.lineId]};" onclick="${disabled?'':'playEvolutionFromHand('+idx+')'}">
+      <span class="stageTag">${'★'.repeat(c.stage)}</span>${formOf(c.lineId,c.stage).f}<br><span style="font-size:.56rem;">${formOf(c.lineId,c.stage).n}</span></div>`;
   }
+  if(c.kind==='energy'){
+    const disabled = T.phase==='setup' || p.energyUsed;
+    return `<div class="handCard energy ${c.energy} ${disabled?'disabledCard':''}" onclick="${disabled?'':'playEnergyFromHand('+idx+')'}">${ENERGY_LABEL[c.energy]}<br>エネルギー</div>`;
+  }
+  const disabled = T.phase==='setup' || p.trainerUsed;
+  return `<div class="handCard trainer ${disabled?'disabledCard':''}" onclick="${disabled?'':'playTrainerFromHand('+idx+')'}">🌀反応加速<br><span style="font-size:.56rem;">第6形態解禁</span></div>`;
+}
+function statusBadges(c){
+  let html='';
+  ['heat','electric','light'].forEach(t=>{ if(c.energy[t]>0) html+=`<span class="badge">${ENERGY_LABEL[t]}${c.energy[t]}</span>`; });
+  if(c.shield>0) html+=`<span class="badge">🛡${c.shield}</span>`;
+  if(c.status&&c.status.type==='disable') html+=`<span class="badge">🚫${c.status.turns}</span>`;
+  if(c.status&&c.status.type==='corrode') html+=`<span class="badge">☠${c.status.turns}</span>`;
+  if(c.justPlayed) html+=`<span class="badge">NEW</span>`;
+  return html;
+}
+function renderCardHtml(c, side, slot){
+  const form = formOf(c.lineId, c.stage);
+  const targetable = isTargetable(side, c, slot);
+  const p = side==='self' ? tCur() : tOpp();
+  const selected = side==='self' && p.selected && p.selected.has(c.uid);
+  return `<div class="card ${slot==='active'?'activeCard':'benchCard'} ${targetable?'targetable':''} ${selected?'selected':''}" style="background:${LINE_COLOR[c.lineId]};" onclick="onCardClick('${side}','${c.uid}')">
+    <div class="stageTag">${'★'.repeat(c.stage)}形態</div>
+    <div class="f">${form.f}</div>
+    <div class="n">${form.n}</div>
+    <div class="stats">❤${Math.max(c.hp,0)}/${c.maxHp}</div>
+    <div class="bar"><div class="barfill" style="width:${clamp(100*c.hp/c.maxHp,0,100)}%;"></div></div>
+    <div class="badges">${statusBadges(c)}</div>
+  </div>`;
+}
+function renderBoard(){
+  const p=tCur(), o=tOpp();
+  const canAct = p.control==='human' && !T.turnBusy;
+  const turnLabel = T.vsMode==='cpu' ? (p.control==='human'?'あなたのターン':'相手のターン') : p.name+'のターン';
+
+  let pendingBanner='';
+  if(T.pendingAction){
+    const msgMap={ evolve:'進化させるカードをバトル場かベンチから選んでください', energy:'エネルギーを付けるカードを選んでください', retreat:'交代するベンチのカードを選んでください' };
+    pendingBanner = `<div class="pendingBanner">🎯 ${msgMap[T.pendingAction.type]}<button class="btn sm" onclick="cancelPending()">キャンセル</button></div>`;
+  }
+
+  const atk = p.active;
+  const form = atk ? formOf(atk.lineId, atk.stage) : null;
+  const canAttack = !!(canAct && !T.pendingAction && atk && form && canPay(atk.energy, form.atk.cost) &&
+    !(atk.status && atk.status.type==='disable' && atk.status.turns>0) && !T.blockFirstAttack);
+  const canRetreat = !!(canAct && !T.pendingAction && p.active && p.bench.length>0 && !p.retreatUsed &&
+    Object.values(p.active.energy).reduce((a,b)=>a+b,0)>0);
 
   return `
   <div class="turnBanner">${turnLabel}</div>
-  <div class="panel" id="hpPanel${1}">
-    <div class="barLabel"><span>${G.names[1]}</span><span>${G.hp[1]} / 50</span></div>
-    <div class="barBg"><div class="barFill" style="width:${100*G.hp[1]/50}%;"></div></div>
-  </div>
+  ${pendingBanner}
   <div class="panel">
-    <div class="log">${G.log.map(l=>`<div class="${l.kind}">${l.text}</div>`).join('') || '<div class="sub">原子カードを選んで化学式を組み立てよう。</div>'}</div>
+    <div class="zoneLabel"><span>${o.name}</span><span>プライズ ${o.prizes}/3　手札${o.hand.length}　山札${o.deck.length}</span></div>
+    <div class="prizeRow">${[0,1,2].map(i=>`<div class="prizeDot ${i<o.prizes?'got':''}"></div>`).join('')}</div>
+    ${o.active?renderCardHtml(o.active,'opp','active'):'<div class="activeSlot-empty">（バトル場が空）</div>'}
+    <div class="benchRow">${o.bench.map(c=>renderCardHtml(c,'opp','bench')).join('') || '<div class="benchEmpty">（ベンチは空）</div>'}</div>
   </div>
-  <div class="panel" id="hpPanel${0}">
-    <div class="barLabel"><span>${G.names[0]}</span><span>${G.hp[0]} / 50</span></div>
-    <div class="barBg"><div class="barFill" style="width:${100*G.hp[0]/50}%;"></div></div>
-  </div>
+  <div class="panel"><div class="log">${T.log.map(l=>`<div class="${l.kind}">${l.text}</div>`).join('')}</div></div>
   <div class="panel">
-    <div class="builderBox">${compKeys.length?`<span class="formulaPreview">${formulaHTML(comp)}</span>`:'<span style="color:var(--sub); font-size:.85rem;">原子カードをタップして選ぼう</span>'}</div>
-    ${matchHtml}
-    <div class="hand">${handHtml}</div>
-    <div class="actionRow">
-      <button class="btn sm" onclick="redrawHand()" ${(canAct && G.redraws>0)?'':'disabled'}>引き直す(${G.redraws})</button>
-      <button class="btn sm" onclick="passTurn()" ${canAct?'':'disabled'}>パス</button>
-      <button class="btn sm primary" onclick="confirmAttack()" ${(recipe && canAct)?'':'disabled'}>⚔ 発動！</button>
+    <div class="zoneLabel"><span>${p.name}${canAct?' ▶':''}</span><span>プライズ ${p.prizes}/3　山札${p.deck.length}</span></div>
+    <div class="prizeRow">${[0,1,2].map(i=>`<div class="prizeDot ${i<p.prizes?'got':''}"></div>`).join('')}</div>
+    ${p.active?renderCardHtml(p.active,'self','active'):'<div class="activeSlot-empty">（バトル場が空）</div>'}
+    ${atk&&form?`<div class="hint" style="text-align:center; margin:-2px 0 8px;">わざ「${form.atk.name}」必要エネルギー: ${costLabel(form.atk.cost)}　威力${form.atk.dmg}</div>`:''}
+    <div class="row" style="margin-bottom:8px;">
+      <button class="btn primary" onclick="declareAttack()" ${canAttack?'':'disabled'}>⚔ 攻撃！</button>
+      <button class="btn" onclick="retreat()" ${canRetreat?'':'disabled'}>🔄 にげる</button>
+      <button class="btn" onclick="endTurn()" ${(canAct&&!T.pendingAction)?'':'disabled'}>ターン終了</button>
     </div>
+    <div class="benchRow">${p.bench.map(c=>renderCardHtml(c,'self','bench')).join('') || '<div class="benchEmpty">（ベンチは空）</div>'}</div>
+    <div class="handRow">${p.hand.map((c,i)=>renderHandCardHtml(c,i,p)).join('')}</div>
+    <div class="legendBox">進化カードをタップ→対象を選んで進化｜エネルギーカードをタップ→付けるカードを選択｜🌀反応加速で次の進化が第6形態に到達可能｜使用不能/腐食は特殊わざの効果</div>
   </div>
   `;
 }
@@ -499,45 +853,44 @@ function renderHandoff(){
   return `
   <div class="panel handoffBox">
     <h2>🔄 交代してください</h2>
-    <p>端末を <b>${G.handoffFor}</b> に渡してください。</p>
+    <p>端末を <b>${T.handoffFor}</b> に渡してください。</p>
     <button class="btn primary" onclick="confirmHandoff()">タップして手札を見る</button>
   </div>
   `;
 }
 function renderResult(){
-  const win = G.result==='win', draw = G.result==='draw';
-  const title = win ? '🎉 勝利！' : (draw ? '🤝 引き分け' : '💀 敗北…');
-  const sub = draw ? '両者同時にHPが0になった！' : (G.names[G.winnerIdx]+'の勝ち！');
+  const win=T.result==='win', draw=T.result==='draw';
+  const title = win?'🎉 勝利！':(draw?'🤝 引き分け':'💀 敗北…');
+  const sub = draw?'両者同時に決着がついた！':(win?(T.winnerName||'あなた')+'の勝利！':(T.winnerName||'相手')+'の勝利…');
   return `
   <div class="panel resultBox ${win?'win':(draw?'':'lose')}">
     <h2>${title}</h2>
     <p style="color:var(--sub);">${sub}</p>
     <div class="row" style="margin-top:16px;">
-      <button class="btn sm primary" onclick="startGame('${G.vsMode}')">もう一度</button>
-      <button class="btn sm" onclick="backToTitle()">タイトルへ</button>
+      <button class="btn primary" onclick="startGame('${T.vsMode}')">もう一度</button>
+      <button class="btn" onclick="backToTitle()">タイトルへ</button>
     </div>
   </div>
   `;
 }
 
-/* ===================== モーダル・図鑑 ===================== */
-function openModal(id){ document.getElementById(id).classList.add('open'); }
+/* ===================== 図鑑 ===================== */
+function renderDex(){
+  const list=document.getElementById('dexList');
+  list.innerHTML = Object.keys(LINES).map(lineId=>{
+    const line=LINES[lineId];
+    const rows = line.forms.map(f=>`
+      <div class="lineCard">
+        <div class="f" style="color:${LINE_COLOR[lineId]};">${f.f}</div>
+        <div class="d"><b>${f.stage===6?'第6形態(秘密)':'第'+f.stage+'形態'}</b>：${f.n}｜HP${f.hp}｜わざ「${f.atk.name}」${costLabel(f.atk.cost)} 威力${f.atk.dmg}${f.atk.effect?'　特殊効果あり':''}</div>
+      </div>`).join('');
+    return `<h3 style="color:${LINE_COLOR[lineId]};">${line.name}（エネルギー: ${ENERGY_LABEL[LINE_ENERGY[lineId]]}）</h3>${rows}`;
+  }).join('');
+}
+function openModal(id){ if(id==='dexModal') renderDex(); document.getElementById(id).classList.add('open'); }
 function closeModal(id){ document.getElementById(id).classList.remove('open'); }
-function openCompendium(){ renderCompendiumList(); openModal('compendium'); }
-function renderCompendiumList(){
-  const list = document.getElementById('compendiumList');
-  const q = (document.getElementById('compSearch').value||'').trim().toLowerCase();
-  const sorted = RECIPES.slice().sort((a,b)=>b.power-a.power);
-  const filtered = sorted.filter(r=>{
-    if(!q) return true;
-    return (Object.keys(r.comp).join(' ')+' '+r.desc).toLowerCase().includes(q);
-  });
-  list.innerHTML = filtered.map(r=>`
-    <div class="cItem">
-      <div class="f">${formulaHTML(r.comp)}</div>
-      <div class="info"><b>⚔${r.power}</b><br>${r.desc}</div>
-    </div>
-  `).join('') || '<div style="color:var(--sub); font-size:.85rem; padding:16px 4px;">該当する化学式が見つかりません。</div>';
+function shakeSide(side){
+  // best-effort visual shake omitted for simplicity in this render model
 }
 
 render();
