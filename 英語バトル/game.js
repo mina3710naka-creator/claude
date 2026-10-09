@@ -32,6 +32,44 @@
   }
   var CHOICE_LABELS = ['ア', 'イ', 'ウ', 'エ'];
 
+  /* ---------------- 英作文・和訳・英訳の採点を広くする ----------------
+     1つの正解文だけに一致を求めると、短縮形や言い換え・敬体/常体の違いで
+     意味が合っていても不正解になってしまう。短縮形と元の形、よくある
+     言い換えのペアを明記しておき、どちらで書いても同じ扱いにする。 */
+  var EN_EQUIV_PAIRS = [
+    ['do not', 'dont'], ['does not', 'doesnt'], ['did not', 'didnt'],
+    ['is not', 'isnt'], ['are not', 'arent'], ['was not', 'wasnt'], ['were not', 'werent'],
+    ['will not', 'wont'], ['would not', 'wouldnt'], ['can not', 'cant'], ['cannot', 'cant'],
+    ['could not', 'couldnt'], ['should not', 'shouldnt'], ['must not', 'mustnt'],
+    ['has not', 'hasnt'], ['have not', 'havent'], ['had not', 'hadnt'],
+    ['let us', 'lets'], ['it is', 'its'], ['that is', 'thats'], ['there is', 'theres'],
+    ['i am', 'im'], ['you are', 'youre'], ['he is', 'hes'], ['she is', 'shes'],
+    ['they are', 'theyre'], ['i have', 'ive'], ['you have', 'youve'],
+    ['we have', 'weve'], ['they have', 'theyve'], ['i would', 'id']
+  ];
+  function normalizeEnFlexible(s) {
+    var t = normalize(s);
+    EN_EQUIV_PAIRS.forEach(function (pair) { t = t.split(pair[0]).join(pair[1]); });
+    return t.replace(/\s+/g, ' ').trim();
+  }
+  /* 和訳は、敬体/常体の違いや助詞のゆれで不正解にしないよう、
+     比較のときだけ丁寧語の語尾と主な助詞を取り除いて判定する。 */
+  var JA_POLITE_ENDINGS = ['でした', 'ました', 'ません', 'ます', 'です'];
+  var JA_PARTICLES = ['は', 'が', 'を', 'に', 'で', 'と', 'も', 'の', 'へ', 'から', 'まで', 'より'];
+  function normalizeJaFlexible(s) {
+    var t = normalizeJa(s);
+    JA_POLITE_ENDINGS.forEach(function (e) { t = t.split(e).join(''); });
+    JA_PARTICLES.forEach(function (p) { t = t.split(p).join(''); });
+    return t;
+  }
+  /* 完全一致、またはどちらかがもう片方を含んでいれば正解とする
+     (言い回しが多少違っても、核となる内容が合っていれば正解にする)。 */
+  function matchesFlexible(normFn, userVal, answerVal) {
+    var u = normFn(userVal), a = normFn(answerVal);
+    if (!u || !a) return false;
+    return u === a || u.indexOf(a) !== -1 || a.indexOf(u) !== -1;
+  }
+
   /* ---------------- localStorage 統計 ---------------- */
   var STORAGE_KEY = 'eigo_quest_stats_v1';
   function loadStats() {
@@ -87,17 +125,20 @@
     if (!WORDS_BY_EN_LC[lc]) WORDS_BY_EN_LC[lc] = w;
   });
   function lookupWord(raw) { return WORDS_BY_EN[raw] || WORDS_BY_EN_LC[raw.toLowerCase()]; }
-  function findDifficultWordHint(tokensEn) {
+  /* 文中にある「本当に難しい」単語をすべて拾い、重複を除いて返す
+     (1語だけでなく、文中のすべての難語をヒントに含める)。 */
+  function findDifficultWordHints(tokensEn) {
+    var hints = [], seen = {};
     for (var i = 0; i < (tokensEn || []).length; i++) {
       var raw = (tokensEn[i] || '').replace(/[.,!?"]/g, '');
       var parts = raw.split(' ');
       for (var j = 0; j < parts.length; j++) {
         var part = parts[j].replace(/['’]s$/, '');
         var hint = notableWordHint(lookupWord(part));
-        if (hint) return hint;
+        if (hint && !seen[hint]) { seen[hint] = true; hints.push(hint); }
       }
     }
-    return null;
+    return hints;
   }
 
   function generateWordQuestion(levelWords) {
@@ -194,8 +235,10 @@
     'preposition-drill': '前置詞は場所・時間・方向のイメージで覚えると使い分けやすい。'
   };
   function grammarHint(q) {
-    /* 文法パターンより、文中に難しい単語があればそちらを優先して表示する */
-    return findDifficultWordHint(q.tokensEn) || UNIT_HINTS[q.unitId] || 'この文法パターンの形をもう一度確認してみよう。';
+    /* 文法パターンより、文中に難しい単語があればそちらをすべて優先して表示する */
+    var wordHints = findDifficultWordHints(q.tokensEn);
+    if (wordHints.length) return wordHints.join('\n');
+    return UNIT_HINTS[q.unitId] || 'この文法パターンの形をもう一度確認してみよう。';
   }
 
   /* ---------------- 文法クイズ整形 ---------------- */
@@ -440,8 +483,8 @@
       wrap.appendChild(el('div', 'q-main jp', esc(item.prompt)));
       appendHint(wrap, item);
       appendTextAnswer(wrap, function (val) {
-        if (isEn) return normalize(val) === normalize(item.answer);
-        return normalizeJa(val) === normalizeJa(item.answer);
+        if (isEn) return matchesFlexible(normalizeEnFlexible, val, item.answer);
+        return matchesFlexible(normalizeJaFlexible, val, item.answer);
       }, item);
     }
     render(wrap);
@@ -453,7 +496,10 @@
     if (!item.hint) return;
     var row = el('div', 'hint-row');
     var btn = el('button', 'hint-btn', '💡 ヒントを見る');
-    var box = el('div', 'hint-box hidden', esc(item.hint));
+    /* 複数の単語ヒントが "\n" 区切りで入っていることがあるので、
+       見やすいように1行ずつ改行して表示する */
+    var hintHtml = item.hint.split('\n').map(esc).join('<br>');
+    var box = el('div', 'hint-box hidden', hintHtml);
     btn.addEventListener('click', function () {
       var hidden = box.classList.toggle('hidden');
       btn.textContent = hidden ? '💡 ヒントを見る' : '💡 ヒントを隠す';
@@ -613,9 +659,7 @@
       wrap.appendChild(cw2);
     } else if (q.type === 'short') {
       appendTextAnswer(wrap, function (val) {
-        var nv = normalizeJa(val);
-        var ok = q.accept.some(function (a) { return normalizeJa(a) === nv || nv.indexOf(normalizeJa(a)) !== -1; });
-        return ok;
+        return q.accept.some(function (a) { return matchesFlexible(normalizeJaFlexible, val, a); });
       }, { kind: 'reading-short', answer: q.accept[0] });
     }
     render(wrap);
