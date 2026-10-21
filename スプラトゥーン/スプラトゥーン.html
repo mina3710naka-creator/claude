@@ -756,7 +756,9 @@
         </div>
         <p class="small">
             WASD: いどう　マウス: エイム　左クリック: うつ　Shift・右クリック: もぐる　Space: ジャンプ　E: サブ　Q: スペシャル　C: ローリング／スライド　V: 味方へスーパージャンプ<br>
-            もぐり中にSpace: イカロール　イカのぼり中にSpace: イカノボリ（急上昇）　Tab: メニュー<br>
+            イカロール: もぐって走りながら、進行方向と逆のキーを押してSpace（パッド: ZL＋スティックを逆に倒してB）<br>
+            イカノボリ: インクの壁にもぐってのぼりながらSpaceを長押し→光ったら離す（手前キーを押して離すと壁から離れる）<br>
+            スライド・ローリング（マニューバー）: 撃ちながら方向キー＋Space（Cキーでも可）　Tab: メニュー<br>
             パッド: ZR うつ／ZL もぐる／B ジャンプ／R サブ／Rスティック押しこみ・L スペシャル／Y ローリング／X スーパージャンプ／+ メニュー（十字キーでブキ・ステージ選択、Aで開始）
         </p>
     </div>
@@ -1735,7 +1737,7 @@
                 this.subCool = 0; this.dodgeT = 0; this.recoverT = 0; this.accT = 0; this.rollCd = 0; this.dodgeDir = V3();
                 this.windT = 0; this.side = 0; this.lastFire = -9;
                 this.sj = null; this.sjIdx = 0;
-                this.surgeT = 0; this.spinT = 0;
+                this.surgeT = 0; this.spinT = 0; this.surgeHold = 0; this.guardT = 0;
                 this.pSub = false; this.pSp = false; this.pRoll = false; this.pSj = false; this.pJump = false;
                 this.killer = null; this.pitch = 0;
                 this.vel.set(0, 0, 0);
@@ -1865,7 +1867,8 @@
 
                 // ローリング／スライド（マニューバー）
                 this.rollCd = Math.max(0, this.rollCd - dt);
-                if (rollEdge && S.kind === 'dualies' && this.onGround && this.dodgeT <= 0 && this.recoverT <= 0 && this.rollCd <= 0 && this.ink >= S.rollCost) {
+                const dualDodge = S.kind === 'dualies' && jumpEdge && inp.fire && mlen > 0.1;
+                if ((rollEdge || dualDodge) && S.kind === 'dualies' && this.onGround && this.dodgeT <= 0 && this.recoverT <= 0 && this.rollCd <= 0 && this.ink >= S.rollCost) {
                     this.ink -= S.rollCost;
                     this.dodgeT = S.rollT;
                     this.recoverT = S.slide ? 0 : S.rollT + S.recT;   // スライド中は撃てる
@@ -1883,13 +1886,24 @@
                         if (Math.abs(n.y) < 0.3 && inkAtHit(wh) === this.team) { climbing = true; this.wallN.copy(n); }
                     }
                 }
-                // イカノボリ: かべのぼり中にジャンプで急上昇
-                if (climbing && jumpEdge && this.ink >= 6 && this.surgeT <= 0) {
-                    this.ink -= 6;
-                    this.surgeT = 0.45;
-                    burst(V3(p.x, p.y + 0.3, p.z), this.team, 12, 4, 0.08);
+                // イカノボリ: 壁のインクにもぐった状態でジャンプ(B)を長押し → 光ったら離すと急上昇。
+                // スティックを手前に倒して離すと、のぼらずに壁から離れる。
+                let detach = false;
+                if (this.squid && inp.jump) this.surgeHold += dt;
+                else {
+                    if (climbing && this.surgeHold >= 0.5) {
+                        if (inp.mz < -0.3) detach = true;
+                        else { this.surgeT = 0.6; burst(V3(p.x, p.y + 0.3, p.z), this.team, 12, 4, 0.08); }
+                    }
+                    this.surgeHold = 0;
+                }
+                if (detach) {
+                    climbing = false; this.wasClimbing = false;
+                    v.x = this.wallN.x * 6; v.z = this.wallN.z * 6; v.y = 7;
                 }
                 this.surgeT = Math.max(0, this.surgeT - dt);
+                this.guardT = Math.max(0, this.guardT - dt);
+                const v0x = v.x, v0z = v.z;   // イカロール判定用（入力で上書きされる前の速度）
                 this.spinT = Math.max(0, this.spinT - dt);
 
                 // 速度
@@ -1936,14 +1950,17 @@
                     } else v.y = Math.max(v.y - GRAVITY * dt, this.dropping ? -34 : -60);
                     if (this.spType !== 'slam' && !this.dropping && this.onGround) {
                         if (this.squid) {
-                            // イカロール: もぐった状態でジャンプすると、回転しながら前方へ跳ぶ
+                            // イカロール: イカダッシュ中に、進行方向と逆にスティックを倒しながらジャンプ(B)
                             if (jumpEdge && !enemyInk) {
-                                const hv = mlen > 0.1 ? moveDir.clone().normalize() : fwd;
-                                v.y = 8; v.x = hv.x * 10; v.z = hv.z * 10;
-                                this.spinT = 0.55;
+                                const hv0 = Math.hypot(v0x, v0z);
+                                const inDir = mlen > 0.1 ? moveDir.clone().normalize() : null;
+                                if (inDir && hv0 > 2.5 && (inDir.x * v0x + inDir.z * v0z) / hv0 < -0.3) {
+                                    v.y = 8; v.x = inDir.x * 10; v.z = inDir.z * 10;
+                                    this.spinT = 0.55; this.guardT = 0.45;   // 直後は少しダメージを防ぐ
+                                } else v.y = 11;
                                 this.onGround = false;
                             }
-                        } else if (inp.jump) {
+                        } else if (inp.jump && !(S.kind === 'dualies' && inp.fire)) {
                             v.y = enemyInk ? 6 : 11;
                             this.onGround = false;
                         }
@@ -2320,6 +2337,7 @@
                 r.swimPivot.visible = this.squid;
                 if (this.sj) r.swim.rotation.x = this.sj.t > this.sj.prep ? -1.0 : 0;
                 else r.swim.rotation.x = this.climbing ? -1.2 : 0;
+                r.blobMat.emissive.setHex(this.surgeHold >= 0.5 || this.guardT > 0 ? 0xffffaa : 0x000000);
                 r.swimPivot.rotation.x = this.spinT > 0 ? (1 - this.spinT / 0.55) * Math.PI * 2 : 0;
             }
         }
@@ -2333,6 +2351,7 @@
                     return;
                 }
             }
+            if (a.guardT > 0) dmg *= 0.4;
             if (a.armor > 0) {
                 a.armor -= dmg;
                 if (a.armor <= 0) { a.armor = 0; a.armorT = 0; burst(V3(a.pos.x, a.pos.y + 0.6, a.pos.z), a.team, 14, 5, 0.08); }
