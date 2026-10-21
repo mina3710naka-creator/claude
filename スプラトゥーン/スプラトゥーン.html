@@ -3,18 +3,1620 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <title>スプラトゥーン</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+    <title>ねこインク</title>
     <style>
+        :root {
+            --a: #ff7a1a;
+            --b: #19e0b0;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
         body {
             margin: 0;
             overflow: hidden;
             background: #000;
+            font-family: "Hiragino Maru Gothic ProN", "Yu Gothic", sans-serif;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none;
+        }
+
+        canvas#view {
+            display: block;
+            width: 100vw;
+            height: 100vh;
+        }
+
+        .overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.78);
+            color: #fff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 0 16px;
+            z-index: 20;
+            cursor: pointer;
+        }
+
+        .overlay h1 {
+            font-size: clamp(2rem, 7vw, 3.4rem);
+            margin: 0 0 12px;
+            letter-spacing: 0.08em;
+        }
+
+        .overlay h1 span:nth-child(1) {
+            color: var(--a);
+        }
+
+        .overlay h1 span:nth-child(2) {
+            color: var(--b);
+        }
+
+        .overlay p {
+            font-size: 1.05rem;
+            line-height: 1.8;
+            margin: 4px 0;
+        }
+
+        .overlay .go {
+            margin-top: 18px;
+            font-size: 1.3rem;
+            font-weight: bold;
+            animation: blink 1.2s infinite;
+        }
+
+        @keyframes blink {
+            50% {
+                opacity: 0.35;
+            }
+        }
+
+        #pauseScreen,
+        #endScreen,
+        #loadError {
+            display: none;
+        }
+
+        #loadError {
+            cursor: default;
+            z-index: 30;
+        }
+
+        .hud {
+            position: absolute;
+            pointer-events: none;
+            color: #fff;
+            text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+            z-index: 10;
+        }
+
+        #topbar {
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: min(520px, 62vw);
+            text-align: center;
+        }
+
+        #timer {
+            font-size: 1.5rem;
+            font-weight: bold;
+        }
+
+        #terr {
+            display: flex;
+            height: 18px;
+            border-radius: 9px;
+            overflow: hidden;
+            background: rgba(0, 0, 0, 0.5);
+            border: 2px solid rgba(255, 255, 255, 0.85);
+        }
+
+        #terrA {
+            background: var(--a);
+            width: 50%;
+            transition: width 0.4s;
+        }
+
+        #terrB {
+            background: var(--b);
+            flex: 1;
+        }
+
+        #pct {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.95rem;
+            font-weight: bold;
+            margin-top: 2px;
+        }
+
+        #minimap {
+            top: 10px;
+            right: 10px;
+            width: 150px;
+            height: 150px;
+            border: 3px solid rgba(255, 255, 255, 0.85);
+            border-radius: 10px;
+            background: #222;
+        }
+
+        #cross {
+            left: 50%;
+            top: 50%;
+            width: 34px;
+            height: 34px;
+            margin: -17px 0 0 -17px;
+            border: 2px solid rgba(255, 255, 255, 0.9);
+            border-radius: 50%;
+            transition: transform 0.08s, border-color 0.08s;
+        }
+
+        #cross::after {
+            content: "";
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            width: 4px;
+            height: 4px;
+            margin: -2px 0 0 -2px;
+            background: #fff;
+            border-radius: 50%;
+        }
+
+        #cross.hit {
+            transform: scale(1.5);
+            border-color: #ff3a3a;
+        }
+
+        #cross.squid {
+            opacity: 0.25;
+        }
+
+        #hpbar {
+            left: 50%;
+            bottom: 18px;
+            transform: translateX(-50%);
+            width: min(260px, 40vw);
+            height: 14px;
+            border-radius: 7px;
+            background: rgba(0, 0, 0, 0.55);
+            border: 2px solid rgba(255, 255, 255, 0.85);
+            overflow: hidden;
+        }
+
+        #hpfill {
+            height: 100%;
+            width: 100%;
+            background: #7dff6a;
+        }
+
+        #inkbox {
+            right: 16px;
+            bottom: 18px;
+            text-align: center;
+            font-size: 0.85rem;
+        }
+
+        #inkbar {
+            width: 26px;
+            height: 120px;
+            margin: 0 auto 4px;
+            border-radius: 8px;
+            border: 2px solid rgba(255, 255, 255, 0.85);
+            background: rgba(0, 0, 0, 0.55);
+            display: flex;
+            align-items: flex-end;
+            overflow: hidden;
+        }
+
+        #inkfill {
+            width: 100%;
+            height: 100%;
+            background: var(--a);
+        }
+
+        #weapon {
+            left: 16px;
+            bottom: 18px;
+            font-size: 1rem;
+            line-height: 1.5;
+        }
+
+        #weapon b {
+            font-size: 1.3rem;
+        }
+
+        #msg {
+            left: 50%;
+            top: 62%;
+            transform: translateX(-50%);
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #ffe36b;
+            white-space: nowrap;
+        }
+
+        #count {
+            left: 50%;
+            top: 38%;
+            transform: translate(-50%, -50%);
+            font-size: 6rem;
+            font-weight: bold;
+        }
+
+        #feed {
+            left: 12px;
+            top: 10px;
+            font-size: 0.9rem;
+            line-height: 1.6;
+        }
+
+        #hurt {
+            inset: 0;
+            background: radial-gradient(transparent 45%, rgba(255, 0, 0, 0.55));
+            opacity: 0;
+            transition: opacity 0.25s;
+        }
+
+        #touch {
+            display: none;
+        }
+
+        body.touch #touch {
+            display: block;
+        }
+
+        body.touch #minimap {
+            width: 110px;
+            height: 110px;
+        }
+
+        .tbtn {
+            position: absolute;
+            z-index: 12;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.22);
+            border: 2px solid rgba(255, 255, 255, 0.7);
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 0.9rem;
+            text-shadow: 0 1px 3px #000;
+        }
+
+        .tbtn.on {
+            background: rgba(255, 255, 255, 0.5);
+        }
+
+        #joy {
+            position: absolute;
+            left: 24px;
+            bottom: 60px;
+            width: 130px;
+            height: 130px;
+            border-radius: 50%;
+            border: 2px solid rgba(255, 255, 255, 0.4);
+            z-index: 11;
+        }
+
+        #joyknob {
+            position: absolute;
+            left: 40px;
+            top: 40px;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.4);
         }
     </style>
 </head>
 
 <body>
+    <canvas id="view"></canvas>
+
+    <div class="hud" id="hurt"></div>
+    <div class="hud" id="topbar">
+        <div id="timer">2:30</div>
+        <div id="terr">
+            <div id="terrA"></div>
+            <div id="terrB"></div>
+        </div>
+        <div id="pct"><span id="pctA">0.0%</span><span id="pctB">0.0%</span></div>
+    </div>
+    <canvas class="hud" id="minimap" width="150" height="150"></canvas>
+    <div class="hud" id="feed"></div>
+    <div class="hud" id="cross"></div>
+    <div class="hud" id="count"></div>
+    <div class="hud" id="msg"></div>
+    <div class="hud" id="hpbar">
+        <div id="hpfill"></div>
+    </div>
+    <div class="hud" id="inkbox">
+        <div id="inkbar">
+            <div id="inkfill"></div>
+        </div>インク
+    </div>
+    <div class="hud" id="weapon"></div>
+
+    <div id="touch">
+        <div id="joy">
+            <div id="joyknob"></div>
+        </div>
+        <div class="tbtn" id="bFire" style="right:24px;bottom:150px;width:92px;height:92px;">うつ</div>
+        <div class="tbtn" id="bSwim" style="right:130px;bottom:90px;width:72px;height:72px;">もぐる</div>
+        <div class="tbtn" id="bJump" style="right:24px;bottom:40px;width:72px;height:72px;">ジャンプ</div>
+        <div class="tbtn" id="bWeapon" style="right:130px;bottom:175px;width:64px;height:64px;">ぶき</div>
+    </div>
+
+    <div class="overlay" id="startScreen">
+        <h1><span>ねこ</span><span>インク</span></h1>
+        <p>ブキでインクをぬって、ナワバリをひろげよう！</p>
+        <p>
+            WASD: いどう　マウス: エイム　左クリック: うつ／ぬる<br>
+            Shift / 右クリック長押し: ねこがインクにもぐる（じぶんのインクの中ではたかそく・ほじゅう・かべのぼり）<br>
+            Space: ジャンプ　1: シューター　2: ローラー（ホイール／Qでもきりかえ）<br>
+            ローラー: タップでふりおろし（ちかくは一撃）、長押しでころがしてぬる
+        </p>
+        <p class="go">クリックでスタート</p>
+    </div>
+    <div class="overlay" id="pauseScreen">
+        <h1>ポーズ</h1>
+        <p class="go">クリックでさいかい</p>
+    </div>
+    <div class="overlay" id="endScreen">
+        <h1 id="endTitle"></h1>
+        <p id="endBody"></p>
+        <p class="go">クリックでもういちど</p>
+    </div>
+    <div class="overlay" id="loadError">
+        <h1>よみこみに失敗しました</h1>
+        <p>ネットワークを確認して、ページを再読み込みしてください。</p>
+    </div>
+
+    <script>
+        window.__gameBooted = false;
+        setTimeout(function () {
+            if (!window.__gameBooted) {
+                document.getElementById('loadError').style.display = 'flex';
+            }
+        }, 8000);
+    </script>
+
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.160.0/build/three.module.js"
+            }
+        }
+    </script>
+
+    <script type="module">
+        import * as THREE from 'three';
+
+        window.__gameBooted = true;
+
+        // ------------------------------------------------------------
+        // 定数
+        // ------------------------------------------------------------
+        const HALF = 24;                       // アリーナの半幅
+        const TEAM_HEX = [0xff7a1a, 0x19e0b0];
+        const TEAM_CSS = ['#ff7a1a', '#19e0b0'];
+        const TEAM_RGB = [[255, 122, 26], [25, 224, 176]];
+        const MATCH_TIME = 150;
+        const GRAVITY = 32;
+        const R = 0.32;                        // 当たり判定の半径
+        const H_STAND = 1.1;
+        const H_SQUID = 0.4;                   // もぐり時の高さ
+        const IS_TOUCH = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
+        if (IS_TOUCH) document.body.classList.add('touch');
+
+        const $ = (id) => document.getElementById(id);
+        const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+        const rand = (a, b) => a + Math.random() * (b - a);
+        const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+
+        // ------------------------------------------------------------
+        // レンダラ・シーン
+        // ------------------------------------------------------------
+        const canvas = $('view');
+        const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+        renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+        renderer.setSize(innerWidth, innerHeight, false);
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x9ad0f5);
+        scene.fog = new THREE.Fog(0x9ad0f5, 70, 160);
+
+        const camera = new THREE.PerspectiveCamera(65, innerWidth / innerHeight, 0.1, 300);
+        camera.rotation.order = 'YXZ';
+
+        scene.add(new THREE.HemisphereLight(0xdff0ff, 0x555566, 1.0));
+        const sun = new THREE.DirectionalLight(0xffffff, 1.9);
+        sun.position.set(22, 45, 14);
+        sun.castShadow = true;
+        sun.shadow.mapSize.set(2048, 2048);
+        Object.assign(sun.shadow.camera, { left: -36, right: 36, top: 36, bottom: -36, near: 5, far: 120 });
+        sun.shadow.bias = -0.0006;
+        sun.shadow.normalBias = 0.03;
+        scene.add(sun);
+
+        const outside = new THREE.Mesh(
+            new THREE.PlaneGeometry(600, 600),
+            new THREE.MeshLambertMaterial({ color: 0x3a3f48 })
+        );
+        outside.rotation.x = -Math.PI / 2;
+        outside.position.y = -0.05;
+        scene.add(outside);
+
+        addEventListener('resize', () => {
+            renderer.setSize(innerWidth, innerHeight, false);
+            camera.aspect = innerWidth / innerHeight;
+            camera.updateProjectionMatrix();
+        });
+
+        // ------------------------------------------------------------
+        // ぬれる面（Surface）: 1枚の板ごとに専用キャンバスを持つ
+        // ------------------------------------------------------------
+        const surfaces = [];
+        const surfaceMeshes = [];
+        const solids = [];                     // 当たり判定用AABB
+
+        function drawBase(s) {
+            const { ctx, cw, ch, ppu, kind } = s;
+            ctx.fillStyle = kind === 'floor' ? '#5d636d' : '#6e737d';
+            ctx.fillRect(0, 0, cw, ch);
+            ctx.strokeStyle = 'rgba(255,255,255,0.09)';
+            ctx.lineWidth = 1;
+            const step = ppu * 2;
+            ctx.beginPath();
+            for (let x = 0; x <= cw; x += step) { ctx.moveTo(x + 0.5, 0); ctx.lineTo(x + 0.5, ch); }
+            for (let y = 0; y <= ch; y += step) { ctx.moveTo(0, y + 0.5); ctx.lineTo(cw, y + 0.5); }
+            ctx.stroke();
+            if (kind === 'floor') {
+                ctx.fillStyle = 'rgba(0,0,0,0.05)';
+                for (let i = 0; i < 1400; i++) {
+                    ctx.fillRect(Math.random() * cw, Math.random() * ch, 2, 2);
+                }
+            }
+            s.tex.needsUpdate = true;
+        }
+
+        function addSurface(kind, w, h, ppu, px, py, pz, rx, ry) {
+            const cw = Math.max(16, Math.round(w * ppu));
+            const ch = Math.max(16, Math.round(h * ppu));
+            const cv = document.createElement('canvas');
+            cv.width = cw; cv.height = ch;
+            const ctx = cv.getContext('2d', { willReadFrequently: true });
+            const tex = new THREE.CanvasTexture(cv);
+            tex.colorSpace = THREE.SRGBColorSpace;
+            tex.anisotropy = 4;
+            const mesh = new THREE.Mesh(
+                new THREE.PlaneGeometry(w, h),
+                new THREE.MeshStandardMaterial({ map: tex, roughness: 0.5, metalness: 0.05 })
+            );
+            mesh.position.set(px, py, pz);
+            mesh.rotation.set(rx, ry, 0);
+            mesh.receiveShadow = true;
+            mesh.castShadow = kind !== 'floor';
+            mesh.matrixAutoUpdate = false;
+            mesh.updateMatrix();
+            mesh.updateMatrixWorld(true);
+            const s = { mesh, cv, ctx, tex, w, h, cw, ch, ppu: cw / w, kind };
+            mesh.userData.surface = s;
+            scene.add(mesh);
+            surfaces.push(s);
+            surfaceMeshes.push(mesh);
+            drawBase(s);
+            return s;
+        }
+
+        function addBox(cx, cz, w, d, h) {
+            solids.push({ x0: cx - w / 2, x1: cx + w / 2, y0: 0, y1: h, z0: cz - d / 2, z1: cz + d / 2 });
+            const ppu = 36;
+            addSurface('wall', w, h, ppu, cx, h / 2, cz + d / 2, 0, 0);
+            addSurface('wall', w, h, ppu, cx, h / 2, cz - d / 2, 0, Math.PI);
+            addSurface('wall', d, h, ppu, cx + w / 2, h / 2, cz, 0, Math.PI / 2);
+            addSurface('wall', d, h, ppu, cx - w / 2, h / 2, cz, 0, -Math.PI / 2);
+            addSurface('top', w, d, ppu, cx, h, cz, -Math.PI / 2, 0);
+        }
+
+        const floor = addSurface('floor', HALF * 2, HALF * 2, 20, 0, 0, 0, -Math.PI / 2, 0);
+
+        // ステージ
+        const WALL_H = 4;
+        addBox(0, -HALF - 0.5, HALF * 2 + 2, 1, WALL_H);
+        addBox(0, HALF + 0.5, HALF * 2 + 2, 1, WALL_H);
+        addBox(-HALF - 0.5, 0, 1, HALF * 2, WALL_H);
+        addBox(HALF + 0.5, 0, 1, HALF * 2, WALL_H);
+        addBox(0, 0, 8, 8, 1.2);                       // 中央ステージ
+        addBox(-10, -10, 6, 1, 1.6);                   // 低い壁
+        addBox(10, 10, 6, 1, 1.6);
+        addBox(10, -10, 1, 6, 1.6);
+        addBox(-10, 10, 1, 6, 1.6);
+        for (const [x, z] of [[15, 6], [-15, -6], [15, -6], [-15, 6]]) addBox(x, z, 2, 2, 5); // ぬってのぼれる柱
+        for (const [x, z] of [[6, 17], [-6, 17], [6, -17], [-6, -17]]) addBox(x, z, 3, 3, 2);
+
+        // ------------------------------------------------------------
+        // ペイント処理
+        // ------------------------------------------------------------
+        function blob(ctx, cx, cy, r) {
+            ctx.beginPath();
+            const n = 14;
+            for (let i = 0; i <= n; i++) {
+                const a = (i / n) * Math.PI * 2;
+                const rr = r * (0.86 + Math.random() * 0.28);
+                const x = cx + Math.cos(a) * rr, y = cy + Math.sin(a) * rr;
+                if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+            }
+            ctx.closePath();
+            ctx.fill();
+            const sat = 5 + (Math.random() * 5 | 0);
+            for (let i = 0; i < sat; i++) {
+                const a = Math.random() * Math.PI * 2;
+                const d = r * rand(1.0, 1.65);
+                const sr = r * rand(0.1, 0.3);
+                ctx.beginPath();
+                ctx.arc(cx + Math.cos(a) * d, cy + Math.sin(a) * d, sr, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            for (let i = 0; i < 4; i++) {
+                const a = Math.random() * Math.PI * 2;
+                const d = r * rand(1.5, 2.3);
+                ctx.beginPath();
+                ctx.arc(cx + Math.cos(a) * d, cy + Math.sin(a) * d, r * rand(0.05, 0.1), 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        function paint(s, u, v, rWorld, team) {
+            s.ctx.fillStyle = TEAM_CSS[team];
+            blob(s.ctx, u * s.cw, (1 - v) * s.ch, rWorld * s.ppu);
+            s.tex.needsUpdate = true;
+        }
+
+        function paintHit(hit, r, team) {
+            paint(hit.object.userData.surface, hit.uv.x, hit.uv.y, r, team);
+        }
+
+        function paintFloor(x, z, r, team) {
+            paint(floor, (x + HALF) / (HALF * 2), (HALF - z) / (HALF * 2), r, team);
+        }
+
+        function classify(r, g, b) {
+            for (let t = 0; t < 2; t++) {
+                const c = TEAM_RGB[t];
+                const d = (r - c[0]) ** 2 + (g - c[1]) ** 2 + (b - c[2]) ** 2;
+                if (d < 2200) return t;
+            }
+            return -1;
+        }
+
+        function inkAtHit(hit) {
+            const s = hit.object.userData.surface;
+            const x = clamp((hit.uv.x * s.cw) | 0, 0, s.cw - 1);
+            const y = clamp(((1 - hit.uv.y) * s.ch) | 0, 0, s.ch - 1);
+            const d = s.ctx.getImageData(x, y, 1, 1).data;
+            return classify(d[0], d[1], d[2]);
+        }
+
+        // ------------------------------------------------------------
+        // レイキャスト
+        // ------------------------------------------------------------
+        const raycaster = new THREE.Raycaster();
+        const DOWN = V3(0, -1, 0);
+        function cast(origin, dir, far) {
+            raycaster.set(origin, dir);
+            raycaster.near = 0;
+            raycaster.far = far;
+            const hits = raycaster.intersectObjects(surfaceMeshes, false);
+            return hits.length ? hits[0] : null;
+        }
+        function worldNormal(hit) {
+            return hit.face.normal.clone().transformDirection(hit.object.matrixWorld);
+        }
+
+        // ------------------------------------------------------------
+        // パーティクル・弾
+        // ------------------------------------------------------------
+        const dropGeo = new THREE.SphereGeometry(1, 8, 6);
+        const dropMats = TEAM_HEX.map((c) => new THREE.MeshBasicMaterial({ color: c }));
+        const particles = [];
+        function burst(pos, team, n, speed, scale = 0.07) {
+            for (let i = 0; i < n; i++) {
+                const m = new THREE.Mesh(dropGeo, dropMats[team]);
+                const s = scale * rand(0.6, 1.4);
+                m.scale.setScalar(s);
+                m.position.copy(pos);
+                scene.add(m);
+                particles.push({
+                    m,
+                    v: V3(rand(-1, 1), rand(0.2, 1.4), rand(-1, 1)).multiplyScalar(speed * rand(0.4, 1)),
+                    life: rand(0.35, 0.7),
+                });
+            }
+        }
+
+        const bullets = [];
+        function spawnBullet(o) {
+            const m = new THREE.Mesh(dropGeo, dropMats[o.team]);
+            m.scale.setScalar(o.size);
+            m.position.copy(o.pos);
+            scene.add(m);
+            bullets.push(Object.assign({ m, age: 0, straight: 0, gravity: GRAVITY * 0.9, life: 1.3 }, o));
+        }
+
+        function splash(hit, r, team) {
+            paintHit(hit, r, team);
+            burst(hit.point, team, 6, 3.2);
+        }
+
+        const tmpA = V3(), tmpB = V3(), tmpC = V3();
+        function updateBullets(dt) {
+            for (let i = bullets.length - 1; i >= 0; i--) {
+                const b = bullets[i];
+                b.age += dt;
+                const prev = tmpA.copy(b.pos);
+                if (b.age > b.straight) b.vel.y -= b.gravity * dt;
+                b.pos.addScaledVector(b.vel, dt);
+                const seg = tmpB.copy(b.pos).sub(prev);
+                const len = seg.length();
+                let done = b.age > b.life || b.pos.y < -2;
+                if (len > 1e-6 && !done) {
+                    seg.multiplyScalar(1 / len);
+                    const wall = cast(prev, seg, len);
+                    let hitActor = null, hitT = wall ? wall.distance : Infinity;
+                    for (const a of actors) {
+                        if (!a.alive || a.team === b.team || a.invuln > 0) continue;
+                        const c = tmpC.set(a.pos.x, a.pos.y + (a.squid ? 0.2 : 0.55), a.pos.z);
+                        const rr = a.squid ? 0.38 : 0.5;
+                        const t = clamp(c.clone().sub(prev).dot(seg), 0, len);
+                        const near = prev.clone().addScaledVector(seg, t);
+                        if (near.distanceTo(c) < rr + b.size && t < hitT) { hitT = t; hitActor = a; }
+                    }
+                    if (hitActor) {
+                        const dmg = b.dmgFn ? b.dmgFn(b) : b.dmg;
+                        burst(prev.clone().addScaledVector(seg, hitT), hitActor.team, 8, 3.5);
+                        damage(hitActor, dmg, b.owner);
+                        done = true;
+                    } else if (wall) {
+                        const wn = worldNormal(wall);
+                        splash(wall, wn.y > 0.5 ? b.r : b.r * 0.8, b.team);
+                        done = true;
+                    }
+                }
+                if (done) {
+                    scene.remove(b.m);
+                    bullets.splice(i, 1);
+                } else {
+                    b.m.position.copy(b.pos);
+                }
+            }
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.life -= dt;
+                p.v.y -= 18 * dt;
+                p.m.position.addScaledVector(p.v, dt);
+                if (p.life <= 0 || p.m.position.y < 0) {
+                    scene.remove(p.m);
+                    particles.splice(i, 1);
+                }
+            }
+        }
+
+        // ------------------------------------------------------------
+        // ねこモデル
+        // ------------------------------------------------------------
+        const cream = new THREE.MeshStandardMaterial({ color: 0xf6e7d0, roughness: 0.8 });
+        const dark = new THREE.MeshStandardMaterial({ color: 0x2a2a33, roughness: 0.6 });
+        const pink = new THREE.MeshStandardMaterial({ color: 0xff9db0, roughness: 0.7 });
+        const white = new THREE.MeshStandardMaterial({ color: 0xf2f2f2, roughness: 0.4 });
+
+        function mesh(geo, mat, x = 0, y = 0, z = 0) {
+            const m = new THREE.Mesh(geo, mat);
+            m.position.set(x, y, z);
+            m.castShadow = true;
+            return m;
+        }
+
+        function buildCat(team) {
+            const col = new THREE.MeshStandardMaterial({ color: TEAM_HEX[team], roughness: 0.45 });
+            const tankMat = new THREE.MeshStandardMaterial({ color: TEAM_HEX[team], roughness: 0.25, transparent: true, opacity: 0.55 });
+            const root = new THREE.Group();
+
+            // --- 立ち姿 ---
+            const stand = new THREE.Group();
+            root.add(stand);
+            const body = mesh(new THREE.CapsuleGeometry(0.2, 0.26, 4, 10), col, 0, 0.55, 0);
+            stand.add(body);
+            const head = new THREE.Group();
+            head.position.set(0, 0.9, 0);
+            head.add(mesh(new THREE.SphereGeometry(0.25, 16, 12), cream));
+            for (const sx of [-1, 1]) {
+                const ear = mesh(new THREE.ConeGeometry(0.1, 0.22, 4), cream, sx * 0.14, 0.24, 0);
+                ear.rotation.z = -sx * 0.25;
+                head.add(ear);
+                const inner = mesh(new THREE.ConeGeometry(0.055, 0.14, 4), pink, sx * 0.14, 0.23, 0.03);
+                inner.rotation.z = -sx * 0.25;
+                head.add(inner);
+                head.add(mesh(new THREE.SphereGeometry(0.045, 8, 6), dark, sx * 0.09, 0.03, 0.22));
+                for (let k = -1; k <= 1; k++) {
+                    const w = mesh(new THREE.BoxGeometry(0.2, 0.006, 0.006), dark, sx * 0.22, -0.06 + k * 0.03, 0.2);
+                    w.rotation.z = sx * k * 0.2;
+                    head.add(w);
+                }
+            }
+            head.add(mesh(new THREE.SphereGeometry(0.035, 8, 6), pink, 0, -0.03, 0.245));
+            stand.add(head);
+            const legs = [];
+            for (const sx of [-1, 1]) {
+                const leg = new THREE.Group();
+                leg.position.set(sx * 0.1, 0.32, 0);
+                leg.add(mesh(new THREE.CylinderGeometry(0.075, 0.085, 0.32, 8), dark, 0, -0.16, 0));
+                stand.add(leg);
+                legs.push(leg);
+            }
+            const arm = mesh(new THREE.CapsuleGeometry(0.055, 0.22, 3, 6), cream, 0, 0, 0);
+            const armPivot = new THREE.Group();
+            armPivot.position.set(-0.24, 0.7, 0.04);
+            arm.position.set(0, -0.12, 0.05);
+            arm.rotation.x = -1.2;
+            armPivot.add(arm);
+            stand.add(armPivot);
+            const armL = mesh(new THREE.CapsuleGeometry(0.055, 0.22, 3, 6), cream, 0.24, 0.6, 0.02);
+            stand.add(armL);
+            // しっぽ
+            const tail = new THREE.Group();
+            tail.position.set(0, 0.35, -0.2);
+            for (let i = 0; i < 6; i++) {
+                const seg = mesh(new THREE.SphereGeometry(0.055 - i * 0.002, 8, 6), i >= 4 ? col : cream,
+                    0, 0.02 + i * 0.05 + i * i * 0.012, -0.05 - i * 0.045);
+                tail.add(seg);
+            }
+            stand.add(tail);
+            // インクタンク
+            const tank = new THREE.Group();
+            tank.position.set(0, 0.6, -0.27);
+            tank.add(mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.36, 12), new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.25 }), 0, 0, 0));
+            const tankFill = mesh(new THREE.CylinderGeometry(0.115, 0.115, 0.34, 12), tankMat, 0, 0, 0);
+            tank.add(tankFill);
+            stand.add(tank);
+
+            // --- ブキ（右手側 = ローカル -x）---
+            const shooter = new THREE.Group();
+            shooter.position.set(-0.3, 0.62, 0.3);
+            shooter.add(mesh(new THREE.BoxGeometry(0.12, 0.16, 0.5), white, 0, 0, 0));
+            const barrel = mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.3, 8), col, 0, 0.01, 0.35);
+            barrel.rotation.x = Math.PI / 2;
+            shooter.add(barrel);
+            shooter.add(mesh(new THREE.BoxGeometry(0.1, 0.1, 0.22), col, 0, 0.12, -0.05));
+            shooter.add(mesh(new THREE.BoxGeometry(0.06, 0.16, 0.08), dark, 0, -0.14, -0.1));
+            stand.add(shooter);
+
+            const roller = new THREE.Group();
+            roller.position.set(-0.3, 0.55, 0.28);
+            const handle = mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.7, 8), dark, 0, 0, 0.2);
+            handle.rotation.x = Math.PI / 2;
+            roller.add(handle);
+            const drum = mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.62, 16), col, 0, -0.06, 0.58);
+            drum.rotation.z = Math.PI / 2;
+            roller.add(drum);
+            roller.add(mesh(new THREE.BoxGeometry(0.66, 0.06, 0.06), dark, 0, 0.18, 0.5));
+            stand.add(roller);
+
+            // --- もぐり姿（インクの水たまりに溶けたねこ）---
+            const swim = new THREE.Group();
+            const blobMat = new THREE.MeshStandardMaterial({ color: TEAM_HEX[team], roughness: 0.2, transparent: true, opacity: 0.85 });
+            const puddle = mesh(new THREE.SphereGeometry(0.34, 16, 10), blobMat, 0, 0.05, 0);
+            puddle.scale.set(1, 0.4, 1.25);
+            swim.add(puddle);
+            for (const sx of [-1, 1]) {
+                const ear = mesh(new THREE.ConeGeometry(0.09, 0.2, 4), cream, sx * 0.13, 0.22, 0.2);
+                ear.rotation.z = -sx * 0.2;
+                swim.add(ear);
+            }
+            swim.add(mesh(new THREE.SphereGeometry(0.035, 8, 6), dark, -0.08, 0.17, 0.33));
+            swim.add(mesh(new THREE.SphereGeometry(0.035, 8, 6), dark, 0.08, 0.17, 0.33));
+            const swimTail = mesh(new THREE.ConeGeometry(0.06, 0.4, 6), blobMat, 0, 0.12, -0.45);
+            swimTail.rotation.x = -1.2;
+            swim.add(swimTail);
+            swim.visible = false;
+            root.add(swim);
+
+            return { root, stand, swim, legs, tail, head, tankFill, shooter, roller, armPivot, blobMat };
+        }
+
+        // ------------------------------------------------------------
+        // アクター（プレイヤー／ボット共通）
+        // ------------------------------------------------------------
+        const actors = [];
+        const spawnPoints = [[V3(0, 0, 20)], [V3(0, 0, -20)]];
+        const feed = [];
+
+        function say(text) {
+            const d = document.createElement('div');
+            d.textContent = text;
+            $('feed').appendChild(d);
+            setTimeout(() => d.remove(), 4500);
+        }
+
+        class Actor {
+            constructor(team, weapon, name, isPlayer = false) {
+                this.team = team; this.name = name; this.isPlayer = isPlayer;
+                this.pos = V3(); this.vel = V3();
+                this.rig = buildCat(team);
+                scene.add(this.rig.root);
+                this.slot = 0;
+                this.resetState();
+                this.setWeapon(weapon);
+            }
+            resetState() {
+                this.hp = 100; this.ink = 100; this.alive = true; this.respawnT = 0; this.invuln = 1.2;
+                this.yaw = this.team === 0 ? 0 : Math.PI;
+                this.onGround = false; this.squid = false; this.cool = 0; this.hold = 0;
+                this.rolling = false; this.rollT = 0; this.rollHitT = 0; this.lastHurt = -99;
+                this.climbing = false; this.wasClimbing = false; this.wallN = V3(); this.groundTeam = -1;
+                this.t = 0; this.walk = 0; this.noInk = false;
+                this.vel.set(0, 0, 0);
+                this.rig.root.visible = true;
+            }
+            setWeapon(w) {
+                this.weapon = w;
+                this.rig.shooter.visible = w === 'shooter';
+                this.rig.roller.visible = w === 'roller';
+                this.hold = 0; this.rolling = false; this.cool = 0.15;
+            }
+            respawn() {
+                const sp = spawnPoints[this.team][0];
+                this.pos.set(sp.x + rand(-5, 5), 0, sp.z + rand(-2, 2));
+                this.resetState();
+            }
+            get h() { return this.squid ? H_SQUID : H_STAND; }
+
+            vectors() {
+                const s = Math.sin(this.yaw), c = Math.cos(this.yaw);
+                return { fwd: V3(-s, 0, -c), right: V3(c, 0, -s) };
+            }
+            muzzle() {
+                const { fwd, right } = this.vectors();
+                return V3(this.pos.x, this.pos.y + 0.62, this.pos.z).addScaledVector(fwd, 0.8).addScaledVector(right, 0.3);
+            }
+
+            step(dt, inp) {
+                this.t += dt;
+                if (!this.alive) {
+                    this.respawnT -= dt;
+                    if (this.respawnT <= 0) this.respawn();
+                    return;
+                }
+                this.invuln = Math.max(0, this.invuln - dt);
+                this.yaw = inp.yaw;
+                const { fwd, right } = this.vectors();
+                const p = this.pos, v = this.vel;
+
+                // 足元のインク
+                const gh = cast(V3(p.x, p.y + 0.5, p.z), DOWN, 0.85);
+                this.groundTeam = gh ? inkAtHit(gh) : -1;
+                const own = this.groundTeam === this.team;
+                const enemyInk = this.groundTeam >= 0 && !own;
+
+                this.squid = !!inp.swim;
+                if (this.squid) { this.rolling = false; this.hold = 0; }
+
+                const moveDir = V3().addScaledVector(fwd, inp.mz).addScaledVector(right, inp.mx);
+                const mlen = moveDir.length();
+                if (mlen > 1) moveDir.multiplyScalar(1 / mlen);
+
+                // かべのぼり（自分のインクのかべにもぐって進む）
+                let climbing = false;
+                if (this.squid && mlen > 0.2) {
+                    const dir = moveDir.clone().normalize();
+                    const wh = cast(V3(p.x, p.y + 0.2, p.z), dir, 0.7);
+                    if (wh) {
+                        const n = worldNormal(wh);
+                        if (Math.abs(n.y) < 0.3 && inkAtHit(wh) === this.team) { climbing = true; this.wallN.copy(n); }
+                    }
+                }
+
+                // 速度
+                let spd = 5.4;
+                if (this.squid) spd = own ? 11 : (enemyInk ? 2.2 : 6.2);
+                else {
+                    if (enemyInk) spd = 2.4;
+                    else if (this.rolling) spd = 5.0;
+                    else if (inp.fire && this.weapon === 'shooter') spd = 4.4;
+                }
+                const k = this.onGround ? (own && this.squid ? 14 : 10) : 3;
+                const a = Math.min(1, dt * k);
+                v.x += (moveDir.x * spd - v.x) * a;
+                v.z += (moveDir.z * spd - v.z) * a;
+
+                if (climbing) {
+                    v.y = 6.5;
+                    v.x = -this.wallN.x * 2 + right.x * inp.mx * 2;
+                    v.z = -this.wallN.z * 2 + right.z * inp.mx * 2;
+                } else {
+                    if (this.wasClimbing && this.squid && mlen > 0.2 && !this.onGround && v.y > 0) {
+                        v.y = 9;
+                        v.x = -this.wallN.x * 4.5; v.z = -this.wallN.z * 4.5;
+                    }
+                    v.y -= GRAVITY * dt;
+                    if (inp.jump && this.onGround) {
+                        v.y = enemyInk ? 6 : 11;
+                        this.onGround = false;
+                    }
+                }
+                this.wasClimbing = climbing;
+                this.climbing = climbing;
+
+                // 物理（軸ごとに分離して衝突解決）
+                p.x += v.x * dt; this.collide(0);
+                p.z += v.z * dt; this.collide(2);
+                p.y += v.y * dt; this.onGround = false; this.collide(1);
+                if (p.y <= 0) { p.y = 0; if (v.y < 0) v.y = 0; this.onGround = true; }
+                p.x = clamp(p.x, -HALF + R, HALF - R);
+                p.z = clamp(p.z, -HALF + R, HALF - R);
+
+                // インク補給・HP回復
+                if (this.squid && (own || climbing)) this.ink = Math.min(100, this.ink + 40 * dt);
+                if (this.t - this.lastHurt > 1.5) this.hp = Math.min(100, this.hp + 25 * dt);
+
+                this.useWeapon(dt, inp, fwd, right);
+                this.animate(dt, own);
+            }
+
+            collide(axis) {
+                const p = this.pos, v = this.vel, h = this.h;
+                for (const b of solids) {
+                    if (p.x + R > b.x0 && p.x - R < b.x1 && p.y + h > b.y0 && p.y < b.y1 && p.z + R > b.z0 && p.z - R < b.z1) {
+                        if (axis === 0) {
+                            const l = p.x + R - b.x0, r = b.x1 - (p.x - R);
+                            p.x += l < r ? -l - 0.001 : r + 0.001; v.x = 0;
+                        } else if (axis === 2) {
+                            const l = p.z + R - b.z0, r = b.z1 - (p.z - R);
+                            p.z += l < r ? -l - 0.001 : r + 0.001; v.z = 0;
+                        } else {
+                            const top = b.y1 - p.y, bot = p.y + h - b.y0;
+                            if (top < bot) { p.y = b.y1; if (v.y < 0) v.y = 0; this.onGround = true; }
+                            else { p.y = b.y0 - h; if (v.y > 0) v.y = 0; }
+                        }
+                    }
+                }
+            }
+
+            useWeapon(dt, inp, fwd, right) {
+                this.cool -= dt;
+                this.rollHitT -= dt;
+                this.noInk = false;
+                if (this.squid) return;
+
+                if (this.weapon === 'shooter') {
+                    if (inp.fire && this.cool <= 0) {
+                        if (this.ink >= 0.9) {
+                            this.ink -= 0.9;
+                            this.cool = 0.09;
+                            this.fireShot(inp);
+                        } else this.noInk = true;
+                    }
+                } else {
+                    if (inp.fire) {
+                        this.hold += dt;
+                        if (this.hold > 0.2) {
+                            if (this.ink > 0 && this.onGround) {
+                                this.rolling = true;
+                                this.rollT -= dt;
+                                this.ink = Math.max(0, this.ink - 6 * dt);
+                                if (this.rollT <= 0) { this.rollT = 0.05; this.rollPaint(fwd, right); }
+                            } else { this.rolling = false; if (this.ink <= 0) this.noInk = true; }
+                        }
+                    } else {
+                        if (this.hold > 0 && this.hold <= 0.2 && this.cool <= 0) this.fling(fwd, inp);
+                        this.hold = 0; this.rolling = false;
+                    }
+                }
+            }
+
+            aimDir(inp, from) {
+                const d = inp.aim.clone().sub(from);
+                if (d.lengthSq() < 0.01) return this.vectors().fwd;
+                return d.normalize();
+            }
+
+            fireShot(inp) {
+                const m = this.muzzle();
+                const chest = V3(this.pos.x, this.pos.y + 0.6, this.pos.z);
+                const dir = this.aimDir(inp, m);
+                const s = (this.onGround ? 0.05 : 0.12);
+                dir.x += rand(-s, s); dir.y += rand(-s, s); dir.z += rand(-s, s);
+                dir.normalize();
+                const toM = m.clone().sub(chest);
+                const dist = toM.length();
+                const c = cast(chest, toM.normalize(), dist);
+                if (c) { splash(c, 0.8, this.team); return; }
+                spawnBullet({
+                    pos: m, vel: dir.multiplyScalar(30), team: this.team, owner: this,
+                    size: 0.11, straight: 0.2, dmg: 36, r: 1.0,
+                });
+            }
+
+            fling(fwd, inp) {
+                if (this.ink < 9) { this.noInk = true; return; }
+                this.ink -= 9; this.cool = 0.55;
+                const o = V3(this.pos.x, this.pos.y + 0.8, this.pos.z).addScaledVector(fwd, 0.6);
+                for (let i = 0; i < 18; i++) {
+                    const yaw = this.yaw + (i / 17 - 0.5) * 1.3 + rand(-0.06, 0.06);
+                    const pit = rand(0.1, 0.4);
+                    const sp = rand(10, 17);
+                    spawnBullet({
+                        pos: o.clone(),
+                        vel: V3(-Math.sin(yaw) * Math.cos(pit), Math.sin(pit), -Math.cos(yaw) * Math.cos(pit)).multiplyScalar(sp),
+                        team: this.team, owner: this, size: 0.13, straight: 0, gravity: 24, life: 1.2, r: 0.9,
+                        dmgFn: (b) => (b.age < 0.3 ? 125 : 60),
+                    });
+                }
+            }
+
+            rollPaint(fwd, right) {
+                const front = V3(this.pos.x, this.pos.y + 0.6, this.pos.z).addScaledVector(fwd, 0.95);
+                for (let k = -2; k <= 2; k++) {
+                    const o = front.clone().addScaledVector(right, k * 0.45);
+                    const h = cast(o, DOWN, 1.3);
+                    if (h) paintHit(h, 0.55, this.team);
+                }
+                if (this.rollHitT <= 0) {
+                    for (const a of actors) {
+                        if (!a.alive || a.team === this.team || a.invuln > 0) continue;
+                        const dx = a.pos.x - front.x, dz = a.pos.z - front.z;
+                        if (dx * dx + dz * dz < 1.5 * 1.5 && Math.abs(a.pos.y - this.pos.y) < 1.2) {
+                            this.rollHitT = 0.3;
+                            damage(a, 70, this);
+                        }
+                    }
+                }
+            }
+
+            animate(dt, own) {
+                const r = this.rig;
+                r.root.position.copy(this.pos);
+                r.root.rotation.y = this.yaw + Math.PI;
+                const sp = Math.hypot(this.vel.x, this.vel.z);
+                this.walk += dt * Math.min(sp, 8) * 2.2;
+                r.stand.visible = !this.squid;
+                r.swim.visible = this.squid;
+                // 敵のインクにもぐった味方以外は見えない
+                const hidden = this.squid && own && !this.isPlayer;
+                r.root.visible = this.alive && !hidden;
+                r.blobMat.opacity = this.isPlayer ? 0.6 : 0.9;
+                const sw = Math.sin(this.walk);
+                r.legs[0].rotation.x = this.onGround ? sw * 0.7 : 0.5;
+                r.legs[1].rotation.x = this.onGround ? -sw * 0.7 : -0.3;
+                r.stand.position.y = this.onGround ? Math.abs(sw) * 0.03 : 0;
+                r.tail.rotation.y = Math.sin(this.t * 4) * 0.35;
+                r.tail.rotation.x = this.onGround ? 0 : 0.5;
+                r.head.rotation.x = (this.pitch || 0) * 0.5;
+                r.stand.rotation.x = this.rolling ? 0.15 : 0;
+                r.tankFill.scale.y = Math.max(0.02, this.ink / 100);
+                r.tankFill.position.y = -0.17 * (1 - this.ink / 100);
+                // ダメージ後の点滅
+                if (this.invuln > 0) r.root.visible = r.root.visible && (Math.floor(this.t * 14) % 2 === 0);
+                if (this.climbing) r.swim.rotation.x = -1.2; else r.swim.rotation.x = 0;
+            }
+        }
+
+        function damage(a, dmg, by) {
+            if (!a.alive || a.invuln > 0) return;
+            a.hp -= dmg;
+            a.lastHurt = a.t;
+            if (a.isPlayer) {
+                $('hurt').style.opacity = '1';
+                setTimeout(() => ($('hurt').style.opacity = '0'), 120);
+            }
+            if (by && by.isPlayer) {
+                const c = $('cross');
+                c.classList.add('hit');
+                setTimeout(() => c.classList.remove('hit'), 90);
+            }
+            if (a.hp <= 0) {
+                a.alive = false;
+                a.respawnT = 3.5;
+                a.rig.root.visible = false;
+                const c = V3(a.pos.x, a.pos.y + 0.5, a.pos.z);
+                burst(c, a.team, 30, 6, 0.1);
+                const g = cast(V3(a.pos.x, a.pos.y + 0.5, a.pos.z), DOWN, 2);
+                if (g) paintHit(g, 2.2, a.team);
+                if (by) say(`${by.name} が ${a.name} をやっつけた！`);
+            }
+        }
+
+        // ------------------------------------------------------------
+        // ボットAI
+        // ------------------------------------------------------------
+        class Bot {
+            constructor(actor) {
+                this.a = actor;
+                this.target = V3();
+                this.pickTarget();
+                this.fireOn = 0; this.fireOff = rand(0, 1);
+                this.stuckT = 0; this.last = V3(); this.jumpT = 0;
+                this.yaw = actor.yaw;
+                this.strafe = Math.random() < 0.5 ? 1 : -1; this.strafeT = 0;
+                this.refill = false;
+            }
+            pickTarget() {
+                for (let i = 0; i < 20; i++) {
+                    const x = rand(-HALF + 2, HALF - 2), z = rand(-HALF + 2, HALF - 2);
+                    if (!solids.some((b) => x > b.x0 - 0.8 && x < b.x1 + 0.8 && z > b.z0 - 0.8 && z < b.z1 + 0.8)) {
+                        this.target.set(x, 0, z);
+                        return;
+                    }
+                }
+            }
+            update(dt) {
+                const a = this.a;
+                if (!a.alive) { a.step(dt, { mx: 0, mz: 0, yaw: a.yaw, jump: false, fire: false, swim: false, aim: V3() }); return; }
+                const eye = V3(a.pos.x, a.pos.y + 0.8, a.pos.z);
+
+                // 敵を探す
+                let enemy = null, best = 18;
+                for (const e of actors) {
+                    if (!e.alive || e.team === a.team) continue;
+                    if (e.squid && e.groundTeam === e.team) continue; // もぐっている敵は見えない
+                    const c = V3(e.pos.x, e.pos.y + 0.6, e.pos.z);
+                    const d = c.distanceTo(eye);
+                    if (d < best) {
+                        const dir = c.clone().sub(eye).normalize();
+                        if (!cast(eye, dir, d - 0.3)) { best = d; enemy = e; }
+                    }
+                }
+
+                let desired = null, fire = false, swim = false, jump = false;
+                const aim = V3();
+                const pos = a.pos;
+
+                // インクが少ないときは自陣でもぐって補給
+                if (a.ink < 15) this.refill = true;
+                if (a.ink > 85) this.refill = false;
+
+                if (this.refill && !enemy) {
+                    if (a.groundTeam === a.team) { swim = true; desired = null; }
+                    else {
+                        const sp = spawnPoints[a.team][0];
+                        desired = V3(sp.x - pos.x, 0, sp.z - pos.z);
+                        swim = true;
+                    }
+                    aim.copy(pos).add(V3(0, 0, 0));
+                } else if (enemy) {
+                    const c = V3(enemy.pos.x, enemy.pos.y + 0.55, enemy.pos.z);
+                    const to = V3(c.x - pos.x, 0, c.z - pos.z);
+                    const dist = to.length();
+                    const want = Math.atan2(-to.x, -to.z);
+                    this.turnTo(want, dt, 5);
+                    this.strafeT -= dt;
+                    if (this.strafeT <= 0) { this.strafe *= -1; this.strafeT = rand(0.6, 1.4); }
+                    const right = a.vectors().right;
+                    desired = V3();
+                    const roller = a.weapon === 'roller';
+                    const keep = roller ? 3 : 7;
+                    if (dist > keep + 1) desired.add(to.clone().normalize());
+                    else if (dist < keep - 2) desired.sub(to.clone().normalize());
+                    desired.addScaledVector(right, this.strafe * 0.6);
+                    aim.copy(c).add(V3(rand(-0.15, 0.15), rand(-0.1, 0.1), rand(-0.15, 0.15)));
+                    const diff = Math.abs(((want - this.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI);
+                    if (roller) {
+                        // 近づいたらタップでふりおろし、遠いうちは転がして塗る
+                        fire = dist < 5 && diff < 0.3 ? (a.t * 4) % 1 < 0.12 : a.ink > 5;
+                    } else if (diff < 0.25) {
+                        this.fireOff -= dt;
+                        if (this.fireOff <= 0) { this.fireOn = rand(0.5, 1.0); this.fireOff = rand(0.4, 0.9) + this.fireOn; }
+                        fire = this.fireOn > 0;
+                    }
+                    this.fireOn = Math.max(0, this.fireOn - dt);
+                } else {
+                    // うろうろしながら足元をぬる
+                    const to = V3(this.target.x - pos.x, 0, this.target.z - pos.z);
+                    if (to.length() < 1.5) this.pickTarget();
+                    desired = to;
+                    this.turnTo(Math.atan2(-to.x, -to.z), dt, 3.5);
+                    const { fwd } = a.vectors();
+                    aim.copy(pos).addScaledVector(fwd, 4.5);
+                    aim.y = 0;
+                    if (a.weapon === 'roller') fire = a.ink > 5;
+                    else {
+                        this.fireOff -= dt;
+                        if (this.fireOff <= 0) { this.fireOn = rand(0.4, 0.9); this.fireOff = rand(0.2, 0.6) + this.fireOn; }
+                        this.fireOn = Math.max(0, this.fireOn - dt);
+                        fire = this.fireOn > 0 && a.ink > 20;
+                    }
+                }
+
+                // 詰まったらジャンプ＆目的地変更
+                this.stuckT += dt;
+                if (this.stuckT > 0.7) {
+                    if (desired && pos.distanceTo(this.last) < 0.25) { jump = true; this.pickTarget(); this.jumpT = 0.3; }
+                    this.last.copy(pos); this.stuckT = 0;
+                }
+                if (this.jumpT > 0) { this.jumpT -= dt; jump = true; }
+
+                let mx = 0, mz = 0;
+                if (desired && desired.lengthSq() > 0.001) {
+                    desired.normalize();
+                    const { fwd, right } = a.vectors();
+                    mz = desired.dot(fwd); mx = desired.dot(right);
+                }
+                a.pitch = 0;
+                a.step(dt, { mx, mz, yaw: this.yaw, jump, fire, swim, aim });
+            }
+            turnTo(target, dt, rate) {
+                let d = ((target - this.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+                this.yaw += clamp(d, -rate * dt, rate * dt);
+            }
+        }
+
+        // ------------------------------------------------------------
+        // 入力
+        // ------------------------------------------------------------
+        const keys = {};
+        const mouse = { l: false, r: false };
+        const touch = { fire: false, swim: false, jump: false, mx: 0, mz: 0 };
+        let yaw = 0, pitch = 0.15;
+        let state = 'ready';          // ready | countdown | playing | ended
+        let paused = false;
+
+        addEventListener('keydown', (e) => {
+            keys[e.code] = true;
+            if (e.code === 'Space') e.preventDefault();
+            if (state !== 'playing') return;
+            if (e.code === 'Digit1') player.setWeapon('shooter');
+            if (e.code === 'Digit2') player.setWeapon('roller');
+            if (e.code === 'KeyQ') toggleWeapon();
+            updateWeaponHud();
+        });
+        addEventListener('keyup', (e) => { keys[e.code] = false; });
+        addEventListener('contextmenu', (e) => e.preventDefault());
+        addEventListener('wheel', () => { if (state === 'playing') { toggleWeapon(); updateWeaponHud(); } });
+        addEventListener('mousedown', (e) => {
+            if (document.pointerLockElement !== canvas) return;
+            if (e.button === 0) mouse.l = true;
+            if (e.button === 2) mouse.r = true;
+        });
+        addEventListener('mouseup', (e) => {
+            if (e.button === 0) mouse.l = false;
+            if (e.button === 2) mouse.r = false;
+        });
+        addEventListener('mousemove', (e) => {
+            if (document.pointerLockElement !== canvas) return;
+            yaw -= e.movementX * 0.0022;
+            pitch = clamp(pitch - e.movementY * 0.0022, -1.2, 1.2);
+        });
+
+        function toggleWeapon() {
+            player.setWeapon(player.weapon === 'shooter' ? 'roller' : 'shooter');
+        }
+
+        // タッチ操作
+        if (IS_TOUCH) {
+            const joy = $('joy'), knob = $('joyknob');
+            let joyId = null, lookId = null, lookX = 0, lookY = 0;
+            const setJoy = (t) => {
+                const r = joy.getBoundingClientRect();
+                const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+                let dx = (t.clientX - cx) / 55, dy = (t.clientY - cy) / 55;
+                const l = Math.hypot(dx, dy);
+                if (l > 1) { dx /= l; dy /= l; }
+                touch.mx = dx; touch.mz = -dy;
+                knob.style.transform = `translate(${dx * 40}px,${dy * 40}px)`;
+            };
+            joy.addEventListener('touchstart', (e) => { joyId = e.changedTouches[0].identifier; setJoy(e.changedTouches[0]); e.preventDefault(); }, { passive: false });
+            addEventListener('touchstart', (e) => {
+                for (const t of e.changedTouches) {
+                    if (t.target.closest && (t.target.closest('.tbtn') || t.target.closest('#joy') || t.target.closest('.overlay'))) continue;
+                    if (lookId === null) { lookId = t.identifier; lookX = t.clientX; lookY = t.clientY; }
+                }
+            }, { passive: true });
+            addEventListener('touchmove', (e) => {
+                for (const t of e.changedTouches) {
+                    if (t.identifier === joyId) setJoy(t);
+                    if (t.identifier === lookId) {
+                        yaw -= (t.clientX - lookX) * 0.006;
+                        pitch = clamp(pitch - (t.clientY - lookY) * 0.006, -1.2, 1.2);
+                        lookX = t.clientX; lookY = t.clientY;
+                    }
+                }
+                e.preventDefault();
+            }, { passive: false });
+            const end = (e) => {
+                for (const t of e.changedTouches) {
+                    if (t.identifier === joyId) { joyId = null; touch.mx = touch.mz = 0; knob.style.transform = ''; }
+                    if (t.identifier === lookId) lookId = null;
+                }
+            };
+            addEventListener('touchend', end);
+            addEventListener('touchcancel', end);
+            const hold = (id, key) => {
+                const el = $(id);
+                const on = (e) => { touch[key] = true; el.classList.add('on'); e.preventDefault(); };
+                const off = (e) => { touch[key] = false; el.classList.remove('on'); e.preventDefault(); };
+                el.addEventListener('touchstart', on, { passive: false });
+                el.addEventListener('touchend', off, { passive: false });
+                el.addEventListener('touchcancel', off, { passive: false });
+            };
+            hold('bFire', 'fire'); hold('bSwim', 'swim'); hold('bJump', 'jump');
+            $('bWeapon').addEventListener('touchstart', (e) => { toggleWeapon(); updateWeaponHud(); e.preventDefault(); }, { passive: false });
+        }
+
+        // ------------------------------------------------------------
+        // ゲーム管理
+        // ------------------------------------------------------------
+        const player = new Actor(0, 'shooter', 'あなた', true);
+        const bots = [];
+        actors.push(player);
+        function addBot(team, weapon, name) {
+            const a = new Actor(team, weapon, name);
+            actors.push(a);
+            bots.push(new Bot(a));
+        }
+        addBot(0, 'roller', 'ミケ');
+        addBot(0, 'shooter', 'タマ');
+        addBot(1, 'shooter', 'クロ');
+        addBot(1, 'roller', 'トラ');
+        addBot(1, 'shooter', 'シロ');
+
+        let timeLeft = MATCH_TIME, countdown = 0, terrTimer = 0, miniTimer = 0;
+        const pct = [0, 0];
+
+        // 床の「ぬれる面積」マスク（柱・壁の下は除外）
+        const mask = new Uint8Array(floor.cw * floor.ch);
+        {
+            let n = 0;
+            for (let py = 0; py < floor.ch; py++) {
+                for (let px = 0; px < floor.cw; px++) {
+                    const x = (px / floor.cw) * HALF * 2 - HALF, z = (py / floor.ch) * HALF * 2 - HALF;
+                    const inside = solids.some((b) => x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1);
+                    if (!inside) { mask[py * floor.cw + px] = 1; n++; }
+                }
+            }
+            mask.total = n;
+        }
+        function measureTerritory() {
+            const d = floor.ctx.getImageData(0, 0, floor.cw, floor.ch).data;
+            const c = [0, 0];
+            let n = 0;
+            for (let py = 0; py < floor.ch; py += 2) {
+                for (let px = 0; px < floor.cw; px += 2) {
+                    const i = py * floor.cw + px;
+                    if (!mask[i]) continue;
+                    n++;
+                    const t = classify(d[i * 4], d[i * 4 + 1], d[i * 4 + 2]);
+                    if (t >= 0) c[t]++;
+                }
+            }
+            pct[0] = (c[0] / n) * 100; pct[1] = (c[1] / n) * 100;
+            $('pctA').textContent = pct[0].toFixed(1) + '%';
+            $('pctB').textContent = pct[1].toFixed(1) + '%';
+            const sum = pct[0] + pct[1];
+            $('terrA').style.width = (sum > 0 ? (pct[0] / sum) * 100 : 50) + '%';
+        }
+
+        function resetMatch() {
+            for (const s of surfaces) drawBase(s);
+            for (const b of bullets) scene.remove(b.m);
+            bullets.length = 0;
+            for (const p of particles) scene.remove(p.m);
+            particles.length = 0;
+            // スポーン地点を最初からぬっておく
+            for (let t = 0; t < 2; t++) {
+                const sp = spawnPoints[t][0];
+                for (let x = -6; x <= 6; x += 2) {
+                    for (let dz = -3; dz <= 3; dz += 2) paintFloor(sp.x + x, sp.z + dz * (t === 0 ? 1 : 1), 1.6, t);
+                }
+            }
+            actors.forEach((a, i) => {
+                const t = a.team;
+                const idx = actors.filter((o, j) => o.team === t && j < i).length;
+                const sp = spawnPoints[t][0];
+                a.pos.set(sp.x - 4 + idx * 4, 0, sp.z);
+                a.resetState();
+                a.invuln = 0;
+            });
+            bots.forEach((b) => { b.yaw = b.a.yaw; b.pickTarget(); });
+            yaw = 0; pitch = 0.15;
+            timeLeft = MATCH_TIME;
+            measureTerritory();
+            updateWeaponHud();
+            $('feed').innerHTML = '';
+        }
+
+        function startMatch() {
+            resetMatch();
+            state = 'countdown';
+            countdown = 3.99;
+        }
+
+        function endMatch() {
+            state = 'ended';
+            if (document.pointerLockElement) document.exitPointerLock();
+            measureTerritory();
+            const a = pct[0], b = pct[1];
+            const win = a > b ? 0 : b > a ? 1 : -1;
+            $('endTitle').textContent = win === 0 ? 'かち！' : win === 1 ? 'まけ…' : 'ひきわけ';
+            $('endTitle').style.color = win === 0 ? TEAM_CSS[0] : win === 1 ? TEAM_CSS[1] : '#fff';
+            $('endBody').innerHTML = `オレンジ ${a.toFixed(1)}% － ${b.toFixed(1)}% ミント`;
+            $('endScreen').style.display = 'flex';
+            mouse.l = mouse.r = false;
+        }
+
+        function updateWeaponHud() {
+            $('weapon').innerHTML = `<b>${player.weapon === 'shooter' ? 'スプラシューター' : 'スプラローラー'}</b><br>` +
+                (IS_TOUCH ? '「ぶき」でぶきをかえる' : '1: シューター　2: ローラー');
+        }
+
+        function lockAndPlay() {
+            if (!IS_TOUCH) canvas.requestPointerLock();
+        }
+        for (const id of ['startScreen', 'pauseScreen', 'endScreen']) {
+            $(id).addEventListener('click', () => {
+                $(id).style.display = 'none';
+                if (id === 'pauseScreen') { paused = false; lockAndPlay(); return; }
+                lockAndPlay();
+                startMatch();
+            });
+        }
+        document.addEventListener('pointerlockchange', () => {
+            if (!document.pointerLockElement && (state === 'playing' || state === 'countdown') && !IS_TOUCH) {
+                paused = true;
+                $('pauseScreen').style.display = 'flex';
+                mouse.l = mouse.r = false;
+            }
+        });
+
+        // ------------------------------------------------------------
+        // カメラ・エイム
+        // ------------------------------------------------------------
+        const camPos = V3();
+        function updateCamera(dt) {
+            camera.rotation.set(pitch, yaw, 0);
+            const pivot = V3(player.pos.x, player.pos.y + (player.squid ? 0.55 : 1.05), player.pos.z);
+            const off = V3(0.85, 0.3, player.squid ? 3.0 : 3.8).applyQuaternion(camera.quaternion);
+            const want = pivot.clone().add(off);
+            const dir = want.clone().sub(pivot);
+            const dist = dir.length();
+            dir.normalize();
+            const h = cast(pivot, dir, dist);
+            const target = h ? pivot.clone().addScaledVector(dir, Math.max(0.4, h.distance - 0.25)) : want;
+            camPos.lerp(target, Math.min(1, dt * 25));
+            if (h) camPos.copy(target);
+            camera.position.copy(camPos);
+            if (!player.alive) {
+                camera.position.y += 1.5;
+            }
+        }
+
+        function aimPoint() {
+            const fwd = V3(0, 0, -1).applyQuaternion(camera.quaternion);
+            const dc = camera.position.distanceTo(V3(player.pos.x, player.pos.y + 1, player.pos.z));
+            const origin = camera.position.clone().addScaledVector(fwd, dc);
+            const h = cast(origin, fwd, 70);
+            const p = h ? h.point.clone() : origin.addScaledVector(fwd, 70);
+            // 近すぎる/背後なら正面へ
+            const m = player.muzzle();
+            if (p.clone().sub(m).normalize().dot(fwd) < 0.4) return m.addScaledVector(fwd, 20);
+            return p;
+        }
+
+        // ------------------------------------------------------------
+        // ミニマップ・HUD
+        // ------------------------------------------------------------
+        const mm = $('minimap'), mmc = mm.getContext('2d');
+        function drawMinimap() {
+            const W = mm.width, H = mm.height;
+            mmc.drawImage(floor.cv, 0, 0, W, H);
+            for (const a of actors) {
+                if (!a.alive) continue;
+                if (!a.isPlayer && a.team !== player.team) continue; // 敵は表示しない
+                const x = ((a.pos.x + HALF) / (HALF * 2)) * W, y = ((a.pos.z + HALF) / (HALF * 2)) * H;
+                mmc.fillStyle = a.isPlayer ? '#fff' : TEAM_CSS[a.team];
+                mmc.strokeStyle = '#000';
+                mmc.lineWidth = 1.5;
+                mmc.beginPath(); mmc.arc(x, y, a.isPlayer ? 5 : 4, 0, Math.PI * 2); mmc.fill(); mmc.stroke();
+                if (a.isPlayer) {
+                    const { fwd } = a.vectors();
+                    mmc.beginPath(); mmc.moveTo(x, y); mmc.lineTo(x + fwd.x * 12, y + fwd.z * 12); mmc.stroke();
+                }
+            }
+            // 柱・壁
+            mmc.fillStyle = 'rgba(20,20,30,0.55)';
+            for (const b of solids) {
+                if (b.y1 < 1.5 && b.x1 - b.x0 > 7) continue;
+                const x = ((b.x0 + HALF) / (HALF * 2)) * W, y = ((b.z0 + HALF) / (HALF * 2)) * H;
+                mmc.fillRect(x, y, ((b.x1 - b.x0) / (HALF * 2)) * W, ((b.z1 - b.z0) / (HALF * 2)) * H);
+            }
+        }
+
+        function updateHud() {
+            const m = Math.max(0, Math.ceil(timeLeft));
+            $('timer').textContent = `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`;
+            $('hpfill').style.width = Math.max(0, player.hp) + '%';
+            $('hpfill').style.background = player.hp > 50 ? '#7dff6a' : player.hp > 25 ? '#ffd23a' : '#ff4a4a';
+            $('inkfill').style.height = player.ink + '%';
+            $('inkfill').style.background = player.ink < 20 ? '#ff4a4a' : TEAM_CSS[0];
+            $('cross').classList.toggle('squid', player.squid);
+            $('msg').textContent = !player.alive ? 'やられた！ もうすぐふっかつ…'
+                : player.noInk ? 'インクがない！ じぶんのインクにもぐってほじゅう' : '';
+        }
+
+        // ------------------------------------------------------------
+        // メインループ
+        // ------------------------------------------------------------
+        let last = performance.now();
+        function frame(now) {
+            requestAnimationFrame(frame);
+            const dt = Math.min(0.033, (now - last) / 1000);
+            last = now;
+            if (paused) { renderer.render(scene, camera); return; }
+
+            if (state === 'countdown') {
+                countdown -= dt;
+                $('count').textContent = countdown > 1 ? String(Math.floor(countdown)) : countdown > 0 ? 'GO!' : '';
+                if (countdown <= 0.0) { state = 'playing'; $('count').textContent = ''; }
+            }
+
+            const active = state === 'playing';
+            const inp = {
+                mx: clamp((keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0) + touch.mx, -1, 1),
+                mz: clamp((keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0) + touch.mz, -1, 1),
+                yaw, jump: !!keys.Space || touch.jump,
+                fire: mouse.l || touch.fire,
+                swim: !!(keys.ShiftLeft || keys.ShiftRight) || mouse.r || touch.swim,
+                aim: V3(),
+            };
+            if (!active) { inp.mx = inp.mz = 0; inp.fire = false; inp.jump = false; inp.swim = false; }
+            updateCamera(dt);
+            inp.aim = aimPoint();
+            player.pitch = pitch;
+            if (state === 'playing' || state === 'countdown' || state === 'ended') {
+                player.step(active ? dt : 0.0001, inp);
+                for (const b of bots) {
+                    if (active) b.update(dt);
+                    else b.a.step(0.0001, { mx: 0, mz: 0, yaw: b.a.yaw, jump: false, fire: false, swim: false, aim: V3() });
+                }
+                updateBullets(dt);
+            }
+
+            if (active) {
+                timeLeft -= dt;
+                terrTimer -= dt;
+                if (terrTimer <= 0) { terrTimer = 1; measureTerritory(); }
+                if (timeLeft <= 0) { timeLeft = 0; endMatch(); }
+            }
+            miniTimer -= dt;
+            if (miniTimer <= 0) { miniTimer = 0.2; drawMinimap(); }
+            updateHud();
+            renderer.render(scene, camera);
+        }
+
+        // 開始前の見た目用
+        resetMatch();
+        camera.rotation.set(pitch, yaw, 0);
+        player.step(0.0001, { mx: 0, mz: 0, yaw, jump: false, fire: false, swim: false, aim: V3() });
+        updateCamera(1);
+        requestAnimationFrame(frame);
+
+        // テスト用フック
+        window.__splat = { player, bots, actors, surfaces, pct, keys, mouse, setView(y, p) { yaw = y; pitch = p; }, get state() { return state; }, THREE };
+    </script>
 </body>
 
 </html>
