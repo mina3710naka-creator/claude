@@ -1,0 +1,743 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>工場長</title>
+<style>
+/* layout: 左に部品パレット / 中央に盤面 / 右に契約・設定・ゼニス。幾何学ミニマル、暗色一本。 */
+:root{
+  --bg:#0a0e13; --panel:#10161e; --panel2:#151d27; --line:#23303f; --grid:#141c26;
+  --fg:#d3e2f1; --dim:#6f8499; --accent:#5ee0c0; --warn:#ff7a59; --gold:#f5d36a;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,'Noto Sans JP',monospace;
+  --sans:system-ui,-apple-system,'Hiragino Sans','Noto Sans JP','Yu Gothic',sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--fg);font:14px/1.5 var(--sans);display:flex;flex-direction:column;overflow:hidden}
+header{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:8px max(16px,env(safe-area-inset-right,0px)) 8px max(16px,env(safe-area-inset-left,0px));border-bottom:1px solid var(--line);background:var(--panel)}
+h1{margin:0;font-size:16px;letter-spacing:.18em;font-weight:600}
+h1 small{color:var(--dim);letter-spacing:.05em;font-weight:400;margin-left:8px;font-size:11px}
+.stat{font-family:var(--mono);font-size:12px;color:var(--dim)}
+.stat b{color:var(--fg);font-weight:600}
+.spacer{flex:1}
+.seg{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{border:0;border-right:1px solid var(--line);border-radius:0}
+.seg button:last-child{border-right:0}
+button{font:inherit;font-size:12px;color:var(--fg);background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:5px 10px;cursor:pointer}
+button:hover{border-color:var(--dim)}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+button.on{background:var(--accent);color:#04120e;border-color:var(--accent)}
+button:disabled{opacity:.4;cursor:default}
+input,textarea{font:inherit;font-size:12px;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:5px 8px;width:100%}
+textarea{font-family:var(--mono);font-size:11px;height:64px;resize:vertical}
+main{flex:1;min-height:0;display:grid;grid-template-columns:auto minmax(0,1fr) 310px}
+#palette{display:grid;grid-template-columns:repeat(2,64px);grid-auto-rows:70px;gap:6px;padding:10px;padding-left:max(10px,env(safe-area-inset-left,0px));border-right:1px solid var(--line);background:var(--panel);align-content:start;overflow-y:auto}
+.tool{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px 0;position:relative}
+.tool canvas{width:36px;height:36px}
+.tool span{font-size:10px;color:var(--dim);line-height:1.1;text-align:center}
+.tool.on span{color:#04120e}
+.tool i{position:absolute;top:2px;left:5px;font:normal 9px var(--mono);color:var(--dim)}
+.tool.on i{color:#04120e}
+#stage{position:relative;min-width:0;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden;background:var(--bg)}
+canvas#board{display:block;touch-action:none;cursor:crosshair}
+#side{border-left:1px solid var(--line);background:var(--panel);overflow-y:auto;padding:12px max(12px,env(safe-area-inset-right,0px)) 16px 12px;display:flex;flex-direction:column;gap:14px}
+section h2{margin:0 0 6px;font-size:11px;letter-spacing:.14em;color:var(--dim);font-weight:600;text-transform:uppercase}
+.need{display:grid;grid-template-columns:22px 1fr auto;gap:8px;align-items:center;margin:4px 0;font-family:var(--mono);font-size:12px}
+.dot{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font-size:10px;color:#0a0e13;font-weight:700}
+.bar{height:6px;border-radius:3px;background:var(--grid);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent);width:0}
+.hint{color:var(--dim);font-size:12px;margin-top:6px}
+.row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px}
+.row label{font-size:12px;color:var(--dim)}
+.val{font-family:var(--mono);min-width:2.5em;text-align:center}
+details{border-top:1px solid var(--line);padding-top:10px}
+summary{cursor:pointer;font-size:11px;letter-spacing:.14em;color:var(--dim);font-weight:600;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::before{content:'▸ ';color:var(--accent)}
+details[open] summary::before{content:'▾ '}
+details>div{margin-top:8px;display:flex;flex-direction:column;gap:8px}
+#zcanvas{width:100%;max-width:240px;aspect-ratio:1;align-self:center;border-radius:8px;background:#06090d;border:1px solid var(--line)}
+.zname{font-size:16px;letter-spacing:.12em;text-align:center}
+.parts{font-size:12px;color:var(--dim);display:grid;grid-template-columns:auto 1fr;gap:2px 10px}
+.parts b{color:var(--fg);font-weight:500}
+.rare{color:var(--gold)}
+.samples{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.samples canvas{width:100%;aspect-ratio:1;border-radius:6px;background:#06090d;border:1px solid var(--line)}
+ul.help{margin:0;padding-left:18px;font-size:12px;color:var(--dim)}
+ul.help li{margin:2px 0}
+ul.hist{margin:0;padding-left:18px;font-size:12px;color:var(--dim)}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--panel2);border:1px solid var(--accent);color:var(--fg);padding:8px 16px;border-radius:8px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .25s;z-index:10;max-width:90vw;text-align:center}
+#toast.show{opacity:1}
+@media (max-width:860px){
+  body{overflow:auto}
+  main{display:flex;flex-direction:column;flex:none}
+  #palette{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:64px;grid-template-rows:70px;overflow-x:auto;overflow-y:hidden;border-right:0;border-bottom:1px solid var(--line)}
+  #stage{height:62vw;min-height:240px;flex:none}
+  #side{border-left:0;border-top:1px solid var(--line);overflow:visible}
+}
+@media (prefers-reduced-motion:reduce){#toast{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>工場長<small>FACTORY LOGIC</small></h1>
+  <span class="stat">TICK <b id="sTick">0</b></span>
+  <span class="stat">配達 <b id="sDeliv">0</b></span>
+  <span class="stat">契約 <b id="sDone">0</b></span>
+  <span class="spacer"></span>
+  <div class="seg" id="speed" role="group" aria-label="速度">
+    <button data-s="0" title="一時停止 (Space)">⏸</button>
+    <button data-s="1" class="on">1×</button>
+    <button data-s="2">2×</button>
+    <button data-s="4">4×</button>
+    <button data-s="8">8×</button>
+  </div>
+  <button id="btnClear">盤面を空にする</button>
+</header>
+<main>
+  <div id="palette" role="toolbar" aria-label="部品"></div>
+  <div id="stage"><canvas id="board" aria-label="工場の盤面"></canvas></div>
+  <aside id="side">
+    <section>
+      <h2>現在の契約 <span id="cNo"></span></h2>
+      <div id="needs"></div>
+      <div class="hint" id="cHint"></div>
+    </section>
+    <section>
+      <h2>選択中の部品</h2>
+      <div id="insp" class="hint">盤面の部品を「手」ツール(Q)でクリック</div>
+    </section>
+    <details id="zen">
+      <summary>ゼニス</summary>
+      <div id="zbody"></div>
+    </details>
+    <details>
+      <summary>盤面コード(共有)</summary>
+      <div>
+        <div class="hint">工場を文字列で書き出して、友達に送れます。受け取った人は貼り付けて読み込みます。</div>
+        <textarea id="shareBox" spellcheck="false" aria-label="盤面コード"></textarea>
+        <div class="row"><button id="btnExport">書き出す</button><button id="btnImport">読み込む(置き換え)</button></div>
+      </div>
+    </details>
+    <details>
+      <summary>遊び方</summary>
+      <div>
+        <ul class="help">
+          <li>パケット(数字つきの丸)を回路で加工して、契約の数だけ受取口へ届ける。</li>
+          <li><b>発生源</b>は値1のパケットを出す。<b>加算</b>は2つ入れると足して1つ出す。<b>差分</b>は差の絶対値。</li>
+          <li><b>分岐</b>は左右に複製。<b>切替</b>は前と左へ交互に出す。<b>仕分け</b>はしきい値以上なら前、未満なら左。</li>
+          <li><b>受取口</b>は目標値と同じパケットだけ受ける。合わない物は<b>廃棄</b>へ。</li>
+          <li>ベルトはドラッグで敷くと向きが自動で付く。右クリックで消す。</li>
+          <li>キー: 1-9,0=部品 / Q=手 / X=消す / R=回転 / Space=停止 / [ ]=値の増減</li>
+        </ul>
+      </div>
+    </details>
+  </aside>
+</main>
+<div id="toast" role="status" aria-live="polite"></div>
+<script>
+'use strict';
+/* ============================== 定数 ============================== */
+const W=26, H=16, N=W*H, TAU=Math.PI*2;
+const DIRS=[[0,-1],[1,0],[0,1],[-1,0]];            // 上 右 下 左
+const BASE_MS=340;                                  // 1x のティック長
+const ZEN_AT=6;                                     // ゼニス解放に必要な契約数
+const SAVE_KEY='koujocho_v1';
+const COL={bg:'#0a0e13',grid:'#141c26',line:'#3a4d62',belt:'#2c3b4d',bright:'#9fc2e0',accent:'#5ee0c0',warn:'#ff7a59'};
+const TYPES={
+  belt:{name:'ベルト'}, src:{name:'発生源'}, sink:{name:'受取口'}, add:{name:'加算'}, sub:{name:'差分'},
+  fork:{name:'分岐'}, rout:{name:'切替'}, sort:{name:'仕分け'}, bridge:{name:'交差'}, void:{name:'廃棄'}
+};
+const ORDER=['belt','src','sink','add','sub','fork','rout','sort','bridge','void'];
+const PARAM={sink:{min:0,max:99,def:1,label:'目標値'}, sort:{min:1,max:99,def:5,label:'しきい値'}};
+const HAND=[
+  {need:{1:4}, hint:'発生源→ベルト→受取口(目標1)。最初から組んである。'},
+  {need:{2:6}, hint:'加算に1を2つ入れると2。受取口の目標値は選択して + で変える。'},
+  {need:{3:6}, hint:'2と1を足すと3。分岐で複製すると少ない発生源で足りる。'},
+  {need:{4:6,5:6}, hint:'受取口を2つ置いて、4と5を同時に作る。'},
+  {need:{7:8}, hint:'7 = 4 + 2 + 1。倍にして足す段を重ねる。'},
+  {need:{3:6,6:6,9:6}, hint:'3を作って倍(6)、さらに足して9。余りは廃棄へ。'}
+];
+
+/* ============================== 状態 ============================== */
+const G=new Array(N).fill(null);                    // 盤面 {t,d,p,a,pk,k}
+const S={tick:0, cIdx:0, prog:{}, done:0, delivered:0, name:'あなた', zen:null, zenClaimed:false};
+let tool='belt', curDir=1, sel=-1, hover=-1, speed=1, nameDirty=false;
+const defParam={sink:1, sort:5};
+
+function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function hash32(s){let h=2166136261>>>0;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
+function rng(seed){return mulberry(hash32(seed))}
+
+function contractAt(i){
+  if(i<HAND.length) return HAND[i];
+  const r=mulberry(i*7919+13), need={}, n=1+(r()<0.6?1:0)+(i>10&&r()<0.4?1:0);
+  for(let k=0;k<n;k++){ need[6+Math.floor(r()*(14+i))]=8+Math.floor(r()*7); }
+  return {need, hint:'自動生成の契約。値が大きいほど段数が要る。'};
+}
+const cur=()=>contractAt(S.cIdx);
+
+/* ============================== シミュレーション ============================== */
+const nbr=(i,d)=>{const x=i%W+DIRS[d][0], y=((i/W)|0)+DIRS[d][1]; return (x<0||y<0||x>=W||y>=H)?-1:y*W+x};
+
+function can(j,md,v){
+  const t=G[j]; if(!t) return false;
+  if(t.t!=='bridge' && t.t!=='sink' && t.t!=='void' && t.d===(md+2)%4) return false;  // 正面衝突は拒否
+  switch(t.t){
+    case 'sink': return v===t.p;
+    case 'void': return true;
+    case 'src': return false;
+    default: return !t.pk;
+  }
+}
+function put(j,md,v,oi,tk){
+  const t=G[j], ox=oi%W, oy=(oi/W)|0, jx=j%W, jy=(j/W)|0;
+  if(t.t==='void') return;
+  if(t.t==='sink'){ deliver(v); return; }
+  if(t.t==='add'||t.t==='sub'){
+    if(t.a==null){ t.a=v; return; }
+    const out=t.t==='add'?Math.min(99,t.a+v):Math.abs(t.a-v);
+    t.a=null; t.pk={v:out,d:t.d,mv:tk,px:jx,py:jy}; return;
+  }
+  t.pk={v,d:md,mv:tk,px:ox,py:oy};
+}
+function deliver(v){
+  S.delivered++;
+  if(cur().need[v]!=null) S.prog[v]=(S.prog[v]||0)+1;
+}
+function tryMove(i,c,tk){
+  const pk=c.pk, v=pk.v;
+  if(c.t==='fork'){
+    const L=(c.d+3)%4, R=(c.d+1)%4, jl=nbr(i,L), jr=nbr(i,R);
+    if(jl>=0&&jr>=0&&can(jl,L,v)&&can(jr,R,v)){ put(jl,L,v,i,tk); put(jr,R,v,i,tk); c.pk=null; return true; }
+    return false;
+  }
+  let cands;
+  if(c.t==='bridge') cands=[pk.d];
+  else if(c.t==='sort') cands=[v>=c.p?c.d:(c.d+3)%4];
+  else if(c.t==='rout') cands=c.k?[(c.d+3)%4,c.d]:[c.d,(c.d+3)%4];
+  else cands=[c.d];
+  for(const nd of cands){
+    const j=nbr(i,nd);
+    if(j>=0&&can(j,nd,v)){
+      put(j,nd,v,i,tk); c.pk=null;
+      if(c.t==='rout') c.k=nd===c.d?1:0;
+      return true;
+    }
+  }
+  return false;
+}
+function step(){
+  const tk=++S.tick, every=(S.zen&&S.zen.own)?2:4;
+  for(let i=0;i<N;i++){
+    const c=G[i]; if(!c) continue;
+    if(c.pk){c.pk.px=i%W; c.pk.py=(i/W)|0;}
+    if(c.t==='src'&&!c.pk&&tk%every===0) c.pk={v:1,d:c.d,mv:-1,px:i%W,py:(i/W)|0};
+  }
+  let moved=true, guard=0;
+  while(moved&&guard++<80){
+    moved=false;
+    for(let i=0;i<N;i++){
+      const c=G[i];
+      if(c&&c.pk&&c.pk.mv!==tk&&tryMove(i,c,tk)) moved=true;
+    }
+  }
+  checkContract();
+}
+function checkContract(){
+  const need=cur().need;
+  for(const v in need) if((S.prog[v]||0)<need[v]) return;
+  S.cIdx++; S.done++; S.prog={};
+  if(S.done===ZEN_AT){ toast('契約を達成。「ゼニス」が解放された'); document.getElementById('zen').open=true; }
+  else toast('契約達成!次の契約へ');
+  renderSide(); save();
+}
+
+/* ============================== 描画(盤面) ============================== */
+const cv=document.getElementById('board'), ctx=cv.getContext('2d');
+let cs=32, dpr=1;
+const hue=v=>`hsl(${(v*47)%360} 78% 62%)`;
+
+function glyph(c,type,d,s,p,flipDash){
+  const r=s*0.36;
+  c.save(); c.rotate((d-1)*Math.PI/2);
+  c.lineWidth=Math.max(1.5,s*0.07); c.lineCap='round'; c.lineJoin='round';
+  const stub=(x1,y1,x2,y2)=>{c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke()};
+  switch(type){
+    case 'belt':
+      c.strokeStyle=COL.belt; stub(-s/2,0,s/2,0);
+      c.strokeStyle=COL.line; c.beginPath();c.moveTo(-r*0.15,-r*0.55);c.lineTo(r*0.45,0);c.lineTo(-r*0.15,r*0.55);c.stroke(); break;
+    case 'src':
+      c.strokeStyle=COL.accent; stub(r*0.9,0,s/2,0);
+      c.beginPath();c.arc(0,0,r*0.9,0,TAU);c.stroke();
+      break;
+    case 'sink':
+      c.strokeStyle=COL.warn; c.beginPath();c.arc(0,0,r,0,TAU);c.stroke();
+      c.globalAlpha=.45;c.beginPath();c.arc(0,0,r*0.62,0,TAU);c.stroke(); break;
+    case 'void':
+      c.strokeStyle=COL.line; c.setLineDash([s*0.1,s*0.1]);
+      c.beginPath();c.arc(0,0,r,0,TAU);c.stroke(); c.setLineDash([]);
+      stub(-r*.4,-r*.4,r*.4,r*.4); stub(-r*.4,r*.4,r*.4,-r*.4); break;
+    case 'add': case 'sub':
+      c.strokeStyle=COL.bright; stub(r,0,s/2,0);
+      c.strokeRect(-r,-r,r*2,r*2); break;
+    case 'fork':
+      c.strokeStyle=COL.bright; stub(-s/2,0,0,0); stub(0,-s/2,0,s/2);
+      c.fillStyle=COL.bright; for(const sg of [-1,1]){c.beginPath();c.moveTo(-r*.3,sg*r*.7);c.lineTo(r*.3,sg*r*.7);c.lineTo(0,sg*r*1.3);c.closePath();c.fill();} break;
+    case 'rout':
+      c.strokeStyle=COL.bright; stub(-s/2,0,0,0); stub(0,0,s/2,0); stub(0,0,0,-s/2);
+      c.beginPath();c.arc(0,0,r*0.45,0,TAU);c.stroke(); break;
+    case 'sort':
+      c.strokeStyle=COL.bright; stub(r*0.9,0,s/2,0); stub(0,-r*0.9,0,-s/2);
+      c.beginPath();c.moveTo(r,0);c.lineTo(0,r);c.lineTo(-r,0);c.lineTo(0,-r);c.closePath();c.stroke(); break;
+    case 'bridge':
+      c.strokeStyle=COL.bright; stub(-s/2,0,s/2,0); stub(0,-s/2,0,s/2);
+      c.fillStyle=COL.bg; c.beginPath();c.arc(0,0,r*0.42,0,TAU);c.fill();c.stroke(); break;
+  }
+  c.restore();
+}
+function tileText(c,cell,s){
+  c.save(); c.textAlign='center'; c.textBaseline='middle'; c.font=`600 ${s*0.34}px ${getComputedStyle(document.body).getPropertyValue('--mono')}`;
+  const t=cell.t;
+  if(t==='sink'){c.fillStyle=hue(cell.p);c.fillText(cell.p,0,1)}
+  else if(t==='add'){c.fillStyle=COL.bright;c.fillText('+',0,1)}
+  else if(t==='sub'){c.fillStyle=COL.bright;c.fillText('−',0,1)}
+  else if(t==='sort'){c.font=`600 ${s*0.26}px monospace`;c.fillStyle=COL.bright;c.fillText('≥'+cell.p,0,1)}
+  else if(t==='src'){c.fillStyle=COL.accent;c.fillText('1',0,1)}
+  if((t==='add'||t==='sub')&&cell.a!=null){
+    c.fillStyle=hue(cell.a);c.beginPath();c.arc(-s*0.3,-s*0.3,s*0.15,0,TAU);c.fill();
+    c.fillStyle='#0a0e13';c.font=`700 ${s*0.2}px monospace`;c.fillText(cell.a,-s*0.3,-s*0.3+1);
+  }
+  c.restore();
+}
+function drawPacket(c,v,x,y,s){
+  c.fillStyle=hue(v); c.beginPath(); c.arc(x,y,s*0.22,0,TAU); c.fill();
+  c.fillStyle='#0a0e13'; c.font=`700 ${s*(v>9?0.2:0.26)}px monospace`; c.textAlign='center'; c.textBaseline='middle'; c.fillText(v,x,y+1);
+}
+function draw(frac){
+  const s=cs; ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.fillStyle=COL.bg; ctx.fillRect(0,0,W*s,H*s);
+  ctx.strokeStyle=COL.grid; ctx.lineWidth=1; ctx.beginPath();
+  for(let x=0;x<=W;x++){ctx.moveTo(x*s+.5,0);ctx.lineTo(x*s+.5,H*s)}
+  for(let y=0;y<=H;y++){ctx.moveTo(0,y*s+.5);ctx.lineTo(W*s,y*s+.5)}
+  ctx.stroke();
+  for(let i=0;i<N;i++){
+    const c=G[i]; if(!c) continue;
+    ctx.save(); ctx.translate((i%W+.5)*s,((i/W|0)+.5)*s);
+    glyph(ctx,c.t,c.d,s,c.p); tileText(ctx,c,s); ctx.restore();
+  }
+  const e=frac<1?frac*frac*(3-2*frac):1;
+  for(let i=0;i<N;i++){
+    const c=G[i]; if(!c||!c.pk) continue;
+    const pk=c.pk, x=i%W, y=(i/W)|0;
+    const px=pk.px+(x-pk.px)*e, py=pk.py+(y-pk.py)*e;
+    drawPacket(ctx,pk.v,(px+.5)*s,(py+.5)*s,s);
+  }
+  if(sel>=0){ctx.strokeStyle=COL.accent;ctx.lineWidth=2;ctx.strokeRect((sel%W)*s+2,((sel/W)|0)*s+2,s-4,s-4)}
+  if(hover>=0){
+    const hx=hover%W, hy=(hover/W)|0;
+    ctx.strokeStyle='rgba(159,194,224,.5)';ctx.lineWidth=1;ctx.strokeRect(hx*s+1.5,hy*s+1.5,s-3,s-3);
+    if(ORDER.includes(tool)){
+      ctx.save();ctx.globalAlpha=.5;ctx.translate((hx+.5)*s,(hy+.5)*s);
+      const g={t:tool,d:curDir,p:defParam[tool]};
+      glyph(ctx,tool,curDir,s,g.p);tileText(ctx,g,s);ctx.restore();
+    }
+  }
+}
+
+/* ============================== 入力 ============================== */
+const stage=document.getElementById('stage');
+function resize(){
+  const aw=stage.clientWidth, ah=stage.clientHeight;
+  cs=Math.max(14,Math.floor(Math.min(aw/W,ah/H)));
+  dpr=window.devicePixelRatio||1;
+  cv.style.width=cs*W+'px'; cv.style.height=cs*H+'px';
+  cv.width=Math.round(cs*W*dpr); cv.height=Math.round(cs*H*dpr);
+}
+new ResizeObserver(resize).observe(stage);
+const cellAt=e=>{
+  const r=cv.getBoundingClientRect(), x=Math.floor((e.clientX-r.left)/cs), y=Math.floor((e.clientY-r.top)/cs);
+  return (x<0||y<0||x>=W||y>=H)?-1:y*W+x;
+};
+const newCell=(t,d)=>({t,d,p:PARAM[t]?defParam[t]:0,a:null,pk:null,k:0});
+const dirBetween=(a,b)=>{const dx=b%W-a%W, dy=((b/W)|0)-((a/W)|0); return dx===1?1:dx===-1?3:dy===1?2:0};
+
+function placeAt(i,belt){
+  if(tool==='erase'){ if(G[i]){G[i]=null; if(sel===i) selectCell(-1);} return; }
+  if(tool==='hand'){ return; }
+  const c=G[i];
+  if(c&&c.t===tool){ c.d=curDir; return; }
+  G[i]=newCell(tool,curDir);
+}
+let drag=null;
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+cv.addEventListener('pointerdown',e=>{
+  const i=cellAt(e.clientX===undefined?e:e); if(i<0) return;
+  cv.setPointerCapture(e.pointerId);
+  const erase=e.button===2;
+  drag={last:i, erase, placed:new Set()};
+  if(tool==='hand'&&!erase){ selectCell(i); return; }
+  if(erase){ const t=tool; tool='erase'; placeAt(i); tool=t; }
+  else { placeAt(i); if(ORDER.includes(tool)){ drag.placed.add(i); selectCell(i);} }
+  save();
+});
+cv.addEventListener('pointermove',e=>{
+  const i=cellAt(e); hover=i;
+  if(!drag||i<0||i===drag.last) return;
+  if(tool==='hand'&&!drag.erase) return;
+  // 飛んだ場合は経路を補間する
+  let from=drag.last;
+  while(from!==i){
+    const fx=from%W, fy=(from/W)|0, tx=i%W, ty=(i/W)|0;
+    const nx=fx!==tx?fx+Math.sign(tx-fx):fx, ny=fx!==tx?fy:fy+Math.sign(ty-fy);
+    const next=ny*W+nx;
+    if(drag.erase){ const t=tool; tool='erase'; placeAt(next); tool=t; }
+    else {
+      if(tool==='belt'){
+        const dd=dirBetween(from,next), prev=G[from];
+        if(prev&&prev.t==='belt'&&drag.placed.has(from)) prev.d=dd;
+        curDir=dd;
+      }
+      placeAt(next); drag.placed.add(next);
+    }
+    from=next;
+  }
+  drag.last=i;
+});
+const endDrag=()=>{ if(drag){drag=null;save();renderSide();} };
+cv.addEventListener('pointerup',endDrag);
+cv.addEventListener('pointercancel',endDrag);
+cv.addEventListener('pointerleave',()=>{hover=-1});
+cv.addEventListener('wheel',e=>{
+  const i=cellAt(e); if(i<0||!G[i]||!PARAM[G[i].t]) return;
+  e.preventDefault(); selectCell(i); adjust(e.deltaY<0?1:-1);
+},{passive:false});
+
+function selectCell(i){ sel=i; renderInsp(); }
+function adjust(dv){
+  const c=sel>=0&&G[sel]; if(!c||!PARAM[c.t]) return;
+  const P=PARAM[c.t]; c.p=Math.max(P.min,Math.min(P.max,c.p+dv)); defParam[c.t]=c.p; renderInsp(); save();
+}
+function rotateSel(){ const c=sel>=0&&G[sel]; if(c){c.d=(c.d+1)%4;renderInsp();save();} }
+
+/* ============================== UI ============================== */
+const $=id=>document.getElementById(id);
+function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toast.h); toast.h=setTimeout(()=>t.classList.remove('show'),2600); }
+
+const tools=[{id:'hand',name:'手',key:'Q'},...ORDER.map((id,k)=>({id,name:TYPES[id].name,key:String((k+1)%10)})),{id:'erase',name:'消す',key:'X'}];
+function buildPalette(){
+  const pal=$('palette');
+  for(const t of tools){
+    const b=document.createElement('button'); b.className='tool'; b.dataset.id=t.id; b.title=`${t.name} (${t.key})`;
+    const k=document.createElement('i'); k.textContent=t.key;
+    const cn=document.createElement('canvas'); cn.width=cn.height=72;
+    const lb=document.createElement('span'); lb.textContent=t.name;
+    b.append(k,cn,lb); pal.append(b);
+    const c=cn.getContext('2d'); c.translate(36,36);
+    if(ORDER.includes(t.id)){
+      const cell={t:t.id,d:1,p:PARAM[t.id]?PARAM[t.id].def:0,a:null};
+      glyph(c,t.id,1,72,cell.p); tileText(c,cell,72);
+    } else if(t.id==='hand'){
+      c.strokeStyle=COL.bright;c.lineWidth=4;c.lineCap='round';c.beginPath();c.moveTo(-14,-18);c.lineTo(-14,16);c.lineTo(-4,8);c.lineTo(6,22);c.lineTo(12,18);c.lineTo(4,6);c.lineTo(16,6);c.closePath();c.stroke();
+    } else {
+      c.strokeStyle=COL.warn;c.lineWidth=5;c.lineCap='round';
+      c.beginPath();c.moveTo(-14,-14);c.lineTo(14,14);c.moveTo(14,-14);c.lineTo(-14,14);c.stroke();
+    }
+    b.addEventListener('click',()=>setTool(t.id));
+  }
+}
+function setTool(id){
+  tool=id;
+  document.querySelectorAll('.tool').forEach(b=>b.classList.toggle('on',b.dataset.id===id));
+}
+
+function renderInsp(){
+  const box=$('insp'); box.textContent='';
+  const c=sel>=0&&G[sel];
+  if(!c){ box.className='hint'; box.textContent='盤面の部品を「手」ツール(Q)でクリック'; return; }
+  box.className='';
+  const name=document.createElement('div'); name.textContent=`${TYPES[c.t].name}  (${sel%W},${(sel/W)|0})`; box.append(name);
+  const row=document.createElement('div'); row.className='row';
+  const rb=document.createElement('button'); rb.textContent=`向き ${'↑→↓←'[c.d]} 回転(R)`; rb.onclick=rotateSel; row.append(rb);
+  if(PARAM[c.t]){
+    const lb=document.createElement('label'); lb.textContent=PARAM[c.t].label;
+    const m=document.createElement('button'); m.textContent='−'; m.onclick=()=>adjust(-1);
+    const v=document.createElement('span'); v.className='val'; v.textContent=c.p;
+    const p=document.createElement('button'); p.textContent='+'; p.onclick=()=>adjust(1);
+    const m5=document.createElement('button'); m5.textContent='−5'; m5.onclick=()=>adjust(-5);
+    const p5=document.createElement('button'); p5.textContent='+5'; p5.onclick=()=>adjust(5);
+    row.append(lb,m5,m,v,p,p5);
+  }
+  box.append(row);
+}
+function renderSide(){
+  const ct=cur();
+  $('cNo').textContent='#'+(S.cIdx+1);
+  const needs=$('needs'); needs.textContent='';
+  for(const v of Object.keys(ct.need)){
+    const row=document.createElement('div'); row.className='need';
+    const dot=document.createElement('div'); dot.className='dot'; dot.style.background=hue(+v); dot.textContent=v;
+    const bar=document.createElement('div'); bar.className='bar'; const f=document.createElement('i'); f.id='nb'+v; bar.append(f);
+    const tx=document.createElement('span'); tx.id='nt'+v;
+    row.append(dot,bar,tx); needs.append(row);
+  }
+  $('cHint').textContent=ct.hint;
+  updateProgress(); renderZen();
+}
+function updateProgress(){
+  const ct=cur();
+  for(const v of Object.keys(ct.need)){
+    const n=Math.min(S.prog[v]||0,ct.need[v]), f=$('nb'+v), t=$('nt'+v);
+    if(f) f.style.width=(n/ct.need[v]*100)+'%';
+    if(t) t.textContent=`${n}/${ct.need[v]}`;
+  }
+  $('sTick').textContent=S.tick; $('sDeliv').textContent=S.delivered; $('sDone').textContent=S.done;
+}
+
+$('speed').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b) return;
+  speed=+b.dataset.s;
+  [...$('speed').children].forEach(x=>x.classList.toggle('on',x===b));
+});
+$('btnClear').addEventListener('click',()=>{
+  if($('btnClear').dataset.arm){ G.fill(null); selectCell(-1); $('btnClear').textContent='盤面を空にする'; delete $('btnClear').dataset.arm; save(); return; }
+  $('btnClear').dataset.arm='1'; $('btnClear').textContent='もう一度押すと全消去';
+  setTimeout(()=>{ if($('btnClear').dataset.arm){delete $('btnClear').dataset.arm; $('btnClear').textContent='盤面を空にする';} },3000);
+});
+document.addEventListener('keydown',e=>{
+  if(/INPUT|TEXTAREA/.test(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey) return;
+  const k=e.key;
+  if(k===' '){ e.preventDefault(); const b=$('speed').querySelector(speed?'[data-s="0"]':'[data-s="1"]'); b.click(); return; }
+  if(k==='r'||k==='R'){ if(tool==='hand') rotateSel(); else curDir=(curDir+1)%4; return; }
+  if(k==='q'||k==='Q') return setTool('hand');
+  if(k==='x'||k==='X') return setTool('erase');
+  if(k==='['){ adjust(-1); return; }
+  if(k===']'){ adjust(1); return; }
+  if(/^[0-9]$/.test(k)){ const id=ORDER[(+k+9)%10]; if(id) setTool(id); }
+});
+
+/* ============================== 盤面コード ============================== */
+const enc=s=>btoa(unescape(encodeURIComponent(s))), dec=s=>decodeURIComponent(escape(atob(s)));
+function exportBoard(){
+  const arr=[]; for(let i=0;i<N;i++){const c=G[i]; if(c) arr.push([i%W,(i/W)|0,c.t,c.d,c.p||0]);}
+  return 'KJ1.'+enc(JSON.stringify(arr));
+}
+function importBoard(code){
+  try{
+    if(!code.startsWith('KJ1.')) throw 0;
+    const arr=JSON.parse(dec(code.slice(4)));
+    if(!Array.isArray(arr)||arr.length>N) throw 0;
+    const next=new Array(N).fill(null);
+    for(const [x,y,t,d,p] of arr){
+      if(!Number.isInteger(x)||!Number.isInteger(y)||x<0||y<0||x>=W||y>=H||!TYPES[t]||!(d>=0&&d<4)||!Number.isInteger(p)) throw 0;
+      const c={t,d,p:PARAM[t]?Math.max(PARAM[t].min,Math.min(PARAM[t].max,p)):0,a:null,pk:null,k:0};
+      next[y*W+x]=c;
+    }
+    for(let i=0;i<N;i++) G[i]=next[i];
+    selectCell(-1); save(); toast('盤面を読み込んだ');
+  }catch(_){ toast('盤面コードが正しくない'); }
+}
+$('btnExport').onclick=()=>{
+  const code=exportBoard(), box=$('shareBox'); box.value=code; box.select();
+  try{ navigator.clipboard.writeText(code).then(()=>toast('コピーした'),()=>toast('選択した。手動でコピーしてください')); }catch(_){ toast('選択した。手動でコピーしてください'); }
+};
+$('btnImport').onclick=()=>importBoard($('shareBox').value.trim());
+
+/* ============================== ゼニス ============================== */
+const Z_CORE=['三角','四角','五角','六角','八角','円'], Z_SIDES=[3,4,5,6,8,0];
+const Z_RING=['実線','破線','点線','二重'], Z_INNER=['なし','十字','点','放射','同心円','渦'];
+const Z_AURA=[['なし',60,''],['ハロ',25,'やや珍しい'],['フレア',12,'レア'],['日食',3,'超レア']];
+const Z_SAT=['円','四角','三角'];
+const SYL=['ka','ri','to','ne','mu','se','ra','zi','ho','ve','lu','na','shi','ku','o','ma'];
+function wpick(r,list){const tot=list.reduce((a,b)=>a+b[1],0);let x=r()*tot;for(const it of list){if((x-=it[1])<0)return it[0]}return list[0][0]}
+function zdesign(seed){
+  const P=n=>rng(seed+':'+n);
+  let r=P('core'); const core={shape:Math.floor(r()*6), spin:(r()-.5)*.9, rot:r()*TAU};
+  r=P('color'); const h1=Math.floor(r()*360), h2=(h1+[30,60,150,180,210][Math.floor(r()*5)])%360, sat=62+Math.floor(r()*28);
+  r=P('rings'); const nr=wpick(r,[[0,15],[1,35],[2,35],[3,15]]), rings=[];
+  for(let i=0;i<nr;i++) rings.push({rad:.62+i*.14+(r()-.5)*.06, style:Math.floor(r()*4), tilt:.3+r()*.7, rot:r()*TAU, sp:(r()-.5)*1.2});
+  r=P('sats'); const ns=wpick(r,[[0,20],[1,20],[2,20],[3,15],[4,15],[5,10]]), sats=[];
+  for(let i=0;i<ns;i++) sats.push({shape:Math.floor(r()*3), orbit:.5+r()*.5, ang:r()*TAU, sp:(.25+r()*.8)*(r()<.5?-1:1), size:.05+r()*.06});
+  r=P('inner'); const inner=Math.floor(r()*6);
+  r=P('aura'); const aura=wpick(r,[[0,60],[1,25],[2,12],[3,3]]);
+  r=P('name'); let name=''; for(let i=0;i<3;i++) name+=SYL[Math.floor(r()*SYL.length)]; name=name[0].toUpperCase()+name.slice(1);
+  return {seed,core,h1,h2,sat,rings,sats,inner,aura,name};
+}
+function zpoly(c,n,R,rot){
+  c.beginPath();
+  if(n===0){c.arc(0,0,R,0,TAU);return}
+  for(let k=0;k<n;k++){const a=rot+k/n*TAU-Math.PI/2; k?c.lineTo(Math.cos(a)*R,Math.sin(a)*R):c.moveTo(Math.cos(a)*R,Math.sin(a)*R)}
+  c.closePath();
+}
+function drawZenith(c,d,cx,cy,R,t){
+  const A=(h,a=1,l=62)=>`hsla(${h},${d.sat}%,${l}%,${a})`;
+  c.save(); c.translate(cx,cy);
+  if(d.aura===1){const g=c.createRadialGradient(0,0,R*.25,0,0,R*1.1);g.addColorStop(0,A(d.h1,.45));g.addColorStop(1,A(d.h2,0));c.fillStyle=g;c.beginPath();c.arc(0,0,R*1.1,0,TAU);c.fill()}
+  if(d.aura===2){c.strokeStyle=A(d.h2,.55);c.lineWidth=R*.012;for(let k=0;k<16;k++){const a=k/16*TAU+t*.12, l=k%2?.92:1.08;c.beginPath();c.moveTo(Math.cos(a)*R*.4,Math.sin(a)*R*.4);c.lineTo(Math.cos(a)*R*l,Math.sin(a)*R*l);c.stroke()}}
+  for(const g of d.rings){
+    c.save(); c.rotate(g.rot+t*g.sp); c.scale(1,g.tilt); c.strokeStyle=A(d.h2,.9); c.lineWidth=R*.028;
+    if(g.style===1) c.setLineDash([R*.09,R*.06]); if(g.style===2) c.setLineDash([R*.01,R*.05]);
+    c.beginPath();c.arc(0,0,R*g.rad,0,TAU);c.stroke();
+    if(g.style===3){c.lineWidth=R*.01;c.beginPath();c.arc(0,0,R*(g.rad+.05),0,TAU);c.stroke()}
+    c.restore();
+  }
+  const rc=R*.42, spin=d.core.rot+t*d.core.spin;
+  const gr=c.createLinearGradient(-rc,-rc,rc,rc); gr.addColorStop(0,A(d.h1,.95,58)); gr.addColorStop(1,A(d.h2,.95,46));
+  zpoly(c,Z_SIDES[d.core.shape],rc,spin); c.fillStyle=gr; c.fill(); c.strokeStyle=A(d.h1,1,80); c.lineWidth=R*.025; c.stroke();
+  c.strokeStyle='rgba(6,9,13,.7)'; c.fillStyle='rgba(6,9,13,.7)'; c.lineWidth=R*.018;
+  const ri=rc*.62;
+  if(d.inner===1){c.beginPath();c.moveTo(-ri,0);c.lineTo(ri,0);c.moveTo(0,-ri);c.lineTo(0,ri);c.stroke()}
+  if(d.inner===2){for(let k=0;k<7;k++){const a=k?k/6*TAU:0, rr=k?ri*.7:0;c.beginPath();c.arc(Math.cos(a)*rr,Math.sin(a)*rr,R*.04,0,TAU);c.fill()}}
+  if(d.inner===3){c.beginPath();for(let k=0;k<8;k++){const a=k/8*TAU+t*.3;c.moveTo(0,0);c.lineTo(Math.cos(a)*ri,Math.sin(a)*ri)}c.stroke()}
+  if(d.inner===4){for(let k=1;k<=3;k++){c.beginPath();c.arc(0,0,ri*k/3,0,TAU);c.stroke()}}
+  if(d.inner===5){c.beginPath();for(let k=0;k<=90;k++){const a=k/90*TAU*3+t*.4, rr=ri*k/90;k?c.lineTo(Math.cos(a)*rr,Math.sin(a)*rr):c.moveTo(0,0)}c.stroke()}
+  for(const s of d.sats){
+    const a=s.ang+t*s.sp, x=Math.cos(a)*R*s.orbit, y=Math.sin(a)*R*s.orbit*.9, z=R*s.size;
+    c.save();c.translate(x,y);c.rotate(a);c.fillStyle=A(d.h2,1,70);
+    if(s.shape===0){c.beginPath();c.arc(0,0,z,0,TAU);c.fill()}
+    else if(s.shape===1){c.fillRect(-z,-z,z*2,z*2)}
+    else {c.beginPath();c.moveTo(z*1.2,0);c.lineTo(-z,z);c.lineTo(-z,-z);c.closePath();c.fill()}
+    c.restore();
+  }
+  if(d.aura===3){
+    c.fillStyle='#06090d';c.beginPath();c.arc(0,0,rc*.8,0,TAU);c.fill();
+    c.strokeStyle=A(d.h1,.95,85);c.lineWidth=R*.03;c.shadowColor=A(d.h1,1);c.shadowBlur=R*.2;c.beginPath();c.arc(0,0,rc*.8,0,TAU);c.stroke();
+  }
+  c.restore();
+}
+function zparts(d){
+  return [
+    ['コア',Z_CORE[d.core.shape]], ['色',`${d.h1}° / ${d.h2}°`],
+    ['輪',d.rings.length?d.rings.map(g=>Z_RING[g.style]).join('・'):'なし'],
+    ['周回体',d.sats.length?d.sats.length+'個('+[...new Set(d.sats.map(s=>Z_SAT[s.shape]))].join('・')+')':'なし'],
+    ['内部',Z_INNER[d.inner]], ['オーラ',Z_AURA[d.aura][0],Z_AURA[d.aura][2]]
+  ];
+}
+const zlive=[];     // 毎フレーム描く対象 {el,design}
+function zcanvas(el,design){
+  const dp=window.devicePixelRatio||1, sz=el.clientWidth||el.width/dp||100;
+  el.width=el.height=Math.round(sz*dp);
+  zlive.push({el,design,sz,dp});
+}
+function renderZen(){
+  const box=$('zbody'); box.textContent=''; zlive.length=0;
+  const mk=(tag,txt,cls)=>{const e=document.createElement(tag); if(txt!=null)e.textContent=txt; if(cls)e.className=cls; return e};
+  const ab=mk('div','能力「共鳴」: 所持している間、全ての発生源の出力間隔が4→2ティックになる。見た目は全て違うが、能力は全員同じ。','hint');
+  const nameRow=mk('div'); const ni=mk('input'); ni.id='pname'; ni.value=S.name; ni.maxLength=12; ni.setAttribute('aria-label','あなたの名前');
+  ni.addEventListener('input',()=>{S.name=ni.value.trim()||'あなた';save()});
+  const nl=mk('div','あなたの名前(来歴に残る)','hint'); nameRow.append(nl,ni);
+  if(S.zen){
+    const d=zdesign(S.zen.seed);
+    const zc=mk('canvas'); zc.id='zcanvas'; box.append(zc);
+    box.append(mk('div',d.name,'zname'));
+    const pg=mk('div',null,'parts'); for(const [k,v,rare] of zparts(d)){pg.append(mk('span',k)); const b=mk('b',v+(rare?`(${rare})`:'')); if(rare) b.className='rare'; pg.append(b);}
+    box.append(pg);
+    box.append(mk('div',S.zen.own?'状態: 所持中(共鳴 有効)':'状態: 譲渡済み(あなたの手元にはない)',S.zen.own?'':'hint'));
+    const hl=mk('ul',null,'hist'); for(const [n,k] of S.zen.hist) hl.append(mk('li',`${n} — ${k}`)); box.append(mk('div','来歴','hint'),hl);
+    if(S.zen.own){
+      const gi=mk('input'); gi.id='gift'; gi.placeholder='譲る相手の名前'; gi.maxLength=12; gi.setAttribute('aria-label','譲る相手の名前');
+      const gb=mk('button','譲る(取り消せない)'); gb.onclick=()=>{
+        const to=gi.value.trim(); if(!to){toast('譲る相手の名前を入れてください');return}
+        if(!gb.dataset.arm){gb.dataset.arm='1';gb.textContent=`${to} に譲る。もう一度押して確定`;return}
+        S.zen.hist.push([to,'譲渡']); S.zen.own=false;
+        const code='ZEN1.'+enc(JSON.stringify({s:S.zen.seed,h:S.zen.hist}));
+        renderZen(); $('zout').value=code; $('zout').select(); save();
+        toast('譲渡コードを作った。相手に送ってください');
+      };
+      box.append(mk('div','贈り先に渡すコードは譲渡後に表示されます。','hint'),gi,gb);
+    }
+    const out=mk('textarea'); out.id='zout'; out.readOnly=true; out.placeholder='(譲渡後にコードが出る)'; out.setAttribute('aria-label','譲渡コード');
+    if(!S.zen.own){ out.value='ZEN1.'+enc(JSON.stringify({s:S.zen.seed,h:S.zen.hist})); }
+    box.append(out);
+    zcanvas(zc,d);
+  } else if(S.done>=ZEN_AT && !S.zenClaimed){
+    box.append(mk('div','工場が十分に育った。ゼニスをひとつだけ受け取れる(アカウントにつき1回)。','hint'));
+    const b=mk('button','ゼニスを受け取る','on'); b.onclick=()=>{
+      const a=new Uint32Array(2); crypto.getRandomValues(a);
+      const seed=[...a].map(x=>x.toString(16).padStart(8,'0')).join('');
+      S.zen={seed,own:true,hist:[[S.name,'誕生(受け取り)']]}; S.zenClaimed=true; renderZen(); save(); toast('ゼニスを受け取った');
+    };
+    box.append(b);
+  } else if(S.zenClaimed){
+    box.append(mk('div','ゼニスは譲渡済み。もう一度受け取ることはできない。','hint'));
+  } else {
+    box.append(mk('div',`契約をあと ${ZEN_AT-S.done} 件達成すると、ゼニスを受け取れる。`,'hint'));
+  }
+  box.append(nameRow);
+  // 譲渡コードの受け取り
+  const ib=mk('textarea'); ib.id='zin'; ib.placeholder='もらった譲渡コード(ZEN1.…)を貼る'; ib.setAttribute('aria-label','譲渡コードを貼る');
+  const ibtn=mk('button','コードから受け取る'); ibtn.onclick=()=>{
+    try{
+      const code=ib.value.trim(); if(!code.startsWith('ZEN1.')) throw 0;
+      if(S.zen&&S.zen.own){toast('すでにゼニスを持っている');return}
+      const o=JSON.parse(dec(code.slice(5)));
+      if(!/^[0-9a-f]{16}$/.test(o.s)||!Array.isArray(o.h)||o.h.length>60) throw 0;
+      const hist=o.h.map(x=>[String(x[0]).slice(0,12),String(x[1]).slice(0,20)]);
+      hist.push([S.name,'受け取り']);
+      S.zen={seed:o.s,own:true,hist}; renderZen(); save(); toast('ゼニスを受け取った');
+    }catch(_){ toast('譲渡コードが正しくない'); }
+  };
+  box.append(mk('div','ゼニスを受け取る(贈られた場合)','hint'),ib,ibtn);
+  // 見た目サンプル
+  const sh=mk('div','見た目サンプル(性能はどれも同じ)','hint'); const sg=mk('div',null,'samples');
+  const rer=mk('button','別のサンプル');
+  const fill=()=>{ sg.textContent=''; for(let i=zlive.length-1;i>=0;i--) if(zlive[i].sample) zlive.splice(i,1);
+    for(let i=0;i<6;i++){const cn=mk('canvas'); sg.append(cn); }
+    const seeds=[]; for(let i=0;i<6;i++){const a=new Uint32Array(2);crypto.getRandomValues(a);seeds.push([...a].map(x=>x.toString(16).padStart(8,'0')).join(''))}
+    requestAnimationFrame(()=>{ [...sg.children].forEach((cn,i)=>{ zcanvas(cn,zdesign(seeds[i])); zlive[zlive.length-1].sample=true; }); });
+  };
+  rer.onclick=fill; box.append(sh,sg,rer); fill();
+}
+
+/* ============================== 保存 ============================== */
+function save(){
+  try{
+    localStorage.setItem(SAVE_KEY,JSON.stringify({
+      S:{tick:S.tick,cIdx:S.cIdx,prog:S.prog,done:S.done,delivered:S.delivered,name:S.name,zen:S.zen,zenClaimed:S.zenClaimed},
+      board:JSON.parse(atob(exportBoard().slice(4))), defParam
+    }));
+  }catch(_){}
+}
+function load(){
+  try{
+    const raw=localStorage.getItem(SAVE_KEY); if(!raw) return false;
+    const o=JSON.parse(raw);
+    Object.assign(S,o.S);
+    Object.assign(defParam,o.defParam||{});
+    importBoardArr(o.board);
+    return true;
+  }catch(_){ return false; }
+}
+function importBoardArr(arr){
+  G.fill(null);
+  for(const [x,y,t,d,p] of arr){ if(TYPES[t]&&x>=0&&y>=0&&x<W&&y<H) G[y*W+x]={t,d,p,a:null,pk:null,k:0}; }
+}
+function starter(){
+  G.fill(null);
+  G[7*W+3]={t:'src',d:1,p:0,a:null,pk:null,k:0};
+  for(let x=4;x<=8;x++) G[7*W+x]={t:'belt',d:1,p:0,a:null,pk:null,k:0};
+  G[7*W+9]={t:'sink',d:1,p:1,a:null,pk:null,k:0};
+}
+
+/* ============================== メインループ ============================== */
+let last=performance.now(), acc=0;
+function frame(now){
+  const dt=Math.min(100,now-last); last=now;
+  if(speed>0){ acc+=dt*speed; let n=0; while(acc>=BASE_MS&&n++<8){acc-=BASE_MS; step();} if(acc>=BASE_MS) acc=0; }
+  draw(speed>0?acc/BASE_MS:1);
+  updateProgress();
+  const t=now/1000;
+  for(const z of zlive){ if(!z.el.isConnected||!z.el.offsetParent) continue; const c=z.el.getContext('2d'); c.setTransform(z.dp,0,0,z.dp,0,0); c.clearRect(0,0,z.sz,z.sz); drawZenith(c,z.design,z.sz/2,z.sz/2,z.sz*.4,t); }
+  requestAnimationFrame(frame);
+}
+buildPalette(); setTool('belt');
+if(!load()) starter();
+renderSide(); renderInsp(); resize();
+setInterval(save,8000);
+window.KJ={S,G,step,placeAt,cur,get tool(){return tool},zdesign,exportBoard,importBoard,setSpeed:v=>{speed=v}};
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
