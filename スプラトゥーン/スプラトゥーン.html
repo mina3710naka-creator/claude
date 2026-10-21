@@ -437,6 +437,15 @@
             border-radius: 50%;
         }
 
+        #cross.inrange {
+            border-color: #ff2a2a;
+            box-shadow: 0 0 8px rgba(255, 40, 40, 0.9);
+        }
+
+        #cross.inrange::after {
+            background: #ff2a2a;
+        }
+
         #cross.hit {
             transform: scale(1.5);
             border-color: #ff3a3a;
@@ -716,7 +725,7 @@
         <p>ナワバリバトル 3対3 ／ 3分間</p>
         <p class="small">
             まずはロビーで、ブキを選んで練習できます。<br>
-            ゲームパッド（Joy-Con / Proコン）対応・ジャイロ対応（Chrome / Edge）
+            ゲームパッド（Joy-Con / Proコン）だけでも遊べます（ボタンを押すとロビーへ）。ジャイロ対応（Chrome / Edge）
         </p>
         <p class="go" style="margin-top:18px;font-size:1.3rem;font-weight:bold">クリックでロビーへ</p>
     </div>
@@ -734,7 +743,9 @@
             <div id="padInfo">コントローラー: 未検出（ボタンを押すと認識されます）</div>
             <button class="btn sub" id="gyroBtn" style="margin:4px 6px">ジャイロ接続（WebHID）</button>
             <button class="btn sub" id="gyroCal" style="margin:4px 6px">再キャリブレーション</button>
+            <button class="btn sub" id="gyroWiz" style="margin:4px 6px">軸を自動設定</button>
             <span id="gyroStatus">未接続</span><br>
+            <span id="gyroMon" style="font-family:monospace;font-size:0.78rem;opacity:0.9">ジャイロ入力: ---</span><br>
             <label>感度 <input type="range" id="gyroSens" min="0.2" max="4" step="0.1" value="1"> <span id="gyroSensV">1.0</span></label>
             <label><input type="checkbox" id="gyroInvX">左右反転</label>
             <label><input type="checkbox" id="gyroInvY">上下反転</label>
@@ -759,7 +770,8 @@
             イカロール: もぐって走りながら、進行方向と逆のキーを押してSpace（パッド: ZL＋スティックを逆に倒してB）<br>
             イカノボリ: インクの壁にもぐってのぼりながらSpaceを長押し→光ったら離す（手前キーを押して離すと壁から離れる）<br>
             スライド・ローリング（マニューバー）: 撃ちながら方向キー＋Space（Cキーでも可）　Tab: メニュー<br>
-            パッド: ZR うつ／ZL もぐる／B ジャンプ／R サブ／Rスティック押しこみ・L スペシャル／Y ローリング／X スーパージャンプ／+ メニュー（十字キーでブキ・ステージ選択、Aで開始）
+            パッド（これだけで遊べます）: ZR うつ／ZL もぐる／B ジャンプ／R サブ／Rスティック押しこみ・L スペシャル／Y ローリング／X スーパージャンプ／+ メニュー<br>
+            メニュー（パッド）: 十字キー左右=ブキ　上下=ステージ　A=バトルスタート　B=もどる　X=インクをけす
         </p>
     </div>
     <div class="overlay" id="pauseScreen">
@@ -861,46 +873,46 @@
         const WEAPONS = {
             wakaba: {
                 name: 'わかばシューター', type: 'シューター', kind: 'auto', model: 'shooter', ms: 0.85,
-                dmg: 28, interval: 0.083, ink: 0.45, speed: 28, straight: 0.15, sg: 0.07, sa: 0.13, r: 0.85, size: 0.1, move: 1.0,
+                dmg: 28, interval: 0.083, ink: 0.45, speed: 28, straight: 0.15, sg: 0.07, sa: 0.13, r: 1.2, size: 0.1, move: 1.0,
                 sub: 'splash', sp: 'barrier', spPts: 190, desc: '4発で倒せる。連射が速くインク効率がよい塗り向きのブキ。',
             },
             shooter: {
                 name: 'スプラシューター', type: 'シューター', kind: 'auto', model: 'shooter', ms: 1,
-                dmg: 36, interval: 0.1, ink: 0.93, speed: 30, straight: 0.2, sg: 0.05, sa: 0.12, r: 1.0, size: 0.11, move: 0.82,
+                dmg: 36, interval: 0.1, ink: 0.93, speed: 30, straight: 0.2, sg: 0.05, sa: 0.12, r: 1.4, size: 0.11, move: 0.82,
                 sub: 'burst', sp: 'ultra', spPts: 200, desc: '3発で倒せる。クセのない基本ブキ。',
             },
             gal52: {
                 name: '.52ガロン', type: 'シューター', kind: 'auto', model: 'shooter', ms: 1.2,
-                dmg: 52, interval: 0.2, ink: 2.3, speed: 33, straight: 0.22, sg: 0.045, sa: 0.1, r: 1.25, size: 0.14, move: 0.7,
+                dmg: 52, interval: 0.2, ink: 2.3, speed: 33, straight: 0.22, sg: 0.045, sa: 0.1, r: 1.75, size: 0.14, move: 0.7,
                 sub: 'sprinkler', sp: 'slam', spPts: 210, desc: '2発で倒せる高威力。連射はおそいが塗りも強い。',
             },
             blaster: {
                 name: 'ホットブラスター', type: 'ブラスター', kind: 'blaster', model: 'blaster',
-                interval: 0.6, ink: 7, speed: 26, fuse: 0.3, size: 0.2, move: 0.85, ex: { R: 2.3, rN: 0.9, dN: 125, dF: 40, paint: 2.2 },
+                interval: 0.6, ink: 7, speed: 26, fuse: 0.3, size: 0.2, move: 0.85, ex: { R: 2.3, rN: 0.9, dN: 125, dF: 40, paint: 3.0 },
                 sub: 'splash', sp: 'ultra', spPts: 200, desc: '着弾・空中で爆発。直撃は一撃、爆風でもダメージ。',
             },
             roller: {
                 name: 'スプラローラー', type: 'ローラー', kind: 'roller', model: 'roller', dr: 0.2, dw: 0.62,
-                holdT: 0.2, rollN: 5, rollR: 0.55, rollSpd: 5.0, rollCost: 6, rollFront: 0.95, rollDmg: 70, rollHit: 1.5,
-                flingN: 18, fan: 1.3, fs: [10, 17], fcost: 9, fcool: 0.55, near: 0.3, dN: 125, dF: 60, fr: 0.9, windup: 0, move: 1,
+                holdT: 0.2, rollN: 5, rollR: 0.7, rollSpd: 5.0, rollCost: 6, rollFront: 0.95, rollDmg: 70, rollHit: 1.5,
+                flingN: 18, fan: 1.3, fs: [10, 17], fcost: 9, fcool: 0.55, near: 0.3, dN: 125, dF: 60, fr: 1.2, windup: 0, move: 1,
                 sub: 'burst', sp: 'barrier', spPts: 200, desc: '長押しで転がして広く塗る。タップのふりおろしは近距離一撃。',
             },
             carbon: {
                 name: 'カーボンローラー', type: 'ローラー', kind: 'roller', model: 'roller', dr: 0.16, dw: 0.42,
-                holdT: 0.2, rollN: 4, rollR: 0.5, rollSpd: 6.6, rollCost: 4.5, rollFront: 0.9, rollDmg: 60, rollHit: 1.3,
-                flingN: 12, fan: 0.9, fs: [9, 15], fcost: 5, fcool: 0.4, near: 0.26, dN: 125, dF: 50, fr: 0.8, windup: 0, move: 1,
+                holdT: 0.2, rollN: 4, rollR: 0.62, rollSpd: 6.6, rollCost: 4.5, rollFront: 0.9, rollDmg: 60, rollHit: 1.3,
+                flingN: 12, fan: 0.9, fs: [9, 15], fcost: 5, fcool: 0.4, near: 0.26, dN: 125, dF: 50, fr: 1.05, windup: 0, move: 1,
                 sub: 'splash', sp: 'slam', spPts: 180, desc: '軽くて速いローラー。塗り幅はせまいが機動力が高い。',
             },
             dynamo: {
                 name: 'ダイナモローラー', type: 'ローラー', kind: 'roller', model: 'roller', dr: 0.3, dw: 0.9,
-                holdT: 0.2, rollN: 7, rollR: 0.7, rollSpd: 3.6, rollCost: 10, rollFront: 1.2, rollDmg: 90, rollHit: 1.9,
-                flingN: 30, fan: 1.9, fs: [11, 21], fcost: 24, fcool: 1.1, near: 0.45, dN: 125, dF: 70, fr: 1.1, windup: 0.4, move: 1,
+                holdT: 0.2, rollN: 7, rollR: 0.9, rollSpd: 3.6, rollCost: 10, rollFront: 1.2, rollDmg: 90, rollHit: 1.9,
+                flingN: 30, fan: 1.9, fs: [11, 21], fcost: 24, fcool: 1.1, near: 0.45, dN: 125, dF: 70, fr: 1.5, windup: 0.4, move: 1,
                 sub: 'sprinkler', sp: 'ultra', spPts: 220, desc: '超重量。ふりおろしは広範囲・長射程だが振りかぶりが大きい。',
             },
             pablo: {
                 name: 'パブロ', type: 'フデ', kind: 'roller', model: 'brush',
-                holdT: 0.12, rollN: 3, rollR: 0.42, rollSpd: 7.4, rollCost: 2.5, rollFront: 0.8, rollDmg: 40, rollHit: 1.2,
-                flingN: 6, fan: 0.5, fs: [8, 12], fcost: 2.2, fcool: 0.22, near: 0.2, dN: 70, dF: 40, fr: 0.6, windup: 0, move: 1,
+                holdT: 0.12, rollN: 3, rollR: 0.55, rollSpd: 7.4, rollCost: 2.5, rollFront: 0.8, rollDmg: 40, rollHit: 1.2,
+                flingN: 6, fan: 0.5, fs: [8, 12], fcost: 2.2, fcool: 0.22, near: 0.2, dN: 70, dF: 40, fr: 0.85, windup: 0, move: 1,
                 sub: 'burst', sp: 'slam', spPts: 170, desc: '走りながら塗れる高機動のフデ。タップで小さくはらう。',
             },
             charger: {
@@ -910,23 +922,23 @@
             },
             slosher: {
                 name: 'バケットスロッシャー', type: 'スロッシャー', kind: 'slosher', model: 'slosher',
-                interval: 0.6, ink: 7, speed: 17, grav: 22, dmg: 62, r: 1.6, size: 0.28, move: 0.85,
+                interval: 0.6, ink: 7, speed: 17, grav: 22, dmg: 62, r: 2.2, size: 0.28, move: 0.85,
                 sub: 'splash', sp: 'slam', spPts: 200, desc: 'インクのかたまりを放物線で投げる。2発で倒せる。',
             },
             splatling: {
                 name: 'バレルスピナー', type: 'スピナー', kind: 'splatling', model: 'splatling',
-                chargeT: 0.9, sprayT: 1.8, interval: 0.05, dmg: 28, ink: 0.7, speed: 34, straight: 0.22, sg: 0.08, sa: 0.12, r: 0.9, size: 0.1, move: 0.55,
+                chargeT: 0.9, sprayT: 1.8, interval: 0.05, dmg: 28, ink: 0.7, speed: 34, straight: 0.22, sg: 0.08, sa: 0.12, r: 1.25, size: 0.1, move: 0.55,
                 sub: 'burst', sp: 'barrier', spPts: 230, desc: 'ため撃ちの連射ブキ。チャージ中はおそいが、撃ち始めは強力。',
             },
             dualies: {
                 name: 'スプラマニューバー', type: 'マニューバー', kind: 'dualies', model: 'dualies',
-                dmg: 28, interval: 0.085, ink: 0.7, speed: 29, straight: 0.17, sg: 0.045, sa: 0.11, r: 0.85, size: 0.1, move: 0.95,
+                dmg: 28, interval: 0.085, ink: 0.7, speed: 29, straight: 0.17, sg: 0.045, sa: 0.11, r: 1.2, size: 0.1, move: 0.95,
                 rollCost: 7, rollSpd: 13, rollT: 0.28, recT: 0.25, slide: false,
                 sub: 'sprinkler', sp: 'ultra', spPts: 200, desc: '二丁拳銃。ローリングで素早く動き、直後は弾がまっすぐ飛ぶ。',
             },
             tetra: {
                 name: 'クアッドホッパー', type: 'マニューバー', kind: 'dualies', model: 'dualies',
-                dmg: 30, interval: 0.09, ink: 0.75, speed: 29, straight: 0.17, sg: 0.045, sa: 0.12, r: 0.85, size: 0.1, move: 0.95,
+                dmg: 30, interval: 0.09, ink: 0.75, speed: 29, straight: 0.17, sg: 0.045, sa: 0.12, r: 1.2, size: 0.1, move: 0.95,
                 rollCost: 8, rollSpd: 9, rollT: 0.5, recT: 0.2, slide: true,
                 sub: 'splash', sp: 'barrier', spPts: 200, desc: 'スライドしながら撃てるマニューバー。後ろにすべりながら敵と撃ち合える。',
             },
@@ -1202,7 +1214,7 @@
         // 塗りポイント: 新しく塗れた分だけ満額、すでに自分の色なら少しだけ
         function paint(s, u, v, rWorld, team, by) {
             if (by) {
-                const base = Math.PI * rWorld * rWorld * 0.25;
+                const base = Math.PI * rWorld * rWorld * 0.16;
                 const add = pixelTeam(s, u, v) === team ? base * 0.12 : base;
                 by.points += add;
                 if (!by.spType) by.gauge += add;
@@ -1272,10 +1284,11 @@
             m.scale.setScalar(o.size);
             m.position.copy(o.pos);
             scene.add(m);
-            bullets.push(Object.assign({ m, age: 0, straight: 0, gravity: GRAVITY * 0.9, life: 1.3 }, o));
+            bullets.push(Object.assign({ m, age: 0, straight: 0, gravity: GRAVITY * 0.9, life: 1.3, trailD: 0 }, o));
         }
 
         function splash(hit, r, team, by) {
+            r *= 1.0;
             paintHit(hit, r, team, by);
             burst(hit.point, team, 6, 3.2);
         }
@@ -1320,6 +1333,15 @@
                 const seg = tmpB.copy(b.pos).sub(prev);
                 const len = seg.length();
                 let done = b.age > b.life || b.pos.y < -2;
+                // 弾が飛んだ軌道の真下の床をぬる
+                if (b.trail && !done) {
+                    b.trailD = (b.trailD || 0) + len;
+                    if (b.trailD >= b.trailStep) {
+                        b.trailD = 0;
+                        const g = cast(b.pos, DOWN, 3.2);
+                        if (g) paintHit(g, b.trailR, b.team, b.owner);
+                    }
+                }
                 if (b.fuse && b.age >= b.fuse && !done) {
                     explode(b.pos.clone(), b.team, b.owner, b.explode);
                     done = true;
@@ -1477,7 +1499,7 @@
                             .addScaledVector(t1, Math.cos(el) * Math.cos(ang)).addScaledVector(t2, Math.cos(el) * Math.sin(ang));
                         spawnBullet({
                             pos: b.pos.clone(), vel: dir.multiplyScalar(sp), team: b.team, owner: b.owner,
-                            size: 0.09, gravity: 18, life: 1.2, r: 0.75, noHit: true,
+                            size: 0.09, gravity: 18, life: 1.2, r: 1.0, noHit: true,
                         });
                     }
                     if (b.age > b.life) remove = true;
@@ -2027,9 +2049,11 @@
                     this.cool = 0.4;
                     const m = this.muzzle();
                     const dir = this.aimDir(inp, m);
+                    this.footPaint(1.8);
                     spawnBullet({
                         pos: m, vel: dir.multiplyScalar(40), team: this.team, owner: this, size: 0.3, straight: 0.35,
                         gravity: 8, life: 1.5, explode: ULTRA_EX,
+                        trail: true, trailR: 1.0, trailStep: 0.8,
                     });
                     this.lastFire = this.t;
                 }
@@ -2090,6 +2114,13 @@
                 }
             }
 
+            // 足元塗り: 攻撃のたびに、自分の足元をぬる
+            footPaint(r) {
+                if (!this.onGround) return;
+                const h = cast(V3(this.pos.x, this.pos.y + 0.5, this.pos.z), DOWN, 1.2);
+                if (h) paintHit(h, r, this.team, this);
+            }
+
             blocked(m) {
                 const chest = V3(this.pos.x, this.pos.y + 0.6, this.pos.z);
                 const toM = m.clone().sub(chest);
@@ -2106,10 +2137,12 @@
                 dir.x += rand(-s, s); dir.y += rand(-s, s); dir.z += rand(-s, s);
                 dir.normalize();
                 const c = this.blocked(m);
-                if (c) { splash(c, 0.8, this.team, this); return; }
+                if (c) { splash(c, 1.1, this.team, this); this.footPaint(1.0); return; }
+                this.footPaint(S.r * 0.85);
                 spawnBullet({
                     pos: m, vel: dir.multiplyScalar(S.speed), team: this.team, owner: this,
                     size: S.size, straight: S.straight, dmg: S.dmg, r: S.r,
+                    trail: true, trailR: S.r * 0.55, trailStep: 0.6,
                 });
             }
 
@@ -2119,9 +2152,11 @@
                 const dir = this.aimDir(inp, m);
                 const c = this.blocked(m);
                 if (c) { explode(c.point.clone().addScaledVector(worldNormal(c), 0.1), this.team, this, S.ex); return; }
+                this.footPaint(1.5);
                 spawnBullet({
                     pos: m, vel: dir.multiplyScalar(S.speed), team: this.team, owner: this, size: S.size,
                     straight: 1, life: 1, fuse: S.fuse, explode: S.ex,
+                    trail: true, trailR: 0.7, trailStep: 0.6,
                 });
             }
 
@@ -2132,15 +2167,18 @@
                 dir.y += 0.12; dir.normalize();
                 const c = this.blocked(m);
                 if (c) { splash(c, S.r, this.team, this); return; }
+                this.footPaint(1.6);
                 spawnBullet({
                     pos: m, vel: dir.clone().multiplyScalar(S.speed), team: this.team, owner: this, size: S.size,
                     straight: 0, gravity: S.grav, dmg: S.dmg, r: S.r, life: 2,
+                    trail: true, trailR: 0.95, trailStep: 0.7,
                 });
                 for (let i = 0; i < 3; i++) {
                     const d2 = dir.clone(); d2.x += rand(-0.18, 0.18); d2.z += rand(-0.18, 0.18); d2.normalize();
                     spawnBullet({
                         pos: m.clone(), vel: d2.multiplyScalar(S.speed * rand(0.85, 1.05)), team: this.team, owner: this, size: 0.12,
-                        straight: 0, gravity: S.grav, dmg: 20, r: 0.9, life: 2,
+                        straight: 0, gravity: S.grav, dmg: 20, r: 1.2, life: 2,
+                        trail: true, trailR: 0.55, trailStep: 0.7,
                     });
                 }
             }
@@ -2182,11 +2220,12 @@
                         damage(a, dmg, this);
                     }
                 }
-                if (hit) splash(hit, 0.8 + 0.9 * c, this.team, this);
+                this.footPaint(0.8 + 0.9 * c);
+                if (hit) splash(hit, 1.1 + 1.3 * c, this.team, this);
                 for (let d = 1.5; d < dist; d += 2) {
                     const pt = origin.clone().addScaledVector(dir, d);
                     const g = cast(pt, DOWN, 3);
-                    if (g) paintHit(g, 0.3 + 0.25 * c, this.team, this);
+                    if (g) paintHit(g, 0.55 + 0.45 * c, this.team, this);
                 }
             }
 
@@ -2248,6 +2287,7 @@
                 const S = this.spec;
                 if (this.ink < S.fcost) { this.noInk = true; return; }
                 this.ink -= S.fcost; this.cool = S.fcool; this.lastFire = this.t;
+                this.footPaint(S.fr * 1.2);
                 const o = V3(this.pos.x, this.pos.y + 0.8, this.pos.z).addScaledVector(fwd, 0.6);
                 const n = S.flingN;
                 for (let i = 0; i < n; i++) {
@@ -2259,6 +2299,7 @@
                         vel: V3(-Math.sin(yaw) * Math.cos(pit), Math.sin(pit), -Math.cos(yaw) * Math.cos(pit)).multiplyScalar(sp),
                         team: this.team, owner: this, size: 0.13, straight: 0, gravity: 24, life: 1.2, r: S.fr,
                         dmgFn: (b) => (b.age < S.near ? S.dN : S.dF),
+                        trail: true, trailR: S.fr * 0.5, trailStep: 0.8,
                     });
                 }
             }
@@ -2266,6 +2307,7 @@
             rollPaint(fwd, right) {
                 const S = this.spec;
                 const front = V3(this.pos.x, this.pos.y + 0.6, this.pos.z).addScaledVector(fwd, S.rollFront);
+                this.footPaint(S.rollR);
                 const n = S.rollN;
                 for (let k = 0; k < n; k++) {
                     const o = front.clone().addScaledVector(right, (k - (n - 1) / 2) * S.rollR * 0.9);
@@ -2577,9 +2619,14 @@
             pct[0] = (c[0] / n) * 100; pct[1] = (c[1] / n) * 100;
         }
 
+        const allActors = [player, ...bots.map((b) => b.a), ...dummies];
         function setActors(list) {
             actors.length = 0;
             actors.push(...list);
+            for (const a of allActors) {
+                if (list.includes(a)) scene.add(a.rig.root);
+                else scene.remove(a.rig.root);
+            }
         }
 
         // --- ロビー ---
@@ -2892,7 +2939,7 @@
 
         // --- ゲームパッド（Joy-Con / Proコントローラー など） ---
         const pad = { connected: false, id: '', mx: 0, mz: 0, lx: 0, ly: 0, fire: false, swim: false, jump: false, sub: false, sp: false, roll: false, sj: false, menu: false, dl: false, dr: false, du: false, dd: false, a: false, b: false, lastActive: -999 };
-        const padPrev = { menu: false, dl: false, dr: false, du: false, dd: false, a: false, b: false };
+        const padPrev = { menu: false, dl: false, dr: false, du: false, dd: false, a: false, b: false, fire: false, sj: false };
         function pollPads() {
             const gps = navigator.getGamepads ? navigator.getGamepads() : [];
             Object.assign(pad, { connected: false, mx: 0, mz: 0, lx: 0, ly: 0, fire: false, swim: false, jump: false, sub: false, sp: false, roll: false, sj: false, menu: false, dl: false, dr: false, du: false, dd: false, a: false, b: false });
@@ -2930,7 +2977,7 @@
 
         // --- ジャイロ（WebHID: Joy-Con / Proコントローラーの IMU を直接読む） ---
         const GYRO_SCALE = (2000 / 32768) * Math.PI / 180;   // ±2000dps レンジ → rad/s
-        const gyro = { dev: null, acc: [0, 0], off: [0, 0, 0], calib: null, sens: 1, invX: false, invY: false, yawAx: 2, pitchAx: 0 };
+        const gyro = { dev: null, acc: [0, 0], off: [0, 0, 0], calib: null, wiz: null, reports: 0, rate: [0, 0, 0], sens: 1, invX: false, invY: false, yawAx: 2, pitchAx: 0 };
         try {
             const saved = JSON.parse(localStorage.getItem('catink.gyro') || 'null');
             if (saved) Object.assign(gyro, { sens: saved.sens ?? 1, invX: !!saved.invX, invY: !!saved.invY, yawAx: saved.yawAx ?? 2, pitchAx: saved.pitchAx ?? 0 });
@@ -2939,9 +2986,12 @@
             try { localStorage.setItem('catink.gyro', JSON.stringify({ sens: gyro.sens, invX: gyro.invX, invY: gyro.invY, yawAx: gyro.yawAx, pitchAx: gyro.pitchAx })); } catch (e) { /* 保存不可 */ }
         }
         function setGyroStatus(t) { $('gyroStatus').textContent = t; }
-        $('gyroSens').value = gyro.sens; $('gyroSensV').textContent = Number(gyro.sens).toFixed(1);
-        $('gyroInvX').checked = gyro.invX; $('gyroInvY').checked = gyro.invY;
-        $('gyroYawAx').value = gyro.yawAx; $('gyroPitchAx').value = gyro.pitchAx;
+        function syncGyroUi() {
+            $('gyroSens').value = gyro.sens; $('gyroSensV').textContent = Number(gyro.sens).toFixed(1);
+            $('gyroInvX').checked = gyro.invX; $('gyroInvY').checked = gyro.invY;
+            $('gyroYawAx').value = gyro.yawAx; $('gyroPitchAx').value = gyro.pitchAx;
+        }
+        syncGyroUi();
         $('gyroSens').addEventListener('input', (e) => { gyro.sens = +e.target.value; $('gyroSensV').textContent = gyro.sens.toFixed(1); saveGyro(); });
         $('gyroInvX').addEventListener('change', (e) => { gyro.invX = e.target.checked; saveGyro(); });
         $('gyroInvY').addEventListener('change', (e) => { gyro.invY = e.target.checked; saveGyro(); });
@@ -2950,34 +3000,75 @@
 
         function startGyroCalibration() {
             gyro.calib = { n: 0, sum: [0, 0, 0] };
-            setGyroStatus('キャリブレーション中…コントローラーを置いてじっとしてください');
+            setGyroStatus('キャリブレーション中…コントローラーを置いてじっとしてください（約1秒）');
         }
+
+        // 軸の自動設定: 「左へ向ける」「上へ向ける」動きから、使う軸と向きを決める
+        function startGyroWizard() {
+            if (!gyro.dev) { setGyroStatus('先にジャイロを接続してください'); return; }
+            if (gyro.calib) { setGyroStatus('キャリブレーション中です。少し待ってください'); return; }
+            gyro.wiz = { step: 1, skip: 400, n: 0, sum: [0, 0, 0], announced: false };
+            setGyroStatus('① 2秒後に合図します。ふだんの持ち方でスタンバイ…');
+        }
+        function wizardSample(rate) {
+            const w = gyro.wiz;
+            if (w.skip > 0) { w.skip--; return; }
+            if (!w.announced) {
+                w.announced = true;
+                setGyroStatus(w.step === 1 ? '① いま！ コントローラーを「左」へゆっくり向けて止めてください（2.5秒）' : '② いま！ コントローラーの先端を「上」へゆっくり向けて止めてください（2.5秒）');
+            }
+            w.n++;
+            for (let i = 0; i < 3; i++) w.sum[i] += rate[i] * 0.005;
+            if (w.n < 500) return;
+            const mag = w.sum.map(Math.abs);
+            if (w.step === 1) {
+                const i = mag.indexOf(Math.max(...mag));
+                if (mag[i] < 0.25) { setGyroStatus('動きが小さすぎました。もう一度「軸を自動設定」を押して、大きめに動かしてください'); gyro.wiz = null; return; }
+                gyro.yawAx = i; gyro.invX = w.sum[i] < 0;
+                gyro.wiz = { step: 2, skip: 400, n: 0, sum: [0, 0, 0], announced: false };
+                setGyroStatus('② 2秒後に合図します。元の位置に戻してスタンバイ…');
+            } else {
+                mag[gyro.yawAx] = -1;
+                const i = mag.indexOf(Math.max(...mag));
+                if (mag[i] < 0.12) { setGyroStatus('動きが小さすぎました。もう一度「軸を自動設定」を押してください'); gyro.wiz = null; return; }
+                gyro.pitchAx = i; gyro.invY = w.sum[i] < 0;
+                gyro.wiz = null;
+                saveGyro(); syncGyroUi();
+                setGyroStatus('設定完了！ 左へ向けると視点が左、上へ向けると視点が上に動きます');
+            }
+        }
+
         function onHidReport(e) {
-            if (e.reportId !== 0x30) return;
+            if (e.reportId < 0x30 || e.reportId > 0x33) return;   // 0x30 標準 / 0x31 NFC付き など（IMUの位置は同じ）
             const dv = e.data;
-            if (dv.byteLength < 48) return;
+            if (dv.byteLength < 36) return;
+            gyro.reports++;
             for (let k = 0; k < 3; k++) {
                 const base = 12 + 12 * k + 6;                      // 加速度 6byte のあとにジャイロ 6byte
+                if (base + 6 > dv.byteLength) break;
                 const raw = [dv.getInt16(base, true), dv.getInt16(base + 2, true), dv.getInt16(base + 4, true)];
                 if (gyro.calib) {
                     gyro.calib.n++;
                     for (let i = 0; i < 3; i++) gyro.calib.sum[i] += raw[i];
-                    if (gyro.calib.n >= 180) {
-                        gyro.off = gyro.calib.sum.map((s) => s / gyro.calib.n);
+                    if (gyro.calib.n >= 150) {
+                        gyro.off = gyro.calib.sum.map((v) => v / gyro.calib.n);
                         gyro.calib = null;
-                        setGyroStatus('ジャイロ有効（接続中）');
+                        setGyroStatus('ジャイロ有効。動かない/向きが違うときは「軸を自動設定」を押してください');
                     }
                     continue;
                 }
                 const rate = raw.map((r, i) => (r - gyro.off[i]) * GYRO_SCALE);
+                gyro.rate = rate;
+                if (gyro.wiz) { wizardSample(rate); continue; }
                 const yr = rate[gyro.yawAx] * (gyro.invX ? -1 : 1);
                 const pr = rate[gyro.pitchAx] * (gyro.invY ? -1 : 1);
-                if (Math.abs(yr) > 0.01) gyro.acc[0] += yr * 0.005 * gyro.sens;   // 1サンプル = 5ms
-                if (Math.abs(pr) > 0.01) gyro.acc[1] += pr * 0.005 * gyro.sens;
+                if (Math.abs(yr) > 0.02) gyro.acc[0] += yr * 0.005 * gyro.sens;   // 1サンプル = 5ms
+                if (Math.abs(pr) > 0.02) gyro.acc[1] += pr * 0.005 * gyro.sens;
             }
         }
         async function connectGyro() {
             if (!('hid' in navigator)) { setGyroStatus('このブラウザはWebHID非対応です（PCのChrome / Edgeを、https または localhost で開いてください）'); return; }
+            if (!window.isSecureContext) { setGyroStatus('WebHIDは https または localhost のページでのみ使えます'); return; }
             try {
                 const devs = await navigator.hid.requestDevice({
                     filters: [{ vendorId: 0x057e, productId: 0x2006 }, { vendorId: 0x057e, productId: 0x2007 }, { vendorId: 0x057e, productId: 0x2009 }],
@@ -2986,19 +3077,28 @@
                 const d = devs[0];
                 if (!d.opened) await d.open();
                 gyro.dev = d;
+                gyro.reports = 0;
                 let pn = 0;
                 const send = (sub, args) => d.sendReport(0x01, new Uint8Array([(pn++) & 0x0f, 0x00, 0x01, 0x40, 0x40, 0x00, 0x01, 0x40, 0x40, sub, ...args]));
                 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
                 d.addEventListener('inputreport', onHidReport);
-                await send(0x03, [0x30]); await sleep(120);   // 標準フル入力モード
-                await send(0x40, [0x01]); await sleep(120);   // IMU を有効化
+                setGyroStatus(`接続: ${d.productName || 'コントローラー'}。ジャイロを有効化しています…`);
+                for (let i = 0; i < 2; i++) {
+                    await send(0x03, [0x30]); await sleep(150);   // 標準フル入力モード
+                    await send(0x40, [0x01]); await sleep(150);   // IMU（ジャイロ）を有効化
+                }
                 startGyroCalibration();
+                setTimeout(() => {
+                    if (gyro.dev === d && gyro.reports === 0) setGyroStatus('ジャイロのデータが届きません。Joy-Con/ProコンをBluetoothでいったん切断→再接続して、もう一度「ジャイロ接続」を押してください');
+                }, 3500);
             } catch (err) {
                 setGyroStatus('接続に失敗: ' + (err && err.message ? err.message : err));
             }
         }
         $('gyroBtn').addEventListener('click', connectGyro);
+        $('gyroWiz').addEventListener('click', startGyroWizard);
         $('gyroCal').addEventListener('click', () => { if (gyro.dev) startGyroCalibration(); else setGyroStatus('先にジャイロを接続してください'); });
+        if ('hid' in navigator) navigator.hid.addEventListener('disconnect', (e) => { if (gyro.dev === e.device) { gyro.dev = null; setGyroStatus('ジャイロが切断されました'); } });
 
         // ------------------------------------------------------------
         // ボタン類
@@ -3119,11 +3219,60 @@
             }
         }
 
+        let monT = 0;
+        function updateGyroMonitor(dt) {
+            monT -= dt;
+            if (monT > 0) return;
+            monT = 0.15;
+            $('gyroMon').textContent = gyro.dev
+                ? `ジャイロ入力: 受信${gyro.reports}回 / X ${gyro.rate[0].toFixed(2)}  Y ${gyro.rate[1].toFixed(2)}  Z ${gyro.rate[2].toFixed(2)} rad/s`
+                : 'ジャイロ入力: ---（未接続）';
+        }
+
+        // 武器の射程（レティクルを赤くする判定用）
+        function weaponRange(a) {
+            const S = a.spec;
+            switch (S.kind) {
+                case 'auto': case 'dualies': case 'splatling': return S.speed * (S.straight + 0.2);
+                case 'blaster': return S.speed * S.fuse + 1.5;
+                case 'slosher': return 11;
+                case 'charger': return lerp(S.rangeMin, S.rangeMax, Math.max(a.charge, 0.4));
+                case 'roller': return S.fs[1] * 0.5;
+            }
+            return 8;
+        }
+        function updateReticle() {
+            const el = $('cross');
+            let red = false;
+            if (player.alive && !player.squid && !player.dropping && !player.sj && (state === 'playing' || state === 'lobby')) {
+                const range = player.spType === 'ultra' ? 30 : weaponRange(player);
+                const fwd = V3(0, 0, -1).applyQuaternion(camera.quaternion);
+                const origin = camera.position;
+                const m = player.muzzle();
+                for (const e of actors) {
+                    if (!e.alive || e.team === player.team || e.sj || e.dropping) continue;
+                    if (e.squid && e.groundTeam === e.team) continue;
+                    const c = V3(e.pos.x, e.pos.y + (e.squid ? 0.2 : 0.55), e.pos.z);
+                    const toE = c.clone().sub(origin);
+                    const t = toE.dot(fwd);
+                    if (t <= 0) continue;
+                    if (toE.addScaledVector(fwd, -t).length() > 0.8) continue;
+                    const dist = c.distanceTo(m);
+                    if (dist > range) continue;
+                    if (cast(m, c.clone().sub(m).normalize(), Math.max(0.1, dist - 0.3))) continue;
+                    red = true;
+                    break;
+                }
+            }
+            el.classList.toggle('inrange', red);
+        }
+
         let lastWeaponHud = '';
         function updateHud() {
             const lobby = state === 'lobby';
             $('topbar').style.display = lobby ? 'none' : '';
             $('lobbyHud').style.display = lobby && !menuOpen ? 'block' : 'none';
+            if (!IS_TOUCH) $('lobbyKeys').textContent = usingPad() ? '＋ボタン: メニュー（ブキ・ステージ・バトル開始）' : 'Tab / Esc: メニュー（ブキ・ステージ・バトル開始）';
             const m = Math.max(0, Math.ceil(timeLeft));
             $('timer').textContent = `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`;
             $('hpfill').style.width = Math.max(0, player.hp) + '%';
@@ -3172,7 +3321,9 @@
             const dt = Math.min(0.033, rdt);
             last = now;
             pollPads();
-            // パッドでのメニュー操作
+            // パッドだけで: タイトル→ロビー、結果→ロビー、メニュー操作
+            if (state === 'title' && (padEdge('a') || padEdge('b') || padEdge('menu') || padEdge('fire'))) $('titleScreen').click();
+            if (state === 'results' && $('againBtn').style.display !== 'none' && (padEdge('a') || padEdge('menu'))) $('againBtn').click();
             if (state === 'lobby') {
                 if (padEdge('menu')) { if (menuOpen) closeMenu(); else openMenu(); }
                 if (menuOpen) {
@@ -3180,12 +3331,14 @@
                     if (padEdge('dr')) cycleWeapon(1);
                     if (padEdge('du')) cycleStage(-1);
                     if (padEdge('dd')) cycleStage(1);
+                    if (padEdge('sj')) { for (const sf of surfaces) drawBase(sf); }
                     if (padEdge('a')) startMatch();
                     else if (padEdge('b')) closeMenu();
                 }
             }
             for (const k of Object.keys(padPrev)) padPrev[k] = pad[k];
 
+            updateGyroMonitor(rdt);
             if (paused || state === 'title' || (state === 'lobby' && menuOpen)) {
                 if (state === 'title') { updateCamera(dt); }
                 renderer.render(scene, camera);
@@ -3227,6 +3380,7 @@
             updateCamera(dt);
             if (player.alive) inp.aim = aimPoint();
             player.pitch = pitch;
+            updateReticle();
 
             if (state === 'lobby') {
                 player.step(dt, inp);
@@ -3276,7 +3430,7 @@
 
         // テスト用フック
         window.__splat = {
-            player, bots, dummies, actors, surfaces, pct, keys, mouse, WEAPONS, WEAPON_IDS, STAGES, bullets, bombs, domes, pad, gyro,
+            player, bots, dummies, actors, surfaces, pct, keys, mouse, WEAPONS, WEAPON_IDS, STAGES, bullets, bombs, domes, pad, gyro, onHidReport, startGyroWizard, startGyroCalibration, scene, allActors,
             setView(y, p) { yaw = y; pitch = p; },
             get state() { return state; },
             get menuOpen() { return menuOpen; },
