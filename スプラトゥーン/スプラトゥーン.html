@@ -437,6 +437,25 @@
             overflow: hidden;
         }
 
+        #armorbar {
+            left: 50%;
+            bottom: 40px;
+            transform: translateX(-50%);
+            width: min(260px, 40vw);
+            height: 10px;
+            border-radius: 5px;
+            background: rgba(0, 0, 0, 0.55);
+            border: 2px solid #ffe36b;
+            overflow: hidden;
+            display: none;
+        }
+
+        #armorfill {
+            height: 100%;
+            width: 100%;
+            background: #ffe36b;
+        }
+
         #hpfill {
             height: 100%;
             width: 100%;
@@ -526,6 +545,7 @@
             top: 10px;
             font-size: 0.9rem;
             line-height: 1.6;
+            max-width: 26vw;
         }
 
         #hurt {
@@ -613,11 +633,6 @@
     <div class="hud" id="hurt"></div>
     <div class="hud" id="topbar">
         <div id="timer">3:00</div>
-        <div id="terr">
-            <div id="terrA"></div>
-            <div id="terrB"></div>
-        </div>
-        <div id="pct"><span id="pctA">0.0%</span><span id="pctB">0.0%</span></div>
     </div>
     <canvas class="hud" id="minimap" width="150" height="150"></canvas>
     <div class="hud" id="feed"></div>
@@ -626,6 +641,9 @@
     <div class="hud" id="count"></div>
     <div class="hud" id="msg"></div>
     <div class="hud" id="killmsg"></div>
+    <div class="hud" id="armorbar">
+        <div id="armorfill"></div>
+    </div>
     <div class="hud" id="hpbar">
         <div id="hpfill"></div>
     </div>
@@ -731,6 +749,8 @@
         const MATCH_TIME = 180;                // スプラトゥーン3のナワバリバトルは3分
         const KILLCAM_T = 2.2;                 // やられ演出（キラーカメラ）
         const RESPAWN_T = 5.0;                 // やられてから復活まで
+const ARMOR_T = 5;                     // インクアーマーの持続時間（秒）
+const ARMOR_HP = 60;                   // アーマーが肩代わりできるダメージ
         const GRAVITY = 32;
         const R = 0.32;
         const H_STAND = 1.1;
@@ -1474,7 +1494,13 @@
             swim.visible = false;
             root.add(swim);
 
-            return { root, stand, swim, legs, tail, head, tankFill, hand, armPivot, blobMat, col };
+            const armorMesh = new THREE.Mesh(new THREE.SphereGeometry(0.7, 20, 14),
+                new THREE.MeshBasicMaterial({ color: TEAM_HEX[team], transparent: true, opacity: 0.3, depthWrite: false }));
+            armorMesh.position.y = 0.55;
+            armorMesh.visible = false;
+            root.add(armorMesh);
+
+            return { root, stand, swim, legs, tail, head, tankFill, hand, armPivot, blobMat, col, armorMesh };
         }
 
         // ------------------------------------------------------------
@@ -1506,6 +1532,7 @@
             resetState() {
                 this.hp = 100; this.ink = 100; this.alive = true; this.respawnT = 0; this.deadT = 0; this.invuln = 1.2;
                 this.spawnShield = false;
+                this.armor = 0; this.armorT = 0; this.dropping = false; this.waitDrop = false;
                 this.yaw = this.team === 0 ? 0 : Math.PI;
                 this.onGround = false; this.squid = false; this.cool = 0; this.hold = 0;
                 this.rolling = false; this.rollT = 0; this.rollHitT = 0; this.lastHurt = -99;
@@ -1536,7 +1563,7 @@
                 this.resetState();
                 this.gauge = g;
                 if (this.pendingWeapon) { this.setWeapon(this.pendingWeapon); this.pendingWeapon = null; }
-                this.invuln = 3; this.spawnShield = true;
+                this.startDrop();
                 if (this.isPlayer) onPlayerRespawn();
             }
             get h() { return this.squid ? H_SQUID : H_STAND; }
@@ -1557,6 +1584,24 @@
                 return d.normalize();
             }
 
+            // スポーン地点の上空から射出されて降ってくる（着地でインクアーマー）
+            startDrop() {
+                this.waitDrop = false;
+                this.dropping = true;
+                this.pos.y = 26;
+                this.vel.set(0, -14, 0);
+                this.invuln = 99;
+                this.onGround = false;
+            }
+
+            landDrop() {
+                this.dropping = false;
+                this.invuln = 0.2;
+                this.armor = ARMOR_HP; this.armorT = ARMOR_T;
+                burst(V3(this.pos.x, 0.3, this.pos.z), this.team, 18, 6, 0.09);
+                paintFloor(this.pos.x, this.pos.z, 1.5, this.team, this);
+            }
+
             startSuperJump(target) {
                 this.sj = { t: 0, from: this.pos.clone(), to: target.clone(), prep: 0.45, dur: 1.1 };
                 this.vel.set(0, 0, 0);
@@ -1567,6 +1612,7 @@
 
             step(dt, inp) {
                 this.t += dt;
+                if (this.waitDrop) { this.rig.root.visible = false; return; }
                 if (!this.alive) {
                     this.deadT += dt;
                     this.respawnT -= dt;
@@ -1574,6 +1620,7 @@
                     return;
                 }
                 this.invuln = Math.max(0, this.invuln - dt);
+                if (this.armorT > 0) { this.armorT -= dt; if (this.armorT <= 0) this.armor = 0; }
                 this.yaw = inp.yaw;
                 const { fwd, right } = this.vectors();
                 const p = this.pos, v = this.vel;
@@ -1610,7 +1657,7 @@
                 if (spEdge && this.spReady) this.activateSpecial();
 
                 const ultra = this.spType === 'ultra';
-                this.squid = !!inp.swim && !ultra && this.spType !== 'slam' && this.dodgeT <= 0;
+                this.squid = !!inp.swim && !ultra && this.spType !== 'slam' && this.dodgeT <= 0 && !this.dropping;
                 if (this.squid) { this.rolling = false; this.hold = 0; this.charge = 0; this.spraying = false; }
 
                 const moveDir = V3().addScaledVector(fwd, inp.mz).addScaledVector(right, inp.mx);
@@ -1677,8 +1724,8 @@
                         this.slamT += dt;
                         if (this.slamT < 0.5) v.y -= 10 * dt;
                         else v.y = Math.max(v.y - 90 * dt, -38);
-                    } else v.y -= GRAVITY * dt;
-                    if (inp.jump && this.onGround && this.spType !== 'slam') {
+                    } else v.y = Math.max(v.y - GRAVITY * dt, this.dropping ? -34 : -60);
+                    if (inp.jump && this.onGround && this.spType !== 'slam' && !this.dropping) {
                         v.y = enemyInk ? 6 : 11;
                         this.onGround = false;
                     }
@@ -1694,6 +1741,7 @@
                 p.x = clamp(p.x, -HALF + R, HALF - R);
                 p.z = clamp(p.z, -HALF + R, HALF - R);
 
+                if (this.dropping && this.onGround) this.landDrop();
                 // ウルトラチャクチ着地
                 if (this.spType === 'slam' && this.slamT > 0.5 && this.onGround) {
                     explode(V3(p.x, p.y + 0.3, p.z), this.team, this, { R: 6, rN: 3, dN: 180, dF: 90, paint: 5.2 });
@@ -1705,14 +1753,13 @@
                 else if (!this.squid && this.t - this.lastFire > 1.0) this.ink = Math.min(100, this.ink + 2.5 * dt);
                 if (this.t - this.lastHurt > 1.5) this.hp = Math.min(100, this.hp + 25 * dt);
                 // スポーンバリアは攻撃したら解除
-                if (this.spawnShield && (inp.fire || subEdge)) { this.invuln = 0; this.spawnShield = false; }
 
                 this.noInk = false;
                 this.cool -= dt;
                 this.rollHitT -= dt;
                 this.subCool -= dt;
                 if (this.spType === 'ultra') this.ultraFire(dt, inp);
-                else if (!this.squid && this.spType !== 'slam') {
+                else if (!this.squid && this.spType !== 'slam' && !this.dropping) {
                     if (subEdge && this.subCool <= 0) {
                         const sub = SUBS[S.sub];
                         if (this.ink >= sub.cost) {
@@ -2049,6 +2096,11 @@
                 r.tankFill.scale.y = Math.max(0.02, this.ink / 100);
                 r.tankFill.position.y = -0.17 * (1 - this.ink / 100);
                 if (this.invuln > 0) r.root.visible = r.root.visible && (Math.floor(this.t * 14) % 2 === 0);
+                const am = r.armorMesh;
+                am.visible = this.alive && this.armor > 0 && (this.armorT > 1 || Math.floor(this.t * 10) % 2 === 0);
+                am.scale.setScalar(this.squid ? 0.65 : 1);
+                am.position.y = this.squid ? 0.2 : 0.55;
+                am.material.opacity = 0.18 + 0.22 * (this.armor / ARMOR_HP) + 0.04 * Math.sin(this.t * 8);
                 if (this.sj) r.swim.rotation.x = this.sj.t > this.sj.prep ? -1.0 : 0;
                 else r.swim.rotation.x = this.climbing ? -1.2 : 0;
             }
@@ -2062,6 +2114,16 @@
                     d.hp -= dmg;
                     return;
                 }
+            }
+            if (a.armor > 0) {
+                a.armor -= dmg;
+                if (a.armor <= 0) { a.armor = 0; a.armorT = 0; burst(V3(a.pos.x, a.pos.y + 0.6, a.pos.z), a.team, 14, 5, 0.08); }
+                if (by && by.isPlayer) {
+                    const c = $('cross');
+                    c.classList.add('hit');
+                    setTimeout(() => c.classList.remove('hit'), 90);
+                }
+                return;
             }
             a.hp -= dmg;
             a.lastHurt = a.t;
@@ -2374,7 +2436,7 @@
         addBot(1, 'トラ');
         addBot(1, 'シロ');
 
-        let timeLeft = MATCH_TIME, countdown = 0, terrTimer = 0, miniTimer = 0;
+        let timeLeft = MATCH_TIME, countdown = 0, miniTimer = 0, dropStarted = false;
         const pct = [0, 0];
 
         const mask = new Uint8Array(floor.cw * floor.ch);
@@ -2399,10 +2461,6 @@
                 }
             }
             pct[0] = (c[0] / n) * 100; pct[1] = (c[1] / n) * 100;
-            $('pctA').textContent = pct[0].toFixed(1) + '%';
-            $('pctB').textContent = pct[1].toFixed(1) + '%';
-            const sum = pct[0] + pct[1];
-            $('terrA').style.width = (sum > 0 ? (pct[0] / sum) * 100 : 50) + '%';
         }
 
         function clearEffects() {
@@ -2439,6 +2497,7 @@
             });
             player.setWeapon(selectedWeapon);
             player.pendingWeapon = null;
+            dropStarted = false;
             actors.forEach((a, i) => {
                 const t = a.team;
                 const idx = actors.filter((o, j) => o.team === t && j < i).length;
@@ -2451,7 +2510,6 @@
             bots.forEach((b) => { b.yaw = b.a.yaw; b.pickTarget(); });
             yaw = 0; pitch = 0.15;
             timeLeft = MATCH_TIME;
-            measureTerritory();
             $('feed').innerHTML = '';
             $('respawn').style.display = 'none';
             $('killmsg').style.display = 'none';
@@ -2459,6 +2517,7 @@
 
         function startMatch() {
             resetMatch();
+            actors.forEach((a) => { a.waitDrop = true; });
             state = 'countdown';
             countdown = 3.99;
             $('startScreen').style.display = 'none';
@@ -2478,7 +2537,7 @@
             $('respawn').style.display = 'none';
             $('killmsg').style.display = 'none';
             yaw = player.team === 0 ? 0 : Math.PI; pitch = 0.15;
-            say('ふっかつ！　スポーンバリアで3秒まもられる');
+            say('上空から射出！ 着地するとインクアーマー（5秒）');
         }
 
         // --- 結果発表 ---
@@ -2657,6 +2716,9 @@
             $('timer').textContent = `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`;
             $('hpfill').style.width = Math.max(0, player.hp) + '%';
             $('hpfill').style.background = player.hp > 50 ? '#7dff6a' : player.hp > 25 ? '#ffd23a' : '#ff4a4a';
+            const ab = $('armorbar');
+            ab.style.display = player.armor > 0 && player.alive ? 'block' : 'none';
+            $('armorfill').style.width = clamp(player.armor / ARMOR_HP, 0, 1) * 100 + '%';
             $('inkfill').style.height = player.ink + '%';
             $('inkfill').style.background = player.ink < 20 ? '#ff4a4a' : TEAM_CSS[0];
             const S = player.spec;
@@ -2675,7 +2737,7 @@
                 const c = Math.round(player.charge * 360);
                 ch.style.background = `conic-gradient(${player.charge >= 1 ? '#ffe36b' : '#fff'} ${c}deg, rgba(255,255,255,0.15) 0deg)`;
             } else ch.style.display = 'none';
-            $('msg').textContent = !player.alive ? '' : player.sj ? 'スーパージャンプ！'
+            $('msg').textContent = !player.alive ? '' : player.dropping ? 'スポーン射出！' : player.sj ? 'スーパージャンプ！'
                 : player.noInk ? 'インクがない！ じぶんのインクにもぐってほじゅう' : '';
             if (!player.alive && state === 'playing') {
                 const show = player.deadT > KILLCAM_T;
@@ -2700,6 +2762,7 @@
 
             if (state === 'countdown') {
                 countdown -= dt;
+                if (!dropStarted && countdown < 2.4) { dropStarted = true; actors.forEach((a) => a.startDrop()); }
                 $('count').textContent = countdown > 1 ? String(Math.floor(countdown)) : countdown > 0 ? 'スタート！' : '';
                 if (countdown <= 0.0) { state = 'playing'; $('count').textContent = ''; }
             }
@@ -2722,10 +2785,10 @@
             if (player.alive) inp.aim = aimPoint();
             player.pitch = pitch;
             if (state === 'playing' || state === 'countdown') {
-                player.step(active ? dt : 0.0001, inp);
+                player.step(dt, inp);
                 for (const b of bots) {
                     if (active) b.update(dt);
-                    else b.idle(0.0001);
+                    else b.idle(dt);
                 }
                 if (active) { updateBullets(dt); updateBombs(dt); }
             } else if (state === 'finish' || state === 'results') {
@@ -2734,8 +2797,6 @@
 
             if (active) {
                 timeLeft -= dt;
-                terrTimer -= dt;
-                if (terrTimer <= 0) { terrTimer = 1; measureTerritory(); }
                 if (timeLeft <= 0) { timeLeft = 0; endMatch(); }
             }
             miniTimer -= dt;
