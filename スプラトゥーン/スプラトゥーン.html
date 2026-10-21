@@ -61,6 +61,13 @@
             color: var(--b);
         }
 
+        .overlay h3 {
+            margin: 10px 0 2px;
+            font-size: 0.95rem;
+            color: #ffe9a8;
+            letter-spacing: 0.1em;
+        }
+
         .overlay p {
             font-size: 0.95rem;
             line-height: 1.7;
@@ -68,9 +75,9 @@
         }
 
         .btn {
-            margin-top: 14px;
-            padding: 12px 34px;
-            font-size: 1.25rem;
+            margin: 12px 6px 0;
+            padding: 12px 30px;
+            font-size: 1.2rem;
             font-weight: bold;
             color: #111;
             background: #ffe36b;
@@ -80,10 +87,21 @@
             font-family: inherit;
         }
 
-        .btn:hover {
-            background: #fff3a8;
+        .btn.sub {
+            background: #cfd6e6;
+            font-size: 1rem;
+            padding: 8px 18px;
         }
 
+        .btn:hover {
+            filter: brightness(1.12);
+        }
+
+        #titleScreen {
+            cursor: pointer;
+        }
+
+        #menuScreen,
         #pauseScreen,
         #endScreen,
         #loadError,
@@ -100,34 +118,38 @@
             z-index: 30;
         }
 
-        /* ブキ選択 */
+        /* ブキ・ステージ選択 */
         .wgrid {
             display: grid;
+            grid-template-columns: repeat(5, minmax(0, 1fr));
+            gap: 7px;
+            width: min(980px, 96vw);
+            margin: 6px 0;
+        }
+
+        .wgrid.stages {
             grid-template-columns: repeat(4, minmax(0, 1fr));
-            gap: 8px;
-            width: min(900px, 96vw);
-            margin: 8px 0;
         }
 
         .wcard {
             background: rgba(255, 255, 255, 0.1);
             border: 2px solid rgba(255, 255, 255, 0.25);
             border-radius: 10px;
-            padding: 6px 8px;
+            padding: 5px 8px;
             cursor: pointer;
             text-align: left;
-            font-size: 0.78rem;
-            line-height: 1.45;
+            font-size: 0.74rem;
+            line-height: 1.4;
         }
 
         .wcard b {
             display: block;
-            font-size: 0.95rem;
+            font-size: 0.92rem;
         }
 
         .wcard .tag {
             display: inline-block;
-            font-size: 0.68rem;
+            font-size: 0.66rem;
             padding: 0 6px;
             border-radius: 8px;
             background: rgba(255, 255, 255, 0.2);
@@ -140,26 +162,51 @@
             box-shadow: 0 0 12px rgba(255, 122, 26, 0.7);
         }
 
-        #wdesc {
-            min-height: 2.6em;
-            font-size: 0.9rem;
+        .wcard.stg.sel {
+            border-color: var(--b);
+            background: rgba(25, 224, 176, 0.24);
+            box-shadow: 0 0 12px rgba(25, 224, 176, 0.7);
+        }
+
+        .desc {
+            min-height: 2.4em;
+            font-size: 0.88rem;
             color: #ffe9a8;
         }
 
         .small {
-            font-size: 0.8rem !important;
+            font-size: 0.78rem !important;
             opacity: 0.85;
+        }
+
+        #padBox {
+            font-size: 0.82rem;
+            line-height: 1.8;
+            width: min(900px, 96vw);
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 10px;
+            padding: 6px 10px;
+        }
+
+        #padBox label {
+            margin: 0 8px;
+            white-space: nowrap;
+        }
+
+        #padBox select,
+        #padBox input[type=range] {
+            vertical-align: middle;
         }
 
         /* リスポーン */
         #respawn {
-            background: rgba(10, 14, 30, 0.72);
+            background: rgba(10, 14, 30, 0.55);
             z-index: 15;
         }
 
         #respawn h2 {
             margin: 0;
-            font-size: 1.7rem;
+            font-size: 2rem;
         }
 
         #rsBar {
@@ -334,41 +381,27 @@
             top: 10px;
             left: 50%;
             transform: translateX(-50%);
-            width: min(520px, 62vw);
             text-align: center;
         }
 
         #timer {
-            font-size: 1.5rem;
+            font-size: 1.6rem;
             font-weight: bold;
         }
 
-        #terr {
-            display: flex;
-            height: 18px;
-            border-radius: 9px;
-            overflow: hidden;
-            background: rgba(0, 0, 0, 0.5);
-            border: 2px solid rgba(255, 255, 255, 0.85);
-        }
-
-        #terrA {
-            background: var(--a);
-            width: 50%;
-            transition: width 0.4s;
-        }
-
-        #terrB {
-            background: var(--b);
-            flex: 1;
-        }
-
-        #pct {
-            display: flex;
-            justify-content: space-between;
+        #lobbyHud {
+            left: 50%;
+            top: 12px;
+            transform: translateX(-50%);
+            text-align: center;
             font-size: 0.95rem;
-            font-weight: bold;
-            margin-top: 2px;
+            line-height: 1.6;
+            display: none;
+        }
+
+        #lobbyHud b {
+            font-size: 1.2rem;
+            color: #ffe36b;
         }
 
         #minimap {
@@ -634,6 +667,11 @@
     <div class="hud" id="topbar">
         <div id="timer">3:00</div>
     </div>
+    <div class="hud" id="lobbyHud">
+        <b>ロビー（れんしゅう）</b><br>
+        まとをねらって、ブキ・サブ・スペシャル・イカロールを試そう<br>
+        <span id="lobbyKeys">Tab / Esc: メニュー（ブキ・ステージ・バトル開始）</span>
+    </div>
     <canvas class="hud" id="minimap" width="150" height="150"></canvas>
     <div class="hud" id="feed"></div>
     <div class="hud" id="cross"></div>
@@ -670,17 +708,56 @@
         <div class="tbtn" id="bSp" style="right:200px;bottom:140px;width:60px;height:60px;">SP</div>
         <div class="tbtn" id="bRoll" style="right:200px;bottom:60px;width:56px;height:56px;">ロール</div>
         <div class="tbtn" id="bSj" style="right:24px;bottom:260px;width:56px;height:56px;">ジャンプ<br>味方</div>
+        <div class="tbtn" id="bMenu" style="left:24px;bottom:210px;width:48px;height:48px;">メニュー</div>
     </div>
 
-    <div class="overlay" id="startScreen">
+    <div class="overlay" id="titleScreen">
         <h1><span>ねこ</span><span>インク</span></h1>
-        <p>ナワバリバトル 3対3 ／ 3分間　ブキを選んで、インクでナワバリをひろげよう！</p>
-        <div class="wgrid" id="menuGrid"></div>
-        <div id="wdesc"></div>
-        <button class="btn" id="startBtn">バトルスタート</button>
+        <p>ナワバリバトル 3対3 ／ 3分間</p>
         <p class="small">
-            WASD: いどう　マウス: エイム　左クリック: うつ／ぬる　Shift・右クリック長押し: もぐる（自インクで高速・補給・かべのぼり）　Space: ジャンプ<br>
-            E: サブウェポン　Q: スペシャル　C: ローリング（マニューバー）　V: 味方へスーパージャンプ　←→／ホイール: ブキ選択（やられた時もえらべる）
+            まずはロビーで、ブキを選んで練習できます。<br>
+            ゲームパッド（Joy-Con / Proコン）対応・ジャイロ対応（Chrome / Edge）
+        </p>
+        <p class="go" style="margin-top:18px;font-size:1.3rem;font-weight:bold">クリックでロビーへ</p>
+    </div>
+
+    <div class="overlay" id="menuScreen">
+        <h1 style="font-size:1.8rem"><span>ロビー</span><span>メニュー</span></h1>
+        <h3>ブキ（バトル中は変えられません）</h3>
+        <div class="wgrid" id="menuGrid"></div>
+        <div class="desc" id="wdesc"></div>
+        <h3>ステージ（バトル用）</h3>
+        <div class="wgrid stages" id="stageGrid"></div>
+        <div class="desc" id="sdesc"></div>
+        <h3>コントローラー / ジャイロ</h3>
+        <div id="padBox">
+            <div id="padInfo">コントローラー: 未検出（ボタンを押すと認識されます）</div>
+            <button class="btn sub" id="gyroBtn" style="margin:4px 6px">ジャイロ接続（WebHID）</button>
+            <button class="btn sub" id="gyroCal" style="margin:4px 6px">再キャリブレーション</button>
+            <span id="gyroStatus">未接続</span><br>
+            <label>感度 <input type="range" id="gyroSens" min="0.2" max="4" step="0.1" value="1"> <span id="gyroSensV">1.0</span></label>
+            <label><input type="checkbox" id="gyroInvX">左右反転</label>
+            <label><input type="checkbox" id="gyroInvY">上下反転</label>
+            <label>左右の軸 <select id="gyroYawAx">
+                    <option value="0">X</option>
+                    <option value="1">Y</option>
+                    <option value="2" selected>Z</option>
+                </select></label>
+            <label>上下の軸 <select id="gyroPitchAx">
+                    <option value="0" selected>X</option>
+                    <option value="1">Y</option>
+                    <option value="2">Z</option>
+                </select></label>
+        </div>
+        <div>
+            <button class="btn sub" id="resumeBtn">れんしゅうにもどる</button>
+            <button class="btn sub" id="clearBtn">インクをけす</button>
+            <button class="btn" id="startBtn">バトルスタート</button>
+        </div>
+        <p class="small">
+            WASD: いどう　マウス: エイム　左クリック: うつ　Shift・右クリック: もぐる　Space: ジャンプ　E: サブ　Q: スペシャル　C: ローリング／スライド　V: 味方へスーパージャンプ<br>
+            もぐり中にSpace: イカロール　イカのぼり中にSpace: イカノボリ（急上昇）　Tab: メニュー<br>
+            パッド: ZR うつ／ZL もぐる／B ジャンプ／R サブ／Rスティック押しこみ・L スペシャル／Y ローリング／X スーパージャンプ／+ メニュー（十字キーでブキ・ステージ選択、Aで開始）
         </p>
     </div>
     <div class="overlay" id="pauseScreen">
@@ -692,9 +769,7 @@
         <div id="rsBar">
             <div id="rsFill"></div>
         </div>
-        <p>つぎのブキをえらべます（←→／ホイール／タップ）</p>
-        <div class="wgrid" id="respGrid"></div>
-        <div id="wdesc2" class="small"></div>
+        <p class="small">ブキはバトル中は変えられません。つぎは上空から射出されます。</p>
     </div>
     <div class="overlay" id="gameset">
         <div>ゲームセット！</div>
@@ -709,7 +784,7 @@
             <div id="resPct"><span id="rA">0.0%</span><span id="rB">0.0%</span></div>
             <div id="resBanner"></div>
             <div id="resTable"></div>
-            <button class="btn" id="againBtn" style="display:none">もういちど（ブキをえらぶ）</button>
+            <button class="btn" id="againBtn" style="display:none">ロビーにもどる</button>
         </div>
     </div>
     <div class="overlay" id="loadError">
@@ -742,19 +817,19 @@
         // ------------------------------------------------------------
         // 定数
         // ------------------------------------------------------------
-        const HALF = 24;                       // アリーナの半幅
         const TEAM_HEX = [0xff7a1a, 0x19e0b0];
         const TEAM_CSS = ['#ff7a1a', '#19e0b0'];
         const TEAM_RGB = [[255, 122, 26], [25, 224, 176]];
         const MATCH_TIME = 180;                // スプラトゥーン3のナワバリバトルは3分
         const KILLCAM_T = 2.2;                 // やられ演出（キラーカメラ）
         const RESPAWN_T = 5.0;                 // やられてから復活まで
-const ARMOR_T = 5;                     // インクアーマーの持続時間（秒）
-const ARMOR_HP = 60;                   // アーマーが肩代わりできるダメージ
+        const ARMOR_T = 5;                     // インクアーマーの持続時間（秒）
+        const ARMOR_HP = 120;                  // アーマーが肩代わりできるダメージ
         const GRAVITY = 32;
         const R = 0.32;
         const H_STAND = 1.1;
         const H_SQUID = 0.4;
+        const WALL_H = 4.5;
         const IS_TOUCH = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
         if (IS_TOUCH) document.body.classList.add('touch');
 
@@ -844,11 +919,80 @@ const ARMOR_HP = 60;                   // アーマーが肩代わりできる�
             dualies: {
                 name: 'スプラマニューバー', type: 'マニューバー', kind: 'dualies', model: 'dualies',
                 dmg: 28, interval: 0.085, ink: 0.7, speed: 29, straight: 0.17, sg: 0.045, sa: 0.11, r: 0.85, size: 0.1, move: 0.95,
-                rollCost: 7, rollSpd: 13, rollT: 0.28, recT: 0.25,
-                sub: 'sprinkler', sp: 'ultra', spPts: 200, desc: '二丁拳銃。Cキーのローリングで素早く動き、直後は弾がまっすぐ飛ぶ。',
+                rollCost: 7, rollSpd: 13, rollT: 0.28, recT: 0.25, slide: false,
+                sub: 'sprinkler', sp: 'ultra', spPts: 200, desc: '二丁拳銃。ローリングで素早く動き、直後は弾がまっすぐ飛ぶ。',
+            },
+            tetra: {
+                name: 'クアッドホッパー', type: 'マニューバー', kind: 'dualies', model: 'dualies',
+                dmg: 30, interval: 0.09, ink: 0.75, speed: 29, straight: 0.17, sg: 0.045, sa: 0.12, r: 0.85, size: 0.1, move: 0.95,
+                rollCost: 8, rollSpd: 9, rollT: 0.5, recT: 0.2, slide: true,
+                sub: 'splash', sp: 'barrier', spPts: 200, desc: 'スライドしながら撃てるマニューバー。後ろにすべりながら敵と撃ち合える。',
             },
         };
         const WEAPON_IDS = Object.keys(WEAPONS);
+
+        // ------------------------------------------------------------
+        // ステージ定義  boxes: [中心x, 中心z, 幅, 奥行, 上面の高さ, 下面の高さ(省略=0)]
+        // ------------------------------------------------------------
+        const STAGES = {
+            park: {
+                name: 'ネコじゃらしパーク', desc: '広場に低い壁と柱。バランスのよい基本ステージ。',
+                hx: 24, hz: 24, sky: 0x9ad0f5, floor: '#5d636d', wall: '#6e737d',
+                boxes: [
+                    [0, 0, 8, 8, 1.2],
+                    [-10, -10, 6, 1, 1.6], [10, 10, 6, 1, 1.6], [10, -10, 1, 6, 1.6], [-10, 10, 1, 6, 1.6],
+                    [15, 6, 2, 2, 5], [-15, -6, 2, 2, 5], [15, -6, 2, 2, 5], [-15, 6, 2, 2, 5],
+                    [6, 17, 3, 3, 2], [-6, 17, 3, 3, 2], [6, -17, 3, 3, 2], [-6, -17, 3, 3, 2],
+                ],
+            },
+            warehouse: {
+                name: 'ハコネコ倉庫', desc: '横長で広い。コンテナの列と、高い柱をつなぐキャットウォークがある。',
+                hx: 34, hz: 24, sky: 0xe3b98a, floor: '#6a6560', wall: '#7d756d',
+                boxes: [
+                    [-12, 0, 10, 3, 2.4], [12, 0, 10, 3, 2.4],
+                    [0, 0, 6, 6, 1.2], [0, 0, 3, 3, 2.4],
+                    [-26, -10, 3, 3, 1.6], [-26, 10, 3, 3, 1.6], [26, -10, 3, 3, 1.6], [26, 10, 3, 3, 1.6],
+                    [-26, 0, 3, 5, 3.2], [26, 0, 3, 5, 3.2],
+                    [-8, -12, 2, 2, 5], [8, -12, 2, 2, 5], [-8, 12, 2, 2, 5], [8, 12, 2, 2, 5],
+                    [-12, 15, 8, 1, 1.6], [12, 15, 8, 1, 1.6], [-12, -15, 8, 1, 1.6], [12, -15, 8, 1, 1.6],
+                    [0, 12, 14, 1.6, 3.6, 3.2], [0, -12, 14, 1.6, 3.6, 3.2],
+                    [8, 0, 1.6, 22, 3.6, 3.2], [-8, 0, 1.6, 22, 3.6, 3.2],
+                    [-20, 0, 1, 8, 1.6], [20, 0, 1, 8, 1.6],
+                ],
+            },
+            tower: {
+                name: 'ふわふわタワー', desc: '中央に段々のタワー。高台と橋が多く、上下の戦いになる。',
+                hx: 28, hz: 28, sky: 0xb6a8ff, floor: '#5b5f78', wall: '#6d7191',
+                boxes: [
+                    [0, 0, 12, 12, 1.2], [0, 0, 8, 8, 2.4], [0, 0, 4, 4, 3.6],
+                    [20, 20, 4, 4, 6], [-20, 20, 4, 4, 6], [20, -20, 4, 4, 6], [-20, -20, 4, 4, 6],
+                    [12, 0, 1, 10, 1.6], [-12, 0, 1, 10, 1.6], [0, 12, 10, 1, 1.6], [0, -12, 10, 1, 1.6],
+                    [21, 0, 5, 5, 3], [-21, 0, 5, 5, 3], [0, 21, 5, 5, 3], [0, -21, 5, 5, 3],
+                    [14.5, 0, 8, 1.6, 3, 2.6], [-14.5, 0, 8, 1.6, 3, 2.6], [0, 14.5, 1.6, 8, 3, 2.6], [0, -14.5, 1.6, 8, 3, 2.6],
+                    [10, 10, 2, 2, 1.6], [-10, 10, 2, 2, 1.6], [10, -10, 2, 2, 1.6], [-10, -10, 2, 2, 1.6],
+                    [20, 10, 1, 8, 1.8], [-20, -10, 1, 8, 1.8], [10, -20, 8, 1, 1.8], [-10, 20, 8, 1, 1.8],
+                ],
+            },
+            maze: {
+                name: 'ネコハチめいろ', desc: '低い壁と高い壁がいりくんだ迷路。ジャンプでこえる・まわりこむの駆け引き。',
+                hx: 30, hz: 22, sky: 0x8fd6b2, floor: '#566360', wall: '#697874',
+                boxes: [
+                    [-18, -12, 12, 1, 3.2], [0, -12, 8, 1, 1.8], [18, -12, 12, 1, 3.2],
+                    [-22, -4, 6, 1, 1.8], [-8, -4, 14, 1, 3.2], [10, -4, 10, 1, 1.8], [24, -4, 6, 1, 3.2],
+                    [-24, 4, 6, 1, 3.2], [-10, 4, 10, 1, 1.8], [6, 4, 14, 1, 3.2], [22, 4, 10, 1, 1.8],
+                    [-18, 12, 12, 1, 1.8], [0, 12, 8, 1, 3.2], [18, 12, 12, 1, 1.8],
+                    [-8, -16, 1, 6, 1.8], [8, -8, 1, 6, 3.2], [-12, 0, 1, 6, 1.8], [14, 0, 1, 6, 1.8], [-4, 8, 1, 6, 3.2], [10, 16, 1, 6, 1.8],
+                    [0, 0, 3, 3, 4], [-22, 16, 2, 2, 4], [22, -16, 2, 2, 4], [-26, -8, 2, 2, 4], [26, 8, 2, 2, 4],
+                ],
+            },
+            lobby: {
+                name: 'ロビー', desc: '', hx: 18, hz: 18, sky: 0xbfe3ff, floor: '#6a707a', wall: '#7a808a',
+                boxes: [
+                    [0, -6, 8, 1, 3.4], [10, 6, 4, 4, 1.2], [-10, 6, 4, 4, 2.4], [-12, -8, 1, 8, 1.6], [12, -10, 3, 3, 4.5],
+                ],
+            },
+        };
+        const BATTLE_STAGES = ['park', 'warehouse', 'tower', 'maze'];
 
         // ------------------------------------------------------------
         // レンダラ・シーン
@@ -862,7 +1006,7 @@ const ARMOR_HP = 60;                   // アーマーが肩代わりできる�
 
         const scene = new THREE.Scene();
         scene.background = new THREE.Color(0x9ad0f5);
-        scene.fog = new THREE.Fog(0x9ad0f5, 70, 160);
+        scene.fog = new THREE.Fog(0x9ad0f5, 70, 170);
 
         const BASE_FOV = 65;
         const camera = new THREE.PerspectiveCamera(BASE_FOV, innerWidth / innerHeight, 0.1, 300);
@@ -873,7 +1017,7 @@ const ARMOR_HP = 60;                   // アーマーが肩代わりできる�
         sun.position.set(22, 45, 14);
         sun.castShadow = true;
         sun.shadow.mapSize.set(2048, 2048);
-        Object.assign(sun.shadow.camera, { left: -36, right: 36, top: 36, bottom: -36, near: 5, far: 120 });
+        Object.assign(sun.shadow.camera, { left: -36, right: 36, top: 36, bottom: -36, near: 5, far: 140 });
         sun.shadow.bias = -0.0006;
         sun.shadow.normalBias = 0.03;
         scene.add(sun);
@@ -895,13 +1039,18 @@ const ARMOR_HP = 60;                   // アーマーが肩代わりできる�
         // ------------------------------------------------------------
         // ぬれる面（Surface）: 1枚の板ごとに専用キャンバスを持つ
         // ------------------------------------------------------------
+        let HX = 24, HZ = 24;
+        let stage = STAGES.park;
+        let floor = null;
+        let mask = null;
         const surfaces = [];
         const surfaceMeshes = [];
         const solids = [];
+        const spawnPoints = [V3(0, 0, 20), V3(0, 0, -20)];
 
         function drawBase(s) {
             const { ctx, cw, ch, ppu, kind } = s;
-            ctx.fillStyle = kind === 'floor' ? '#5d636d' : '#6e737d';
+            ctx.fillStyle = kind === 'floor' ? stage.floor : stage.wall;
             ctx.fillRect(0, 0, cw, ch);
             ctx.strokeStyle = 'rgba(255,255,255,0.09)';
             ctx.lineWidth = 1;
@@ -948,30 +1097,57 @@ const ARMOR_HP = 60;                   // アーマーが肩代わりできる�
             return s;
         }
 
-        function addBox(cx, cz, w, d, h) {
-            solids.push({ x0: cx - w / 2, x1: cx + w / 2, y0: 0, y1: h, z0: cz - d / 2, z1: cz + d / 2 });
-            const ppu = 36;
-            addSurface('wall', w, h, ppu, cx, h / 2, cz + d / 2, 0, 0);
-            addSurface('wall', w, h, ppu, cx, h / 2, cz - d / 2, 0, Math.PI);
-            addSurface('wall', d, h, ppu, cx + w / 2, h / 2, cz, 0, Math.PI / 2);
-            addSurface('wall', d, h, ppu, cx - w / 2, h / 2, cz, 0, -Math.PI / 2);
-            addSurface('top', w, d, ppu, cx, h, cz, -Math.PI / 2, 0);
+        // top: 上面の高さ / y0: 下面の高さ（空中の足場は y0 > 0）
+        function addBox(cx, cz, w, d, top, y0 = 0) {
+            solids.push({ x0: cx - w / 2, x1: cx + w / 2, y0, y1: top, z0: cz - d / 2, z1: cz + d / 2 });
+            const ppu = 28;
+            const h = top - y0, cy = y0 + h / 2;
+            addSurface('wall', w, h, ppu, cx, cy, cz + d / 2, 0, 0);
+            addSurface('wall', w, h, ppu, cx, cy, cz - d / 2, 0, Math.PI);
+            addSurface('wall', d, h, ppu, cx + w / 2, cy, cz, 0, Math.PI / 2);
+            addSurface('wall', d, h, ppu, cx - w / 2, cy, cz, 0, -Math.PI / 2);
+            addSurface('top', w, d, ppu, cx, top, cz, -Math.PI / 2, 0);
+            if (y0 > 0) addSurface('top', w, d, ppu, cx, y0, cz, Math.PI / 2, 0);
         }
 
-        const floor = addSurface('floor', HALF * 2, HALF * 2, 20, 0, 0, 0, -Math.PI / 2, 0);
+        function clearStage() {
+            for (const s of surfaces) {
+                scene.remove(s.mesh);
+                s.mesh.geometry.dispose(); s.mesh.material.dispose(); s.tex.dispose();
+            }
+            surfaces.length = 0; surfaceMeshes.length = 0; solids.length = 0;
+        }
 
-        const WALL_H = 4;
-        addBox(0, -HALF - 0.5, HALF * 2 + 2, 1, WALL_H);
-        addBox(0, HALF + 0.5, HALF * 2 + 2, 1, WALL_H);
-        addBox(-HALF - 0.5, 0, 1, HALF * 2, WALL_H);
-        addBox(HALF + 0.5, 0, 1, HALF * 2, WALL_H);
-        addBox(0, 0, 8, 8, 1.2);
-        addBox(-10, -10, 6, 1, 1.6);
-        addBox(10, 10, 6, 1, 1.6);
-        addBox(10, -10, 1, 6, 1.6);
-        addBox(-10, 10, 1, 6, 1.6);
-        for (const [x, z] of [[15, 6], [-15, -6], [15, -6], [-15, 6]]) addBox(x, z, 2, 2, 5);
-        for (const [x, z] of [[6, 17], [-6, 17], [6, -17], [-6, -17]]) addBox(x, z, 3, 3, 2);
+        function loadStage(id) {
+            clearStage();
+            clearEffects();
+            stage = STAGES[id];
+            HX = stage.hx; HZ = stage.hz;
+            spawnPoints[0].set(0, 0, HZ - 4);
+            spawnPoints[1].set(0, 0, -(HZ - 4));
+            scene.background.set(stage.sky);
+            scene.fog.color.set(stage.sky);
+            const e = Math.max(HX, HZ) + 10;
+            Object.assign(sun.shadow.camera, { left: -e, right: e, top: e, bottom: -e });
+            sun.shadow.camera.updateProjectionMatrix();
+            const ppu = Math.min(20, 1100 / (2 * Math.max(HX, HZ)));
+            floor = addSurface('floor', HX * 2, HZ * 2, ppu, 0, 0, 0, -Math.PI / 2, 0);
+            addBox(0, -HZ - 0.5, HX * 2 + 2, 1, WALL_H);
+            addBox(0, HZ + 0.5, HX * 2 + 2, 1, WALL_H);
+            addBox(-HX - 0.5, 0, 1, HZ * 2, WALL_H);
+            addBox(HX + 0.5, 0, 1, HZ * 2, WALL_H);
+            for (const b of stage.boxes) addBox(...b);
+            // ナワバリ計測用: 床の上に立つ箱の下は数えない
+            mask = new Uint8Array(floor.cw * floor.ch).fill(1);
+            for (const b of solids) {
+                if (b.y0 > 0.01) continue;
+                const px0 = Math.max(0, Math.floor(((b.x0 + HX) / (HX * 2)) * floor.cw));
+                const px1 = Math.min(floor.cw, Math.ceil(((b.x1 + HX) / (HX * 2)) * floor.cw));
+                const py0 = Math.max(0, Math.floor(((b.z0 + HZ) / (HZ * 2)) * floor.ch));
+                const py1 = Math.min(floor.ch, Math.ceil(((b.z1 + HZ) / (HZ * 2)) * floor.ch));
+                for (let py = py0; py < py1; py++) for (let px = px0; px < px1; px++) mask[py * floor.cw + px] = 0;
+            }
+        }
 
         // ------------------------------------------------------------
         // ペイント処理
@@ -1039,7 +1215,7 @@ const ARMOR_HP = 60;                   // アーマーが肩代わりできる�
         }
 
         function paintFloor(x, z, r, team, by) {
-            paint(floor, (x + HALF) / (HALF * 2), (HALF - z) / (HALF * 2), r, team, by);
+            paint(floor, (x + HX) / (HX * 2), (HZ - z) / (HZ * 2), r, team, by);
         }
 
         function inkAtHit(hit) {
@@ -1332,6 +1508,21 @@ const ARMOR_HP = 60;                   // アーマーが肩代わりできる�
             domes.push({ pos: V3(pos.x, 0, pos.z), team, hp: 600, t: 8, R: 3.2, m });
         }
 
+        function clearEffects() {
+            for (const b of bullets) scene.remove(b.m);
+            bullets.length = 0;
+            for (const p of particles) scene.remove(p.m);
+            particles.length = 0;
+            for (const b of bombs) scene.remove(b.m);
+            bombs.length = 0;
+            for (const d of domes) scene.remove(d.m);
+            domes.length = 0;
+            for (const f of fxs) scene.remove(f.m);
+            fxs.length = 0;
+            for (const b of beams) scene.remove(b.m);
+            beams.length = 0;
+        }
+
         // ------------------------------------------------------------
         // ねこモデル
         // ------------------------------------------------------------
@@ -1492,7 +1683,11 @@ const ARMOR_HP = 60;                   // アーマーが肩代わりできる�
             swimTail.rotation.x = -1.2;
             swim.add(swimTail);
             swim.visible = false;
-            root.add(swim);
+            const swimPivot = new THREE.Group();   // イカロールの回転用
+            swimPivot.position.y = 0.2;
+            swim.position.y = -0.2;
+            swimPivot.add(swim);
+            root.add(swimPivot);
 
             const armorMesh = new THREE.Mesh(new THREE.SphereGeometry(0.7, 20, 14),
                 new THREE.MeshBasicMaterial({ color: TEAM_HEX[team], transparent: true, opacity: 0.3, depthWrite: false }));
@@ -1500,14 +1695,12 @@ const ARMOR_HP = 60;                   // アーマーが肩代わりできる�
             armorMesh.visible = false;
             root.add(armorMesh);
 
-            return { root, stand, swim, legs, tail, head, tankFill, hand, armPivot, blobMat, col, armorMesh };
+            return { root, stand, swim, swimPivot, legs, tail, head, tankFill, hand, armPivot, blobMat, col, armorMesh };
         }
 
         // ------------------------------------------------------------
-        // アクター（プレイヤー／ボット共通）
+        // アクター（プレイヤー／ボット／まと 共通）
         // ------------------------------------------------------------
-        const spawnPoints = [V3(0, 0, 20), V3(0, 0, -20)];
-
         function say(text) {
             const d = document.createElement('div');
             d.textContent = text;
@@ -1519,9 +1712,9 @@ const ARMOR_HP = 60;                   // アーマーが肩代わりできる�
             constructor(team, weapon, name, isPlayer = false) {
                 this.team = team; this.name = name; this.isPlayer = isPlayer;
                 this.pos = V3(); this.vel = V3();
+                this.home = null;                 // まと用（その場で復活）
                 this.rig = buildCat(team);
                 scene.add(this.rig.root);
-                this.pendingWeapon = null;
                 this.resetStats();
                 this.resetState();
                 this.setWeapon(weapon);
@@ -1531,7 +1724,6 @@ const ARMOR_HP = 60;                   // アーマーが肩代わりできる�
             }
             resetState() {
                 this.hp = 100; this.ink = 100; this.alive = true; this.respawnT = 0; this.deadT = 0; this.invuln = 1.2;
-                this.spawnShield = false;
                 this.armor = 0; this.armorT = 0; this.dropping = false; this.waitDrop = false;
                 this.yaw = this.team === 0 ? 0 : Math.PI;
                 this.onGround = false; this.squid = false; this.cool = 0; this.hold = 0;
@@ -1540,10 +1732,11 @@ const ARMOR_HP = 60;                   // アーマーが肩代わりできる�
                 this.t = 0; this.walk = 0; this.noInk = false;
                 this.charge = 0; this.spraying = false; this.fullSpray = false; this.sprayLeft = 0;
                 this.spType = null; this.spT = 0; this.slamT = 0;
-                this.subCool = 0; this.dodgeT = 0; this.recoverT = 0; this.accT = 0; this.dodgeDir = V3();
+                this.subCool = 0; this.dodgeT = 0; this.recoverT = 0; this.accT = 0; this.rollCd = 0; this.dodgeDir = V3();
                 this.windT = 0; this.side = 0; this.lastFire = -9;
                 this.sj = null; this.sjIdx = 0;
-                this.pSub = false; this.pSp = false; this.pRoll = false; this.pSj = false;
+                this.surgeT = 0; this.spinT = 0;
+                this.pSub = false; this.pSp = false; this.pRoll = false; this.pSj = false; this.pJump = false;
                 this.killer = null; this.pitch = 0;
                 this.vel.set(0, 0, 0);
                 this.rig.root.visible = true;
@@ -1557,12 +1750,18 @@ const ARMOR_HP = 60;                   // アーマーが肩代わりできる�
                 this.hold = 0; this.rolling = false; this.cool = 0.15; this.charge = 0; this.spraying = false;
             }
             respawn() {
+                const g = this.gauge;
+                if (this.home) {
+                    this.pos.copy(this.home);
+                    this.resetState();
+                    this.invuln = 0;
+                    this.gauge = g;
+                    return;
+                }
                 const sp = spawnPoints[this.team];
                 this.pos.set(sp.x + rand(-5, 5), 0, sp.z + rand(-2, 2));
-                const g = this.gauge;
                 this.resetState();
                 this.gauge = g;
-                if (this.pendingWeapon) { this.setWeapon(this.pendingWeapon); this.pendingWeapon = null; }
                 this.startDrop();
                 if (this.isPlayer) onPlayerRespawn();
             }
@@ -1606,7 +1805,6 @@ const ARMOR_HP = 60;                   // アーマーが肩代わりできる�
                 this.sj = { t: 0, from: this.pos.clone(), to: target.clone(), prep: 0.45, dur: 1.1 };
                 this.vel.set(0, 0, 0);
                 this.invuln = Math.max(this.invuln, 10);
-                this.spawnShield = false;
                 this.charge = 0; this.spraying = false; this.rolling = false;
             }
 
@@ -1640,6 +1838,7 @@ const ARMOR_HP = 60;                   // アーマーが肩代わりできる�
                 const subEdge = inp.sub && !this.pSub; this.pSub = !!inp.sub;
                 const rollEdge = inp.roll && !this.pRoll; this.pRoll = !!inp.roll;
                 const sjEdge = inp.sj && !this.pSj; this.pSj = !!inp.sj;
+                const jumpEdge = inp.jump && !this.pJump; this.pJump = !!inp.jump;
 
                 if (sjEdge && !this.spType) {
                     const allies = actors.filter((a) => a !== this && a.team === this.team && a.alive && !a.sj);
@@ -1664,16 +1863,17 @@ const ARMOR_HP = 60;                   // アーマーが肩代わりできる�
                 const mlen = moveDir.length();
                 if (mlen > 1) moveDir.multiplyScalar(1 / mlen);
 
-                // ローリング（マニューバー）
-                if (rollEdge && S.kind === 'dualies' && this.onGround && this.dodgeT <= 0 && this.recoverT <= 0 && this.ink >= S.rollCost) {
+                // ローリング／スライド（マニューバー）
+                this.rollCd = Math.max(0, this.rollCd - dt);
+                if (rollEdge && S.kind === 'dualies' && this.onGround && this.dodgeT <= 0 && this.recoverT <= 0 && this.rollCd <= 0 && this.ink >= S.rollCost) {
                     this.ink -= S.rollCost;
                     this.dodgeT = S.rollT;
-                    this.recoverT = S.rollT + S.recT;
+                    this.recoverT = S.slide ? 0 : S.rollT + S.recT;   // スライド中は撃てる
                     this.dodgeDir.copy(mlen > 0.1 ? moveDir.clone().normalize() : fwd);
                     this.lastFire = this.t;
                 }
 
-                // かべのぼり
+                // かべのぼり（イカのぼり）
                 let climbing = false;
                 if (this.squid && mlen > 0.2) {
                     const dir = moveDir.clone().normalize();
@@ -1683,6 +1883,14 @@ const ARMOR_HP = 60;                   // アーマーが肩代わりできる�
                         if (Math.abs(n.y) < 0.3 && inkAtHit(wh) === this.team) { climbing = true; this.wallN.copy(n); }
                     }
                 }
+                // イカノボリ: かべのぼり中にジャンプで急上昇
+                if (climbing && jumpEdge && this.ink >= 6 && this.surgeT <= 0) {
+                    this.ink -= 6;
+                    this.surgeT = 0.45;
+                    burst(V3(p.x, p.y + 0.3, p.z), this.team, 12, 4, 0.08);
+                }
+                this.surgeT = Math.max(0, this.surgeT - dt);
+                this.spinT = Math.max(0, this.spinT - dt);
 
                 // 速度
                 let spd = 5.4;
@@ -1700,6 +1908,7 @@ const ARMOR_HP = 60;                   // アーマーが肩代わりできる�
                     this.dodgeT -= dt;
                     v.x = this.dodgeDir.x * S.rollSpd;
                     v.z = this.dodgeDir.z * S.rollSpd;
+                    if (this.dodgeT <= 0) { this.accT = S.slide ? 0.5 : this.accT; this.rollCd = S.slide ? 0.25 : 0; }
                 } else {
                     const k = this.onGround ? (own && this.squid ? 14 : 10) : 3;
                     const a = Math.min(1, dt * k);
@@ -1712,12 +1921,12 @@ const ARMOR_HP = 60;                   // アーマーが肩代わりできる�
                 this.accT = Math.max(0, this.accT - dt);
 
                 if (climbing) {
-                    v.y = 6.5;
+                    v.y = this.surgeT > 0 ? 15 : 6.5;
                     v.x = -this.wallN.x * 2 + right.x * inp.mx * 2;
                     v.z = -this.wallN.z * 2 + right.z * inp.mx * 2;
                 } else {
                     if (this.wasClimbing && this.squid && mlen > 0.2 && !this.onGround && v.y > 0) {
-                        v.y = 9;
+                        v.y = this.surgeT > 0 ? 12 : 9;
                         v.x = -this.wallN.x * 4.5; v.z = -this.wallN.z * 4.5;
                     }
                     if (this.spType === 'slam') {
@@ -1725,9 +1934,19 @@ const ARMOR_HP = 60;                   // アーマーが肩代わりできる�
                         if (this.slamT < 0.5) v.y -= 10 * dt;
                         else v.y = Math.max(v.y - 90 * dt, -38);
                     } else v.y = Math.max(v.y - GRAVITY * dt, this.dropping ? -34 : -60);
-                    if (inp.jump && this.onGround && this.spType !== 'slam' && !this.dropping) {
-                        v.y = enemyInk ? 6 : 11;
-                        this.onGround = false;
+                    if (this.spType !== 'slam' && !this.dropping && this.onGround) {
+                        if (this.squid) {
+                            // イカロール: もぐった状態でジャンプすると、回転しながら前方へ跳ぶ
+                            if (jumpEdge && !enemyInk) {
+                                const hv = mlen > 0.1 ? moveDir.clone().normalize() : fwd;
+                                v.y = 8; v.x = hv.x * 10; v.z = hv.z * 10;
+                                this.spinT = 0.55;
+                                this.onGround = false;
+                            }
+                        } else if (inp.jump) {
+                            v.y = enemyInk ? 6 : 11;
+                            this.onGround = false;
+                        }
                     }
                 }
                 this.wasClimbing = climbing;
@@ -1738,8 +1957,8 @@ const ARMOR_HP = 60;                   // アーマーが肩代わりできる�
                 p.z += v.z * dt; this.collide(2);
                 p.y += v.y * dt; this.onGround = false; this.collide(1);
                 if (p.y <= 0) { p.y = 0; if (v.y < 0) v.y = 0; this.onGround = true; }
-                p.x = clamp(p.x, -HALF + R, HALF - R);
-                p.z = clamp(p.z, -HALF + R, HALF - R);
+                p.x = clamp(p.x, -HX + R, HX - R);
+                p.z = clamp(p.z, -HZ + R, HZ - R);
 
                 if (this.dropping && this.onGround) this.landDrop();
                 // ウルトラチャクチ着地
@@ -1752,7 +1971,6 @@ const ARMOR_HP = 60;                   // アーマーが肩代わりできる�
                 if (this.squid && (own || climbing)) this.ink = Math.min(100, this.ink + 40 * dt);
                 else if (!this.squid && this.t - this.lastFire > 1.0) this.ink = Math.min(100, this.ink + 2.5 * dt);
                 if (this.t - this.lastHurt > 1.5) this.hp = Math.min(100, this.hp + 25 * dt);
-                // スポーンバリアは攻撃したら解除
 
                 this.noInk = false;
                 this.cool -= dt;
@@ -1781,7 +1999,7 @@ const ARMOR_HP = 60;                   // アーマーが肩代わりできる�
                 else if (sp === 'ultra') { this.spType = 'ultra'; this.spT = 6; this.cool = 0.3; this.charge = 0; this.spraying = false; }
                 else if (sp === 'slam') {
                     this.spType = 'slam'; this.slamT = 0; this.vel.y = 15; this.onGround = false;
-                    this.invuln = Math.max(this.invuln, 4); this.spawnShield = false;
+                    this.invuln = Math.max(this.invuln, 4);
                 }
             }
 
@@ -1914,7 +2132,6 @@ const ARMOR_HP = 60;                   // アーマーが肩代わりできる�
                 const S = this.spec;
                 if (inp.fire) {
                     this.charge = Math.min(1, this.charge + dt / S.chargeT);
-                    if (this.spawnShield) { this.invuln = 0; this.spawnShield = false; }
                 } else if (this.charge > 0) {
                     if (this.charge >= S.minC && this.cool <= 0) {
                         const cost = lerp(S.inkMin, S.inkMax, this.charge);
@@ -1961,7 +2178,6 @@ const ARMOR_HP = 60;                   // アーマーが肩代わりできる�
                 if (!this.spraying) {
                     if (inp.fire) {
                         this.charge = Math.min(1, this.charge + dt / S.chargeT);
-                        if (this.spawnShield) { this.invuln = 0; this.spawnShield = false; }
                         if (this.charge >= 1) { this.spraying = true; this.fullSpray = true; this.sprayLeft = S.sprayT; }
                     } else if (this.charge >= 0.3) {
                         this.spraying = true; this.fullSpray = false; this.sprayLeft = S.sprayT * this.charge;
@@ -1998,7 +2214,6 @@ const ARMOR_HP = 60;                   // アーマーが肩代わりできる�
                             this.lastFire = this.t;
                             this.rollT -= dt;
                             this.ink = Math.max(0, this.ink - S.rollCost * dt);
-                            if (this.spawnShield) { this.invuln = 0; this.spawnShield = false; }
                             if (this.rollT <= 0) { this.rollT = 0.05; this.rollPaint(fwd, right); }
                         } else { this.rolling = false; if (this.ink <= 0) this.noInk = true; }
                     }
@@ -2016,7 +2231,6 @@ const ARMOR_HP = 60;                   // アーマーが肩代わりできる�
                 const S = this.spec;
                 if (this.ink < S.fcost) { this.noInk = true; return; }
                 this.ink -= S.fcost; this.cool = S.fcool; this.lastFire = this.t;
-                if (this.spawnShield) { this.invuln = 0; this.spawnShield = false; }
                 const o = V3(this.pos.x, this.pos.y + 0.8, this.pos.z).addScaledVector(fwd, 0.6);
                 const n = S.flingN;
                 for (let i = 0; i < n; i++) {
@@ -2062,8 +2276,8 @@ const ARMOR_HP = 60;                   // アーマーが肩代わりできる�
                     this.pos.lerpVectors(sj.from, sj.to, k);
                     this.pos.y = (sj.to.y - sj.from.y) * k + 18 * 4 * k * (1 - k);
                     if (k >= 1) {
-                        this.pos.set(sj.to.x, 0, sj.to.z);
-                        burst(V3(this.pos.x, 0.3, this.pos.z), this.team, 18, 6, 0.09);
+                        this.pos.set(sj.to.x, sj.to.y, sj.to.z);
+                        burst(V3(this.pos.x, this.pos.y + 0.3, this.pos.z), this.team, 18, 6, 0.09);
                         paintFloor(this.pos.x, this.pos.z, 1.6, this.team, this);
                         this.invuln = 0.8;
                         this.sj = null;
@@ -2080,29 +2294,33 @@ const ARMOR_HP = 60;                   // アーマーが肩代わりできる�
                 const sp = Math.hypot(this.vel.x, this.vel.z);
                 this.walk += dt * Math.min(sp, 8) * 2.2;
                 const dodging = this.dodgeT > 0;
+                const sliding = dodging && this.spec.slide;
                 r.stand.visible = !this.squid;
                 r.swim.visible = this.squid;
                 const hidden = this.squid && own && !this.isPlayer && !this.sj;
                 r.root.visible = this.alive && !hidden;
                 r.blobMat.opacity = this.isPlayer ? 0.6 : 0.9;
                 const sw = Math.sin(this.walk);
-                r.legs[0].rotation.x = this.onGround ? sw * 0.7 : 0.5;
-                r.legs[1].rotation.x = this.onGround ? -sw * 0.7 : -0.3;
-                r.stand.position.y = this.onGround ? Math.abs(sw) * 0.03 : 0;
+                r.legs[0].rotation.x = sliding ? 0.9 : this.onGround ? sw * 0.7 : 0.5;
+                r.legs[1].rotation.x = sliding ? 0.4 : this.onGround ? -sw * 0.7 : -0.3;
+                r.stand.position.y = this.onGround && !sliding ? Math.abs(sw) * 0.03 : 0;
                 r.tail.rotation.y = Math.sin(this.t * 4) * 0.35;
                 r.tail.rotation.x = this.onGround ? 0 : 0.5;
                 r.head.rotation.x = (this.pitch || 0) * 0.5;
-                r.stand.rotation.x = this.rolling ? 0.15 : dodging ? 1.0 : 0;
+                r.stand.rotation.x = this.rolling ? 0.15 : sliding ? -0.55 : dodging ? 1.0 : 0;
                 r.tankFill.scale.y = Math.max(0.02, this.ink / 100);
                 r.tankFill.position.y = -0.17 * (1 - this.ink / 100);
-                if (this.invuln > 0) r.root.visible = r.root.visible && (Math.floor(this.t * 14) % 2 === 0);
                 const am = r.armorMesh;
                 am.visible = this.alive && this.armor > 0 && (this.armorT > 1 || Math.floor(this.t * 10) % 2 === 0);
                 am.scale.setScalar(this.squid ? 0.65 : 1);
                 am.position.y = this.squid ? 0.2 : 0.55;
                 am.material.opacity = 0.18 + 0.22 * (this.armor / ARMOR_HP) + 0.04 * Math.sin(this.t * 8);
+                if (this.invuln > 0 && this.invuln < 50) r.root.visible = r.root.visible && (Math.floor(this.t * 14) % 2 === 0);
+                // もぐり姿の向き・イカロールの回転
+                r.swimPivot.visible = this.squid;
                 if (this.sj) r.swim.rotation.x = this.sj.t > this.sj.prep ? -1.0 : 0;
                 else r.swim.rotation.x = this.climbing ? -1.2 : 0;
+                r.swimPivot.rotation.x = this.spinT > 0 ? (1 - this.spinT / 0.55) * Math.PI * 2 : 0;
             }
         }
 
@@ -2138,7 +2356,7 @@ const ARMOR_HP = 60;                   // アーマーが肩代わりできる�
             }
             if (a.hp <= 0) {
                 a.alive = false;
-                a.respawnT = RESPAWN_T;
+                a.respawnT = a.home ? 2 : RESPAWN_T;
                 a.deadT = 0;
                 a.killer = by || null;
                 a.deaths++;
@@ -2149,7 +2367,7 @@ const ARMOR_HP = 60;                   // アーマーが肩代わりできる�
                 burst(V3(a.pos.x, a.pos.y + 0.5, a.pos.z), a.team, 30, 6, 0.1);
                 const g = cast(V3(a.pos.x, a.pos.y + 0.5, a.pos.z), DOWN, 2);
                 if (g) paintHit(g, 2.2, a.team);
-                if (by) say(`${by.name} が ${a.name} をやっつけた！`);
+                if (by && !a.home) say(`${by.name} が ${a.name} をやっつけた！`);
                 if (a.isPlayer) onPlayerDeath();
             }
         }
@@ -2169,9 +2387,9 @@ const ARMOR_HP = 60;                   // アーマーが肩代わりできる�
                 this.refill = false; this.subT = rand(3, 8);
             }
             pickTarget() {
-                for (let i = 0; i < 20; i++) {
-                    const x = rand(-HALF + 2, HALF - 2), z = rand(-HALF + 2, HALF - 2);
-                    if (!solids.some((b) => x > b.x0 - 0.8 && x < b.x1 + 0.8 && z > b.z0 - 0.8 && z < b.z1 + 0.8)) {
+                for (let i = 0; i < 30; i++) {
+                    const x = rand(-HX + 2, HX - 2), z = rand(-HZ + 2, HZ - 2);
+                    if (!solids.some((b) => b.y0 < 0.1 && x > b.x0 - 0.8 && x < b.x1 + 0.8 && z > b.z0 - 0.8 && z < b.z1 + 0.8)) {
                         this.target.set(x, 0, z);
                         return;
                     }
@@ -2293,141 +2511,20 @@ const ARMOR_HP = 60;                   // アーマーが肩代わりできる�
         }
 
         // ------------------------------------------------------------
-        // ブキ選択UI
+        // ゲーム状態
         // ------------------------------------------------------------
-        let selectedWeapon = 'shooter';
-        const grids = [$('menuGrid'), $('respGrid')];
-        function buildGrids() {
-            for (const grid of grids) {
-                grid.innerHTML = '';
-                for (const id of WEAPON_IDS) {
-                    const S = WEAPONS[id];
-                    const el = document.createElement('div');
-                    el.className = 'wcard';
-                    el.dataset.id = id;
-                    el.innerHTML = `<span class="tag">${S.type}</span><b>${S.name}</b>サブ: ${SUBS[S.sub].name}<br>SP: ${SPECIALS[S.sp].name}`;
-                    el.addEventListener('click', () => selectWeapon(id));
-                    grid.appendChild(el);
-                }
-            }
-        }
-        function selectWeapon(id) {
-            selectedWeapon = id;
-            for (const grid of grids) {
-                for (const el of grid.children) el.classList.toggle('sel', el.dataset.id === id);
-            }
-            const S = WEAPONS[id];
-            const txt = `【${S.name}】${S.desc}`;
-            $('wdesc').textContent = txt;
-            $('wdesc2').textContent = txt;
-            if (state === 'playing' && !player.alive) player.pendingWeapon = id;
-        }
-        function cycleWeapon(d) {
-            const i = WEAPON_IDS.indexOf(selectedWeapon);
-            selectWeapon(WEAPON_IDS[(i + d + WEAPON_IDS.length) % WEAPON_IDS.length]);
-        }
-        function selecting() {
-            return state === 'menu' || (state === 'playing' && !player.alive && player.deadT > KILLCAM_T);
-        }
-
-        // ------------------------------------------------------------
-        // 入力
-        // ------------------------------------------------------------
-        const keys = {};
-        const mouse = { l: false, r: false };
-        const touch = { fire: false, swim: false, jump: false, sub: false, sp: false, roll: false, sj: false, mx: 0, mz: 0 };
-        let yaw = 0, pitch = 0.15;
-        let state = 'menu';           // menu | countdown | playing | finish | results
+        let state = 'title';          // title | lobby | countdown | playing | finish | results
+        let menuOpen = false;
         let paused = false;
+        let selectedWeapon = 'shooter';
+        let selectedStage = 'park';
+        let yaw = 0, pitch = 0.15;
 
-        addEventListener('keydown', (e) => {
-            keys[e.code] = true;
-            if (e.code === 'Space') e.preventDefault();
-            if (selecting()) {
-                if (e.code === 'ArrowLeft' || e.code === 'KeyA') cycleWeapon(-1);
-                if (e.code === 'ArrowRight' || e.code === 'KeyD') cycleWeapon(1);
-                if (e.code === 'ArrowUp') cycleWeapon(-4);
-                if (e.code === 'ArrowDown') cycleWeapon(4);
-            }
-        });
-        addEventListener('keyup', (e) => { keys[e.code] = false; });
-        addEventListener('contextmenu', (e) => e.preventDefault());
-        addEventListener('wheel', (e) => { if (selecting()) cycleWeapon(e.deltaY > 0 ? 1 : -1); });
-        addEventListener('mousedown', (e) => {
-            if (document.pointerLockElement !== canvas) return;
-            if (e.button === 0) mouse.l = true;
-            if (e.button === 2) mouse.r = true;
-        });
-        addEventListener('mouseup', (e) => {
-            if (e.button === 0) mouse.l = false;
-            if (e.button === 2) mouse.r = false;
-        });
-        addEventListener('mousemove', (e) => {
-            if (document.pointerLockElement !== canvas) return;
-            yaw -= e.movementX * 0.0022;
-            pitch = clamp(pitch - e.movementY * 0.0022, -1.2, 1.2);
-        });
-
-        if (IS_TOUCH) {
-            const joy = $('joy'), knob = $('joyknob');
-            let joyId = null, lookId = null, lookX = 0, lookY = 0;
-            const setJoy = (t) => {
-                const r = joy.getBoundingClientRect();
-                const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-                let dx = (t.clientX - cx) / 55, dy = (t.clientY - cy) / 55;
-                const l = Math.hypot(dx, dy);
-                if (l > 1) { dx /= l; dy /= l; }
-                touch.mx = dx; touch.mz = -dy;
-                knob.style.transform = `translate(${dx * 40}px,${dy * 40}px)`;
-            };
-            joy.addEventListener('touchstart', (e) => { joyId = e.changedTouches[0].identifier; setJoy(e.changedTouches[0]); e.preventDefault(); }, { passive: false });
-            addEventListener('touchstart', (e) => {
-                for (const t of e.changedTouches) {
-                    if (t.target.closest && (t.target.closest('.tbtn') || t.target.closest('#joy') || t.target.closest('.overlay'))) continue;
-                    if (lookId === null) { lookId = t.identifier; lookX = t.clientX; lookY = t.clientY; }
-                }
-            }, { passive: true });
-            addEventListener('touchmove', (e) => {
-                for (const t of e.changedTouches) {
-                    if (t.identifier === joyId) setJoy(t);
-                    if (t.identifier === lookId) {
-                        yaw -= (t.clientX - lookX) * 0.006;
-                        pitch = clamp(pitch - (t.clientY - lookY) * 0.006, -1.2, 1.2);
-                        lookX = t.clientX; lookY = t.clientY;
-                    }
-                }
-                if (!e.target.closest || !e.target.closest('.overlay')) e.preventDefault();
-            }, { passive: false });
-            const end = (e) => {
-                for (const t of e.changedTouches) {
-                    if (t.identifier === joyId) { joyId = null; touch.mx = touch.mz = 0; knob.style.transform = ''; }
-                    if (t.identifier === lookId) lookId = null;
-                }
-            };
-            addEventListener('touchend', end);
-            addEventListener('touchcancel', end);
-            const hold = (id, key) => {
-                const el = $(id);
-                const on = (e) => { touch[key] = true; el.classList.add('on'); e.preventDefault(); };
-                const off = (e) => { touch[key] = false; el.classList.remove('on'); e.preventDefault(); };
-                el.addEventListener('touchstart', on, { passive: false });
-                el.addEventListener('touchend', off, { passive: false });
-                el.addEventListener('touchcancel', off, { passive: false });
-            };
-            hold('bFire', 'fire'); hold('bSwim', 'swim'); hold('bJump', 'jump');
-            hold('bSub', 'sub'); hold('bSp', 'sp'); hold('bRoll', 'roll'); hold('bSj', 'sj');
-        }
-
-        // ------------------------------------------------------------
-        // ゲーム管理
-        // ------------------------------------------------------------
-        buildGrids();
         const player = new Actor(0, 'shooter', 'あなた', true);
         const bots = [];
-        actors.push(player);
+        const dummies = [];
         function addBot(team, name) {
             const a = new Actor(team, WEAPON_IDS[(Math.random() * WEAPON_IDS.length) | 0], name);
-            actors.push(a);
             bots.push(new Bot(a));
         }
         addBot(0, 'ミケ');
@@ -2435,18 +2532,16 @@ const ARMOR_HP = 60;                   // アーマーが肩代わりできる�
         addBot(1, 'クロ');
         addBot(1, 'トラ');
         addBot(1, 'シロ');
+        for (const [x, z, patrol] of [[-8, -9, false], [8, -12, false], [0, -15, false], [-13, 2, true], [13, 0, true]]) {
+            const d = new Actor(1, 'shooter', 'まと');
+            d.home = V3(x, 0, z);
+            d.patrol = patrol;
+            dummies.push(d);
+        }
 
         let timeLeft = MATCH_TIME, countdown = 0, miniTimer = 0, dropStarted = false;
         const pct = [0, 0];
 
-        const mask = new Uint8Array(floor.cw * floor.ch);
-        for (let py = 0; py < floor.ch; py++) {
-            for (let px = 0; px < floor.cw; px++) {
-                const x = (px / floor.cw) * HALF * 2 - HALF, z = (py / floor.ch) * HALF * 2 - HALF;
-                const inside = solids.some((b) => x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1);
-                if (!inside) mask[py * floor.cw + px] = 1;
-            }
-        }
         function measureTerritory() {
             const d = floor.ctx.getImageData(0, 0, floor.cw, floor.ch).data;
             const c = [0, 0];
@@ -2463,21 +2558,55 @@ const ARMOR_HP = 60;                   // アーマーが肩代わりできる�
             pct[0] = (c[0] / n) * 100; pct[1] = (c[1] / n) * 100;
         }
 
-        function clearEffects() {
-            for (const b of bullets) scene.remove(b.m);
-            bullets.length = 0;
-            for (const p of particles) scene.remove(p.m);
-            particles.length = 0;
-            for (const b of bombs) scene.remove(b.m);
-            bombs.length = 0;
-            for (const d of domes) scene.remove(d.m);
-            domes.length = 0;
-            for (const f of fxs) scene.remove(f.m);
-            fxs.length = 0;
-            for (const b of beams) scene.remove(b.m);
-            beams.length = 0;
+        function setActors(list) {
+            actors.length = 0;
+            actors.push(...list);
         }
 
+        // --- ロビー ---
+        function enterLobby(openMenuNow = false) {
+            loadStage('lobby');
+            setActors([player, ...dummies]);
+            player.resetStats();
+            player.resetState();
+            player.setWeapon(selectedWeapon);
+            player.pos.set(0, 0, HZ - 6);
+            player.invuln = 0;
+            player.gauge = 0;
+            for (const d of dummies) { d.resetStats(); d.resetState(); d.pos.copy(d.home); d.invuln = 0; d.yaw = Math.PI; }
+            yaw = 0; pitch = 0.15;
+            camPos.set(player.pos.x, 3, player.pos.z + 4);
+            state = 'lobby';
+            $('feed').innerHTML = '';
+            $('respawn').style.display = 'none';
+            $('killmsg').style.display = 'none';
+            $('endScreen').style.display = 'none';
+            if (openMenuNow) openMenu(); else { closeMenuUI(); lockPointer(); }
+        }
+
+        function lockPointer() {
+            if (!IS_TOUCH && canvas.requestPointerLock) {
+                try { const r = canvas.requestPointerLock(); if (r && r.catch) r.catch(() => { }); } catch (e) { /* 未対応 */ }
+            }
+        }
+        function openMenu() {
+            menuOpen = true;
+            mouse.l = mouse.r = false;
+            if (document.pointerLockElement) document.exitPointerLock();
+            $('menuScreen').style.display = 'flex';
+            $('lobbyHud').style.display = 'none';
+            refreshPadInfo();
+        }
+        function closeMenuUI() {
+            menuOpen = false;
+            $('menuScreen').style.display = 'none';
+        }
+        function closeMenu() {
+            closeMenuUI();
+            lockPointer();
+        }
+
+        // --- 試合 ---
         function resetMatch() {
             for (const s of surfaces) drawBase(s);
             clearEffects();
@@ -2496,7 +2625,6 @@ const ARMOR_HP = 60;                   // アーマーが肩代わりできる�
                 b.a.setWeapon(id);
             });
             player.setWeapon(selectedWeapon);
-            player.pendingWeapon = null;
             dropStarted = false;
             actors.forEach((a, i) => {
                 const t = a.team;
@@ -2508,7 +2636,7 @@ const ARMOR_HP = 60;                   // アーマーが肩代わりできる�
                 a.invuln = 0;
             });
             bots.forEach((b) => { b.yaw = b.a.yaw; b.pickTarget(); });
-            yaw = 0; pitch = 0.15;
+            yaw = player.team === 0 ? 0 : Math.PI; pitch = 0.15;
             timeLeft = MATCH_TIME;
             $('feed').innerHTML = '';
             $('respawn').style.display = 'none';
@@ -2516,12 +2644,14 @@ const ARMOR_HP = 60;                   // アーマーが肩代わりできる�
         }
 
         function startMatch() {
+            closeMenuUI();
+            loadStage(selectedStage);
+            setActors([player, ...bots.map((b) => b.a)]);
             resetMatch();
             actors.forEach((a) => { a.waitDrop = true; });
             state = 'countdown';
             countdown = 3.99;
-            $('startScreen').style.display = 'none';
-            if (!IS_TOUCH) canvas.requestPointerLock();
+            lockPointer();
         }
 
         // --- やられ演出・復活 ---
@@ -2531,7 +2661,6 @@ const ARMOR_HP = 60;                   // アーマーが肩代わりできる�
             const km = $('killmsg');
             km.textContent = k && k !== player ? `${k.name} にやられた！（${k.spec.name}）` : 'やられた！';
             km.style.display = 'block';
-            selectWeapon(player.weaponId);
         }
         function onPlayerRespawn() {
             $('respawn').style.display = 'none';
@@ -2599,27 +2728,283 @@ const ARMOR_HP = 60;                   // アーマーが肩代わりできる�
             requestAnimationFrame(tick);
         }
 
-        $('startBtn').addEventListener('click', () => startMatch());
-        $('againBtn').addEventListener('click', () => {
-            $('endScreen').style.display = 'none';
-            state = 'menu';
-            resetMatch();
-            $('startScreen').style.display = 'flex';
-            selectWeapon(selectedWeapon);
+        // ------------------------------------------------------------
+        // メニューUI（ブキ・ステージ）
+        // ------------------------------------------------------------
+        const grids = [$('menuGrid')];
+        function buildGrids() {
+            for (const grid of grids) {
+                grid.innerHTML = '';
+                for (const id of WEAPON_IDS) {
+                    const S = WEAPONS[id];
+                    const el = document.createElement('div');
+                    el.className = 'wcard';
+                    el.dataset.id = id;
+                    el.innerHTML = `<span class="tag">${S.type}</span><b>${S.name}</b>サブ: ${SUBS[S.sub].name}<br>SP: ${SPECIALS[S.sp].name}`;
+                    el.addEventListener('click', () => selectWeapon(id));
+                    grid.appendChild(el);
+                }
+            }
+            const sg = $('stageGrid');
+            sg.innerHTML = '';
+            for (const id of BATTLE_STAGES) {
+                const S = STAGES[id];
+                const el = document.createElement('div');
+                el.className = 'wcard stg';
+                el.dataset.id = id;
+                el.innerHTML = `<b>${S.name}</b>${S.hx * 2}×${S.hz * 2}`;
+                el.addEventListener('click', () => selectStage(id));
+                sg.appendChild(el);
+            }
+        }
+        function selectWeapon(id) {
+            selectedWeapon = id;
+            for (const grid of grids) {
+                for (const el of grid.children) el.classList.toggle('sel', el.dataset.id === id);
+            }
+            const S = WEAPONS[id];
+            $('wdesc').textContent = `【${S.name}】${S.desc}`;
+            // ブキを変えられるのはロビーだけ
+            if (state === 'lobby' || state === 'title') {
+                player.setWeapon(id);
+                player.gauge = 0;
+            }
+        }
+        function selectStage(id) {
+            selectedStage = id;
+            for (const el of $('stageGrid').children) el.classList.toggle('sel', el.dataset.id === id);
+            $('sdesc').textContent = `【${STAGES[id].name}】${STAGES[id].desc}`;
+        }
+        function cycleWeapon(d) {
+            const i = WEAPON_IDS.indexOf(selectedWeapon);
+            selectWeapon(WEAPON_IDS[(i + d + WEAPON_IDS.length) % WEAPON_IDS.length]);
+        }
+        function cycleStage(d) {
+            const i = BATTLE_STAGES.indexOf(selectedStage);
+            selectStage(BATTLE_STAGES[(i + d + BATTLE_STAGES.length) % BATTLE_STAGES.length]);
+        }
+
+        // ------------------------------------------------------------
+        // 入力（キーボード・マウス・タッチ・ゲームパッド・ジャイロ）
+        // ------------------------------------------------------------
+        const keys = {};
+        const mouse = { l: false, r: false };
+        const touch = { fire: false, swim: false, jump: false, sub: false, sp: false, roll: false, sj: false, mx: 0, mz: 0 };
+
+        addEventListener('keydown', (e) => {
+            keys[e.code] = true;
+            if (e.code === 'Space' || e.code === 'Tab') e.preventDefault();
+            if (e.code === 'Tab' && !e.repeat && state === 'lobby') { if (menuOpen) closeMenu(); else openMenu(); }
+            if (menuOpen) {
+                if (e.code === 'ArrowLeft') cycleWeapon(-1);
+                if (e.code === 'ArrowRight') cycleWeapon(1);
+                if (e.code === 'ArrowUp') cycleStage(-1);
+                if (e.code === 'ArrowDown') cycleStage(1);
+            }
         });
+        addEventListener('keyup', (e) => { keys[e.code] = false; });
+        addEventListener('contextmenu', (e) => e.preventDefault());
+        addEventListener('mousedown', (e) => {
+            if (document.pointerLockElement !== canvas) return;
+            if (e.button === 0) mouse.l = true;
+            if (e.button === 2) mouse.r = true;
+        });
+        addEventListener('mouseup', (e) => {
+            if (e.button === 0) mouse.l = false;
+            if (e.button === 2) mouse.r = false;
+        });
+        addEventListener('mousemove', (e) => {
+            if (document.pointerLockElement !== canvas) return;
+            yaw -= e.movementX * 0.0022;
+            pitch = clamp(pitch - e.movementY * 0.0022, -1.2, 1.2);
+        });
+
+        if (IS_TOUCH) {
+            const joy = $('joy'), knob = $('joyknob');
+            let joyId = null, lookId = null, lookX = 0, lookY = 0;
+            const setJoy = (t) => {
+                const r = joy.getBoundingClientRect();
+                const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+                let dx = (t.clientX - cx) / 55, dy = (t.clientY - cy) / 55;
+                const l = Math.hypot(dx, dy);
+                if (l > 1) { dx /= l; dy /= l; }
+                touch.mx = dx; touch.mz = -dy;
+                knob.style.transform = `translate(${dx * 40}px,${dy * 40}px)`;
+            };
+            joy.addEventListener('touchstart', (e) => { joyId = e.changedTouches[0].identifier; setJoy(e.changedTouches[0]); e.preventDefault(); }, { passive: false });
+            addEventListener('touchstart', (e) => {
+                for (const t of e.changedTouches) {
+                    if (t.target.closest && (t.target.closest('.tbtn') || t.target.closest('#joy') || t.target.closest('.overlay'))) continue;
+                    if (lookId === null) { lookId = t.identifier; lookX = t.clientX; lookY = t.clientY; }
+                }
+            }, { passive: true });
+            addEventListener('touchmove', (e) => {
+                for (const t of e.changedTouches) {
+                    if (t.identifier === joyId) setJoy(t);
+                    if (t.identifier === lookId) {
+                        yaw -= (t.clientX - lookX) * 0.006;
+                        pitch = clamp(pitch - (t.clientY - lookY) * 0.006, -1.2, 1.2);
+                        lookX = t.clientX; lookY = t.clientY;
+                    }
+                }
+                if (!e.target.closest || !e.target.closest('.overlay')) e.preventDefault();
+            }, { passive: false });
+            const end = (e) => {
+                for (const t of e.changedTouches) {
+                    if (t.identifier === joyId) { joyId = null; touch.mx = touch.mz = 0; knob.style.transform = ''; }
+                    if (t.identifier === lookId) lookId = null;
+                }
+            };
+            addEventListener('touchend', end);
+            addEventListener('touchcancel', end);
+            const hold = (id, key) => {
+                const el = $(id);
+                const on = (e) => { touch[key] = true; el.classList.add('on'); e.preventDefault(); };
+                const off = (e) => { touch[key] = false; el.classList.remove('on'); e.preventDefault(); };
+                el.addEventListener('touchstart', on, { passive: false });
+                el.addEventListener('touchend', off, { passive: false });
+                el.addEventListener('touchcancel', off, { passive: false });
+            };
+            hold('bFire', 'fire'); hold('bSwim', 'swim'); hold('bJump', 'jump');
+            hold('bSub', 'sub'); hold('bSp', 'sp'); hold('bRoll', 'roll'); hold('bSj', 'sj');
+            $('bMenu').addEventListener('touchstart', (e) => { if (state === 'lobby') { if (menuOpen) closeMenu(); else openMenu(); } e.preventDefault(); }, { passive: false });
+            $('lobbyKeys').textContent = '「メニュー」ボタン: ブキ・ステージ・バトル開始';
+        }
+
+        // --- ゲームパッド（Joy-Con / Proコントローラー など） ---
+        const pad = { connected: false, id: '', mx: 0, mz: 0, lx: 0, ly: 0, fire: false, swim: false, jump: false, sub: false, sp: false, roll: false, sj: false, menu: false, dl: false, dr: false, du: false, dd: false, a: false, b: false, lastActive: -999 };
+        const padPrev = { menu: false, dl: false, dr: false, du: false, dd: false, a: false, b: false };
+        function pollPads() {
+            const gps = navigator.getGamepads ? navigator.getGamepads() : [];
+            Object.assign(pad, { connected: false, mx: 0, mz: 0, lx: 0, ly: 0, fire: false, swim: false, jump: false, sub: false, sp: false, roll: false, sj: false, menu: false, dl: false, dr: false, du: false, dd: false, a: false, b: false });
+            const names = [];
+            for (const g of gps) {
+                if (!g || !g.connected) continue;
+                pad.connected = true;
+                names.push(g.id.replace(/\(.*?\)/g, '').trim().slice(0, 28));
+                const dz = (v) => (Math.abs(v) < 0.15 ? 0 : v);
+                const bt = (i) => !!(g.buttons[i] && g.buttons[i].pressed);
+                pad.mx += dz(g.axes[0] || 0);
+                pad.mz += -dz(g.axes[1] || 0);
+                if (g.axes.length >= 4) { pad.lx += dz(g.axes[2] || 0); pad.ly += dz(g.axes[3] || 0); }
+                pad.fire = pad.fire || bt(7);
+                pad.swim = pad.swim || bt(6);
+                pad.jump = pad.jump || bt(0);
+                pad.sub = pad.sub || bt(5);
+                pad.sp = pad.sp || bt(11) || bt(4);
+                pad.roll = pad.roll || bt(2);
+                pad.sj = pad.sj || bt(3);
+                pad.menu = pad.menu || bt(9);
+                pad.a = pad.a || bt(1);
+                pad.b = pad.b || bt(0);
+                pad.du = pad.du || bt(12); pad.dd = pad.dd || bt(13); pad.dl = pad.dl || bt(14); pad.dr = pad.dr || bt(15);
+            }
+            pad.mx = clamp(pad.mx, -1, 1); pad.mz = clamp(pad.mz, -1, 1);
+            pad.id = names.join(' + ');
+            if (pad.connected && (pad.mx || pad.mz || pad.lx || pad.ly || pad.fire || pad.swim || pad.jump || pad.sub || pad.sp || pad.menu || pad.a)) pad.lastActive = performance.now();
+        }
+        const padEdge = (k) => { const e = pad[k] && !padPrev[k]; return e; };
+        function usingPad() { return pad.connected && performance.now() - pad.lastActive < 15000; }
+        function refreshPadInfo() {
+            $('padInfo').textContent = pad.connected ? `コントローラー: ${pad.id || '接続中'}` : 'コントローラー: 未検出（ボタンを押すと認識されます）';
+        }
+
+        // --- ジャイロ（WebHID: Joy-Con / Proコントローラーの IMU を直接読む） ---
+        const GYRO_SCALE = (2000 / 32768) * Math.PI / 180;   // ±2000dps レンジ → rad/s
+        const gyro = { dev: null, acc: [0, 0], off: [0, 0, 0], calib: null, sens: 1, invX: false, invY: false, yawAx: 2, pitchAx: 0 };
+        try {
+            const saved = JSON.parse(localStorage.getItem('catink.gyro') || 'null');
+            if (saved) Object.assign(gyro, { sens: saved.sens ?? 1, invX: !!saved.invX, invY: !!saved.invY, yawAx: saved.yawAx ?? 2, pitchAx: saved.pitchAx ?? 0 });
+        } catch (e) { /* 保存データなし */ }
+        function saveGyro() {
+            try { localStorage.setItem('catink.gyro', JSON.stringify({ sens: gyro.sens, invX: gyro.invX, invY: gyro.invY, yawAx: gyro.yawAx, pitchAx: gyro.pitchAx })); } catch (e) { /* 保存不可 */ }
+        }
+        function setGyroStatus(t) { $('gyroStatus').textContent = t; }
+        $('gyroSens').value = gyro.sens; $('gyroSensV').textContent = Number(gyro.sens).toFixed(1);
+        $('gyroInvX').checked = gyro.invX; $('gyroInvY').checked = gyro.invY;
+        $('gyroYawAx').value = gyro.yawAx; $('gyroPitchAx').value = gyro.pitchAx;
+        $('gyroSens').addEventListener('input', (e) => { gyro.sens = +e.target.value; $('gyroSensV').textContent = gyro.sens.toFixed(1); saveGyro(); });
+        $('gyroInvX').addEventListener('change', (e) => { gyro.invX = e.target.checked; saveGyro(); });
+        $('gyroInvY').addEventListener('change', (e) => { gyro.invY = e.target.checked; saveGyro(); });
+        $('gyroYawAx').addEventListener('change', (e) => { gyro.yawAx = +e.target.value; saveGyro(); });
+        $('gyroPitchAx').addEventListener('change', (e) => { gyro.pitchAx = +e.target.value; saveGyro(); });
+
+        function startGyroCalibration() {
+            gyro.calib = { n: 0, sum: [0, 0, 0] };
+            setGyroStatus('キャリブレーション中…コントローラーを置いてじっとしてください');
+        }
+        function onHidReport(e) {
+            if (e.reportId !== 0x30) return;
+            const dv = e.data;
+            if (dv.byteLength < 48) return;
+            for (let k = 0; k < 3; k++) {
+                const base = 12 + 12 * k + 6;                      // 加速度 6byte のあとにジャイロ 6byte
+                const raw = [dv.getInt16(base, true), dv.getInt16(base + 2, true), dv.getInt16(base + 4, true)];
+                if (gyro.calib) {
+                    gyro.calib.n++;
+                    for (let i = 0; i < 3; i++) gyro.calib.sum[i] += raw[i];
+                    if (gyro.calib.n >= 180) {
+                        gyro.off = gyro.calib.sum.map((s) => s / gyro.calib.n);
+                        gyro.calib = null;
+                        setGyroStatus('ジャイロ有効（接続中）');
+                    }
+                    continue;
+                }
+                const rate = raw.map((r, i) => (r - gyro.off[i]) * GYRO_SCALE);
+                const yr = rate[gyro.yawAx] * (gyro.invX ? -1 : 1);
+                const pr = rate[gyro.pitchAx] * (gyro.invY ? -1 : 1);
+                if (Math.abs(yr) > 0.01) gyro.acc[0] += yr * 0.005 * gyro.sens;   // 1サンプル = 5ms
+                if (Math.abs(pr) > 0.01) gyro.acc[1] += pr * 0.005 * gyro.sens;
+            }
+        }
+        async function connectGyro() {
+            if (!('hid' in navigator)) { setGyroStatus('このブラウザはWebHID非対応です（PCのChrome / Edgeを、https または localhost で開いてください）'); return; }
+            try {
+                const devs = await navigator.hid.requestDevice({
+                    filters: [{ vendorId: 0x057e, productId: 0x2006 }, { vendorId: 0x057e, productId: 0x2007 }, { vendorId: 0x057e, productId: 0x2009 }],
+                });
+                if (!devs.length) return;
+                const d = devs[0];
+                if (!d.opened) await d.open();
+                gyro.dev = d;
+                let pn = 0;
+                const send = (sub, args) => d.sendReport(0x01, new Uint8Array([(pn++) & 0x0f, 0x00, 0x01, 0x40, 0x40, 0x00, 0x01, 0x40, 0x40, sub, ...args]));
+                const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+                d.addEventListener('inputreport', onHidReport);
+                await send(0x03, [0x30]); await sleep(120);   // 標準フル入力モード
+                await send(0x40, [0x01]); await sleep(120);   // IMU を有効化
+                startGyroCalibration();
+            } catch (err) {
+                setGyroStatus('接続に失敗: ' + (err && err.message ? err.message : err));
+            }
+        }
+        $('gyroBtn').addEventListener('click', connectGyro);
+        $('gyroCal').addEventListener('click', () => { if (gyro.dev) startGyroCalibration(); else setGyroStatus('先にジャイロを接続してください'); });
+
+        // ------------------------------------------------------------
+        // ボタン類
+        // ------------------------------------------------------------
+        $('titleScreen').addEventListener('click', () => {
+            $('titleScreen').style.display = 'none';
+            enterLobby(false);
+        });
+        $('resumeBtn').addEventListener('click', () => closeMenu());
+        $('clearBtn').addEventListener('click', () => { for (const s of surfaces) drawBase(s); closeMenu(); });
+        $('startBtn').addEventListener('click', () => startMatch());
+        $('againBtn').addEventListener('click', () => enterLobby(true));
         $('pauseScreen').addEventListener('click', () => {
             $('pauseScreen').style.display = 'none';
             paused = false;
-            if (!IS_TOUCH) canvas.requestPointerLock();
+            lockPointer();
         });
         document.addEventListener('pointerlockchange', () => {
-            if (!document.pointerLockElement && (state === 'playing' || state === 'countdown') && !IS_TOUCH) {
+            if (document.pointerLockElement || IS_TOUCH || usingPad()) return;
+            if (state === 'playing' || state === 'countdown') {
                 paused = true;
                 $('pauseScreen').style.display = 'flex';
                 mouse.l = mouse.r = false;
-            }
+            } else if (state === 'lobby' && !menuOpen) openMenu();
         });
-        selectWeapon(selectedWeapon);
 
         // ------------------------------------------------------------
         // カメラ・エイム
@@ -2688,11 +3073,22 @@ const ARMOR_HP = 60;                   // アーマーが肩代わりできる�
         const mm = $('minimap'), mmc = mm.getContext('2d');
         function drawMinimap() {
             const W = mm.width, H = mm.height;
-            mmc.drawImage(floor.cv, 0, 0, W, H);
+            const sc = Math.min(W / (HX * 2), H / (HZ * 2));
+            const ox = (W - HX * 2 * sc) / 2, oy = (H - HZ * 2 * sc) / 2;
+            const mx = (x) => ox + (x + HX) * sc, my = (z) => oy + (z + HZ) * sc;
+            mmc.fillStyle = '#222';
+            mmc.fillRect(0, 0, W, H);
+            mmc.drawImage(floor.cv, ox, oy, HX * 2 * sc, HZ * 2 * sc);
+            mmc.fillStyle = 'rgba(20,20,30,0.55)';
+            for (const b of solids) {
+                if (b.y1 < 1.5 && b.x1 - b.x0 > 7) continue;
+                if (b.y0 > 0.1) continue;
+                mmc.fillRect(mx(b.x0), my(b.z0), (b.x1 - b.x0) * sc, (b.z1 - b.z0) * sc);
+            }
             for (const a of actors) {
                 if (!a.alive) continue;
-                if (!a.isPlayer && a.team !== player.team) continue;
-                const x = ((a.pos.x + HALF) / (HALF * 2)) * W, y = ((a.pos.z + HALF) / (HALF * 2)) * H;
+                if (!a.isPlayer && a.team !== player.team && state !== 'lobby') continue;
+                const x = mx(a.pos.x), y = my(a.pos.z);
                 mmc.fillStyle = a.isPlayer ? '#fff' : TEAM_CSS[a.team];
                 mmc.strokeStyle = '#000';
                 mmc.lineWidth = 1.5;
@@ -2702,16 +3098,13 @@ const ARMOR_HP = 60;                   // アーマーが肩代わりできる�
                     mmc.beginPath(); mmc.moveTo(x, y); mmc.lineTo(x + fwd.x * 12, y + fwd.z * 12); mmc.stroke();
                 }
             }
-            mmc.fillStyle = 'rgba(20,20,30,0.55)';
-            for (const b of solids) {
-                if (b.y1 < 1.5 && b.x1 - b.x0 > 7) continue;
-                const x = ((b.x0 + HALF) / (HALF * 2)) * W, y = ((b.z0 + HALF) / (HALF * 2)) * H;
-                mmc.fillRect(x, y, ((b.x1 - b.x0) / (HALF * 2)) * W, ((b.z1 - b.z0) / (HALF * 2)) * H);
-            }
         }
 
         let lastWeaponHud = '';
         function updateHud() {
+            const lobby = state === 'lobby';
+            $('topbar').style.display = lobby ? 'none' : '';
+            $('lobbyHud').style.display = lobby && !menuOpen ? 'block' : 'none';
             const m = Math.max(0, Math.ceil(timeLeft));
             $('timer').textContent = `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`;
             $('hpfill').style.width = Math.max(0, player.hp) + '%';
@@ -2728,7 +3121,7 @@ const ARMOR_HP = 60;                   // アーマーが肩代わりできる�
             const html = `<b>${S.name}</b><br>` +
                 `${IS_TOUCH ? '' : 'E: '}${SUBS[S.sub].name}（インク${SUBS[S.sub].cost}%）<br>` +
                 `${IS_TOUCH ? '' : 'Q: '}${SPECIALS[S.sp].name} ${player.spReady ? '<span style="color:#ffe36b">発動OK!</span>' : Math.floor(g * 100) + '%'}` +
-                (S.kind === 'dualies' ? '<br>C: ローリング' : '');
+                (S.kind === 'dualies' ? `<br>${IS_TOUCH ? '' : 'C: '}${S.slide ? 'スライド' : 'ローリング'}` : '');
             if (html !== lastWeaponHud) { $('weapon').innerHTML = html; lastWeaponHud = html; }
             $('cross').classList.toggle('squid', player.squid);
             const ch = $('charge');
@@ -2742,8 +3135,8 @@ const ARMOR_HP = 60;                   // アーマーが肩代わりできる�
             if (!player.alive && state === 'playing') {
                 const show = player.deadT > KILLCAM_T;
                 $('respawn').style.display = show ? 'flex' : 'none';
-                if (show) $('killmsg').style.display = 'none';
                 if (show) {
+                    $('killmsg').style.display = 'none';
                     $('rsFill').style.width = (clamp(1 - player.respawnT / (RESPAWN_T - KILLCAM_T), 0, 1) * 100) + '%';
                     $('rsTitle').textContent = `リスポーンまで ${Math.max(0, Math.ceil(player.respawnT))}`;
                 }
@@ -2756,46 +3149,88 @@ const ARMOR_HP = 60;                   // アーマーが肩代わりできる�
         let last = performance.now();
         function frame(now) {
             requestAnimationFrame(frame);
-            const dt = Math.min(0.033, (now - last) / 1000);
+            const rdt = Math.min(0.1, (now - last) / 1000);
+            const dt = Math.min(0.033, rdt);
             last = now;
-            if (paused) { renderer.render(scene, camera); return; }
+            pollPads();
+            // パッドでのメニュー操作
+            if (state === 'lobby') {
+                if (padEdge('menu')) { if (menuOpen) closeMenu(); else openMenu(); }
+                if (menuOpen) {
+                    if (padEdge('dl')) cycleWeapon(-1);
+                    if (padEdge('dr')) cycleWeapon(1);
+                    if (padEdge('du')) cycleStage(-1);
+                    if (padEdge('dd')) cycleStage(1);
+                    if (padEdge('a')) startMatch();
+                    else if (padEdge('b')) closeMenu();
+                }
+            }
+            for (const k of Object.keys(padPrev)) padPrev[k] = pad[k];
+
+            if (paused || state === 'title' || (state === 'lobby' && menuOpen)) {
+                if (state === 'title') { updateCamera(dt); }
+                renderer.render(scene, camera);
+                gyro.acc[0] = gyro.acc[1] = 0;
+                return;
+            }
 
             if (state === 'countdown') {
                 countdown -= dt;
-                if (!dropStarted && countdown < 2.4) { dropStarted = true; actors.forEach((a) => a.startDrop()); }
                 $('count').textContent = countdown > 1 ? String(Math.floor(countdown)) : countdown > 0 ? 'スタート！' : '';
+                if (!dropStarted && countdown < 2.4) { dropStarted = true; actors.forEach((a) => a.startDrop()); }
                 if (countdown <= 0.0) { state = 'playing'; $('count').textContent = ''; }
             }
 
-            const active = state === 'playing';
+            const active = state === 'playing' || state === 'lobby';
+            // 視点操作: スティック・ジャイロ
+            if (active && player.alive) {
+                const curve = (v) => Math.sign(v) * Math.abs(v) ** 1.6;
+                yaw -= curve(pad.lx) * 3.2 * rdt;
+                pitch = clamp(pitch - curve(pad.ly) * 2.4 * rdt, -1.2, 1.2);
+                yaw += gyro.acc[0];
+                pitch = clamp(pitch + gyro.acc[1], -1.2, 1.2);
+            }
+            gyro.acc[0] = gyro.acc[1] = 0;
+
             const inp = {
-                mx: clamp((keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0) + touch.mx, -1, 1),
-                mz: clamp((keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0) + touch.mz, -1, 1),
-                yaw, jump: !!keys.Space || touch.jump,
-                fire: mouse.l || touch.fire,
-                swim: !!(keys.ShiftLeft || keys.ShiftRight) || mouse.r || touch.swim,
-                sub: !!keys.KeyE || touch.sub,
-                special: !!keys.KeyQ || touch.sp,
-                roll: !!(keys.KeyC || keys.ControlLeft) || touch.roll,
-                sj: !!keys.KeyV || touch.sj,
+                mx: clamp((keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0) + touch.mx + pad.mx, -1, 1),
+                mz: clamp((keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0) + touch.mz + pad.mz, -1, 1),
+                yaw, jump: !!keys.Space || touch.jump || pad.jump,
+                fire: mouse.l || touch.fire || pad.fire,
+                swim: !!(keys.ShiftLeft || keys.ShiftRight) || mouse.r || touch.swim || pad.swim,
+                sub: !!keys.KeyE || touch.sub || pad.sub,
+                special: !!keys.KeyQ || touch.sp || pad.sp,
+                roll: !!(keys.KeyC || keys.ControlLeft) || touch.roll || pad.roll,
+                sj: state === 'playing' && (!!keys.KeyV || touch.sj || pad.sj),
                 aim: V3(),
             };
             if (!active) { inp.mx = inp.mz = 0; inp.fire = false; inp.jump = false; inp.swim = false; inp.sub = inp.special = inp.roll = inp.sj = false; }
             updateCamera(dt);
             if (player.alive) inp.aim = aimPoint();
             player.pitch = pitch;
-            if (state === 'playing' || state === 'countdown') {
+
+            if (state === 'lobby') {
+                player.step(dt, inp);
+                // れんしゅう用: インクとスペシャルがすぐたまる
+                player.ink = Math.min(100, player.ink + 30 * dt);
+                if (!player.spType) player.gauge = Math.min(player.spec.spPts, player.gauge + 40 * dt);
+                for (const d of dummies) {
+                    d.step(dt, { mx: d.patrol ? Math.sin(d.t * 0.8) * 0.7 : 0, mz: 0, yaw: Math.PI / 2 * (d.patrol ? 1 : 2), jump: false, fire: false, swim: false, aim: V3() });
+                    if (d.patrol) d.yaw = Math.PI;
+                }
+                updateBullets(dt); updateBombs(dt);
+            } else if (state === 'playing' || state === 'countdown') {
                 player.step(dt, inp);
                 for (const b of bots) {
-                    if (active) b.update(dt);
+                    if (state === 'playing') b.update(dt);
                     else b.idle(dt);
                 }
-                if (active) { updateBullets(dt); updateBombs(dt); }
+                if (state === 'playing') { updateBullets(dt); updateBombs(dt); }
             } else if (state === 'finish' || state === 'results') {
                 updateBullets(dt * 0.3);
             }
 
-            if (active) {
+            if (state === 'playing') {
                 timeLeft -= dt;
                 if (timeLeft <= 0) { timeLeft = 0; endMatch(); }
             }
@@ -2805,8 +3240,16 @@ const ARMOR_HP = 60;                   // アーマーが肩代わりできる�
             renderer.render(scene, camera);
         }
 
-        // 開始前の見た目用
-        resetMatch();
+        // ------------------------------------------------------------
+        // 起動
+        // ------------------------------------------------------------
+        buildGrids();
+        selectWeapon(selectedWeapon);
+        selectStage(selectedStage);
+        loadStage('lobby');
+        setActors([player, ...dummies]);
+        player.pos.set(0, 0, HZ - 6);
+        for (const d of dummies) d.pos.copy(d.home);
         camera.rotation.set(pitch, yaw, 0);
         player.step(0.0001, { mx: 0, mz: 0, yaw, jump: false, fire: false, swim: false, aim: V3() });
         updateCamera(1);
@@ -2814,10 +3257,12 @@ const ARMOR_HP = 60;                   // アーマーが肩代わりできる�
 
         // テスト用フック
         window.__splat = {
-            player, bots, actors, surfaces, pct, keys, mouse, WEAPONS, WEAPON_IDS, bullets, bombs, domes,
+            player, bots, dummies, actors, surfaces, pct, keys, mouse, WEAPONS, WEAPON_IDS, STAGES, bullets, bombs, domes, pad, gyro,
             setView(y, p) { yaw = y; pitch = p; },
             get state() { return state; },
-            startMatch, endMatch, damage, selectWeapon, cycleWeapon,
+            get menuOpen() { return menuOpen; },
+            get stageName() { return stage.name; },
+            startMatch, endMatch, damage, selectWeapon, selectStage, cycleWeapon, enterLobby, openMenu, closeMenu, loadStage,
             set timeLeft(v) { timeLeft = v; },
         };
     </script>
