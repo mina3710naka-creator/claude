@@ -786,7 +786,8 @@
             <button class="btn sub" id="gyroWiz" style="margin:4px 6px">軸を自動設定</button>
             <span id="gyroStatus">未接続</span><br>
             <span id="gyroMon" style="font-family:monospace;font-size:0.78rem;opacity:0.9">ジャイロ入力: ---</span><br>
-            <label>感度 <input type="range" id="gyroSens" min="0.2" max="4" step="0.1" value="1"> <span id="gyroSensV">1.0</span></label>
+            <label>感度 <input type="range" id="gyroSens" min="0.3" max="8" step="0.1" value="2.5"> <span id="gyroSensV">1.0</span></label>
+            <label><input type="checkbox" id="gyroGrav" checked>左右は重力基準（おすすめ・縦横が混ざりにくい）</label>
             <label><input type="checkbox" id="gyroInvX">左右反転</label>
             <label><input type="checkbox" id="gyroInvY">上下反転</label>
             <label>左右の軸 <select id="gyroYawAx">
@@ -3028,23 +3029,24 @@
         }
 
         // --- ジャイロ（WebHID: Joy-Con / Proコントローラーの IMU を直接読む） ---
-        const GYRO_SCALE = (2000 / 32768) * Math.PI / 180;   // ±2000dps レンジ → rad/s
-        const gyro = { dev: null, acc: [0, 0], off: [0, 0, 0], calib: null, wiz: null, reports: 0, rate: [0, 0, 0], sens: 1, invX: false, invY: false, yawAx: 2, pitchAx: 0 };
+        const GYRO_SCALE = (Math.PI / 180) / 14.247;          // Joy-Con/Proコンのジャイロ: 約14.247 LSB/(deg/s) → rad/s
+        const gyro = { dev: null, acc: [0, 0], off: [0, 0, 0], calib: null, wiz: null, reports: 0, rate: [0, 0, 0], g: null, up: [0, 0, 1], sens: 2.5, invX: false, invY: false, yawAx: 2, pitchAx: 0, useGrav: true };
         try {
             const saved = JSON.parse(localStorage.getItem('catink.gyro') || 'null');
-            if (saved) Object.assign(gyro, { sens: saved.sens ?? 1, invX: !!saved.invX, invY: !!saved.invY, yawAx: saved.yawAx ?? 2, pitchAx: saved.pitchAx ?? 0 });
+            if (saved) Object.assign(gyro, { sens: saved.sens ?? 2.5, invX: !!saved.invX, invY: !!saved.invY, yawAx: saved.yawAx ?? 2, pitchAx: saved.pitchAx ?? 0, useGrav: saved.useGrav !== false });
         } catch (e) { /* 保存データなし */ }
         function saveGyro() {
-            try { localStorage.setItem('catink.gyro', JSON.stringify({ sens: gyro.sens, invX: gyro.invX, invY: gyro.invY, yawAx: gyro.yawAx, pitchAx: gyro.pitchAx })); } catch (e) { /* 保存不可 */ }
+            try { localStorage.setItem('catink.gyro', JSON.stringify({ sens: gyro.sens, invX: gyro.invX, invY: gyro.invY, yawAx: gyro.yawAx, pitchAx: gyro.pitchAx, useGrav: gyro.useGrav })); } catch (e) { /* 保存不可 */ }
         }
         function setGyroStatus(t) { $('gyroStatus').textContent = t; }
         function syncGyroUi() {
             $('gyroSens').value = gyro.sens; $('gyroSensV').textContent = Number(gyro.sens).toFixed(1);
-            $('gyroInvX').checked = gyro.invX; $('gyroInvY').checked = gyro.invY;
+            $('gyroInvX').checked = gyro.invX; $('gyroInvY').checked = gyro.invY; $('gyroGrav').checked = gyro.useGrav;
             $('gyroYawAx').value = gyro.yawAx; $('gyroPitchAx').value = gyro.pitchAx;
         }
         syncGyroUi();
         $('gyroSens').addEventListener('input', (e) => { gyro.sens = +e.target.value; $('gyroSensV').textContent = gyro.sens.toFixed(1); saveGyro(); });
+        $('gyroGrav').addEventListener('change', (e) => { gyro.useGrav = e.target.checked; saveGyro(); });
         $('gyroInvX').addEventListener('change', (e) => { gyro.invX = e.target.checked; saveGyro(); });
         $('gyroInvY').addEventListener('change', (e) => { gyro.invY = e.target.checked; saveGyro(); });
         $('gyroYawAx').addEventListener('change', (e) => { gyro.yawAx = +e.target.value; saveGyro(); });
@@ -3071,16 +3073,21 @@
             }
             w.n++;
             for (let i = 0; i < 3; i++) w.sum[i] += rate[i] * 0.005;
+            w.sumV = (w.sumV || 0) + (rate[0] * gyro.up[0] + rate[1] * gyro.up[1] + rate[2] * gyro.up[2]) * 0.005;
             if (w.n < 500) return;
             const mag = w.sum.map(Math.abs);
+            const gAx = gyro.up.map(Math.abs).indexOf(Math.max(...gyro.up.map(Math.abs)));   // 重力に近い軸
             if (w.step === 1) {
                 const i = mag.indexOf(Math.max(...mag));
-                if (mag[i] < 0.25) { setGyroStatus('動きが小さすぎました。もう一度「軸を自動設定」を押して、大きめに動かしてください'); gyro.wiz = null; return; }
-                gyro.yawAx = i; gyro.invX = w.sum[i] < 0;
+                if (Math.max(mag[i], Math.abs(w.sumV)) < 0.25) { setGyroStatus('動きが小さすぎました。もう一度「軸を自動設定」を押して、大きめに動かしてください'); gyro.wiz = null; return; }
+                gyro.yawAx = i;
+                gyro.useGrav = true;
+                gyro.invX = w.sumV < 0;
+                $('gyroGrav').checked = true;
                 gyro.wiz = { step: 2, skip: 400, n: 0, sum: [0, 0, 0], announced: false };
                 setGyroStatus('② 2秒後に合図します。元の位置に戻してスタンバイ…');
             } else {
-                mag[gyro.yawAx] = -1;
+                mag[gAx] = -1;                       // 左右に使う軸（重力に近い軸）は上下から除く
                 const i = mag.indexOf(Math.max(...mag));
                 if (mag[i] < 0.12) { setGyroStatus('動きが小さすぎました。もう一度「軸を自動設定」を押してください'); gyro.wiz = null; return; }
                 gyro.pitchAx = i; gyro.invY = w.sum[i] < 0;
@@ -3095,27 +3102,51 @@
             const dv = e.data;
             if (dv.byteLength < 36) return;
             gyro.reports++;
+            const soft = (v, dz) => (Math.abs(v) <= dz ? 0 : v - Math.sign(v) * dz);
             for (let k = 0; k < 3; k++) {
-                const base = 12 + 12 * k + 6;                      // 加速度 6byte のあとにジャイロ 6byte
-                if (base + 6 > dv.byteLength) break;
-                const raw = [dv.getInt16(base, true), dv.getInt16(base + 2, true), dv.getInt16(base + 4, true)];
+                const ab = 12 + 12 * k;                              // 加速度 6byte のあとにジャイロ 6byte
+                if (ab + 12 > dv.byteLength) break;
+                const acc = [dv.getInt16(ab, true), dv.getInt16(ab + 2, true), dv.getInt16(ab + 4, true)];
+                const raw = [dv.getInt16(ab + 6, true), dv.getInt16(ab + 8, true), dv.getInt16(ab + 10, true)];
+                // 重力の向きを推定（ゆっくり追従）
+                const al = Math.hypot(acc[0], acc[1], acc[2]) / 4096;
+                if (al > 0.6 && al < 1.4) {
+                    const n = acc.map((v) => v / 4096 / al);
+                    gyro.g = gyro.g ? gyro.g.map((v, i) => v * 0.97 + n[i] * 0.03) : n;
+                    const gl = Math.hypot(...gyro.g) || 1;
+                    gyro.up = gyro.g.map((v) => v / gl);
+                }
                 if (gyro.calib) {
                     gyro.calib.n++;
                     for (let i = 0; i < 3; i++) gyro.calib.sum[i] += raw[i];
                     if (gyro.calib.n >= 150) {
                         gyro.off = gyro.calib.sum.map((v) => v / gyro.calib.n);
                         gyro.calib = null;
-                        setGyroStatus('ジャイロ有効。動かない/向きが違うときは「軸を自動設定」を押してください');
+                        setGyroStatus('ジャイロ有効。向きや縦横がおかしいときは「軸を自動設定」を押してください');
                     }
                     continue;
                 }
                 const rate = raw.map((r, i) => (r - gyro.off[i]) * GYRO_SCALE);
                 gyro.rate = rate;
+                // ほぼ静止しているときは、ゼロ点をゆっくり補正（ドリフト対策）
+                if (Math.max(Math.abs(rate[0]), Math.abs(rate[1]), Math.abs(rate[2])) < 0.04) {
+                    for (let i = 0; i < 3; i++) gyro.off[i] += (raw[i] - gyro.off[i]) * 0.002;
+                }
                 if (gyro.wiz) { wizardSample(rate); continue; }
-                const yr = rate[gyro.yawAx] * (gyro.invX ? -1 : 1);
-                const pr = rate[gyro.pitchAx] * (gyro.invY ? -1 : 1);
-                if (Math.abs(yr) > 0.02) gyro.acc[0] += yr * 0.005 * gyro.sens;   // 1サンプル = 5ms
-                if (Math.abs(pr) > 0.02) gyro.acc[1] += pr * 0.005 * gyro.sens;
+                const yawRate = gyro.useGrav ? rate[0] * gyro.up[0] + rate[1] * gyro.up[1] + rate[2] * gyro.up[2] : rate[gyro.yawAx];
+                const yr = soft(yawRate, 0.012) * (gyro.invX ? -1 : 1);
+                // 上下: 重力と直角な向きの回転だけを使う（左右の回転が上下に混ざらない）
+                let pitchRate = rate[gyro.pitchAx];
+                if (gyro.useGrav) {
+                    const ep = [0, 0, 0]; ep[gyro.pitchAx] = 1;
+                    const d = gyro.up[gyro.pitchAx];
+                    const pv = ep.map((v, i) => v - gyro.up[i] * d);
+                    const pl = Math.hypot(...pv);
+                    if (pl > 0.25) pitchRate = (rate[0] * pv[0] + rate[1] * pv[1] + rate[2] * pv[2]) / pl;
+                }
+                const pr = soft(pitchRate, 0.012) * (gyro.invY ? -1 : 1);
+                gyro.acc[0] += yr * 0.005 * gyro.sens;                // 1サンプル = 5ms
+                gyro.acc[1] += pr * 0.005 * gyro.sens;
             }
         }
         async function connectGyro() {
