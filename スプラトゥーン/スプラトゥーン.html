@@ -121,7 +121,7 @@
         /* ブキ・ステージ選択 */
         .wgrid {
             display: grid;
-            grid-template-columns: repeat(5, minmax(0, 1fr));
+            grid-template-columns: repeat(6, minmax(0, 1fr));
             gap: 7px;
             width: min(980px, 96vw);
             margin: 6px 0;
@@ -899,19 +899,38 @@
         // ------------------------------------------------------------
         // ブキ・サブ・スペシャルのデータ
         // ------------------------------------------------------------
+        // サブ: インク消費量(%)は攻略Wikiの記載に合わせています（スプラッシュ70・クイック45・キューバン70・スプリンクラー60）。
+        // それ以外は目安の値です。
         const SUBS = {
-            splash: { name: 'スプラッシュボム', cost: 60 },
-            burst: { name: 'キューバンボム', cost: 40 },
-            sprinkler: { name: 'スプリンクラー', cost: 70 },
+            splash: { name: 'スプラッシュボム', cost: 70 },
+            quick: { name: 'クイックボム', cost: 45 },
+            suction: { name: 'キューバンボム', cost: 70 },
+            sprinkler: { name: 'スプリンクラー', cost: 60 },
+            curling: { name: 'カーリングボム', cost: 70 },
+            robot: { name: 'ロボットボム', cost: 70 },
+            trap: { name: 'トラップ', cost: 60 },
+            mist: { name: 'ポイズンミスト', cost: 60 },
+            sensor: { name: 'ポイントセンサー', cost: 40 },
+            shield: { name: 'スプラッシュシールド', cost: 60 },
         };
         const SPECIALS = {
             barrier: { name: 'グレートバリア' },
             ultra: { name: 'ウルトラショット' },
             slam: { name: 'ウルトラチャクチ' },
+            multi: { name: 'マルチミサイル' },
+            jet: { name: 'ジェットパック' },
+            booyah: { name: 'ナイスダマ' },
+            rain: { name: 'アメフラシ' },
         };
-        const ULTRA_EX = { R: 2.6, rN: 1.0, dN: 150, dF: 60, paint: 2.4 };
-        const BURST_EX = { R: 2.1, rN: 0.9, dN: 60, dF: 30, paint: 1.9 };
-        const SPLASH_EX = { R: 3.2, rN: 1.3, dN: 180, dF: 50, paint: 2.8 };
+        const ULTRA_EX = { R: 2.6, rN: 1.0, dN: 150, dF: 60, paint: 2.4, pr: 3 };
+        const JET_EX = { R: 2.2, rN: 0.9, dN: 80, dF: 35, paint: 2.8, pr: 3.2 };
+        const MISSILE_EX = { R: 2.8, rN: 1.2, dN: 100, dF: 40, paint: 3.2, pr: 3.8 };
+        const BOOYAH_EX = { R: 7, rN: 3.5, dN: 200, dF: 90, paint: 6.5, pr: 7.5 };
+        // ボムの爆風: R=ダメージ半径, rN=最大ダメージ半径, dN/dF=近/遠のダメージ, paint=塗り半径, pr=塗りが届く距離
+        const SPLASH_EX = { R: 1.5, rN: 0.75, dN: 180, dF: 30, paint: 2.8, pr: 3.2 };
+        const QUICK_EX = { R: 1.5, rN: 0.8, dN: 35, dF: 25, paint: 1.9, pr: 2.2 };
+        const SUCTION_EX = { R: 1.7, rN: 0.8, dN: 180, dF: 30, paint: 3.4, pr: 3.8 };
+        const TRAP_EX = { R: 2.6, rN: 1.2, dN: 100, dF: 40, paint: 2.4, pr: 3 };
 
         const WEAPONS = {
             wakaba: {
@@ -919,71 +938,155 @@
                 dmg: 28, interval: 0.083, ink: 0.45, speed: 28, straight: 0.15, sg: 0.07, sa: 0.13, r: 1.2, size: 0.1, move: 1.0,
                 sub: 'splash', sp: 'barrier', spPts: 190, desc: '4発で倒せる。連射が速くインク効率がよい塗り向きのブキ。',
             },
+            bold: {
+                name: 'ボールドマーカー', type: 'シューター', kind: 'auto', model: 'shooter', ms: 0.8,
+                dmg: 38, interval: 0.117, ink: 0.75, speed: 20, straight: 0.1, sg: 0.09, sa: 0.16, r: 1.2, size: 0.12, move: 1.0,
+                sub: 'suction', sp: 'slam', spPts: 190, desc: '超短射程だが高威力。近づいて撃ち合うブキ。',
+            },
+            nzap: {
+                name: 'N-ZAP85', type: 'シューター', kind: 'auto', model: 'shooter', ms: 0.9,
+                dmg: 28, interval: 0.083, ink: 0.55, speed: 29, straight: 0.16, sg: 0.08, sa: 0.15, r: 1.1, size: 0.1, move: 0.95,
+                sub: 'quick', sp: 'barrier', spPts: 190, desc: '連射が速く、ばらつきは大きい。機動力のあるシューター。',
+            },
             shooter: {
                 name: 'スプラシューター', type: 'シューター', kind: 'auto', model: 'shooter', ms: 1,
                 dmg: 36, interval: 0.1, ink: 0.93, speed: 30, straight: 0.2, sg: 0.05, sa: 0.12, r: 1.4, size: 0.11, move: 0.82,
-                sub: 'burst', sp: 'ultra', spPts: 200, desc: '3発で倒せる。クセのない基本ブキ。',
+                sub: 'splash', sp: 'ultra', spPts: 200, desc: '3発で倒せる。クセのない基本ブキ。',
+            },
+            prime: {
+                name: 'プライムシューター', type: 'シューター', kind: 'auto', model: 'shooter', ms: 1.1,
+                dmg: 40, interval: 0.133, ink: 1.5, speed: 36, straight: 0.26, sg: 0.035, sa: 0.09, r: 1.25, size: 0.12, move: 0.75,
+                sub: 'shield', sp: 'multi', spPts: 210, desc: '長射程で高威力。3発で倒せて、ばらつきが小さい。',
             },
             gal52: {
                 name: '.52ガロン', type: 'シューター', kind: 'auto', model: 'shooter', ms: 1.2,
-                dmg: 52, interval: 0.2, ink: 2.3, speed: 33, straight: 0.22, sg: 0.045, sa: 0.1, r: 1.75, size: 0.14, move: 0.7,
-                sub: 'sprinkler', sp: 'slam', spPts: 210, desc: '2発で倒せる高威力。連射はおそいが塗りも強い。',
+                dmg: 52, dmgMin: 30, fallS: 8, fallE: 15, interval: 0.15, ink: 2.3, speed: 33, straight: 0.22, sg: 0.105, sa: 0.21, r: 1.75, size: 0.14, move: 0.7,
+                sub: 'shield', sp: 'jet', spPts: 210, desc: '2発で倒せる高威力（遠いとダメージが下がる）。連射は9F、ばらつき6°（ジャンプ中12°）。',
+            },
+            jet: {
+                name: 'ジェットスイーパー', type: 'シューター', kind: 'auto', model: 'shooter', ms: 1.25,
+                dmg: 45, interval: 0.133, ink: 2.2, speed: 40, straight: 0.32, sg: 0.035, sa: 0.09, r: 1.4, size: 0.13, move: 0.6,
+                sub: 'quick', sp: 'multi', spPts: 220, desc: '超長射程のシューター。撃ちながらの移動はおそい。',
             },
             blaster: {
                 name: 'ホットブラスター', type: 'ブラスター', kind: 'blaster', model: 'blaster',
-                interval: 0.6, ink: 7, speed: 26, fuse: 0.3, size: 0.2, move: 0.85, ex: { R: 2.3, rN: 0.9, dN: 125, dF: 40, paint: 3.0 },
-                sub: 'splash', sp: 'ultra', spPts: 200, desc: '着弾・空中で爆発。直撃は一撃、爆風でもダメージ。',
+                interval: 0.6, ink: 7, speed: 26, fuse: 0.3, size: 0.2, move: 0.85, ex: { R: 2.3, rN: 0.9, dN: 125, dF: 40, paint: 3.0, pr: 3.4 },
+                sub: 'robot', sp: 'slam', spPts: 200, desc: '着弾・空中で爆発。直撃は一撃、爆風でもダメージ。',
+            },
+            crash: {
+                name: 'クラッシュブラスター', type: 'ブラスター', kind: 'blaster', model: 'blaster',
+                interval: 0.33, ink: 3.4, speed: 24, fuse: 0.24, size: 0.18, move: 0.9, ex: { R: 1.9, rN: 0.9, dN: 60, dF: 30, paint: 2.4, pr: 3 },
+                sub: 'splash', sp: 'rain', spPts: 200, desc: '連射できる小さな爆発。近距離で爆風を当てて戦う。',
+            },
+            rapid: {
+                name: 'ラピッドブラスター', type: 'ブラスター', kind: 'blaster', model: 'blaster',
+                interval: 0.667, ink: 7.5, speed: 34, fuse: 0.36, size: 0.2, move: 0.8, ex: { R: 2.1, rN: 1.0, dN: 80, dF: 35, paint: 2.8, pr: 3.2 },
+                sub: 'curling', sp: 'jet', spPts: 220, desc: '射程の長いブラスター。爆風でじわじわ削る。',
             },
             roller: {
                 name: 'スプラローラー', type: 'ローラー', kind: 'roller', model: 'roller', dr: 0.2, dw: 0.62,
                 holdT: 0.2, rollN: 5, rollR: 0.7, rollSpd: 5.0, rollCost: 6, rollFront: 0.95, rollDmg: 70, rollHit: 1.5,
                 flingN: 18, fan: 1.3, fs: [10, 17], fcost: 9, fcool: 0.55, near: 0.3, dN: 125, dF: 60, fr: 1.2, windup: 0, move: 1,
-                sub: 'burst', sp: 'barrier', spPts: 200, desc: '長押しで転がして広く塗る。タップのふりおろしは近距離一撃。',
+                sub: 'curling', sp: 'multi', spPts: 200, desc: '長押しで転がして広く塗る。タップのふりおろしは近距離一撃。',
             },
             carbon: {
                 name: 'カーボンローラー', type: 'ローラー', kind: 'roller', model: 'roller', dr: 0.16, dw: 0.42,
                 holdT: 0.2, rollN: 4, rollR: 0.62, rollSpd: 6.6, rollCost: 4.5, rollFront: 0.9, rollDmg: 60, rollHit: 1.3,
                 flingN: 12, fan: 0.9, fs: [9, 15], fcost: 5, fcool: 0.4, near: 0.26, dN: 125, dF: 50, fr: 1.05, windup: 0, move: 1,
-                sub: 'splash', sp: 'slam', spPts: 180, desc: '軽くて速いローラー。塗り幅はせまいが機動力が高い。',
+                sub: 'quick', sp: 'slam', spPts: 180, desc: '軽くて速いローラー。塗り幅はせまいが機動力が高い。',
             },
             dynamo: {
                 name: 'ダイナモローラー', type: 'ローラー', kind: 'roller', model: 'roller', dr: 0.3, dw: 0.9,
                 holdT: 0.2, rollN: 7, rollR: 0.9, rollSpd: 3.6, rollCost: 10, rollFront: 1.2, rollDmg: 90, rollHit: 1.9,
                 flingN: 30, fan: 1.9, fs: [11, 21], fcost: 24, fcool: 1.1, near: 0.45, dN: 125, dF: 70, fr: 1.5, windup: 0.4, move: 1,
-                sub: 'sprinkler', sp: 'ultra', spPts: 220, desc: '超重量。ふりおろしは広範囲・長射程だが振りかぶりが大きい。',
+                sub: 'sprinkler', sp: 'barrier', spPts: 220, desc: '超重量。ふりおろしは広範囲・長射程だが振りかぶりが大きい。',
+            },
+            wide: {
+                name: 'ワイドローラー', type: 'ローラー', kind: 'roller', model: 'roller', dr: 0.34, dw: 1.15,
+                holdT: 0.22, rollN: 9, rollR: 0.8, rollSpd: 3.2, rollCost: 11, rollFront: 1.35, rollDmg: 90, rollHit: 2.2,
+                flingN: 36, fan: 2.3, fs: [11, 19], fcost: 26, fcool: 1.2, near: 0.42, dN: 125, dF: 80, fr: 1.6, windup: 0.5, move: 1,
+                sub: 'mist', sp: 'booyah', spPts: 230, desc: '超ワイドな塗り幅の重いローラー。ふりおろしは横にとても広い。',
             },
             pablo: {
                 name: 'パブロ', type: 'フデ', kind: 'roller', model: 'brush',
                 holdT: 0.12, rollN: 3, rollR: 0.55, rollSpd: 7.4, rollCost: 2.5, rollFront: 0.8, rollDmg: 40, rollHit: 1.2,
                 flingN: 6, fan: 0.5, fs: [8, 12], fcost: 2.2, fcool: 0.22, near: 0.2, dN: 70, dF: 40, fr: 0.85, windup: 0, move: 1,
-                sub: 'burst', sp: 'slam', spPts: 170, desc: '走りながら塗れる高機動のフデ。タップで小さくはらう。',
+                sub: 'suction', sp: 'slam', spPts: 170, desc: '走りながら塗れる高機動のフデ。タップで小さくはらう。',
+            },
+            hokusai: {
+                name: 'ホクサイ', type: 'フデ', kind: 'roller', model: 'brush',
+                holdT: 0.12, rollN: 4, rollR: 0.62, rollSpd: 6.4, rollCost: 3.5, rollFront: 0.9, rollDmg: 45, rollHit: 1.3,
+                flingN: 8, fan: 0.7, fs: [9, 14], fcost: 3.5, fcool: 0.3, near: 0.22, dN: 90, dF: 50, fr: 0.95, windup: 0, move: 1,
+                sub: 'trap', sp: 'rain', spPts: 190, desc: 'パブロより広く、強くはらえるフデ。',
             },
             charger: {
                 name: 'スプラチャージャー', type: 'チャージャー', kind: 'charger', model: 'charger',
                 chargeT: 1.0, minC: 0.15, dmgMin: 40, dmgMax: 160, rangeMin: 9, rangeMax: 42, inkMin: 3, inkMax: 18, move: 0.55,
-                sub: 'sprinkler', sp: 'barrier', spPts: 210, desc: 'ためて撃つ長射程。フルチャージは一撃で、貫通する。',
+                sub: 'sprinkler', sp: 'booyah', spPts: 210, desc: 'ためて撃つ長射程。フルチャージは一撃で、貫通する。',
+            },
+            squiffer: {
+                name: 'スクイックリン', type: 'チャージャー', kind: 'charger', model: 'charger',
+                chargeT: 0.65, minC: 0.2, dmgMin: 40, dmgMax: 140, rangeMin: 8, rangeMax: 34, inkMin: 2.5, inkMax: 12, move: 0.65,
+                sub: 'robot', sp: 'barrier', spPts: 190, desc: 'チャージが速い短めのチャージャー。連射しやすい。',
+            },
+            liter: {
+                name: 'リッター4K', type: 'チャージャー', kind: 'charger', model: 'charger',
+                chargeT: 1.8, minC: 0.15, dmgMin: 40, dmgMax: 180, rangeMin: 12, rangeMax: 60, inkMin: 5, inkMax: 22, move: 0.45,
+                sub: 'sensor', sp: 'multi', spPts: 230, desc: '全ブキ最長クラスの射程。フルチャージに時間がかかる。',
             },
             slosher: {
                 name: 'バケットスロッシャー', type: 'スロッシャー', kind: 'slosher', model: 'slosher',
-                interval: 0.6, ink: 7, speed: 17, grav: 22, dmg: 62, r: 2.2, size: 0.28, move: 0.85,
+                interval: 0.6, ink: 7, speed: 17, grav: 22, dmg: 62, r: 2.2, size: 0.28, move: 0.85, blobs: 1,
                 sub: 'splash', sp: 'slam', spPts: 200, desc: 'インクのかたまりを放物線で投げる。2発で倒せる。',
+            },
+            hissen: {
+                name: 'ヒッセン', type: 'スロッシャー', kind: 'slosher', model: 'slosher',
+                interval: 0.6, ink: 7.5, speed: 19, grav: 24, dmg: 50, r: 1.8, size: 0.24, move: 0.85, blobs: 3, fan: 0.4,
+                sub: 'sensor', sp: 'multi', spPts: 200, desc: '3方向にインクを投げる。広い範囲に当てやすい。',
             },
             splatling: {
                 name: 'バレルスピナー', type: 'スピナー', kind: 'splatling', model: 'splatling',
                 chargeT: 0.9, sprayT: 1.8, interval: 0.05, dmg: 28, ink: 0.7, speed: 34, straight: 0.22, sg: 0.08, sa: 0.12, r: 1.25, size: 0.1, move: 0.55,
-                sub: 'burst', sp: 'barrier', spPts: 230, desc: 'ため撃ちの連射ブキ。チャージ中はおそいが、撃ち始めは強力。',
+                sub: 'quick', sp: 'barrier', spPts: 230, desc: 'ため撃ちの連射ブキ。チャージ中はおそいが、撃ち始めは強力。',
+            },
+            hydra: {
+                name: 'ハイドラント', type: 'スピナー', kind: 'splatling', model: 'splatling',
+                chargeT: 1.6, sprayT: 3.2, interval: 0.06, dmg: 30, ink: 0.5, speed: 38, straight: 0.28, sg: 0.05, sa: 0.1, r: 1.3, size: 0.1, move: 0.35,
+                sub: 'sensor', sp: 'ultra', spPts: 250, desc: 'チャージに時間がかかるが、長く撃ち続けられる重いスピナー。',
             },
             dualies: {
                 name: 'スプラマニューバー', type: 'マニューバー', kind: 'dualies', model: 'dualies',
                 dmg: 28, interval: 0.085, ink: 0.7, speed: 29, straight: 0.17, sg: 0.045, sa: 0.11, r: 1.2, size: 0.1, move: 0.95,
                 rollCost: 7, rollSpd: 13, rollT: 0.28, recT: 0.25, slide: false,
-                sub: 'sprinkler', sp: 'ultra', spPts: 200, desc: '二丁拳銃。ローリングで素早く動き、直後は弾がまっすぐ飛ぶ。',
+                sub: 'suction', sp: 'ultra', spPts: 200, desc: '二丁拳銃。撃ちながら方向キー+Spaceでローリング。直後は弾がまっすぐ飛ぶ。',
+            },
+            kelvin: {
+                name: 'ケルビン525', type: 'マニューバー', kind: 'dualies', model: 'dualies',
+                dmg: 38, interval: 0.12, ink: 1.2, speed: 31, straight: 0.2, sg: 0.04, sa: 0.1, r: 1.3, size: 0.11, move: 0.85,
+                rollCost: 8, rollSpd: 12, rollT: 0.3, recT: 0.3, slide: false,
+                sub: 'trap', sp: 'jet', spPts: 210, desc: '高威力のマニューバー。ローリングのあとの撃ち合いが強い。',
             },
             tetra: {
                 name: 'クアッドホッパー', type: 'マニューバー', kind: 'dualies', model: 'dualies',
                 dmg: 30, interval: 0.09, ink: 0.75, speed: 29, straight: 0.17, sg: 0.045, sa: 0.12, r: 1.2, size: 0.1, move: 0.95,
                 rollCost: 8, rollSpd: 9, rollT: 0.5, recT: 0.2, slide: true,
                 sub: 'splash', sp: 'barrier', spPts: 200, desc: 'スライドしながら撃てるマニューバー。後ろにすべりながら敵と撃ち合える。',
+            },
+            brella: {
+                name: 'パラシェルター', type: 'シェルター', kind: 'brella', model: 'brella',
+                pellets: 5, dmg: 18, interval: 0.6, ink: 2.7, speed: 26, straight: 0.1, life: 0.32, spread: 0.2, r: 1.2, size: 0.1, move: 0.8,
+                canopyHp: 400, canopyDelay: 0.3,
+                sub: 'sprinkler', sp: 'barrier', spPts: 200, desc: '近距離のショットガン。撃ったあとボタンを押し続けると、パラソルを広げて弾を防げる。',
+            },
+            tristring: {
+                name: 'トライストリンガー', type: 'ストリンガー', kind: 'stringer', model: 'stringer',
+                chargeT: 1.0, minC: 0.25, dmg: 35, arrows: 3, spread: 0.13, speed: 46, life: 0.9, ink: 9, move: 0.7, r: 1.0,
+                sub: 'trap', sp: 'jet', spPts: 210, desc: 'ためて撃つと3本の矢が横にひろがって飛ぶ。3本当てれば一撃。',
+            },
+            wiper: {
+                name: 'ドライブワイパー', type: 'ワイパー', kind: 'wiper', model: 'wiper',
+                chargeT: 0.7, interval: 0.45, tapDmg: 70, chargeDmg: 110, tapInk: 3.5, chargeInk: 8, speed: 22, r: 1.2, move: 0.9,
+                sub: 'quick', sp: 'slam', spPts: 200, desc: 'タップで横にはらう斬撃。ためると強く遠くまで届く。',
             },
         };
         const WEAPON_IDS = Object.keys(WEAPONS);
@@ -1001,6 +1104,7 @@
                     [15, 6, 2, 2, 5], [-15, -6, 2, 2, 5], [15, -6, 2, 2, 5], [-15, 6, 2, 2, 5],
                     [6, 17, 3, 3, 2], [-6, 17, 3, 3, 2], [6, -17, 3, 3, 2], [-6, -17, 3, 3, 2],
                 ],
+                slopes: [[0, 5.5, 8, 3, '-z', 0, 1.2], [0, -5.5, 8, 3, '+z', 0, 1.2], [5.5, 0, 3, 8, '-x', 0, 1.2], [-5.5, 0, 3, 8, '+x', 0, 1.2]],
             },
             warehouse: {
                 name: 'ハコネコ倉庫', desc: '横長で広い。コンテナの列と、高い柱をつなぐキャットウォークがある。',
@@ -1016,6 +1120,7 @@
                     [8, 0, 1.6, 22, 3.6, 3.2], [-8, 0, 1.6, 22, 3.6, 3.2],
                     [-20, 0, 1, 8, 1.6], [20, 0, 1, 8, 1.6],
                 ],
+                slopes: [[0, 4.5, 6, 3, '-z', 0, 1.2], [0, -4.5, 6, 3, '+z', 0, 1.2], [4.5, 0, 3, 6, '-x', 0, 1.2], [-4.5, 0, 3, 6, '+x', 0, 1.2]],
             },
             tower: {
                 name: 'ふわふわタワー', desc: '中央に段々のタワー。高台と橋が多く、上下の戦いになる。',
@@ -1029,6 +1134,7 @@
                     [10, 10, 2, 2, 1.6], [-10, 10, 2, 2, 1.6], [10, -10, 2, 2, 1.6], [-10, -10, 2, 2, 1.6],
                     [20, 10, 1, 8, 1.8], [-20, -10, 1, 8, 1.8], [10, -20, 8, 1, 1.8], [-10, 20, 8, 1, 1.8],
                 ],
+                slopes: [[0, 8, 6, 4, '-z', 0, 1.2], [0, -8, 6, 4, '+z', 0, 1.2], [8, 0, 4, 6, '-x', 0, 1.2], [-8, 0, 4, 6, '+x', 0, 1.2]],
             },
             maze: {
                 name: 'ネコハチめいろ', desc: '低い壁と高い壁がいりくんだ迷路。ジャンプでこえる・まわりこむの駆け引き。',
@@ -1042,14 +1148,28 @@
                     [0, 0, 3, 3, 4], [-22, 16, 2, 2, 4], [22, -16, 2, 2, 4], [-26, -8, 2, 2, 4], [26, 8, 2, 2, 4],
                 ],
             },
+            decaline: {
+                name: 'デカライン高架下（近似）', desc: '高速道路の高架下。広い自陣、柱だらけの視界、右の直線通路、左の高台、せまい中央（180度回転の対称）。地形は検索で得られた説明からの再現で、本物とは異なります。',
+                hx: 38, hz: 26, sky: 0x9aa7b8, floor: '#585b61', wall: '#6b6d73', rot180: true,
+                boxes: [
+                    [-18, 12, 2, 2, 6], [-8, 12, 2, 2, 6], [8, 12, 2, 2, 6], [18, 12, 2, 2, 6], [30, 12, 2, 2, 6], [-24, 22, 2, 2, 6], [24, 22, 2, 2, 6],
+                    [17.5, 10, 1, 16, 2.6], [25.5, 10, 1, 16, 2.6],
+                    [-27, 5, 12, 10, 2.4],
+                    [-10, 8, 6, 1, 1.6], [10, 8, 6, 1, 1.6],
+                    [-9, 3.5, 3, 3, 1.2],
+                ],
+                slopes: [[-27, 13, 12, 6, '-z', 0, 2.4], [0, 4.5, 12, 3, '-z', 0, 0.9]],
+                boxes0: [[0, 0, 12, 6, 0.9]],
+            },
             lobby: {
                 name: 'ロビー', desc: '', hx: 18, hz: 18, sky: 0xbfe3ff, floor: '#6a707a', wall: '#7a808a',
                 boxes: [
                     [0, -6, 8, 1, 3.4], [10, 6, 4, 4, 1.2], [-10, 6, 4, 4, 2.4], [-12, -8, 1, 8, 1.6], [12, -10, 3, 3, 4.5],
                 ],
+                slopes: [[-14, 13, 4, 6, '-z', 0, 2.0], [5, 12, 6, 4, '+x', 0, 1.2]],
             },
         };
-        const BATTLE_STAGES = ['park', 'warehouse', 'tower', 'maze'];
+        const BATTLE_STAGES = ['decaline', 'park', 'warehouse', 'tower', 'maze'];
 
         // ------------------------------------------------------------
         // レンダラ・シーン
@@ -1103,6 +1223,7 @@
         const surfaces = [];
         const surfaceMeshes = [];
         const solids = [];
+        const slopes = [];
         const spawnPoints = [V3(0, 0, 20), V3(0, 0, -20)];
 
         function drawBase(s) {
@@ -1154,8 +1275,8 @@
             return s;
         }
 
-        // top: 上面の高さ / y0: 下面の高さ（空中の足場は y0 > 0）
-        function addBox(cx, cz, w, d, top, y0 = 0) {
+        // top: 上面の高さ / y0: 下面の高さ（空中の足場は y0 > 0） / perim: ステージの外壁（上面を塗り面積に数えない）
+        function addBox(cx, cz, w, d, top, y0 = 0, perim = false) {
             solids.push({ x0: cx - w / 2, x1: cx + w / 2, y0, y1: top, z0: cz - d / 2, z1: cz + d / 2 });
             const ppu = 28;
             const h = top - y0, cy = y0 + h / 2;
@@ -1163,8 +1284,75 @@
             addSurface('wall', w, h, ppu, cx, cy, cz - d / 2, 0, Math.PI);
             addSurface('wall', d, h, ppu, cx + w / 2, cy, cz, 0, Math.PI / 2);
             addSurface('wall', d, h, ppu, cx - w / 2, cy, cz, 0, -Math.PI / 2);
-            addSurface('top', w, d, ppu, cx, top, cz, -Math.PI / 2, 0);
-            if (y0 > 0) addSurface('top', w, d, ppu, cx, y0, cz, Math.PI / 2, 0);
+            addSurface(perim ? 'wall' : 'top', w, d, ppu, cx, top, cz, -Math.PI / 2, 0);
+            if (y0 > 0) addSurface('under', w, d, ppu, cx, y0, cz, Math.PI / 2, 0);
+        }
+
+        // 4点で作る面（坂道の斜面・側面用）。uv は各頂点に指定。法線は outRef から遠ざかる向きにそろえる
+        function addQuadSurface(kind, P, uvs, w, h, outRef) {
+            const ppu = 28;
+            const cw = Math.max(16, Math.round(w * ppu)), ch = Math.max(16, Math.round(h * ppu));
+            const cv = document.createElement('canvas');
+            cv.width = cw; cv.height = ch;
+            const ctx = cv.getContext('2d', { willReadFrequently: true });
+            const tex = new THREE.CanvasTexture(cv);
+            tex.colorSpace = THREE.SRGBColorSpace;
+            tex.anisotropy = 4;
+            const geo = new THREE.BufferGeometry();
+            geo.setAttribute('position', new THREE.Float32BufferAttribute(P.flatMap((v) => [v.x, v.y, v.z]), 3));
+            geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs.flat(), 2));
+            const n = P[1].clone().sub(P[0]).cross(P[2].clone().sub(P[0]));
+            const cen = P.reduce((a, v) => a.add(v), V3()).multiplyScalar(0.25);
+            geo.setIndex(n.dot(cen.sub(outRef)) >= 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]);
+            geo.computeVertexNormals();
+            const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.5, metalness: 0.05 }));
+            mesh.receiveShadow = true;
+            mesh.castShadow = true;
+            mesh.matrixAutoUpdate = false;
+            mesh.updateMatrix();
+            mesh.updateMatrixWorld(true);
+            const sf = { mesh, cv, ctx, tex, w, h, cw, ch, ppu: cw / w, kind };
+            mesh.userData.surface = sf;
+            scene.add(mesh);
+            surfaces.push(sf);
+            surfaceMeshes.push(mesh);
+            drawBase(sf);
+            return sf;
+        }
+
+        // 坂道: dir は「高くなっていく向き」('+x' '-x' '+z' '-z')。h0=低い側の高さ、h1=高い側の高さ
+        function addSlope(cx, cz, w, d, dir, h0, h1) {
+            const x0 = cx - w / 2, x1 = cx + w / 2, z0 = cz - d / 2, z1 = cz + d / 2;
+            const axis = dir[1];                                 // 'x' か 'z'
+            const sgn = dir[0] === '+' ? 1 : -1;
+            const c0 = axis === 'x' ? x0 : z0, c1 = axis === 'x' ? x1 : z1;
+            const lowC = sgn > 0 ? c0 : c1, highC = sgn > 0 ? c1 : c0;
+            const b0 = axis === 'x' ? z0 : x0, b1 = axis === 'x' ? z1 : x1;
+            const len = Math.abs(highC - lowC);
+            const P = (a, b, y) => (axis === 'x' ? V3(a, y, b) : V3(b, y, a));
+            const inside = P((lowC + highC) / 2, (b0 + b1) / 2, Math.max(h1, 0.1) / 2);
+            const slopeLen = Math.hypot(len, h1 - h0);
+            const sl = {
+                x0, x1, z0, z1, h0, h1, axis, lowC, highC,
+                heightAt(x, z) {
+                    const c = axis === 'x' ? x : z;
+                    const t = clamp((c - lowC) / (highC - lowC), 0, 1);
+                    return h0 + (h1 - h0) * t;
+                },
+            };
+            slopes.push(sl);
+            addQuadSurface('slope', [P(lowC, b0, h0), P(lowC, b1, h0), P(highC, b1, h1), P(highC, b0, h1)],
+                [[0, 0], [1, 0], [1, 1], [0, 1]], Math.abs(b1 - b0), slopeLen, inside.clone().add(V3(0, -50, 0)));
+            addQuadSurface('wall', [P(highC, b0, 0), P(highC, b1, 0), P(highC, b1, h1), P(highC, b0, h1)],
+                [[0, 0], [1, 0], [1, 1], [0, 1]], Math.abs(b1 - b0), h1, inside);
+            if (h0 > 0.05) {
+                addQuadSurface('wall', [P(lowC, b0, 0), P(lowC, b1, 0), P(lowC, b1, h0), P(lowC, b0, h0)],
+                    [[0, 0], [1, 0], [1, 1], [0, 1]], Math.abs(b1 - b0), h0, inside);
+            }
+            for (const b of [b0, b1]) {
+                addQuadSurface('wall', [P(lowC, b, 0), P(highC, b, 0), P(highC, b, h1), P(lowC, b, h0)],
+                    [[0, 0], [1, 0], [1, 1], [0, h0 / h1]], len, h1, inside);
+            }
         }
 
         function clearStage() {
@@ -1172,7 +1360,7 @@
                 scene.remove(s.mesh);
                 s.mesh.geometry.dispose(); s.mesh.material.dispose(); s.tex.dispose();
             }
-            surfaces.length = 0; surfaceMeshes.length = 0; solids.length = 0;
+            surfaces.length = 0; surfaceMeshes.length = 0; solids.length = 0; slopes.length = 0;
         }
 
         function loadStage(id) {
@@ -1189,14 +1377,22 @@
             sun.shadow.camera.updateProjectionMatrix();
             const ppu = Math.min(20, 1100 / (2 * Math.max(HX, HZ)));
             floor = addSurface('floor', HX * 2, HZ * 2, ppu, 0, 0, 0, -Math.PI / 2, 0);
-            addBox(0, -HZ - 0.5, HX * 2 + 2, 1, WALL_H);
-            addBox(0, HZ + 0.5, HX * 2 + 2, 1, WALL_H);
-            addBox(-HX - 0.5, 0, 1, HZ * 2, WALL_H);
-            addBox(HX + 0.5, 0, 1, HZ * 2, WALL_H);
-            for (const b of stage.boxes) addBox(...b);
+            addBox(0, -HZ - 0.5, HX * 2 + 2, 1, WALL_H, 0, true);
+            addBox(0, HZ + 0.5, HX * 2 + 2, 1, WALL_H, 0, true);
+            addBox(-HX - 0.5, 0, 1, HZ * 2, WALL_H, 0, true);
+            addBox(HX + 0.5, 0, 1, HZ * 2, WALL_H, 0, true);
+            // 左右対称（180度回転）のステージは、半分だけ書いて自動でもう半分を作る
+            const boxes = stage.boxes.slice().concat(stage.boxes0 || []), sls = (stage.slopes || []).slice().concat(stage.slopes0 || []);
+            if (stage.rot180) {
+                const flip = { '+x': '-x', '-x': '+x', '+z': '-z', '-z': '+z' };
+                for (const [cx, cz, w, d, top, y0 = 0] of stage.boxes) boxes.push([-cx, -cz, w, d, top, y0]);
+                for (const [cx, cz, w, d, dir, h0, h1] of stage.slopes || []) sls.push([-cx, -cz, w, d, flip[dir], h0, h1]);
+            }
+            for (const b of boxes) addBox(...b);
+            for (const sp of sls) addSlope(...sp);
             // ナワバリ計測用: 床の上に立つ箱の下は数えない
             mask = new Uint8Array(floor.cw * floor.ch).fill(1);
-            for (const b of solids) {
+            for (const b of [...solids, ...slopes.map((q) => ({ x0: q.x0, x1: q.x1, z0: q.z0, z1: q.z1, y0: 0 }))]) {
                 if (b.y0 > 0.01) continue;
                 const px0 = Math.max(0, Math.floor(((b.x0 + HX) / (HX * 2)) * floor.cw));
                 const px1 = Math.min(floor.cw, Math.ceil(((b.x1 + HX) / (HX * 2)) * floor.cw));
@@ -1304,6 +1500,9 @@
         const bullets = [];
         const bombs = [];
         const domes = [];
+        const shields = [];
+        const mists = [];
+        const clouds = [];
         const fxs = [];
         const beams = [];
         const actors = [];
@@ -1339,7 +1538,7 @@
         const EXDIRS = [V3(0, -1, 0), V3(1, 0, 0), V3(-1, 0, 0), V3(0, 0, 1), V3(0, 0, -1)];
         for (const a of [0.7, 2.3, 3.9, 5.5]) EXDIRS.push(V3(Math.cos(a) * 0.7, -0.7, Math.sin(a) * 0.7));
 
-        function explode(pos, team, owner, p) {
+        function explode(pos, team, owner, p, skip = null) {
             burst(pos, team, 26, 7, 0.1);
             const m = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12),
                 new THREE.MeshBasicMaterial({ color: TEAM_HEX[team], transparent: true, opacity: 0.55 }));
@@ -1347,7 +1546,7 @@
             scene.add(m);
             fxs.push({ m, t: 0, dur: 0.3, s: p.R });
             for (const a of actors) {
-                if (!a.alive || a.team === team) continue;
+                if (!a.alive || a.team === team || a === skip) continue;
                 const c = V3(a.pos.x, a.pos.y + (a.squid ? 0.2 : 0.55), a.pos.z);
                 const d = c.distanceTo(pos);
                 if (d > p.R) continue;
@@ -1356,9 +1555,13 @@
                 const dmg = d <= p.rN ? p.dN : lerp(p.dN, p.dF, (d - p.rN) / (p.R - p.rN));
                 damage(a, dmg, owner);
             }
+            const reach = p.pr || p.R * 0.9;
             for (const dir of EXDIRS) {
-                const h = cast(pos, dir.clone().normalize(), p.R * 0.9);
-                if (h) paintHit(h, Math.max(0.6, p.paint * (1 - h.distance / (p.R * 1.2))), team, owner);
+                const h = cast(pos, dir.clone().normalize(), reach);
+                if (h) paintHit(h, Math.max(0.6, p.paint * (1 - h.distance / (reach * 1.3))), team, owner);
+            }
+            for (const sh of shields) {
+                if (sh.team !== team && sh.hp > 0 && sh.pos.distanceTo(pos) < p.R + 1.5) sh.hp -= p.dN * 0.6;
             }
             for (const dm of domes) {
                 if (dm.team !== team && dm.hp > 0 && dm.pos.distanceTo(pos) < dm.R + p.R * 0.5) dm.hp -= p.dN * 0.5;
@@ -1370,11 +1573,17 @@
             for (let i = bullets.length - 1; i >= 0; i--) {
                 const b = bullets[i];
                 b.age += dt;
+                if (b.homing && b.homing.alive && b.age > (b.homeDelay || 0)) {
+                    const sp = b.vel.length();
+                    const want = V3(b.homing.pos.x, b.homing.pos.y + 0.5, b.homing.pos.z).sub(b.pos).normalize().multiplyScalar(sp);
+                    b.vel.lerp(want, Math.min(1, dt * 4)).setLength(sp);
+                }
                 const prev = tmpA.copy(b.pos);
-                if (b.age > b.straight) b.vel.y -= b.gravity * dt;
+                if (b.age > b.straight && !b.homing) b.vel.y -= b.gravity * dt;
                 b.pos.addScaledVector(b.vel, dt);
                 const seg = tmpB.copy(b.pos).sub(prev);
                 const len = seg.length();
+                b.dist = (b.dist || 0) + len;
                 let done = b.age > b.life || b.pos.y < -2;
                 // 弾が飛んだ軌道の真下の床をぬる
                 if (b.trail && !done) {
@@ -1392,6 +1601,37 @@
                     seg.multiplyScalar(1 / len);
                     const wall = cast(prev, seg, len);
                     let hitActor = null, hitT = wall ? wall.distance : Infinity;
+                    // スプラッシュシールド・パラシェルターの傘で止まる
+                    let blockedBy = null;
+                    for (const sh of shields) {
+                        if (sh.team === b.team || sh.hp <= 0) continue;
+                        const cy = Math.cos(sh.yaw), sy = Math.sin(sh.yaw);
+                        const loc = (v) => { const dx = v.x - sh.pos.x, dz = v.z - sh.pos.z; return V3(dx * cy - dz * sy, v.y - sh.pos.y, dx * sy + dz * cy); };
+                        const l0 = loc(prev), l1 = loc(b.pos);
+                        if (l0.z * l1.z <= 0 && l0.z !== l1.z) {
+                            const t = l0.z / (l0.z - l1.z);
+                            const x = l0.x + (l1.x - l0.x) * t, y = l0.y + (l1.y - l0.y) * t;
+                            if (Math.abs(x) < sh.w / 2 + 0.1 && y > -0.2 && y < sh.h + 0.1 && t * len < hitT) { blockedBy = sh; hitT = t * len; }
+                        }
+                    }
+                    if (blockedBy) {
+                        blockedBy.hp -= b.dmgFn ? b.dmgFn(b) : (b.dmg || (b.explode ? b.explode.dN * 0.6 : 20));
+                        burst(prev.clone().addScaledVector(seg, hitT), blockedBy.team, 4, 3, 0.05);
+                        done = true;
+                    }
+                    // 敵のスプリンクラーをこわせる
+                    if (!done) {
+                        for (const bm of bombs) {
+                            if (bm.type !== 'sprinkler' || bm.team === b.team || !bm.stuck || b.noHit) continue;
+                            const t = clamp(bm.pos.clone().sub(prev).dot(seg), 0, len);
+                            if (prev.clone().addScaledVector(seg, t).distanceTo(bm.pos) < 0.45 && t < hitT) {
+                                bm.hp -= b.dmgFn ? b.dmgFn(b) : (b.dmg || 20);
+                                done = true;
+                                break;
+                            }
+                        }
+                    }
+                    if (done) { /* 受け止められた */ } else {
                     if (!b.noHit) {
                         for (const a of actors) {
                             if (!a.alive || a.team === b.team || a.invuln > 0) continue;
@@ -1407,7 +1647,11 @@
                         if (b.explode) explode(pt, b.team, b.owner, b.explode);
                         else {
                             burst(pt, hitActor.team, 8, 3.5);
-                            damage(hitActor, b.dmgFn ? b.dmgFn(b) : b.dmg, b.owner);
+                            // 同じ斬撃・同じ一斉射の弾は、1人に1回しかダメージを与えない
+                            if (!(b.grp && b.grp.has(hitActor))) {
+                                if (b.grp) b.grp.add(hitActor);
+                                damage(hitActor, b.dmgFn ? b.dmgFn(b) : b.dmg, b.owner);
+                            }
                         }
                         done = true;
                     } else if (wall) {
@@ -1417,6 +1661,7 @@
                             splash(wall, wn.y > 0.5 ? b.r : b.r * 0.8, b.team, b.owner);
                         }
                         done = true;
+                    }
                     }
                 }
                 if (done) {
@@ -1464,19 +1709,100 @@
         }
 
         // --- サブウェポン ---
+        function bombMesh(type, team) {
+            const mat = new THREE.MeshStandardMaterial({ color: TEAM_HEX[team], emissive: TEAM_HEX[team], emissiveIntensity: 0.35, roughness: 0.3 });
+            let geo;
+            if (type === 'sprinkler') geo = new THREE.CylinderGeometry(0.12, 0.16, 0.3, 8);
+            else if (type === 'trap') geo = new THREE.CylinderGeometry(0.34, 0.38, 0.1, 10);
+            else if (type === 'sensor') geo = new THREE.OctahedronGeometry(0.2);
+            else if (type === 'robot') geo = new THREE.BoxGeometry(0.34, 0.26, 0.34);
+            else if (type === 'curling') geo = new THREE.CylinderGeometry(0.26, 0.26, 0.2, 12);
+            else if (type === 'booyah') geo = new THREE.SphereGeometry(0.6, 16, 12);
+            else if (type === 'rain') geo = new THREE.SphereGeometry(0.3, 12, 8);
+            else geo = new THREE.SphereGeometry(type === 'quick' ? 0.17 : 0.22, 12, 8);
+            const mesh = new THREE.Mesh(geo, mat);
+            mesh.castShadow = true;
+            return mesh;
+        }
+
+        function pushBomb(a, type, pos, vel, extra = {}) {
+            const mesh = bombMesh(type, a.team);
+            mesh.position.copy(pos);
+            scene.add(mesh);
+            bombs.push(Object.assign({ type, pos: pos.clone(), vel, team: a.team, owner: a, age: 0, stuck: false, m: mesh, life: 0, landed: null, hp: 1 }, extra));
+        }
+
         function throwSub(a, type, aim) {
             const m = a.muzzle();
             const dir = a.aimDir({ aim }, m);
+            if (type === 'shield') {
+                // 自分の前方の地面に壁をたてる
+                const { fwd } = a.vectors();
+                const pos = V3(a.pos.x, a.pos.y, a.pos.z).addScaledVector(fwd, 2.4);
+                placeShield(a, pos, a.yaw, { hp: 300, t: 8 });
+                return;
+            }
             dir.y += 0.22;
             dir.normalize();
-            const speed = type === 'burst' ? 19 : 14;
-            const mesh = new THREE.Mesh(
-                type === 'sprinkler' ? new THREE.CylinderGeometry(0.12, 0.16, 0.3, 8) : new THREE.SphereGeometry(0.22, 12, 8),
-                new THREE.MeshStandardMaterial({ color: TEAM_HEX[a.team], emissive: TEAM_HEX[a.team], emissiveIntensity: 0.35, roughness: 0.3 }));
-            mesh.position.copy(m);
-            mesh.castShadow = true;
-            scene.add(mesh);
-            bombs.push({ type, pos: m.clone(), vel: dir.multiplyScalar(speed), team: a.team, owner: a, age: 0, stuck: false, m: mesh, sprayT: 0, life: 0 });
+            const speed = type === 'quick' ? 19 : type === 'curling' ? 12 : 14;
+            if (type === 'curling') { dir.y = 0.05; dir.normalize(); }
+            pushBomb(a, type, m.clone(), dir.multiplyScalar(speed), type === 'sprinkler' ? { hp: 120 } : {});
+        }
+
+        function placeShield(a, pos, yaw, o = {}) {
+            const m = new THREE.Mesh(new THREE.BoxGeometry(o.w || 3.2, o.h || 1.9, 0.22),
+                new THREE.MeshBasicMaterial({ color: TEAM_HEX[a.team], transparent: true, opacity: 0.45, depthWrite: false }));
+            m.position.set(pos.x, pos.y + (o.h || 1.9) / 2, pos.z);
+            m.rotation.y = yaw;
+            scene.add(m);
+            const sh = { pos: V3(pos.x, pos.y, pos.z), yaw, team: a.team, owner: a, hp: o.hp || 300, maxHp: o.maxHp || o.hp || 300, t: o.t || 8, w: o.w || 3.2, h: o.h || 1.9, m, follow: !!o.follow };
+            shields.push(sh);
+            return sh;
+        }
+
+        function bombStep(b, dt, grav) {
+            const prev = b.pos.clone();
+            b.vel.y -= grav * dt;
+            b.pos.addScaledVector(b.vel, dt);
+            const seg = b.pos.clone().sub(prev);
+            const len = seg.length();
+            if (len < 1e-6) return null;
+            seg.multiplyScalar(1 / len);
+            return cast(prev, seg, len + 0.1);
+        }
+        function stickBomb(b, wall) {
+            const n = worldNormal(wall);
+            b.stuck = true;
+            b.pos.copy(wall.point).addScaledVector(n, 0.12);
+            b.n = n;
+            b.m.quaternion.setFromUnitVectors(V3(0, 1, 0), n);
+            b.stickT = b.age;
+            b.vel.set(0, 0, 0);
+        }
+        function bounceBomb(b, wall, rest = 0.3) {
+            const n = worldNormal(wall);
+            b.pos.copy(wall.point).addScaledVector(n, 0.05);
+            const vn = b.vel.dot(n);
+            b.vel.addScaledVector(n, -(1 + rest) * vn);
+            if (n.y > 0.5) {
+                b.vel.x *= 0.6; b.vel.z *= 0.6;
+                if (b.landed === null) b.landed = b.age;
+            }
+            return n;
+        }
+        function nearestEnemy(b, maxD, needLos = false) {
+            let best = null, bd = maxD;
+            for (const a of actors) {
+                if (!a.alive || a.team === b.team || a.sj) continue;
+                const d = Math.hypot(a.pos.x - b.pos.x, a.pos.z - b.pos.z);
+                if (d < bd && Math.abs(a.pos.y - b.pos.y) < 2.5) { bd = d; best = a; }
+            }
+            return best;
+        }
+        function removeBomb(i) {
+            const b = bombs[i];
+            scene.remove(b.m); b.m.geometry.dispose(); b.m.material.dispose();
+            bombs.splice(i, 1);
         }
 
         function updateBombs(dt) {
@@ -1484,72 +1810,170 @@
                 const b = bombs[i];
                 b.age += dt;
                 let remove = false;
-                if (!b.stuck) {
-                    const prev = b.pos.clone();
-                    b.vel.y -= (b.type === 'burst' ? 24 : 30) * dt;
-                    b.pos.addScaledVector(b.vel, dt);
-                    const seg = b.pos.clone().sub(prev);
-                    const len = seg.length();
-                    if (len > 1e-6) {
-                        seg.multiplyScalar(1 / len);
-                        const wall = cast(prev, seg, len + 0.1);
-                        if (wall) {
-                            const n = worldNormal(wall);
-                            if (b.type === 'burst') {
-                                explode(wall.point.clone().addScaledVector(n, 0.15), b.team, b.owner, BURST_EX);
-                                remove = true;
-                            } else if (b.type === 'sprinkler') {
-                                b.stuck = true;
-                                b.pos.copy(wall.point).addScaledVector(n, 0.14);
-                                b.m.quaternion.setFromUnitVectors(V3(0, 1, 0), n);
-                                b.n = n;
-                                b.life = b.age + 9;
-                            } else {
-                                b.pos.copy(wall.point).addScaledVector(n, 0.05);
-                                const vn = b.vel.dot(n);
-                                b.vel.addScaledVector(n, -(1 + 0.3) * vn);
-                                if (n.y > 0.5) { b.vel.x *= 0.6; b.vel.z *= 0.6; }
-                            }
-                        }
+                switch (b.type) {
+                    case 'splash': {
+                        if (!b.stuck) { const w = bombStep(b, dt, 30); if (w) bounceBomb(b, w); }
+                        // 地面についてから少し転がって爆発
+                        if ((b.landed !== null && b.age - b.landed > 0.6) || b.age > 3) { explode(b.pos.clone(), b.team, b.owner, SPLASH_EX); remove = true; }
+                        else b.m.scale.setScalar(b.landed !== null && b.age - b.landed > 0.3 && Math.floor(b.age * 16) % 2 ? 1.25 : 1);
+                        break;
                     }
-                    if (b.type === 'burst' && !remove) {
+                    case 'quick': {
+                        const w = bombStep(b, dt, 24);
+                        if (w) { explode(w.point.clone().addScaledVector(worldNormal(w), 0.15), b.team, b.owner, QUICK_EX); remove = true; break; }
                         for (const a of actors) {
                             if (!a.alive || a.team === b.team) continue;
                             if (Math.hypot(a.pos.x - b.pos.x, a.pos.z - b.pos.z) < (a.squid ? 0.6 : 0.8) && b.pos.y > a.pos.y - 0.2 && b.pos.y < a.pos.y + a.h + 0.2) {
-                                explode(b.pos.clone(), b.team, b.owner, BURST_EX);
+                                damage(a, 60, b.owner);                       // 直撃
+                                explode(b.pos.clone(), b.team, b.owner, QUICK_EX, a);
                                 remove = true;
                                 break;
                             }
                         }
+                        if (!remove && b.age > 3.5) { explode(b.pos.clone(), b.team, b.owner, QUICK_EX); remove = true; }
+                        break;
+                    }
+                    case 'suction': {
+                        if (!b.stuck) { const w = bombStep(b, dt, 30); if (w) stickBomb(b, w); }
+                        else {
+                            const t = b.age - b.stickT;
+                            b.m.scale.setScalar(t > 1.2 && Math.floor(t * 14) % 2 ? 1.3 : 1);
+                            if (t > 2) { explode(b.pos.clone(), b.team, b.owner, SUCTION_EX); remove = true; }
+                        }
+                        if (!b.stuck && b.age > 4) { explode(b.pos.clone(), b.team, b.owner, SUCTION_EX); remove = true; }
+                        break;
+                    }
+                    case 'trap': {
+                        if (!b.stuck) {
+                            const w = bombStep(b, dt, 30);
+                            if (w) { if (worldNormal(w).y > 0.5) stickBomb(b, w); else bounceBomb(b, w); }
+                        } else {
+                            const t = b.age - b.stickT;
+                            if (t > 0.8) {
+                                const e = nearestEnemy(b, 2.6);
+                                if (e) { explode(b.pos.clone(), b.team, b.owner, TRAP_EX); remove = true; }
+                            }
+                            if (t > 60) remove = true;
+                        }
+                        break;
+                    }
+                    case 'sprinkler': {
+                        if (!b.stuck) {
+                            const w = bombStep(b, dt, 30);
+                            if (w) { stickBomb(b, w); b.hp = 120; b.sprayT = 0; }
+                        } else {
+                            const t = b.age - b.stickT;
+                            b.sprayT -= dt;
+                            // 前半8秒は速く、そのあと15秒はゆっくり散布
+                            if (b.sprayT <= 0) {
+                                b.sprayT = t < 8 ? 0.067 : 0.13;
+                                const ang = rand(0, Math.PI * 2), el = rand(0.9, 1.3), sp = rand(5, 9);
+                                const up = b.n || V3(0, 1, 0);
+                                const t1 = Math.abs(up.y) < 0.9 ? V3(0, 1, 0).cross(up).normalize() : V3(1, 0, 0);
+                                const t2 = up.clone().cross(t1);
+                                const dir = up.clone().multiplyScalar(Math.sin(el))
+                                    .addScaledVector(t1, Math.cos(el) * Math.cos(ang)).addScaledVector(t2, Math.cos(el) * Math.sin(ang));
+                                spawnBullet({
+                                    pos: b.pos.clone(), vel: dir.multiplyScalar(sp), team: b.team, owner: b.owner,
+                                    size: 0.09, gravity: 18, life: 1.2, r: 1.0, dmg: 20,
+                                });
+                            }
+                            if (t > 23 || b.hp <= 0) { if (b.hp <= 0) burst(b.pos.clone(), b.team, 12, 4); remove = true; }
+                        }
+                        break;
+                    }
+                    case 'curling': {
+                        if (b.landed === null) {
+                            const w = bombStep(b, dt, 30);
+                            if (w) { const n = bounceBomb(b, w); if (n.y > 0.5) { b.landed = b.age; b.dir = V3(b.vel.x, 0, b.vel.z).normalize(); if (b.dir.lengthSq() < 0.1) b.dir = b.owner.vectors().fwd; b.trailD = 0; } }
+                        } else {
+                            // 地面をすべりながら、通った道をぬる
+                            const step = 7 * dt;
+                            const ahead = cast(b.pos, b.dir, step + 0.35);
+                            if (ahead && Math.abs(worldNormal(ahead).y) < 0.5) { explode(b.pos.clone(), b.team, b.owner, SPLASH_EX); remove = true; break; }
+                            b.pos.addScaledVector(b.dir, step);
+                            const g = cast(V3(b.pos.x, b.pos.y + 0.6, b.pos.z), DOWN, 1.4);
+                            if (g) b.pos.y = g.point.y + 0.15;
+                            b.trailD += step;
+                            if (b.trailD > 0.4 && g) { b.trailD = 0; paintHit(g, 0.9, b.team, b.owner); }
+                            b.m.rotation.y += dt * 10;
+                            if (b.age - b.landed > 2.2) { explode(b.pos.clone(), b.team, b.owner, SPLASH_EX); remove = true; }
+                        }
+                        break;
+                    }
+                    case 'robot': {
+                        if (b.landed === null) {
+                            const w = bombStep(b, dt, 30);
+                            if (w) bounceBomb(b, w);
+                        } else {
+                            const e = nearestEnemy(b, 9);
+                            if (e) {
+                                const to = V3(e.pos.x - b.pos.x, 0, e.pos.z - b.pos.z);
+                                const d = to.length();
+                                if (d < 1.4) { explode(b.pos.clone(), b.team, b.owner, SPLASH_EX); remove = true; break; }
+                                to.normalize();
+                                const ahead = cast(b.pos, to, 0.6);
+                                if (!ahead || Math.abs(worldNormal(ahead).y) > 0.5) b.pos.addScaledVector(to, 4.5 * dt);
+                                const g = cast(V3(b.pos.x, b.pos.y + 0.6, b.pos.z), DOWN, 1.4);
+                                if (g) b.pos.y = g.point.y + 0.15;
+                            }
+                            if (b.age - b.landed > 7) { explode(b.pos.clone(), b.team, b.owner, SPLASH_EX); remove = true; }
+                        }
+                        break;
+                    }
+                    case 'mist': {
+                        const w = bombStep(b, dt, 30);
+                        if (w || b.age > 3) {
+                            const c = w ? w.point : b.pos;
+                            const m = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12),
+                                new THREE.MeshBasicMaterial({ color: 0x9a4fff, transparent: true, opacity: 0.22, depthWrite: false }));
+                            m.scale.setScalar(4.6);
+                            m.position.set(c.x, c.y, c.z);
+                            scene.add(m);
+                            mists.push({ pos: V3(c.x, c.y, c.z), team: b.team, t: 6, R: 4.6, m });
+                            remove = true;
+                        }
+                        break;
+                    }
+                    case 'sensor': {
+                        const w = bombStep(b, dt, 30);
+                        if (w || b.age > 2.5) {
+                            for (const a of actors) {
+                                if (a.team !== b.team && a.alive && a.pos.distanceTo(b.pos) < 8) { a.markT = 8; a.markTeam = b.team; }
+                            }
+                            burst(b.pos.clone(), b.team, 14, 4, 0.06);
+                            remove = true;
+                        }
+                        break;
+                    }
+                    case 'booyah': {
+                        const w = bombStep(b, dt, 22);
+                        if (w) { explode(w.point.clone().addScaledVector(worldNormal(w), 0.2), b.team, b.owner, BOOYAH_EX); remove = true; break; }
+                        for (const a of actors) {
+                            if (!a.alive || a.team === b.team) continue;
+                            if (Math.hypot(a.pos.x - b.pos.x, a.pos.z - b.pos.z) < 1.2 && b.pos.y > a.pos.y - 0.3 && b.pos.y < a.pos.y + a.h + 0.3) {
+                                explode(b.pos.clone(), b.team, b.owner, BOOYAH_EX); remove = true; break;
+                            }
+                        }
+                        if (!remove && b.age > 5) { explode(b.pos.clone(), b.team, b.owner, BOOYAH_EX); remove = true; }
+                        break;
+                    }
+                    case 'rain': {
+                        const w = bombStep(b, dt, 26);
+                        if (w || b.age > 3) {
+                            const c = w ? w.point : b.pos;
+                            const m = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 0.5, 20),
+                                new THREE.MeshBasicMaterial({ color: 0x8f98a8, transparent: true, opacity: 0.8 }));
+                            m.scale.set(1.6, 1, 1.6);
+                            m.position.set(c.x, c.y + 5.5, c.z);
+                            scene.add(m);
+                            clouds.push({ pos: V3(c.x, c.y, c.z), team: b.team, owner: b.owner, t: 8, R: 5.5, m, paintT: 0, dmgT: 0 });
+                            remove = true;
+                        }
+                        break;
                     }
                 }
-                if (remove) { /* 上で爆発済み */ }
-                else if (b.type === 'splash' && b.age > 1.4) {
-                    explode(b.pos.clone(), b.team, b.owner, SPLASH_EX);
-                    remove = true;
-                } else if (b.type === 'burst' && b.age > 3.5) {
-                    explode(b.pos.clone(), b.team, b.owner, BURST_EX);
-                    remove = true;
-                } else if (b.type === 'sprinkler' && b.stuck) {
-                    b.sprayT -= dt;
-                    if (b.sprayT <= 0) {
-                        b.sprayT = 0.12;
-                        const ang = rand(0, Math.PI * 2), el = rand(0.9, 1.3), sp = rand(5, 9);
-                        const up = b.n || V3(0, 1, 0);
-                        const t1 = Math.abs(up.y) < 0.9 ? V3(0, 1, 0).cross(up).normalize() : V3(1, 0, 0);
-                        const t2 = up.clone().cross(t1);
-                        const dir = up.clone().multiplyScalar(Math.sin(el))
-                            .addScaledVector(t1, Math.cos(el) * Math.cos(ang)).addScaledVector(t2, Math.cos(el) * Math.sin(ang));
-                        spawnBullet({
-                            pos: b.pos.clone(), vel: dir.multiplyScalar(sp), team: b.team, owner: b.owner,
-                            size: 0.09, gravity: 18, life: 1.2, r: 1.0, noHit: true,
-                        });
-                    }
-                    if (b.age > b.life) remove = true;
-                } else if (b.type === 'splash') {
-                    b.m.scale.setScalar(b.age > 0.9 && Math.floor(b.age * 14) % 2 ? 1.25 : 1);
-                }
-                if (remove) { scene.remove(b.m); b.m.geometry.dispose(); b.m.material.dispose(); bombs.splice(i, 1); }
+                if (remove) removeBomb(i);
                 else b.m.position.copy(b.pos);
             }
             // バリア
@@ -1563,6 +1987,53 @@
                     scene.remove(d.m); d.m.geometry.dispose(); d.m.material.dispose();
                     domes.splice(i, 1);
                 }
+            }
+            // スプラッシュシールド・パラシェルターの傘
+            for (let i = shields.length - 1; i >= 0; i--) {
+                const sh = shields[i];
+                if (sh.follow) {
+                    const o = sh.owner;
+                    const { fwd } = o.vectors();
+                    sh.pos.set(o.pos.x + fwd.x * 1.0, o.pos.y, o.pos.z + fwd.z * 1.0);
+                    sh.yaw = o.yaw;
+                    if (!o.canopy || !o.alive) sh.hp = 0;
+                } else sh.t -= dt;
+                sh.m.position.set(sh.pos.x, sh.pos.y + sh.h / 2, sh.pos.z);
+                sh.m.rotation.y = sh.yaw;
+                sh.m.material.opacity = 0.2 + 0.3 * clamp(sh.hp / sh.maxHp, 0, 1);
+                if (sh.t <= 0 || sh.hp <= 0) {
+                    if (sh.follow) sh.owner.canopyHpLeft = Math.max(0, sh.hp);
+                    if (sh.follow && sh.owner.canopy && sh.hp <= 0 && sh.owner.alive) { sh.owner.canopy = false; sh.owner.canopyBroken = 3; burst(V3(sh.pos.x, sh.pos.y + 1, sh.pos.z), sh.team, 14, 5); }
+                    scene.remove(sh.m); sh.m.geometry.dispose(); sh.m.material.dispose();
+                    shields.splice(i, 1);
+                }
+            }
+            // ポイズンミスト
+            for (let i = mists.length - 1; i >= 0; i--) {
+                const m = mists[i];
+                m.t -= dt;
+                m.m.material.opacity = 0.14 + 0.08 * Math.sin(performance.now() * 0.004);
+                if (m.t <= 0) { scene.remove(m.m); m.m.geometry.dispose(); m.m.material.dispose(); mists.splice(i, 1); }
+            }
+            // アメフラシ
+            for (let i = clouds.length - 1; i >= 0; i--) {
+                const c = clouds[i];
+                c.t -= dt; c.paintT -= dt; c.dmgT -= dt;
+                if (c.paintT <= 0) {
+                    c.paintT = 0.05;
+                    const ang = rand(0, Math.PI * 2), rr = Math.sqrt(Math.random()) * c.R;
+                    const h = cast(V3(c.pos.x + Math.cos(ang) * rr, c.pos.y + 7, c.pos.z + Math.sin(ang) * rr), DOWN, 14);
+                    if (h) { paintHit(h, 1.0, c.team, c.owner); }
+                    if (Math.random() < 0.3) burst(V3(c.pos.x + Math.cos(ang) * rr, c.pos.y + 5, c.pos.z + Math.sin(ang) * rr), c.team, 1, 2, 0.05);
+                }
+                if (c.dmgT <= 0) {
+                    c.dmgT = 0.25;
+                    for (const a of actors) {
+                        if (a.alive && a.team !== c.team && Math.hypot(a.pos.x - c.pos.x, a.pos.z - c.pos.z) < c.R && a.pos.y < c.pos.y + 4) damage(a, 4, c.owner);
+                    }
+                }
+                c.m.position.y = c.pos.y + 5.5 + Math.sin(performance.now() * 0.003) * 0.15;
+                if (c.t <= 0) { scene.remove(c.m); c.m.geometry.dispose(); c.m.material.dispose(); clouds.splice(i, 1); }
             }
         }
 
@@ -1584,6 +2055,12 @@
             bombs.length = 0;
             for (const d of domes) scene.remove(d.m);
             domes.length = 0;
+            for (const x of shields) scene.remove(x.m);
+            shields.length = 0;
+            for (const x of mists) scene.remove(x.m);
+            mists.length = 0;
+            for (const x of clouds) scene.remove(x.m);
+            clouds.length = 0;
             for (const f of fxs) scene.remove(f.m);
             fxs.length = 0;
             for (const b of beams) scene.remove(b.m);
@@ -1661,6 +2138,28 @@
                     drum.rotation.z = Math.PI / 2;
                     g.add(drum);
                     g.add(mesh(new THREE.BoxGeometry(S.dw + 0.04, 0.06, 0.06), dark, 0, 0.18, 0.5));
+                    break;
+                }
+                case 'brella': {
+                    g.add(rotX(mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.8, 8), dark, 0, 0, 0.25), Math.PI / 2));
+                    const cm = col.clone(); cm.side = THREE.DoubleSide;
+                    const dome = mesh(new THREE.ConeGeometry(0.5, 0.35, 14, 1, true), cm, 0, 0, 0.7);
+                    dome.rotation.x = Math.PI / 2;
+                    g.add(dome);
+                    break;
+                }
+                case 'stringer': {
+                    const bow = mesh(new THREE.TorusGeometry(0.4, 0.025, 6, 20, Math.PI), col, 0, 0, 0.35);
+                    bow.rotation.y = Math.PI / 2;
+                    g.add(bow);
+                    g.add(mesh(new THREE.BoxGeometry(0.01, 0.8, 0.01), white, 0, 0, 0.35));
+                    g.add(rotX(mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.6, 6), dark, 0, 0, 0.5), Math.PI / 2));
+                    break;
+                }
+                case 'wiper': {
+                    g.add(rotX(mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.55, 8), dark, 0, 0, 0.1), Math.PI / 2));
+                    g.add(mesh(new THREE.BoxGeometry(0.62, 0.04, 0.22), col, 0, 0, 0.55));
+                    g.add(mesh(new THREE.BoxGeometry(0.62, 0.02, 0.04), white, 0, 0.03, 0.66));
                     break;
                 }
                 case 'brush':
@@ -1761,8 +2260,15 @@
             armorMesh.position.y = 0.55;
             armorMesh.visible = false;
             root.add(armorMesh);
+            const markMesh = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.05, 6, 16),
+                new THREE.MeshBasicMaterial({ color: 0xff3030, depthTest: false }));
+            markMesh.rotation.x = Math.PI / 2;
+            markMesh.position.y = 1.7;
+            markMesh.renderOrder = 999;
+            markMesh.visible = false;
+            root.add(markMesh);
 
-            return { root, stand, swim, swimPivot, legs, tail, head, tankFill, hand, armPivot, blobMat, col, armorMesh };
+            return { root, stand, swim, swimPivot, legs, tail, head, tankFill, hand, armPivot, blobMat, col, armorMesh, markMesh };
         }
 
         // ------------------------------------------------------------
@@ -1803,6 +2309,8 @@
                 this.windT = 0; this.side = 0; this.lastFire = -9;
                 this.sj = null; this.sjIdx = 0;
                 this.surgeT = 0; this.spinT = 0; this.surgeHold = 0; this.guardT = 0;
+                this.locks = []; this.spDur = 1; this.jetOrigin = null; this.markT = 0; this.markTeam = -1;
+                this.canopy = false; this.canopyBroken = 0; this.canopyHpLeft = null; this.mistSlow = 1; this.pFire = false;
                 this.pSub = false; this.pSp = false; this.pRoll = false; this.pSj = false; this.pJump = false;
                 this.killer = null; this.pitch = 0;
                 this.vel.set(0, 0, 0);
@@ -1886,6 +2394,8 @@
                 }
                 this.invuln = Math.max(0, this.invuln - dt);
                 if (this.armorT > 0) { this.armorT -= dt; if (this.armorT <= 0) this.armor = 0; }
+                this.markT = Math.max(0, this.markT - dt);
+                this.canopyBroken = Math.max(0, this.canopyBroken - dt);
                 this.yaw = inp.yaw;
                 const { fwd, right } = this.vectors();
                 const p = this.pos, v = this.vel;
@@ -1906,6 +2416,12 @@
                 const rollEdge = inp.roll && !this.pRoll; this.pRoll = !!inp.roll;
                 const sjEdge = inp.sj && !this.pSj; this.pSj = !!inp.sj;
                 const jumpEdge = inp.jump && !this.pJump; this.pJump = !!inp.jump;
+                const fireEdge = inp.fire && !this.pFire; this.pFire = !!inp.fire;
+                // ポイズンミストの中は動きがおそくなる
+                this.mistSlow = 1;
+                for (const mz of mists) {
+                    if (mz.team !== this.team && Math.hypot(this.pos.x - mz.pos.x, this.pos.z - mz.pos.z) < mz.R && Math.abs(this.pos.y - mz.pos.y) < 2.5) { this.mistSlow = 0.55; break; }
+                }
 
                 if (sjEdge && !this.spType) {
                     const allies = actors.filter((a) => a !== this && a.team === this.team && a.alive && !a.sj);
@@ -1920,11 +2436,11 @@
                 }
 
                 // スペシャル発動
-                if (spEdge && this.spReady) this.activateSpecial();
+                if (spEdge && this.spReady) this.activateSpecial(inp);
 
-                const ultra = this.spType === 'ultra';
-                this.squid = !!inp.swim && !ultra && this.spType !== 'slam' && this.dodgeT <= 0 && !this.dropping;
-                if (this.squid) { this.rolling = false; this.hold = 0; this.charge = 0; this.spraying = false; }
+                const busy = ['ultra', 'jet', 'multi', 'booyah'].includes(this.spType);
+                this.squid = !!inp.swim && !busy && this.spType !== 'slam' && this.dodgeT <= 0 && !this.dropping;
+                if (this.squid) { this.rolling = false; this.hold = 0; this.charge = 0; this.spraying = false; this.canopy = false; }
 
                 const moveDir = V3().addScaledVector(fwd, inp.mz).addScaledVector(right, inp.mx);
                 const mlen = moveDir.length();
@@ -1976,13 +2492,15 @@
                 if (this.squid) spd = own ? 11 : (enemyInk ? 2.2 : 6.2);
                 else {
                     if (this.rolling) spd = S.rollSpd;
-                    else if (ultra) spd = 3.2;
+                    else if (busy) spd = ({ ultra: 3.2, jet: 4.5, multi: 4.0, booyah: 5.0 })[this.spType];
                     else if (inp.fire && S.kind !== 'roller' && S.kind !== 'charger') spd = 5.4 * S.move;
                     if (S.kind === 'charger' && this.charge > 0) spd = 5.4 * S.move;
                     if (S.kind === 'splatling' && (this.spraying || this.charge > 0)) spd = 5.4 * S.move;
                     if (this.windT > 0) spd *= 0.4;
                     if (enemyInk) spd = Math.min(spd, 2.4);
                 }
+                spd *= this.mistSlow;
+                if (this.canopy) spd *= 0.6;
                 if (this.dodgeT > 0) {
                     this.dodgeT -= dt;
                     v.x = this.dodgeDir.x * S.rollSpd;
@@ -2012,6 +2530,8 @@
                         this.slamT += dt;
                         if (this.slamT < 0.5) v.y -= 10 * dt;
                         else v.y = Math.max(v.y - 90 * dt, -38);
+                    } else if (this.spType === 'jet') {
+                        v.y = clamp((this.jetOrigin.y + 4.5 - p.y) * 5, -8, 8);
                     } else v.y = Math.max(v.y - GRAVITY * dt, this.dropping ? -34 : -60);
                     if (this.spType !== 'slam' && !this.dropping && this.onGround) {
                         if (this.squid) {
@@ -2058,7 +2578,9 @@
                 this.cool -= dt;
                 this.rollHitT -= dt;
                 this.subCool -= dt;
-                if (this.spType === 'ultra') this.ultraFire(dt, inp);
+                if (this.spType === 'ultra' || this.spType === 'jet') this.ultraFire(dt, inp);
+                else if (this.spType === 'multi') this.multiUpdate(dt, inp, fireEdge);
+                else if (this.spType === 'booyah') this.booyahUpdate(dt, inp, fireEdge);
                 else if (!this.squid && this.spType !== 'slam' && !this.dropping) {
                     if (subEdge && this.subCool <= 0) {
                         const sub = SUBS[S.sub];
@@ -2072,33 +2594,98 @@
                 this.animate(dt, own);
             }
 
-            activateSpecial() {
+            activateSpecial(inp) {
                 const sp = this.spec.sp;
                 this.gauge = 0;
                 this.spUses++;
                 if (this.isPlayer) say(`スペシャル発動！ ${SPECIALS[sp].name}`);
+                this.charge = 0; this.spraying = false; this.canopy = false;
                 if (sp === 'barrier') makeDome(this.pos, this.team);
-                else if (sp === 'ultra') { this.spType = 'ultra'; this.spT = 6; this.cool = 0.3; this.charge = 0; this.spraying = false; }
+                else if (sp === 'ultra') { this.spType = 'ultra'; this.spT = 6; this.spDur = 6; this.cool = 0.3; }
                 else if (sp === 'slam') {
                     this.spType = 'slam'; this.slamT = 0; this.vel.y = 15; this.onGround = false;
                     this.invuln = Math.max(this.invuln, 4);
+                } else if (sp === 'jet') {
+                    this.spType = 'jet'; this.spT = 8; this.spDur = 8; this.cool = 0.3;
+                    this.jetOrigin = this.pos.clone(); this.onGround = false;
+                } else if (sp === 'multi') {
+                    this.spType = 'multi'; this.spT = 3; this.spDur = 3; this.locks = [];
+                } else if (sp === 'booyah') {
+                    this.spType = 'booyah'; this.spT = 5.5; this.spDur = 5.5;
+                } else if (sp === 'rain') {
+                    const m = this.muzzle();
+                    const dir = this.aimDir(inp, m);
+                    dir.y += 0.3; dir.normalize();
+                    pushBomb(this, 'rain', m.clone(), dir.multiplyScalar(15));
                 }
             }
 
+            endSpecial() {
+                if (this.spType === 'jet' && this.jetOrigin) {
+                    burst(V3(this.pos.x, this.pos.y + 0.5, this.pos.z), this.team, 14, 5, 0.08);
+                    this.pos.copy(this.jetOrigin);
+                    this.vel.set(0, 0, 0);
+                }
+                this.spType = null; this.locks = [];
+            }
+
+            // ウルトラショット・ジェットパックの爆発弾
             ultraFire(dt, inp) {
                 this.spT -= dt;
-                if (this.spT <= 0) { this.spType = null; return; }
+                if (this.spT <= 0) { this.endSpecial(); return; }
                 if (inp.fire && this.cool <= 0) {
-                    this.cool = 0.4;
+                    const jet = this.spType === 'jet';
+                    this.cool = jet ? 0.25 : 0.4;
                     const m = this.muzzle();
                     const dir = this.aimDir(inp, m);
-                    this.footPaint(1.8);
+                    if (!jet) this.footPaint(1.8);
                     spawnBullet({
-                        pos: m, vel: dir.multiplyScalar(40), team: this.team, owner: this, size: 0.3, straight: 0.35,
-                        gravity: 8, life: 1.5, explode: ULTRA_EX,
-                        trail: true, trailR: 1.0, trailStep: 0.8,
+                        pos: m, vel: dir.multiplyScalar(jet ? 34 : 40), team: this.team, owner: this, size: jet ? 0.2 : 0.3, straight: jet ? 0.4 : 0.35,
+                        gravity: jet ? 10 : 8, life: 1.5, explode: jet ? JET_EX : ULTRA_EX,
+                        trail: true, trailR: jet ? 0.8 : 1.0, trailStep: 0.8,
                     });
                     this.lastFire = this.t;
+                }
+            }
+
+            // マルチミサイル: 狙った敵をロックオン(最大5人)し、時間切れかボタンで一斉発射
+            multiUpdate(dt, inp, fireEdge) {
+                this.spT -= dt;
+                const m = this.muzzle();
+                const aimD = this.aimDir(inp, m);
+                this.locks = this.locks.filter((e) => e.alive);
+                for (const e of actors) {
+                    if (this.locks.length >= 5) break;
+                    if (!e.alive || e.team === this.team || e.sj || this.locks.includes(e)) continue;
+                    const c = V3(e.pos.x, e.pos.y + 0.5, e.pos.z);
+                    const to = c.clone().sub(m);
+                    const d = to.length();
+                    if (d > 34 || to.normalize().dot(aimD) < 0.93) continue;
+                    if (cast(m, to, d - 0.3)) continue;
+                    this.locks.push(e);
+                }
+                if (this.spT <= 0 || (fireEdge && this.locks.length > 0)) {
+                    for (const e of this.locks) {
+                        spawnBullet({
+                            pos: m.clone().add(V3(rand(-0.3, 0.3), 0.3, rand(-0.3, 0.3))), vel: V3(rand(-4, 4), 17, rand(-4, 4)),
+                            team: this.team, owner: this, size: 0.25, life: 3.5, explode: MISSILE_EX, homing: e, homeDelay: 0.35,
+                            trail: false,
+                        });
+                    }
+                    this.lastFire = this.t;
+                    this.endSpecial();
+                }
+            }
+
+            // ナイスダマ: ためたあと、ボタンで巨大な爆弾を投げる（時間切れでも自動で投げる）
+            booyahUpdate(dt, inp, fireEdge) {
+                this.spT -= dt;
+                if (this.spT <= 0 || (fireEdge && this.spT < this.spDur - 0.8)) {
+                    const m = this.muzzle();
+                    const dir = this.aimDir(inp, m);
+                    dir.y += 0.25; dir.normalize();
+                    pushBomb(this, 'booyah', m.clone(), dir.multiplyScalar(16));
+                    this.endSpecial();
                 }
             }
 
@@ -2116,6 +2703,27 @@
                             const top = b.y1 - p.y, bot = p.y + h - b.y0;
                             if (top < bot) { p.y = b.y1; if (v.y < 0) v.y = 0; this.onGround = true; }
                             else { p.y = b.y0 - h; if (v.y > 0) v.y = 0; }
+                        }
+                    }
+                }
+                // 坂道: 足元の高さまで持ち上げる。高すぎる段差は壁として押し戻す
+                for (const sl of slopes) {
+                    if (p.x + R <= sl.x0 || p.x - R >= sl.x1 || p.z + R <= sl.z0 || p.z - R >= sl.z1) continue;
+                    if (axis === 1) {
+                        const g = sl.heightAt(clamp(p.x, sl.x0, sl.x1), clamp(p.z, sl.z0, sl.z1));
+                        if (p.x > sl.x0 && p.x < sl.x1 && p.z > sl.z0 && p.z < sl.z1 && p.y < g && v.y <= 0.0001) {
+                            p.y = g; v.y = 0; this.onGround = true;
+                        }
+                    } else {
+                        const g = sl.heightAt(clamp(p.x, sl.x0, sl.x1), clamp(p.z, sl.z0, sl.z1));
+                        if (p.y + 0.5 < g) {
+                            if (axis === 0) {
+                                const l = p.x + R - sl.x0, r = sl.x1 - (p.x - R);
+                                p.x += l < r ? -l - 0.001 : r + 0.001; v.x = 0;
+                            } else {
+                                const l = p.z + R - sl.z0, r = sl.z1 - (p.z - R);
+                                p.z += l < r ? -l - 0.001 : r + 0.001; v.z = 0;
+                            }
                         }
                     }
                 }
@@ -2152,6 +2760,9 @@
                         }
                         break;
                     case 'charger': this.useCharger(dt, inp); break;
+                    case 'brella': this.useBrella(dt, inp); break;
+                    case 'stringer': this.useStringer(dt, inp); break;
+                    case 'wiper': this.useWiper(dt, inp); break;
                     case 'splatling': this.useSplatling(dt, inp); break;
                     case 'roller': this.useRoller(dt, inp, fwd, right); break;
                 }
@@ -2162,6 +2773,109 @@
                 if (!this.onGround) return;
                 const h = cast(V3(this.pos.x, this.pos.y + 0.5, this.pos.z), DOWN, 1.2);
                 if (h) paintHit(h, r, this.team, this);
+            }
+
+            useBrella(dt, inp) {
+                const S = this.spec;
+                if (this.canopyHpLeft === null) this.canopyHpLeft = S.canopyHp;
+                if (!this.canopy) this.canopyHpLeft = Math.min(S.canopyHp, this.canopyHpLeft + 60 * dt);
+                if (inp.fire) {
+                    if (this.hold === 0 && this.cool <= 0 && !this.canopy) {
+                        if (this.ink >= S.ink) { this.ink -= S.ink; this.cool = S.interval; this.lastFire = this.t; this.fireBrella(inp); }
+                        else this.noInk = true;
+                    }
+                    this.hold += dt;
+                    if (this.hold > S.canopyDelay && !this.canopy && this.canopyBroken <= 0 && this.canopyHpLeft > 30) {
+                        this.canopy = true;
+                        placeShield(this, this.pos, this.yaw, { hp: this.canopyHpLeft, maxHp: S.canopyHp, t: 999, w: 2.6, h: 1.9, follow: true });
+                    }
+                } else { this.hold = 0; this.canopy = false; }
+            }
+
+            fireBrella(inp) {
+                const S = this.spec;
+                const m = this.muzzle();
+                const base = this.aimDir(inp, m);
+                const c = this.blocked(m);
+                if (c) { splash(c, 1.1, this.team, this); this.footPaint(1.0); return; }
+                this.footPaint(1.2);
+                for (let i = 0; i < S.pellets; i++) {
+                    const d = base.clone();
+                    d.x += rand(-S.spread, S.spread); d.y += rand(-S.spread * 0.5, S.spread * 0.5); d.z += rand(-S.spread, S.spread);
+                    d.normalize();
+                    spawnBullet({
+                        pos: m.clone(), vel: d.multiplyScalar(S.speed * rand(0.9, 1.05)), team: this.team, owner: this,
+                        size: S.size, straight: S.straight, life: S.life, dmg: S.dmg, r: S.r,
+                        trail: true, trailR: 0.6, trailStep: 0.6,
+                    });
+                }
+            }
+
+            useStringer(dt, inp) {
+                const S = this.spec;
+                if (inp.fire) this.charge = Math.min(1, this.charge + dt / S.chargeT);
+                else if (this.charge > 0) {
+                    if (this.charge >= S.minC && this.cool <= 0) {
+                        const cost = lerp(S.ink * 0.4, S.ink, this.charge);
+                        if (this.ink >= cost) { this.ink -= cost; this.fireStringer(inp, this.charge); }
+                        else this.noInk = true;
+                    }
+                    this.charge = 0;
+                }
+            }
+
+            fireStringer(inp, c) {
+                const S = this.spec;
+                this.cool = 0.3; this.lastFire = this.t;
+                const m = this.muzzle();
+                const base = this.aimDir(inp, m);
+                const blk = this.blocked(m);
+                if (blk) { splash(blk, 1.1, this.team, this); return; }
+                this.footPaint(0.9);
+                const n = c >= 0.95 ? S.arrows : 1;
+                for (let i = 0; i < n; i++) {
+                    const dir = base.clone().applyAxisAngle(V3(0, 1, 0), (i - (n - 1) / 2) * S.spread);
+                    spawnBullet({
+                        pos: m.clone(), vel: dir.multiplyScalar(S.speed * lerp(0.6, 1, c)), team: this.team, owner: this, size: 0.1,
+                        straight: 0.2 + 0.3 * c, gravity: 10, life: S.life * lerp(0.5, 1, c), dmg: lerp(20, S.dmg, c), r: S.r,
+                        trail: true, trailR: 0.5, trailStep: 0.8,
+                    });
+                }
+            }
+
+            useWiper(dt, inp) {
+                const S = this.spec;
+                if (inp.fire) { this.hold += dt; this.charge = this.hold > 0.15 ? Math.min(1, this.hold / S.chargeT) : 0; }
+                else {
+                    if (this.hold > 0 && this.cool <= 0) {
+                        const full = this.hold >= S.chargeT;
+                        const cost = full ? S.chargeInk : S.tapInk;
+                        if (this.ink >= cost) { this.ink -= cost; this.fireWiper(inp, full); }
+                        else this.noInk = true;
+                    }
+                    this.hold = 0; this.charge = 0;
+                }
+            }
+
+            fireWiper(inp, full) {
+                const S = this.spec;
+                this.cool = full ? 0.6 : S.interval; this.lastFire = this.t;
+                const m = this.muzzle();
+                const dir = this.aimDir(inp, m);
+                const blk = this.blocked(m);
+                if (blk) { splash(blk, 1.4, this.team, this); return; }
+                this.footPaint(S.r);
+                const right = V3(-dir.z, 0, dir.x).normalize();
+                const n = full ? 9 : 7, half = full ? 1.8 : 1.3;
+                const grp = new Set();
+                for (let i = 0; i < n; i++) {
+                    const off = (i / (n - 1) - 0.5) * 2 * half;
+                    spawnBullet({
+                        pos: m.clone().addScaledVector(right, off), vel: dir.clone().multiplyScalar(S.speed * (full ? 1.25 : 1)), team: this.team, owner: this,
+                        size: 0.2, straight: full ? 0.35 : 0.22, gravity: 30, life: full ? 0.55 : 0.4, dmg: full ? S.chargeDmg : S.tapDmg, r: S.r, grp,
+                        trail: true, trailR: 0.7, trailStep: 0.6,
+                    });
+                }
             }
 
             blocked(m) {
@@ -2185,6 +2899,7 @@
                 spawnBullet({
                     pos: m, vel: dir.multiplyScalar(S.speed), team: this.team, owner: this,
                     size: S.size, straight: S.straight, dmg: S.dmg, r: S.r,
+                    dmgFn: S.dmgMin ? (b) => lerp(S.dmg, S.dmgMin, clamp((b.dist - S.fallS) / (S.fallE - S.fallS), 0, 1)) : null,
                     trail: true, trailR: S.r * 0.55, trailStep: 0.6,
                 });
             }
@@ -2211,12 +2926,16 @@
                 const c = this.blocked(m);
                 if (c) { splash(c, S.r, this.team, this); return; }
                 this.footPaint(1.6);
-                spawnBullet({
-                    pos: m, vel: dir.clone().multiplyScalar(S.speed), team: this.team, owner: this, size: S.size,
-                    straight: 0, gravity: S.grav, dmg: S.dmg, r: S.r, life: 2,
-                    trail: true, trailR: 0.95, trailStep: 0.7,
-                });
-                for (let i = 0; i < 3; i++) {
+                const nb = S.blobs || 1;
+                for (let k = 0; k < nb; k++) {
+                    const d = nb > 1 ? dir.clone().applyAxisAngle(V3(0, 1, 0), (k - (nb - 1) / 2) * S.fan) : dir.clone();
+                    spawnBullet({
+                        pos: m.clone(), vel: d.multiplyScalar(S.speed), team: this.team, owner: this, size: S.size,
+                        straight: 0, gravity: S.grav, dmg: S.dmg, r: S.r, life: 2,
+                        trail: true, trailR: 0.95, trailStep: 0.7,
+                    });
+                }
+                for (let i = 0; i < (nb > 1 ? 0 : 3); i++) {
                     const d2 = dir.clone(); d2.x += rand(-0.18, 0.18); d2.z += rand(-0.18, 0.18); d2.normalize();
                     spawnBullet({
                         pos: m.clone(), vel: d2.multiplyScalar(S.speed * rand(0.85, 1.05)), team: this.team, owner: this, size: 0.12,
@@ -2412,6 +3131,8 @@
                 r.stand.rotation.x = this.rolling ? 0.15 : sliding ? -0.55 : dodging ? 1.0 : 0;
                 r.tankFill.scale.y = Math.max(0.02, this.ink / 100);
                 r.tankFill.position.y = -0.17 * (1 - this.ink / 100);
+                r.markMesh.visible = this.alive && this.markT > 0 && this.markTeam === player.team && !this.isPlayer;
+                r.markMesh.rotation.z += dt * 3;
                 const am = r.armorMesh;
                 am.visible = this.alive && this.armor > 0 && (this.armorT > 1 || Math.floor(this.t * 10) % 2 === 0);
                 am.scale.setScalar(this.squid ? 0.65 : 1);
@@ -2465,7 +3186,7 @@
                 a.killer = by || null;
                 a.deaths++;
                 a.gauge *= 0.5;
-                a.charge = 0; a.spraying = false; a.spType = null; a.rolling = false;
+                a.charge = 0; a.spraying = false; a.spType = null; a.rolling = false; a.canopy = false; a.locks = [];
                 if (by && by !== a) by.kills++;
                 a.rig.root.visible = false;
                 burst(V3(a.pos.x, a.pos.y + 0.5, a.pos.z), a.team, 30, 6, 0.1);
@@ -2621,7 +3342,7 @@
         let menuOpen = false;
         let paused = false;
         let selectedWeapon = 'shooter';
-        let selectedStage = 'park';
+        let selectedStage = 'decaline';
         let yaw = 0, pitch = 0.15;
 
         const player = new Actor(0, 'shooter', 'あなた', true);
@@ -2647,19 +3368,24 @@
         const pct = [0, 0];
 
         function measureTerritory() {
-            const d = floor.ctx.getImageData(0, 0, floor.cw, floor.ch).data;
             const c = [0, 0];
-            let n = 0;
-            for (let py = 0; py < floor.ch; py += 2) {
-                for (let px = 0; px < floor.cw; px += 2) {
-                    const i = py * floor.cw + px;
-                    if (!mask[i]) continue;
-                    n++;
-                    const t = classify(d[i * 4], d[i * 4 + 1], d[i * 4 + 2]);
-                    if (t >= 0) c[t]++;
+            let total = 0;
+            for (const sf of surfaces) {
+                if (sf.kind === 'wall' || sf.kind === 'under') continue;       // かべ・天井裏は数えない
+                const d = sf.ctx.getImageData(0, 0, sf.cw, sf.ch).data;
+                const step = sf === floor ? 2 : 1;
+                const area = (sf.w * sf.h) / (sf.cw * sf.ch) * step * step;
+                for (let py = 0; py < sf.ch; py += step) {
+                    for (let px = 0; px < sf.cw; px += step) {
+                        const i = py * sf.cw + px;
+                        if (sf === floor && !mask[i]) continue;
+                        total += area;
+                        const t = classify(d[i * 4], d[i * 4 + 1], d[i * 4 + 2]);
+                        if (t >= 0) c[t] += area;
+                    }
                 }
             }
-            pct[0] = (c[0] / n) * 100; pct[1] = (c[1] / n) * 100;
+            pct[0] = (c[0] / total) * 100; pct[1] = (c[1] / total) * 100;
         }
 
         const allActors = [player, ...bots.map((b) => b.a), ...dummies];
@@ -2861,7 +3587,7 @@
                 const el = document.createElement('div');
                 el.className = 'wcard stg';
                 el.dataset.id = id;
-                el.innerHTML = `<b>${S.name}</b>${S.hx * 2}×${S.hz * 2}`;
+                el.innerHTML = `<b>${S.name}</b>${S.hx * 2}×${S.hz * 2}${S.slopes ? '・坂道あり' : ''}`;
                 el.addEventListener('click', () => selectStage(id));
                 sg.appendChild(el);
             }
@@ -3326,9 +4052,11 @@
                 if (b.y0 > 0.1) continue;
                 mmc.fillRect(mx(b.x0), my(b.z0), (b.x1 - b.x0) * sc, (b.z1 - b.z0) * sc);
             }
+            mmc.fillStyle = 'rgba(255,255,255,0.18)';
+            for (const q of slopes) mmc.fillRect(mx(q.x0), my(q.z0), (q.x1 - q.x0) * sc, (q.z1 - q.z0) * sc);
             for (const a of actors) {
                 if (!a.alive) continue;
-                if (!a.isPlayer && a.team !== player.team && state !== 'lobby') continue;
+                if (!a.isPlayer && a.team !== player.team && state !== 'lobby' && !(a.markT > 0 && a.markTeam === player.team)) continue;
                 const x = mx(a.pos.x), y = my(a.pos.z);
                 mmc.fillStyle = a.isPlayer ? '#fff' : TEAM_CSS[a.team];
                 mmc.strokeStyle = '#000';
@@ -3360,6 +4088,9 @@
                 case 'slosher': return 11;
                 case 'charger': return lerp(S.rangeMin, S.rangeMax, Math.max(a.charge, 0.4));
                 case 'roller': return S.fs[1] * 0.5;
+                case 'brella': return S.speed * (S.straight + S.life) * 0.8;
+                case 'stringer': return S.speed * S.life * 0.6;
+                case 'wiper': return S.speed * 0.5;
             }
             return 8;
         }
@@ -3367,7 +4098,7 @@
             const el = $('cross');
             let red = false;
             if (player.alive && !player.squid && !player.dropping && !player.sj && (state === 'playing' || state === 'lobby')) {
-                const range = player.spType === 'ultra' ? 30 : weaponRange(player);
+                const range = player.spType === 'ultra' || player.spType === 'jet' ? 30 : player.spType === 'multi' ? 34 : weaponRange(player);
                 const fwd = V3(0, 0, -1).applyQuaternion(camera.quaternion);
                 const origin = camera.position;
                 const m = player.muzzle();
@@ -3405,7 +4136,7 @@
             $('inkfill').style.height = player.ink + '%';
             $('inkfill').style.background = player.ink < 20 ? '#ff4a4a' : TEAM_CSS[0];
             const S = player.spec;
-            const g = clamp(player.spType ? (player.spType === 'ultra' ? player.spT / 6 : 1) : player.gauge / S.spPts, 0, 1);
+            const g = clamp(player.spType ? (player.spType === 'slam' ? 1 : player.spT / player.spDur) : player.gauge / S.spPts, 0, 1);
             $('spfill').style.height = (g * 100) + '%';
             $('spbar').classList.toggle('ready', player.spReady);
             const html = `<b>${S.name}</b><br>` +
@@ -3415,12 +4146,13 @@
             if (html !== lastWeaponHud) { $('weapon').innerHTML = html; lastWeaponHud = html; }
             $('cross').classList.toggle('squid', player.squid);
             const ch = $('charge');
-            if (player.charge > 0 && player.alive && (S.kind === 'charger' || S.kind === 'splatling')) {
+            if (player.charge > 0 && player.alive && (S.kind === 'charger' || S.kind === 'splatling' || S.kind === 'stringer' || S.kind === 'wiper')) {
                 ch.style.display = 'block';
                 const c = Math.round(player.charge * 360);
                 ch.style.background = `conic-gradient(${player.charge >= 1 ? '#ffe36b' : '#fff'} ${c}deg, rgba(255,255,255,0.15) 0deg)`;
             } else ch.style.display = 'none';
-            $('msg').textContent = !player.alive ? '' : player.dropping ? 'スポーン射出！' : player.sj ? 'スーパージャンプ！'
+            const lockMsg = player.spType === 'multi' ? `ロックオン ${player.locks.length}/5（ボタンで発射）` : player.spType === 'booyah' ? 'ボタンでナイスダマを投げる！' : '';
+            $('msg').textContent = !player.alive ? '' : lockMsg ? lockMsg : player.dropping ? 'スポーン射出！' : player.sj ? 'スーパージャンプ！'
                 : player.noInk ? 'インクがない！ じぶんのインクにもぐってほじゅう' : '';
             if (!player.alive && state === 'playing') {
                 const show = player.deadT > KILLCAM_T;
