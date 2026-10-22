@@ -813,6 +813,7 @@
             イカノボリ: インクの壁にもぐってのぼりながらSpaceを長押し→光ったら離す（手前キーを押して離すと壁から離れる）<br>
             スライド・ローリング（マニューバー）: 撃ちながら方向キー＋Space（Cキーでも可）　Tab: メニュー<br>
             パッド（これだけで遊べます）: ZR うつ／ZL もぐる／B ジャンプ／R サブ／Rスティック押しこみ・L スペシャル／Y ローリング／X スーパージャンプ／+ メニュー<br>
+            ジャイロがズレたら: G キー / Lスティック押しこみで、ゼロ点を合わせなおし（コントローラーを止めて約1秒）<br>
             メニュー（パッド）: L/R=タブ切替　十字キー左右=ブキ　上下=ステージ　A=バトルスタート　B=もどる　X=インクをけす
         </p>
     </div>
@@ -2990,11 +2991,11 @@
         }
 
         // --- ゲームパッド（Joy-Con / Proコントローラー など） ---
-        const pad = { connected: false, id: '', mx: 0, mz: 0, lx: 0, ly: 0, fire: false, swim: false, jump: false, sub: false, sp: false, roll: false, sj: false, menu: false, dl: false, dr: false, du: false, dd: false, a: false, b: false, l: false, r: false, lastActive: -999 };
+        const pad = { connected: false, id: '', mx: 0, mz: 0, lx: 0, ly: 0, fire: false, swim: false, jump: false, sub: false, sp: false, roll: false, sj: false, menu: false, dl: false, dr: false, du: false, dd: false, a: false, b: false, l: false, r: false, lstick: false, lastActive: -999 };
         const padPrev = { menu: false, dl: false, dr: false, du: false, dd: false, a: false, b: false, fire: false, sj: false, l: false, r: false };
         function pollPads() {
             const gps = navigator.getGamepads ? navigator.getGamepads() : [];
-            Object.assign(pad, { connected: false, mx: 0, mz: 0, lx: 0, ly: 0, fire: false, swim: false, jump: false, sub: false, sp: false, roll: false, sj: false, menu: false, dl: false, dr: false, du: false, dd: false, a: false, b: false, l: false, r: false });
+            Object.assign(pad, { connected: false, mx: 0, mz: 0, lx: 0, ly: 0, fire: false, swim: false, jump: false, sub: false, sp: false, roll: false, sj: false, menu: false, dl: false, dr: false, du: false, dd: false, a: false, b: false, l: false, r: false, lstick: false });
             const names = [];
             for (const g of gps) {
                 if (!g || !g.connected) continue;
@@ -3013,7 +3014,7 @@
                 pad.roll = pad.roll || bt(2);
                 pad.sj = pad.sj || bt(3);
                 pad.menu = pad.menu || bt(9);
-                pad.a = pad.a || bt(1);
+                pad.a = pad.a || bt(1); pad.lstick = pad.lstick || bt(10);
                 pad.l = pad.l || bt(4); pad.r = pad.r || bt(5);
                 pad.b = pad.b || bt(0);
                 pad.du = pad.du || bt(12); pad.dd = pad.dd || bt(13); pad.dl = pad.dl || bt(14); pad.dr = pad.dr || bt(15);
@@ -3030,7 +3031,7 @@
 
         // --- ジャイロ（WebHID: Joy-Con / Proコントローラーの IMU を直接読む） ---
         const GYRO_SCALE = (Math.PI / 180) / 14.247;          // Joy-Con/Proコンのジャイロ: 約14.247 LSB/(deg/s) → rad/s
-        const gyro = { dev: null, acc: [0, 0], off: [0, 0, 0], calib: null, wiz: null, reports: 0, rate: [0, 0, 0], g: null, up: [0, 0, 1], sens: 2.5, invX: false, invY: false, yawAx: 2, pitchAx: 0, useGrav: true };
+        const gyro = { dev: null, acc: [0, 0], off: [0, 0, 0], calib: null, wiz: null, reports: 0, rate: [0, 0, 0], g: null, pacc: null, still: 0, up: [0, 0, 1], sens: 2.5, invX: false, invY: false, yawAx: 2, pitchAx: 0, useGrav: true };
         try {
             const saved = JSON.parse(localStorage.getItem('catink.gyro') || 'null');
             if (saved) Object.assign(gyro, { sens: saved.sens ?? 2.5, invX: !!saved.invX, invY: !!saved.invY, yawAx: saved.yawAx ?? 2, pitchAx: saved.pitchAx ?? 0, useGrav: saved.useGrav !== false });
@@ -3053,7 +3054,7 @@
         $('gyroPitchAx').addEventListener('change', (e) => { gyro.pitchAx = +e.target.value; saveGyro(); });
 
         function startGyroCalibration() {
-            gyro.calib = { n: 0, sum: [0, 0, 0] };
+            gyro.calib = { n: 0, sum: [0, 0, 0], min: [1e9, 1e9, 1e9], max: [-1e9, -1e9, -1e9] };
             setGyroStatus('キャリブレーション中…コントローラーを置いてじっとしてください（約1秒）');
         }
 
@@ -3117,24 +3118,35 @@
                     gyro.up = gyro.g.map((v) => v / gl);
                 }
                 if (gyro.calib) {
-                    gyro.calib.n++;
-                    for (let i = 0; i < 3; i++) gyro.calib.sum[i] += raw[i];
-                    if (gyro.calib.n >= 150) {
-                        gyro.off = gyro.calib.sum.map((v) => v / gyro.calib.n);
-                        gyro.calib = null;
-                        setGyroStatus('ジャイロ有効。向きや縦横がおかしいときは「軸を自動設定」を押してください');
+                    const c = gyro.calib;
+                    c.n++;
+                    for (let i = 0; i < 3; i++) { c.sum[i] += raw[i]; c.min[i] = Math.min(c.min[i], raw[i]); c.max[i] = Math.max(c.max[i], raw[i]); }
+                    if (c.n >= 150) {
+                        const spread = Math.max(...c.max.map((v, i) => v - c.min[i]));
+                        if (spread > 120) {   // 約8°/s 以上ぶれた = 動いていた → やり直し
+                            gyro.calib = { n: 0, sum: [0, 0, 0], min: [1e9, 1e9, 1e9], max: [-1e9, -1e9, -1e9] };
+                            setGyroStatus('動いています！ コントローラーを机に置くか、ぴたっと止めてください…');
+                        } else {
+                            gyro.off = c.sum.map((v) => v / c.n);
+                            gyro.calib = null;
+                            gyro.still = 0;
+                            setGyroStatus('ジャイロ有効。向きや縦横がおかしいときは「軸を自動設定」を押してください');
+                        }
                     }
                     continue;
                 }
                 const rate = raw.map((r, i) => (r - gyro.off[i]) * GYRO_SCALE);
                 gyro.rate = rate;
-                // ほぼ静止しているときは、ゼロ点をゆっくり補正（ドリフト対策）
-                if (Math.max(Math.abs(rate[0]), Math.abs(rate[1]), Math.abs(rate[2])) < 0.04) {
-                    for (let i = 0; i < 3; i++) gyro.off[i] += (raw[i] - gyro.off[i]) * 0.002;
-                }
+                // 静止の検出（角速度が小さく、加速度も変わらない）→ ゼロ点を素早く補正して、視点が流れるのを防ぐ
+                const dAcc = gyro.pacc ? Math.hypot(acc[0] - gyro.pacc[0], acc[1] - gyro.pacc[1], acc[2] - gyro.pacc[2]) : 999;
+                gyro.pacc = acc;
+                const rmax = Math.max(Math.abs(rate[0]), Math.abs(rate[1]), Math.abs(rate[2]));
+                if (rmax < 0.08 && dAcc < 120) gyro.still++; else gyro.still = 0;
+                const stillNow = gyro.still > 24;      // 約0.12秒つづけて静止
+                if (stillNow) for (let i = 0; i < 3; i++) gyro.off[i] += (raw[i] - gyro.off[i]) * 0.06;
                 if (gyro.wiz) { wizardSample(rate); continue; }
                 const yawRate = gyro.useGrav ? rate[0] * gyro.up[0] + rate[1] * gyro.up[1] + rate[2] * gyro.up[2] : rate[gyro.yawAx];
-                const yr = soft(yawRate, 0.012) * (gyro.invX ? -1 : 1);
+                const yr = stillNow ? 0 : soft(yawRate, 0.02) * (gyro.invX ? -1 : 1);
                 // 上下: 重力と直角な向きの回転だけを使う（左右の回転が上下に混ざらない）
                 let pitchRate = rate[gyro.pitchAx];
                 if (gyro.useGrav) {
@@ -3144,7 +3156,7 @@
                     const pl = Math.hypot(...pv);
                     if (pl > 0.25) pitchRate = (rate[0] * pv[0] + rate[1] * pv[1] + rate[2] * pv[2]) / pl;
                 }
-                const pr = soft(pitchRate, 0.012) * (gyro.invY ? -1 : 1);
+                const pr = stillNow ? 0 : soft(pitchRate, 0.02) * (gyro.invY ? -1 : 1);
                 gyro.acc[0] += yr * 0.005 * gyro.sens;                // 1サンプル = 5ms
                 gyro.acc[1] += pr * 0.005 * gyro.sens;
             }
@@ -3302,7 +3314,7 @@
             }
         }
 
-        let monT = 0;
+        let monT = 0, gyroZeroHeld = false;
         function updateGyroMonitor(dt) {
             monT -= dt;
             if (monT > 0) return;
@@ -3424,6 +3436,8 @@
             for (const k of Object.keys(padPrev)) padPrev[k] = pad[k];
 
             updateGyroMonitor(rdt);
+            if (gyro.dev && !gyro.calib && !gyro.wiz && (keys.KeyG || pad.lstick) && !gyroZeroHeld) { gyroZeroHeld = true; startGyroCalibration(); }
+            if (!(keys.KeyG || pad.lstick)) gyroZeroHeld = false;
             if (paused || state === 'title' || (state === 'lobby' && menuOpen)) {
                 if (state === 'title') { updateCamera(dt); }
                 renderer.render(scene, camera);
