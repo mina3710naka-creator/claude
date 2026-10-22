@@ -3161,38 +3161,65 @@
                 gyro.acc[1] += pr * 0.005 * gyro.sens;
             }
         }
+        // デバイスを開いて、ジャイロ（IMU）を有効にする
+        async function setupGyroDevice(d) {
+            if (!d.opened) await d.open();
+            gyro.dev = d;
+            gyro.reports = 0; gyro.g = null; gyro.pacc = null; gyro.still = 0;
+            let pn = 0;
+            const send = (sub, args) => d.sendReport(0x01, new Uint8Array([(pn++) & 0x0f, 0x00, 0x01, 0x40, 0x40, 0x00, 0x01, 0x40, 0x40, sub, ...args]));
+            const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+            d.removeEventListener('inputreport', onHidReport);
+            d.addEventListener('inputreport', onHidReport);
+            setGyroStatus(`接続: ${d.productName || 'コントローラー'}。ジャイロを有効化しています…`);
+            for (let i = 0; i < 2; i++) {
+                await send(0x03, [0x30]); await sleep(150);   // 標準フル入力モード
+                await send(0x40, [0x01]); await sleep(150);   // IMU（ジャイロ）を有効化
+            }
+            startGyroCalibration();
+            setTimeout(() => {
+                if (gyro.dev === d && gyro.reports === 0) setGyroStatus('ジャイロのデータが届きません。Joy-Con/ProコンをBluetoothでいったん切断→再接続して、もう一度「ジャイロ接続」を押してください');
+            }, 3500);
+        }
+        // すでに許可ずみのコントローラーがあれば、クリックなしで自動接続する（再読み込み後など）
+        async function autoConnectGyro() {
+            if (gyro.dev || !('hid' in navigator) || !window.isSecureContext) return !!gyro.dev;
+            try {
+                const rank = { 0x2009: 0, 0x2007: 1, 0x2006: 2 };
+                const devs = (await navigator.hid.getDevices())
+                    .filter((d) => d.vendorId === 0x057e && d.productId in rank)
+                    .sort((x, y) => rank[x.productId] - rank[y.productId]);
+                if (!devs.length) return false;
+                await setupGyroDevice(devs[0]);
+                return true;
+            } catch (err) {
+                setGyroStatus('自動接続に失敗: ' + (err && err.message ? err.message : err) + '（「ジャイロ接続」を押してください）');
+                return false;
+            }
+        }
         async function connectGyro() {
             if (!('hid' in navigator)) { setGyroStatus('このブラウザはWebHID非対応です（PCのChrome / Edgeを、https または localhost で開いてください）'); return; }
             if (!window.isSecureContext) { setGyroStatus('WebHIDは https または localhost のページでのみ使えます'); return; }
             try {
+                if (await autoConnectGyro()) return;
                 const devs = await navigator.hid.requestDevice({
                     filters: [{ vendorId: 0x057e, productId: 0x2006 }, { vendorId: 0x057e, productId: 0x2007 }, { vendorId: 0x057e, productId: 0x2009 }],
                 });
                 if (!devs.length) return;
-                const d = devs[0];
-                if (!d.opened) await d.open();
-                gyro.dev = d;
-                gyro.reports = 0;
-                let pn = 0;
-                const send = (sub, args) => d.sendReport(0x01, new Uint8Array([(pn++) & 0x0f, 0x00, 0x01, 0x40, 0x40, 0x00, 0x01, 0x40, 0x40, sub, ...args]));
-                const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-                d.addEventListener('inputreport', onHidReport);
-                setGyroStatus(`接続: ${d.productName || 'コントローラー'}。ジャイロを有効化しています…`);
-                for (let i = 0; i < 2; i++) {
-                    await send(0x03, [0x30]); await sleep(150);   // 標準フル入力モード
-                    await send(0x40, [0x01]); await sleep(150);   // IMU（ジャイロ）を有効化
-                }
-                startGyroCalibration();
-                setTimeout(() => {
-                    if (gyro.dev === d && gyro.reports === 0) setGyroStatus('ジャイロのデータが届きません。Joy-Con/ProコンをBluetoothでいったん切断→再接続して、もう一度「ジャイロ接続」を押してください');
-                }, 3500);
+                await setupGyroDevice(devs[0]);
             } catch (err) {
                 setGyroStatus('接続に失敗: ' + (err && err.message ? err.message : err));
             }
         }
         $('gyroBtn').addEventListener('click', connectGyro);
-        $('gyroWiz').addEventListener('click', startGyroWizard);
-        $('gyroCal').addEventListener('click', () => { if (gyro.dev) startGyroCalibration(); else setGyroStatus('先にジャイロを接続してください'); });
+        $('gyroWiz').addEventListener('click', async () => { if (!gyro.dev) await autoConnectGyro(); startGyroWizard(); });
+        $('gyroCal').addEventListener('click', async () => {
+            if (!gyro.dev && !(await autoConnectGyro())) { setGyroStatus('先にジャイロを接続してください'); return; }
+            startGyroCalibration();
+        });
+        // ページを開いたときに自動で再接続
+        autoConnectGyro();
+        if ('hid' in navigator) navigator.hid.addEventListener('connect', () => { autoConnectGyro(); });
         if ('hid' in navigator) navigator.hid.addEventListener('disconnect', (e) => { if (gyro.dev === e.device) { gyro.dev = null; setGyroStatus('ジャイロが切断されました'); } });
 
         // ------------------------------------------------------------
