@@ -899,29 +899,46 @@
         // ------------------------------------------------------------
         // ブキ・サブ・スペシャルのデータ
         // ------------------------------------------------------------
-        // サブ: インク消費量(%)は攻略Wikiの記載に合わせています（スプラッシュ70・クイック45・キューバン70・スプリンクラー60）。
-        // それ以外は目安の値です。
+        // サブ: インク消費量・ダメージはユーザー提供の表に合わせています（全14種）。
         const SUBS = {
             splash: { name: 'スプラッシュボム', cost: 70 },
-            quick: { name: 'クイックボム', cost: 45 },
             suction: { name: 'キューバンボム', cost: 70 },
-            sprinkler: { name: 'スプリンクラー', cost: 60 },
-            curling: { name: 'カーリングボム', cost: 70 },
-            robot: { name: 'ロボットボム', cost: 70 },
-            trap: { name: 'トラップ', cost: 60 },
+            quick: { name: 'クイックボム', cost: 45 },
+            curling: { name: 'カーリングボム', cost: 65 },
+            robot: { name: 'ロボットボム', cost: 55 },
+            fizzy: { name: 'タンサンボム', cost: 60 },
+            torpedo: { name: 'トーピード', cost: 65 },
             mist: { name: 'ポイズンミスト', cost: 60 },
-            sensor: { name: 'ポイントセンサー', cost: 40 },
+            sensor: { name: 'ポイントセンサー', cost: 45 },
+            angle: { name: 'ラインマーカー', cost: 40 },
+            sprinkler: { name: 'スプリンクラー', cost: 60 },
+            beakon: { name: 'ジャンプビーコン', cost: 75 },
             shield: { name: 'スプラッシュシールド', cost: 60 },
+            trap: { name: 'トラップ', cost: 60 },
         };
         const SPECIALS = {
-            barrier: { name: 'グレートバリア' },
             ultra: { name: 'ウルトラショット' },
-            slam: { name: 'ウルトラチャクチ' },
+            barrier: { name: 'グレートバリア' },
+            zip: { name: 'ショクワンダー' },
             multi: { name: 'マルチミサイル' },
-            jet: { name: 'ジェットパック' },
-            booyah: { name: 'ナイスダマ' },
             rain: { name: 'アメフラシ' },
+            booyah: { name: 'ナイスダマ' },
+            wave: { name: 'ホップソナー' },
+            vac: { name: 'キューインキ' },
+            wail: { name: 'メガホンレーザー5.1ch' },
+            crab: { name: 'カニタンク' },
+            shark: { name: 'サメライド' },
+            triple: { name: 'トリプルトルネード' },
+            cooler: { name: 'エナジースタンド' },
+            stamp: { name: 'ウルトラハンコ' },
+            jet: { name: 'ジェットパック' },
+            kraken: { name: 'テイオウイカ' },
+            chump: { name: 'デコイチラシ' },
+            screen: { name: 'スミナガシート' },
+            slam: { name: 'ウルトラチャクチ' },
         };
+        // 発動中は通常のブキを使えない（専用の操作になる）スペシャル
+        const EXCLUSIVE_SP = ['ultra', 'jet', 'multi', 'booyah', 'crab', 'stamp', 'shark', 'kraken', 'triple', 'zip', 'vac'];
         const ULTRA_EX = { R: 2.6, rN: 1.0, dN: 150, dF: 60, paint: 2.4, pr: 3 };
         const JET_EX = { R: 2.2, rN: 0.9, dN: 80, dF: 35, paint: 2.8, pr: 3.2 };
         const MISSILE_EX = { R: 2.8, rN: 1.2, dN: 100, dF: 40, paint: 3.2, pr: 3.8 };
@@ -930,7 +947,15 @@
         const SPLASH_EX = { R: 1.5, rN: 0.75, dN: 180, dF: 30, paint: 2.8, pr: 3.2 };
         const QUICK_EX = { R: 1.5, rN: 0.8, dN: 35, dF: 25, paint: 1.9, pr: 2.2 };
         const SUCTION_EX = { R: 1.7, rN: 0.8, dN: 180, dF: 30, paint: 3.4, pr: 3.8 };
-        const TRAP_EX = { R: 2.6, rN: 1.2, dN: 100, dF: 40, paint: 2.4, pr: 3 };
+        const TRAP_EX = { R: 2.6, rN: 1.2, dN: 45, dF: 35, paint: 2.4, pr: 3 };
+        const ROBOT_EX = { R: 1.6, rN: 0.8, dN: 150, dF: 30, paint: 2.6, pr: 3 };
+        const FIZZY_EX = { R: 1.8, rN: 0.9, dN: 50, dF: 25, paint: 2.2, pr: 2.6 };
+        const TORPEDO_EX = { R: 2.2, rN: 0.9, dN: 60, dF: 12, paint: 2.4, pr: 3 };
+        const ANGLE_EX = { R: 1.6, rN: 0.8, dN: 40, dF: 20, paint: 2.0, pr: 2.4 };
+        const DECOY_EX = { R: 2.2, rN: 1.0, dN: 70, dF: 35, paint: 2.2, pr: 2.6 };
+        const STAMP_EX = { R: 3.0, rN: 1.4, dN: 150, dF: 60, paint: 3.4, pr: 3.8 };
+        const SHARK_EX = { R: 4.2, rN: 2.0, dN: 150, dF: 60, paint: 4.6, pr: 5.2 };
+        const TORNADO_EX = { R: 4.5, rN: 2.2, dN: 150, dF: 50, paint: 4.8, pr: 5.4 };
 
         // ブキの性能は、ユーザー提供の性能表（ダメージ・連射F・精度・インク消費・射程「本」）に合わせています。
         // 射程は 1本 = 5ワールド単位として換算。表にないブキ・サブ/スペシャルの組み合わせは目安です。
@@ -940,17 +965,17 @@
             wakaba: {
                 name: 'わかばシューター', type: 'シューター', kind: 'auto', model: 'shooter', ms: 0.85, hv: 1.0, sv: 1.05, inkMax: 120,
                 dmg: 28, interval: 6 / 60, ink: 0.43, speed: 28, straight: 0.157, sg: TAN(6), sa: TAN(12), r: 1.2, size: 0.1, move: 1.0,
-                sub: 'splash', sp: 'barrier', spPts: 190, desc: '4発で倒せる。インクタンクが120%あり、ボムを連投しやすい。射程約2.0本。',
+                sub: 'angle', sp: 'vac', spPts: 190, desc: '4発で倒せる。インクタンクが120%あり、ボムを連投しやすい。射程約2.0本。',
             },
             bold: {
                 name: 'ボールドマーカー', type: 'シューター', kind: 'auto', model: 'shooter', ms: 0.8, hv: 1.0, sv: 1.05,
                 dmg: 38, interval: 5 / 60, ink: 0.8, speed: 20, straight: 0.1, sg: TAN(6), sa: TAN(12), r: 1.2, size: 0.12, move: 1.0,
-                sub: 'suction', sp: 'slam', spPts: 190, desc: '3発で倒せる超短射程（約1.2本）。近づいて撃ち合うブキ。',
+                sub: 'curling', sp: 'stamp', spPts: 190, desc: '3発で倒せる超短射程（約1.2本）。近づいて撃ち合うブキ。',
             },
             nzap: {
                 name: 'N-ZAP85', type: 'シューター', kind: 'auto', model: 'shooter', ms: 0.9, hv: 1.0, sv: 1.05,
                 dmg: 28, interval: 5 / 60, ink: 0.8, speed: 29, straight: 0.18, sg: TAN(6), sa: TAN(12), r: 1.1, size: 0.1, move: 0.95,
-                sub: 'quick', sp: 'barrier', spPts: 190, desc: '連射が速い4確のシューター。射程約2.2本。',
+                sub: 'suction', sp: 'cooler', spPts: 190, desc: '連射が速い4確のシューター。射程約2.2本。',
             },
             shooter: {
                 name: 'スプラシューター', type: 'シューター', kind: 'auto', model: 'shooter', ms: 1, hv: 0.96, sv: 1.0,
@@ -960,23 +985,23 @@
             prime: {
                 name: 'プライムシューター', type: 'シューター', kind: 'auto', model: 'shooter', ms: 1.1, hv: 0.96, sv: 1.0,
                 dmg: 42, interval: 8 / 60, ink: 2.0, speed: 36, straight: 0.217, sg: TAN(3), sa: TAN(8), r: 1.25, size: 0.12, move: 0.8,
-                sub: 'shield', sp: 'multi', spPts: 210, desc: '高威力（42）でブレが小さい。射程約3.0本。',
+                sub: 'suction', sp: 'booyah', spPts: 210, desc: '高威力（42）でブレが小さい。射程約3.0本。',
             },
             gal52: {
                 name: '.52ガロン', type: 'シューター', kind: 'auto', model: 'shooter', ms: 1.2, hv: 0.96, sv: 1.0,
                 dmg: 52, dmgMin: 30, fallS: 8, fallE: 15, interval: 9 / 60, ink: 1.3, speed: 33, straight: 0.18, sg: TAN(6), sa: TAN(12), r: 1.75, size: 0.14, move: 0.8,
-                sub: 'shield', sp: 'jet', spPts: 210, desc: '2発で倒せる（遠いとダメージが下がる）。射程約2.5本。',
+                sub: 'shield', sp: 'wail', spPts: 210, desc: '2発で倒せる（遠いとダメージが下がる）。射程約2.5本。',
             },
             gal96: {
                 name: '.96ガロン', type: 'シューター', kind: 'auto', model: 'shooter', ms: 1.3, hv: 0.96, sv: 1.0,
                 dmg: 62, interval: 12 / 60, ink: 2.5, speed: 36, straight: 0.23, sg: TAN(4), sa: TAN(10), r: 1.9, size: 0.15, move: 0.75,
-                sub: 'sprinkler', sp: 'ultra', spPts: 220, desc: '62ダメージの2確。連射はおそいがブレが小さい。射程約3.1本。',
+                sub: 'sprinkler', sp: 'vac', spPts: 220, desc: '62ダメージの2確。連射はおそいがブレが小さい。射程約3.1本。',
             },
             bottle: {
                 name: 'ボトルガイザー', type: 'シューター', kind: 'auto', model: 'shooter', ms: 1.05, hv: 0.96, sv: 1.0,
                 dmg: 30, interval: 5 / 60, ink: 1.0, speed: 34, straight: 0.2, sg: TAN(6), sa: TAN(12), r: 1.3, size: 0.12, move: 0.8,
                 first: { dmg: 38, interval: 8 / 60, ink: 1.8, speed: 38, straight: 0.28 },
-                sub: 'splash', sp: 'jet', spPts: 210, desc: '1発目はブレ0°で長射程（38）、押し続けると2発目以降は連射（30）。',
+                sub: 'splash', sp: 'barrier', spPts: 210, desc: '1発目はブレ0°で長射程（38）、押し続けると2発目以降は連射（30）。',
             },
             jet: {
                 name: 'ジェットスイーパー', type: 'シューター', kind: 'auto', model: 'shooter', ms: 1.25, hv: 0.96, sv: 1.0,
@@ -986,33 +1011,33 @@
             nova: {
                 name: 'ノヴァブラスター', type: 'ブラスター', kind: 'blaster', model: 'blaster', hv: 0.96, sv: 1.0,
                 interval: 40 / 60, ink: 8, speed: 26, fuse: 0.3, size: 0.2, move: 0.9, direct: 125, ex: { R: 3.0, rN: 1.2, dN: 70, dF: 50, paint: 2.8, pr: 3.4 },
-                sub: 'sensor', sp: 'slam', spPts: 190, desc: '直撃125で一撃。爆風は近70・遠50。射程約1.6本、爆風半径が大きい。',
+                sub: 'robot', sp: 'vac', spPts: 190, desc: '直撃125で一撃。爆風は近70・遠50。射程約1.6本、爆風半径が大きい。',
             },
             blaster: {
                 name: 'ホットブラスター', type: 'ブラスター', kind: 'blaster', model: 'blaster', hv: 0.96, sv: 1.0,
                 interval: 50 / 60, ink: 10, speed: 26, fuse: 0.38, size: 0.2, move: 0.85, direct: 125, ex: { R: 2.25, rN: 0.9, dN: 70, dF: 50, paint: 3.0, pr: 3.4 },
-                sub: 'robot', sp: 'slam', spPts: 200, desc: '直撃125で一撃。爆風は近70・遠50（2発）。射程約2.0本。',
+                sub: 'robot', sp: 'barrier', spPts: 200, desc: '直撃125で一撃。爆風は近70・遠50（2発）。射程約2.0本。',
             },
             long: {
                 name: 'ロングブラスター', type: 'ブラスター', kind: 'blaster', model: 'blaster', hv: 0.96, sv: 1.0,
                 interval: 60 / 60, ink: 11, speed: 30, fuse: 0.45, size: 0.2, move: 0.8, direct: 125, ex: { R: 2.25, rN: 0.9, dN: 70, dF: 50, paint: 3.0, pr: 3.4 },
-                sub: 'sprinkler', sp: 'booyah', spPts: 210, desc: '射程約2.7本のブラスター。連射はおそい。',
+                sub: 'splash', sp: 'wave', spPts: 210, desc: '射程約2.7本のブラスター。連射はおそい。',
             },
             crash: {
                 name: 'クラッシュブラスター', type: 'ブラスター', kind: 'blaster', model: 'blaster', hv: 0.96, sv: 1.0,
                 interval: 20 / 60, ink: 4, speed: 26, fuse: 0.365, size: 0.18, move: 0.9, direct: 60, ex: { R: 2.25, rN: 0.9, dN: 30, dF: 15, paint: 2.4, pr: 3 },
-                sub: 'splash', sp: 'rain', spPts: 200, desc: '連射できる小爆発。直撃60（2確）、爆風は近30・遠15。射程約1.9本。',
+                sub: 'splash', sp: 'ultra', spPts: 200, desc: '連射できる小爆発。直撃60（2確）、爆風は近30・遠15。射程約1.9本。',
             },
             rapid: {
                 name: 'ラピッドブラスター', type: 'ブラスター', kind: 'blaster', model: 'blaster', hv: 0.96, sv: 1.0,
                 interval: 0.667, ink: 7.5, speed: 36, fuse: 0.43, size: 0.2, move: 0.8, direct: 125, ex: { R: 2.1, rN: 1.0, dN: 70, dF: 50, paint: 2.8, pr: 3.2 },
-                sub: 'curling', sp: 'jet', spPts: 220, desc: '射程約3.1本のブラスター。（数値は目安）',
+                sub: 'trap', sp: 'triple', spPts: 220, desc: '射程約3.1本のブラスター。（数値は目安）',
             },
             roller: {
                 name: 'スプラローラー', type: 'ローラー', kind: 'roller', model: 'roller', dr: 0.2, dw: 0.62,
                 holdT: 0.2, rollN: 5, rollR: 0.7, rollSpd: 5.0, rollCost: 6, rollFront: 0.95, rollDmg: 70, rollHit: 1.5,
                 flingN: 18, fan: 1.3, fs: [10, 17], fcost: 9, fcool: 0.55, near: 0.3, dN: 125, dF: 60, fr: 1.2, windup: 0, move: 1,
-                sub: 'curling', sp: 'multi', spPts: 200, desc: '長押しで転がして広く塗る。タップのふりおろしは近距離一撃。射程約1.5本。',
+                sub: 'splash', sp: 'barrier', spPts: 200, desc: '長押しで転がして広く塗る。タップのふりおろしは近距離一撃。射程約1.5本。',
             },
             carbon: {
                 name: 'カーボンローラー', type: 'ローラー', kind: 'roller', model: 'roller', dr: 0.16, dw: 0.42,
@@ -1024,7 +1049,7 @@
                 name: 'ダイナモローラー', type: 'ローラー', kind: 'roller', model: 'roller', dr: 0.3, dw: 0.9, hv: 0.92, sv: 0.92,
                 holdT: 0.2, rollN: 7, rollR: 0.9, rollSpd: 3.6, rollCost: 10, rollFront: 1.2, rollDmg: 90, rollHit: 1.9,
                 flingN: 30, fan: 1.9, fs: [11, 21], fcost: 24, fcool: 1.1, near: 0.45, dN: 125, dF: 70, fr: 1.5, windup: 0.4, move: 1,
-                sub: 'sprinkler', sp: 'barrier', spPts: 220, desc: '超重量。ふりおろしは広範囲・長射程（約2.2本）だが振りかぶりが大きい。',
+                sub: 'splash', sp: 'cooler', spPts: 220, desc: '超重量。ふりおろしは広範囲・長射程（約2.2本）だが振りかぶりが大きい。',
             },
             wide: {
                 name: 'ワイドローラー', type: 'ローラー', kind: 'roller', model: 'roller', dr: 0.34, dw: 1.15, hv: 0.92, sv: 0.92,
@@ -1036,117 +1061,117 @@
                 name: 'パブロ', type: 'フデ', kind: 'roller', model: 'brush',
                 holdT: 0.12, rollN: 3, rollR: 0.55, rollSpd: 7.4, rollCost: 2.5, rollFront: 0.8, rollDmg: 40, rollHit: 1.2,
                 flingN: 6, fan: 0.5, fs: [8, 12], fcost: 2.2, fcool: 0.22, near: 0.2, dN: 70, dF: 40, fr: 0.85, windup: 0, move: 1,
-                sub: 'suction', sp: 'slam', spPts: 170, desc: '走りながら塗れる高機動のフデ。射程約1.2本。',
+                sub: 'splash', sp: 'booyah', spPts: 170, desc: '走りながら塗れる高機動のフデ。射程約1.2本。',
             },
             hokusai: {
                 name: 'ホクサイ', type: 'フデ', kind: 'roller', model: 'brush',
                 holdT: 0.12, rollN: 4, rollR: 0.62, rollSpd: 6.4, rollCost: 3.5, rollFront: 0.9, rollDmg: 45, rollHit: 1.3,
                 flingN: 8, fan: 0.7, fs: [9, 14], fcost: 3.5, fcool: 0.3, near: 0.22, dN: 90, dF: 50, fr: 0.95, windup: 0, move: 1,
-                sub: 'trap', sp: 'rain', spPts: 190, desc: 'パブロより広く、強くはらえるフデ。射程約1.5本。',
+                sub: 'robot', sp: 'zip', spPts: 190, desc: 'パブロより広く、強くはらえるフデ。射程約1.5本。',
             },
             squiffer: {
                 name: 'スクイックリンα', type: 'チャージャー', kind: 'charger', model: 'charger', hv: 1.0, sv: 1.05,
                 chargeT: 45 / 60, minC: 0.2, dmgMin: 40, dmgMax: 140, rangeMin: 12, rangeMax: 18.5, inkMin: 2.5, inkMax: 6.5, move: 0.65,
-                sub: 'robot', sp: 'barrier', spPts: 190, desc: 'チャージ0.75秒・フルで140ダメージ。射程約3.7本。',
+                sub: 'sensor', sp: 'barrier', spPts: 190, desc: 'チャージ0.75秒・フルで140ダメージ。射程約3.7本。',
             },
             charger: {
                 name: 'スプラチャージャー', type: 'チャージャー', kind: 'charger', model: 'charger', hv: 0.96, sv: 1.0,
                 chargeT: 1.0, minC: 0.15, dmgMin: 40, dmgMax: 160, rangeMin: 12, rangeMax: 26, inkMin: 3, inkMax: 18, move: 0.55,
-                sub: 'sprinkler', sp: 'booyah', spPts: 210, desc: 'チャージ1.0秒・フルチャージ160で一撃。貫通する。射程約5.2本。',
+                sub: 'splash', sp: 'vac', spPts: 210, desc: 'チャージ1.0秒・フルチャージ160で一撃。貫通する。射程約5.2本。',
             },
             takeshi: {
                 name: '14式竹筒銃・甲', type: 'チャージャー', kind: 'charger', model: 'charger', hv: 1.0, sv: 1.05,
                 chargeT: 20 / 60, minC: 0.3, dmgMin: 30, dmgMax: 85, rangeMin: 20.5, rangeMax: 20.5, inkMin: 3.5, inkMax: 7, move: 0.8,
-                sub: 'splash', sp: 'multi', spPts: 180, desc: 'チャージ0.33秒の連射型。フル85で一撃にはならない。射程は一定（約4.1本）。',
+                sub: 'robot', sp: 'wail', spPts: 180, desc: 'チャージ0.33秒の連射型。フル85で一撃にはならない。射程は一定（約4.1本）。',
             },
             liter: {
                 name: 'リッター4K', type: 'チャージャー', kind: 'charger', model: 'charger', hv: 0.92, sv: 0.9,
                 chargeT: 1.5, minC: 0.15, dmgMin: 40, dmgMax: 180, rangeMin: 16, rangeMax: 31, inkMin: 5, inkMax: 30, move: 0.45,
-                sub: 'sensor', sp: 'multi', spPts: 230, desc: 'チャージ1.5秒・フル180。射程約6.2本。重量級で動きがおそい。',
+                sub: 'trap', sp: 'barrier', spPts: 230, desc: 'チャージ1.5秒・フル180。射程約6.2本。重量級で動きがおそい。',
             },
             soy: {
                 name: 'ソイチューバー', type: 'チャージャー', kind: 'charger', model: 'charger', hv: 0.96, sv: 1.0,
                 chargeT: 70 / 60, minC: 0.15, dmgMin: 40, dmgMax: 180, rangeMin: 12, rangeMax: 21, inkMin: 3, inkMax: 13, move: 0.55,
-                sub: 'trap', sp: 'jet', spPts: 210, desc: 'チャージ1.17秒・フル180。チャージを長く保持できる。射程約4.2本。',
+                sub: 'torpedo', sp: 'multi', spPts: 210, desc: 'チャージ1.17秒・フル180。チャージを長く保持できる。射程約4.2本。',
             },
             slosher: {
                 name: 'バケットスロッシャー', type: 'スロッシャー', kind: 'slosher', model: 'slosher',
                 interval: 32 / 60, ink: 7, speed: 17, grav: 22, dmg: 70, dmgMin: 50, range: 13.5, r: 2.2, size: 0.28, move: 0.85, blobs: 1,
-                sub: 'splash', sp: 'slam', spPts: 200, desc: '直撃70（遠いと50）。放物線で障害物ごしに強い。射程約2.7本。',
+                sub: 'quick', sp: 'triple', spPts: 200, desc: '直撃70（遠いと50）。放物線で障害物ごしに強い。射程約2.7本。',
             },
             hissen: {
                 name: 'ヒッセン', type: 'スロッシャー', kind: 'slosher', model: 'slosher',
                 interval: 24 / 60, ink: 5.5, speed: 19, grav: 24, dmg: 62, dmgMin: 40, range: 11, r: 1.8, size: 0.24, move: 0.85, blobs: 3, fan: 0.4,
-                sub: 'sensor', sp: 'multi', spPts: 200, desc: '左右・中央の3方向にインクが飛ぶ（62〜40）。射程約2.2本。',
+                sub: 'mist', sp: 'chump', spPts: 200, desc: '左右・中央の3方向にインクが飛ぶ（62〜40）。射程約2.2本。',
             },
             screw: {
                 name: 'スクリュースロッシャー', type: 'スロッシャー', kind: 'slosher', model: 'slosher',
                 interval: 36 / 60, ink: 9, speed: 20, grav: 24, dmg: 85, dmgMin: 38, range: 14.5, r: 2.0, size: 0.28, move: 0.8, blobs: 1,
-                sub: 'splash', sp: 'rain', spPts: 210, desc: '直撃85の強力な一発（遠いと38）。射程約2.9本。',
+                sub: 'fizzy', sp: 'booyah', spPts: 210, desc: '直撃85の強力な一発（遠いと38）。射程約2.9本。',
             },
             over: {
                 name: 'オーバーフロッシャー', type: 'スロッシャー', kind: 'slosher', model: 'slosher',
                 interval: 40 / 60, ink: 8, speed: 24, grav: 18, dmg: 30, dmgMin: 30, range: 25, r: 1.5, size: 0.2, move: 0.8, blobs: 4, fan: 0.22,
-                sub: 'mist', sp: 'jet', spPts: 220, desc: '30ダメージの泡を4つ飛ばす。射程約5.0本。（バウンドは再現していません）',
+                sub: 'shield', sp: 'rain', spPts: 220, desc: '30ダメージの泡を4つ飛ばす。射程約5.0本。（バウンドは再現していません）',
             },
             spinner: {
                 name: 'スプラスピナー', type: 'スピナー', kind: 'splatling', model: 'splatling', hv: 1.0, sv: 1.05,
                 chargeT: 0.5, sprayT: 1.2, interval: 0.05, dmg: 28, ink: 0.6, speed: 32, straight: 0.2, sg: 0.08, sa: 0.12, r: 1.25, size: 0.1, move: 0.86,
-                sub: 'quick', sp: 'ultra', spPts: 220, desc: 'チャージ0.5秒・24発。撃ちながら速く動ける。射程約2.7本。',
+                sub: 'suction', sp: 'ultra', spPts: 220, desc: 'チャージ0.5秒・24発。撃ちながら速く動ける。射程約2.7本。',
             },
             splatling: {
                 name: 'バレルスピナー', type: 'スピナー', kind: 'splatling', model: 'splatling',
                 chargeT: 0.83, sprayT: 2.0, interval: 0.05, dmg: 30, ink: 0.6, speed: 34, straight: 0.28, sg: 0.08, sa: 0.12, r: 1.25, size: 0.1, move: 0.65,
-                sub: 'quick', sp: 'barrier', spPts: 230, desc: 'チャージ0.83秒・40発。長射程（約3.8本）の標準的スピナー。',
+                sub: 'splash', sp: 'wave', spPts: 230, desc: 'チャージ0.83秒・40発。長射程（約3.8本）の標準的スピナー。',
             },
             hydra: {
                 name: 'ハイドラント', type: 'スピナー', kind: 'splatling', model: 'splatling', hv: 0.92, sv: 0.92,
                 chargeT: 2.5, sprayT: 4.2, interval: 0.06, dmg: 32, fullDmg: 40, ink: 0.5, speed: 38, straight: 0.3, sg: 0.05, sa: 0.1, r: 1.3, size: 0.1, move: 0.4,
-                sub: 'sensor', sp: 'ultra', spPts: 250, desc: 'チャージ2.5秒・70発。フルチャージだと40ダメージで3確。射程約4.0〜4.9本。',
+                sub: 'robot', sp: 'booyah', spPts: 250, desc: 'チャージ2.5秒・70発。フルチャージだと40ダメージで3確。射程約4.0〜4.9本。',
             },
             nautilus: {
                 name: 'ノーチラス47', type: 'スピナー', kind: 'splatling', model: 'splatling',
                 chargeT: 40 / 60, sprayT: 1.1, interval: 0.05, dmg: 32, ink: 0.9, speed: 31, straight: 0.2, sg: 0.07, sa: 0.11, r: 1.25, size: 0.1, move: 0.7,
-                sub: 'robot', sp: 'barrier', spPts: 220, desc: 'チャージ0.67秒・22発。射程約3.1本。',
+                sub: 'sensor', sp: 'rain', spPts: 220, desc: 'チャージ0.67秒・22発。射程約3.1本。',
             },
             dualies: {
                 name: 'スプラマニューバー', type: 'マニューバー', kind: 'dualies', model: 'dualies',
                 dmg: 28, interval: 0.085, ink: 0.7, speed: 29, straight: 0.17, sg: 0.045, sa: 0.11, r: 1.2, size: 0.1, move: 0.95,
                 rollCost: 7, rollSpd: 13, rollT: 0.28, recT: 0.25, slide: false,
-                sub: 'suction', sp: 'ultra', spPts: 200, desc: '二丁拳銃。撃ちながら方向キー+Spaceでスライド（ローリング）。射程約2.4本。',
+                sub: 'suction', sp: 'crab', spPts: 200, desc: '二丁拳銃。撃ちながら方向キー+Spaceでスライド（ローリング）。射程約2.4本。',
             },
             kelvin: {
                 name: 'ケルビン525', type: 'マニューバー', kind: 'dualies', model: 'dualies',
                 dmg: 38, interval: 0.12, ink: 1.2, speed: 31, straight: 0.2, sg: 0.04, sa: 0.1, r: 1.3, size: 0.11, move: 0.85,
                 rollCost: 8, rollSpd: 12, rollT: 0.3, recT: 0.3, slide: false,
-                sub: 'trap', sp: 'jet', spPts: 210, desc: '高威力のマニューバー。射程約2.5本（スライド時は最大約3.0本）。',
+                sub: 'shield', sp: 'wail', spPts: 210, desc: '高威力のマニューバー。射程約2.5本（スライド時は最大約3.0本）。',
             },
             tetra: {
                 name: 'クアッドホッパー', type: 'マニューバー', kind: 'dualies', model: 'dualies',
                 dmg: 30, interval: 0.09, ink: 0.75, speed: 29, straight: 0.17, sg: 0.045, sa: 0.12, r: 1.2, size: 0.1, move: 0.95,
                 rollCost: 8, rollSpd: 9, rollT: 0.5, recT: 0.2, slide: true,
-                sub: 'splash', sp: 'barrier', spPts: 200, desc: 'スライドしながら撃てるマニューバー。射程約2.4本。',
+                sub: 'robot', sp: 'shark', spPts: 200, desc: 'スライドしながら撃てるマニューバー。射程約2.4本。',
             },
             brella: {
                 name: 'パラシェルター', type: 'シェルター', kind: 'brella', model: 'brella',
                 pellets: 5, dmg: 18, interval: 0.6, ink: 2.7, speed: 26, straight: 0.1, life: 0.32, spread: 0.2, r: 1.2, size: 0.1, move: 0.8,
                 canopyHp: 400, canopyDelay: 0.3,
-                sub: 'sprinkler', sp: 'barrier', spPts: 200, desc: '近距離のショットガン（射程約2.0本）。押し続けるとパラソルが開く。',
+                sub: 'splash', sp: 'triple', spPts: 200, desc: '近距離のショットガン（射程約2.0本）。押し続けるとパラソルが開く。',
             },
             tristring: {
                 name: 'トライストリンガー', type: 'ストリンガー', kind: 'stringer', model: 'stringer',
                 chargeT: 1.0, minC: 0.25, dmg: 35, arrows: 3, spread: 0.13, speed: 46, life: 0.57, ink: 9, move: 0.7, r: 1.0,
-                sub: 'trap', sp: 'jet', spPts: 210, desc: 'ためて撃つと3本の矢が横にひろがって飛ぶ。射程約5.1本。',
+                sub: 'mist', sp: 'wail', spPts: 210, desc: 'ためて撃つと3本の矢が横にひろがって飛ぶ。射程約5.1本。',
             },
             wiper: {
                 name: 'ドライブワイパー', type: 'ワイパー', kind: 'wiper', model: 'wiper',
                 chargeT: 16 / 60, interval: 0.3, tapDmg: 45, chargeDmg: 100, tapInk: 3.5, chargeInk: 8, speed: 22, r: 1.2, move: 0.95,
-                sub: 'quick', sp: 'slam', spPts: 200, desc: '横ぶり45、ためたたて斬りは刃40+波60で100。連射力が高い。射程約3.5本。',
+                sub: 'torpedo', sp: 'stamp', spPts: 200, desc: '横ぶり45、ためたたて斬りは刃40+波60で100。連射力が高い。射程約3.5本。',
             },
             jim: {
                 name: 'ジムワイパー', type: 'ワイパー', kind: 'wiper', model: 'wiper',
                 chargeT: 28 / 60, interval: 0.4, tapDmg: 35, chargeDmg: 140, tapInk: 4, chargeInk: 9, speed: 25, r: 1.3, move: 0.9,
-                sub: 'splash', sp: 'multi', spPts: 210, desc: '横ぶり35、ためたたて斬り140（刃70+波70）。射程約4.5本。',
+                sub: 'quick', sp: 'zip', spPts: 210, desc: '横ぶり35、ためたたて斬り140（刃70+波70）。射程約4.5本。',
             },
         };
         const WEAPON_IDS = Object.keys(WEAPONS);
@@ -1154,98 +1179,89 @@
         // ------------------------------------------------------------
         // ステージ定義  boxes: [中心x, 中心z, 幅, 奥行, 上面の高さ, 下面の高さ(省略=0)]
         // ------------------------------------------------------------
+        // 縦長ステージ（z方向に長い）。どれも180度回転で対称。boxes/slopes/fences/grates は片側（z>0）だけ書き、
+        // 反対側は自動で作る。boxes0/slopes0 は中央など、対称な1つだけのもの。
+        // 打開ルート = 左右の外側ルート・高台ルート(スロープ→金網の橋)・中央のかべ登り・フェンスごしのイカ移動
         const STAGES = {
-            park: {
-                name: 'ネコじゃらしパーク', desc: '広場に低い壁と柱。バランスのよい基本ステージ。',
-                hx: 24, hz: 24, sky: 0x9ad0f5, floor: '#5d636d', wall: '#6e737d',
+            boulevard: {
+                name: 'ゆうやけ大通り', desc: '中央のかべで3本の道に分かれる大通り。左右の高台からスロープで上がり、中ほどの金網の橋で反対側へわたれる。',
+                hx: 24, hz: 40, sky: 0xf3b27a, floor: '#4b4a52', wall: '#8f8a94', rot180: true,
                 boxes: [
-                    [0, 0, 8, 8, 1.2],
-                    [-10, -10, 6, 1, 1.6], [10, 10, 6, 1, 1.6], [10, -10, 1, 6, 1.6], [-10, 10, 1, 6, 1.6],
-                    [15, 6, 2, 2, 5], [-15, -6, 2, 2, 5], [15, -6, 2, 2, 5], [-15, 6, 2, 2, 5],
-                    [6, 17, 3, 3, 2], [-6, 17, 3, 3, 2], [6, -17, 3, 3, 2], [-6, -17, 3, 3, 2],
+                    [-8, 33, 6, 1, 1.4], [8, 33, 6, 1, 1.4], [-8, 28, 2, 2, 4.5], [8, 28, 2, 2, 4.5],
+                    [0, 18, 1.2, 14, 2.6],
+                    [-12, 22, 5, 1, 1.6], [12, 22, 5, 1, 1.6], [-13, 13, 1, 5, 1.6], [13, 13, 1, 5, 1.6],
+                    [-21.5, 18, 5, 16, 2.4], [21.5, 18, 5, 16, 2.4],
                 ],
-                slopes: [[0, 5.5, 8, 3, '-z', 0, 1.2], [0, -5.5, 8, 3, '+z', 0, 1.2], [5.5, 0, 3, 8, '-x', 0, 1.2], [-5.5, 0, 3, 8, '+x', 0, 1.2]],
+                slopes: [[-21.5, 29, 5, 6, '-z', 0, 2.4], [21.5, 29, 5, 6, '-z', 0, 2.4]],
+                grates: [[0, 9, 38, 3, 2.4, 2.25]],
+                fences: [[-6, 12, 0.15, 6, 1.8], [6, 12, 0.15, 6, 1.8]],
+                boxes0: [[0, 0, 10, 6, 1.2]],
+                slopes0: [[0, 4.5, 10, 3, '-z', 0, 1.2], [0, -4.5, 10, 3, '+z', 0, 1.2]],
             },
-            warehouse: {
-                name: 'ハコネコ倉庫', desc: '横長で広い。コンテナの列と、高い柱をつなぐキャットウォークがある。',
-                hx: 34, hz: 24, sky: 0xe3b98a, floor: '#6a6560', wall: '#7d756d',
+            factory: {
+                name: 'ネジマキ工場', desc: '中央が低い「ピット」で、両側が一段高い通路。ピットの上に金網の渡り廊下があり、フェンスごしにイカで移動できる。',
+                hx: 28, hz: 38, sky: 0xc7d3dd, floor: '#4a4f55', wall: '#8b9299', rot180: true,
                 boxes: [
-                    [-12, 0, 10, 3, 2.4], [12, 0, 10, 3, 2.4],
-                    [0, 0, 6, 6, 1.2], [0, 0, 3, 3, 2.4],
-                    [-26, -10, 3, 3, 1.6], [-26, 10, 3, 3, 1.6], [26, -10, 3, 3, 1.6], [26, 10, 3, 3, 1.6],
-                    [-26, 0, 3, 5, 3.2], [26, 0, 3, 5, 3.2],
-                    [-8, -12, 2, 2, 5], [8, -12, 2, 2, 5], [-8, 12, 2, 2, 5], [8, 12, 2, 2, 5],
-                    [-12, 15, 8, 1, 1.6], [12, 15, 8, 1, 1.6], [-12, -15, 8, 1, 1.6], [12, -15, 8, 1, 1.6],
-                    [0, 12, 14, 1.6, 3.6, 3.2], [0, -12, 14, 1.6, 3.6, 3.2],
-                    [8, 0, 1.6, 22, 3.6, 3.2], [-8, 0, 1.6, 22, 3.6, 3.2],
-                    [-20, 0, 1, 8, 1.6], [20, 0, 1, 8, 1.6],
+                    [-21, 17, 14, 26, 1.2], [21, 17, 14, 26, 1.2],
+                    [-6, 20, 1.2, 12, 1.4], [6, 20, 1.2, 12, 1.4], [0, 26, 2, 2, 4.5],
+                    [-22, 22, 3, 3, 2.4], [22, 12, 3, 3, 2.4],
+                    [0, 33, 8, 1, 1.4], [-12, 33, 5, 1, 1.4], [12, 33, 5, 1, 1.4],
                 ],
-                slopes: [[0, 4.5, 6, 3, '-z', 0, 1.2], [0, -4.5, 6, 3, '+z', 0, 1.2], [4.5, 0, 3, 6, '-x', 0, 1.2], [-4.5, 0, 3, 6, '+x', 0, 1.2]],
+                slopes: [[-21, 33, 14, 6, '-z', 0, 1.2], [21, 33, 14, 6, '-z', 0, 1.2]],
+                grates: [[0, 9, 28, 3, 1.2, 1.05]],
+                fences: [[-14.1, 20, 0.15, 10, 2.0], [14.1, 20, 0.15, 10, 2.0], [-14.1, 8, 0.15, 6, 2.0]],
+                boxes0: [[0, 0, 8, 6, 1.0]],
+                slopes0: [[0, 4.5, 8, 3, '-z', 0, 1.0], [0, -4.5, 8, 3, '+z', 0, 1.0]],
             },
-            tower: {
-                name: 'ふわふわタワー', desc: '中央に段々のタワー。高台と橋が多く、上下の戦いになる。',
-                hx: 28, hz: 28, sky: 0xb6a8ff, floor: '#5b5f78', wall: '#6d7191',
+            canyon: {
+                name: 'ねこの谷', desc: '細い谷底と、両側の高い台地。台地へはスロープ、谷をまたぐ金網の橋、谷へおりる急なスロープがある。',
+                hx: 22, hz: 42, sky: 0xa6d6c4, floor: '#52504a', wall: '#8f8a7c', rot180: true,
                 boxes: [
-                    [0, 0, 12, 12, 1.2], [0, 0, 8, 8, 2.4], [0, 0, 4, 4, 3.6],
-                    [20, 20, 4, 4, 6], [-20, 20, 4, 4, 6], [20, -20, 4, 4, 6], [-20, -20, 4, 4, 6],
-                    [12, 0, 1, 10, 1.6], [-12, 0, 1, 10, 1.6], [0, 12, 10, 1, 1.6], [0, -12, 10, 1, 1.6],
-                    [21, 0, 5, 5, 3], [-21, 0, 5, 5, 3], [0, 21, 5, 5, 3], [0, -21, 5, 5, 3],
-                    [14.5, 0, 8, 1.6, 3, 2.6], [-14.5, 0, 8, 1.6, 3, 2.6], [0, 14.5, 1.6, 8, 3, 2.6], [0, -14.5, 1.6, 8, 3, 2.6],
-                    [10, 10, 2, 2, 1.6], [-10, 10, 2, 2, 1.6], [10, -10, 2, 2, 1.6], [-10, -10, 2, 2, 1.6],
-                    [20, 10, 1, 8, 1.8], [-20, -10, 1, 8, 1.8], [10, -20, 8, 1, 1.8], [-10, 20, 8, 1, 1.8],
-                ],
-                slopes: [[0, 8, 6, 4, '-z', 0, 1.2], [0, -8, 6, 4, '+z', 0, 1.2], [8, 0, 4, 6, '-x', 0, 1.2], [-8, 0, 4, 6, '+x', 0, 1.2]],
-            },
-            maze: {
-                name: 'ネコハチめいろ', desc: '低い壁と高い壁がいりくんだ迷路。ジャンプでこえる・まわりこむの駆け引き。',
-                hx: 30, hz: 22, sky: 0x8fd6b2, floor: '#566360', wall: '#697874',
-                boxes: [
-                    [-18, -12, 12, 1, 3.2], [0, -12, 8, 1, 1.8], [18, -12, 12, 1, 3.2],
-                    [-22, -4, 6, 1, 1.8], [-8, -4, 14, 1, 3.2], [10, -4, 10, 1, 1.8], [24, -4, 6, 1, 3.2],
-                    [-24, 4, 6, 1, 3.2], [-10, 4, 10, 1, 1.8], [6, 4, 14, 1, 3.2], [22, 4, 10, 1, 1.8],
-                    [-18, 12, 12, 1, 1.8], [0, 12, 8, 1, 3.2], [18, 12, 12, 1, 1.8],
-                    [-8, -16, 1, 6, 1.8], [8, -8, 1, 6, 3.2], [-12, 0, 1, 6, 1.8], [14, 0, 1, 6, 1.8], [-4, 8, 1, 6, 3.2], [10, 16, 1, 6, 1.8],
-                    [0, 0, 3, 3, 4], [-22, 16, 2, 2, 4], [22, -16, 2, 2, 4], [-26, -8, 2, 2, 4], [26, 8, 2, 2, 4],
-                ],
-            },
-            decaline: {
-                name: 'デカライン高架下', desc: '高架の下の細長いステージ。両端のスタートは一段高く（オレンジのふち）、スロープで低い中央へおりる。中央は低い壁・ドラム缶・柱・小さな段差が多い（180度回転の対称）。提供された画像から起こした近似で、細部は異なります。',
-                hx: 46, hz: 20, sky: 0x8ec8f0, floor: '#3f4247', wall: '#9a9ca2', rot180: true,
-                spawns: [[-41, 0], [41, 0]],
-                boxes: [
-                    // スタート側の高台（一段高い）とスタート地点のコの字カベ
-                    [-35, 0, 22, 40, 0.9],
-                    [-45.5, 0, 1, 10, 2.8], [-41, 5.5, 9, 1, 2.8], [-41, -5.5, 9, 1, 2.8],
-                    // 高台の障害物・ドラム缶
-                    [-31, -12, 5, 3, 2.2], [-31, 12, 5, 3, 2.2], [-29, 0, 0.8, 8, 1.8],
-                    [-27, -6, 1.4, 1.4, 2.0], [-27, 7, 1.4, 1.4, 2.0],
-                    // 低い中央側の障害物（ㄇ字ブロックのかわり）・柱・細いカベ・ドラム缶
-                    [-14, -8, 6, 4, 2.2], [-12, 9, 4, 6, 1.8], [-9, 13, 2, 2, 3.6], [-18, -14, 2, 2, 3.6],
-                    [-3, -6, 0.8, 7, 1.4], [-12, -14, 1.4, 1.4, 1.3], [-10, 11.5, 1.4, 1.4, 1.3],
-                    // 中央寄りの小さな段（階段）
-                    [-12, 0, 7, 9, 0.5],
-                    // 高架をささえる太い柱
-                    [-26, -16.5, 3, 3, 6.5], [-37, 15.5, 3, 3, 6.5],
-                    // 角のカット
-                    [-44, -16, 6, 8, WALL_H], [-44, 16, 6, 8, WALL_H],
+                    [-15, 19, 14, 26, 2.4], [15, 19, 14, 26, 2.4],
+                    [0, 24, 2, 6, 1.6], [-3, 29, 4, 1, 1.4], [3, 29, 4, 1, 1.4], [0, 14, 4, 1, 1.4],
+                    [-16, 12, 3, 3, 4.5], [16, 24, 3, 3, 4.5],
+                    [-9, 37, 5, 1, 1.4], [9, 37, 5, 1, 1.4],
                 ],
                 slopes: [
-                    [-22.5, 10, 7, 16, '-x', 0, 0.9], [-22.5, -10, 7, 16, '-x', 0, 0.9],
-                    [-17, 0, 3, 9, '+x', 0, 0.5], [-7, 0, 3, 9, '-x', 0, 0.5],
+                    [-15, 35, 14, 6, '-z', 0, 2.4], [15, 35, 14, 6, '-z', 0, 2.4],
+                    [-5.5, 8, 5, 4, '-x', 0, 2.4], [5.5, 28, 5, 4, '+x', 0, 2.4],
                 ],
-                boxes0: [[0, -16, 14, 8, WALL_H], [0, 16, 14, 8, WALL_H], [0, 0, 3, 3, 0.6]],
-                // 金網のフェンス（ヒトは通れない・イカはすり抜け可）と、金網の床（塗れない・弾やインクが通る）
-                fences: [[-24.2, 0, 0.15, 3.6, 2.4], [-20, 14.5, 4.5, 0.15, 1.8], [-4, 8, 0.15, 5, 1.8], [-33, 8, 0.15, 6, 2.2]],
-                grates: [[-16, 15, 8, 3.5, 1.4, 1.25], [-4, -13, 6, 3, 1.4, 1.25]],
-                decor: [
-                    // 高台のふちのオレンジのライン（両側）
-                    [-24.15, 0.95, 0, 0.3, 0.12, 40, 0xe0662a, true],
-                    [-35, 0.95, 19.7, 22, 0.12, 0.4, 0xe0662a, true], [-35, 0.95, -19.7, 22, 0.12, 0.4, 0xe0662a, true],
-                    // 高架道路・橋脚・街
-                    [0, 16, -40, 150, 1.8, 9, 0x8d9099],
-                    [-50, 8, -40, 4, 16, 4, 0x9a9da6], [-25, 8, -40, 4, 16, 4, 0x9a9da6], [0, 8, -40, 4, 16, 4, 0x9a9da6], [25, 8, -40, 4, 16, 4, 0x9a9da6], [50, 8, -40, 4, 16, 4, 0x9a9da6],
-                    [-30, 12, 44, 14, 24, 10, 0x7f8794], [34, 14, 46, 16, 28, 10, 0x7a8390], [0, 8, 52, 40, 16, 8, 0x86909c],
+                grates: [[0, 17, 16, 3, 2.4, 2.25]],
+                fences: [[-8.1, 26, 0.15, 6, 2.0], [8.1, 12, 0.15, 6, 2.0]],
+                boxes0: [[0, 0, 8, 4, 0.9]],
+                slopes0: [[0, 3.5, 8, 3, '-z', 0, 0.9], [0, -3.5, 8, 3, '+z', 0, 0.9]],
+            },
+            harbor: {
+                name: 'ミナトの倉庫街', desc: 'コンテナがならぶ倉庫街。コンテナの上へはスロープで上がれ、斜めの通路はフェンスでしきられている。',
+                hx: 30, hz: 36, sky: 0x8fc3e8, floor: '#4d5258', wall: '#8a949e', rot180: true,
+                boxes: [
+                    [-18, 25, 10, 3, 2.4], [18, 25, 10, 3, 2.4], [-6, 19, 3, 10, 2.4], [6, 19, 3, 10, 2.4],
+                    [-24, 14, 3, 8, 1.6], [24, 14, 3, 8, 1.6], [-14, 12, 5, 3, 1.8], [14, 12, 5, 3, 1.8],
+                    [-10, 31, 6, 1, 1.4], [10, 31, 6, 1, 1.4], [0, 25, 2, 2, 4.5],
                 ],
+                slopes: [[-18, 28.5, 6, 4, '-z', 0, 2.4], [18, 28.5, 6, 4, '-z', 0, 2.4], [-6, 12.5, 3, 4, '+z', 0, 2.4], [6, 12.5, 3, 4, '+z', 0, 2.4]],
+                grates: [[-12, 25, 8, 3, 2.4, 2.25], [12, 25, 8, 3, 2.4, 2.25]],
+                fences: [[-12, 16, 6, 0.15, 1.8], [12, 16, 6, 0.15, 1.8], [-3, 8, 0.15, 6, 1.8]],
+                boxes0: [[0, 0, 12, 4, 1.2], [-9, 0, 2, 2, 1.8], [9, 0, 2, 2, 1.8]],
+                slopes0: [[0, 3.5, 12, 3, '-z', 0, 1.2], [0, -3.5, 12, 3, '+z', 0, 1.2]],
+            },
+            rooftop: {
+                name: 'ひみつの屋上', desc: '屋上の段々テラス。中央の台に3方向のスロープ。両側の高台から金網の橋が中央の高い台につながる。',
+                hx: 24, hz: 44, sky: 0xb3d0f0, floor: '#55595f', wall: '#9aa0a7', rot180: true,
+                boxes: [
+                    [0, 22, 16, 10, 1.2], [0, 17, 8, 4, 2.4],
+                    [-20, 17, 6, 20, 2.4], [20, 17, 6, 20, 2.4],
+                    [-9, 33, 6, 1, 1.4], [9, 33, 6, 1, 1.4], [-8, 12, 1, 5, 1.6], [8, 12, 1, 5, 1.6],
+                    [-14, 26, 2, 2, 4.5], [14, 26, 2, 2, 4.5],
+                ],
+                slopes: [
+                    [0, 29, 16, 4, '-z', 0, 1.2], [-20, 29, 6, 4, '-z', 0, 2.4], [20, 29, 6, 4, '-z', 0, 2.4],
+                    [0, 13.5, 8, 3, '+z', 1.2, 2.4],
+                ],
+                grates: [[-10.5, 17, 13, 2.5, 2.4, 2.25], [10.5, 17, 13, 2.5, 2.4, 2.25]],
+                fences: [[-8, 24, 0.15, 6, 1.8], [8, 24, 0.15, 6, 1.8]],
+                boxes0: [[0, 0, 6, 6, 1.0]],
+                slopes0: [[0, 4, 6, 2, '-z', 0, 1.0], [0, -4, 6, 2, '+z', 0, 1.0]],
             },
             lobby: {
                 name: 'ロビー', desc: '', hx: 18, hz: 18, sky: 0xbfe3ff, floor: '#6a707a', wall: '#7a808a',
@@ -1255,7 +1271,7 @@
                 slopes: [[-14, 13, 4, 6, '-z', 0, 2.0], [5, 12, 6, 4, '+x', 0, 1.2]],
             },
         };
-        const BATTLE_STAGES = ['decaline', 'park', 'warehouse', 'tower', 'maze'];
+        const BATTLE_STAGES = ['boulevard', 'factory', 'canyon', 'harbor', 'rooftop'];
 
         // ------------------------------------------------------------
         // レンダラ・シーン
@@ -1303,7 +1319,7 @@
         // ぬれる面（Surface）: 1枚の板ごとに専用キャンバスを持つ
         // ------------------------------------------------------------
         let HX = 24, HZ = 24;
-        let stage = STAGES.park;
+        let stage = STAGES.lobby;
         let floor = null;
         let mask = null;
         const surfaces = [];
@@ -1653,6 +1669,12 @@
         const shields = [];
         const mists = [];
         const clouds = [];
+        const sonars = [];
+        const waves = [];
+        const stands = [];
+        const screens = [];
+        const timers = [];
+        function later(sec, fn) { timers.push({ t: sec, fn }); }
         const fxs = [];
         const beams = [];
         const actors = [];
@@ -1772,7 +1794,7 @@
                     // 敵のスプリンクラーをこわせる
                     if (!done) {
                         for (const bm of bombs) {
-                            if (bm.type !== 'sprinkler' || bm.team === b.team || !bm.stuck || b.noHit) continue;
+                            if (!bm.shootable || bm.team === b.team || b.noHit) continue;
                             const t = clamp(bm.pos.clone().sub(prev).dot(seg), 0, len);
                             if (prev.clone().addScaledVector(seg, t).distanceTo(bm.pos) < 0.45 && t < hitT) {
                                 bm.hp -= b.dmgFn ? b.dmgFn(b) : (b.dmg || 20);
@@ -1870,6 +1892,12 @@
             else if (type === 'robot') geo = new THREE.BoxGeometry(0.34, 0.26, 0.34);
             else if (type === 'curling') geo = new THREE.CylinderGeometry(0.26, 0.26, 0.2, 12);
             else if (type === 'booyah') geo = new THREE.SphereGeometry(0.6, 16, 12);
+            else if (type === 'stampBomb') geo = new THREE.BoxGeometry(0.9, 0.5, 0.9);
+            else if (type === 'torpedo') { geo = new THREE.CylinderGeometry(0.13, 0.13, 0.6, 8); geo.rotateX(Math.PI / 2); }
+            else if (type === 'beakon') geo = new THREE.ConeGeometry(0.2, 0.7, 8);
+            else if (type === 'decoy') { geo = new THREE.SphereGeometry(0.28, 10, 8); geo.scale(1, 0.6, 1); }
+            else if (type === 'chump') geo = new THREE.SphereGeometry(0.28, 10, 8);
+            else if (type === 'fizzy') geo = new THREE.SphereGeometry(0.2, 10, 8);
             else if (type === 'rain') geo = new THREE.SphereGeometry(0.3, 12, 8);
             else geo = new THREE.SphereGeometry(type === 'quick' ? 0.17 : 0.22, 12, 8);
             const mesh = new THREE.Mesh(geo, mat);
@@ -1894,11 +1922,30 @@
                 placeShield(a, pos, a.yaw, { hp: 300, t: 8 });
                 return;
             }
+            if (type === 'angle') {
+                // ラインマーカー: 一直線のワイヤー。当たった敵に40ダメージ＋マーキング。着弾点は少しあとに爆発
+                const hit = cast(m, dir, 26);
+                const dist = hit ? hit.distance : 26;
+                const end = m.clone().addScaledVector(dir, dist);
+                addBeam(m, end, a.team, 0.05);
+                for (const e of actors) {
+                    if (!e.alive || e.team === a.team) continue;
+                    const c = V3(e.pos.x, e.pos.y + 0.55, e.pos.z);
+                    const t = clamp(c.clone().sub(m).dot(dir), 0, dist);
+                    if (m.clone().addScaledVector(dir, t).distanceTo(c) < 0.8) { damage(e, 40, a); e.markT = 6; e.markTeam = a.team; }
+                }
+                if (hit) later(0.8, () => explode(end.clone().addScaledVector(worldNormal(hit), 0.1), a.team, a, ANGLE_EX));
+                return;
+            }
             dir.y += 0.22;
             dir.normalize();
-            const speed = type === 'quick' ? 19 : type === 'curling' ? 12 : 14;
-            if (type === 'curling') { dir.y = 0.05; dir.normalize(); }
-            pushBomb(a, type, m.clone(), dir.multiplyScalar(speed), type === 'sprinkler' ? { hp: 120 } : {});
+            const speed = type === 'quick' ? 19 : type === 'curling' ? 12 : type === 'torpedo' ? 12 : type === 'fizzy' ? 13 : 14;
+            if (type === 'curling' || type === 'torpedo') { dir.y = 0.05; dir.normalize(); }
+            if (type === 'beakon') {
+                const mine = bombs.filter((x) => x.type === 'beakon' && x.owner === a);
+                if (mine.length >= 3) removeBomb(bombs.indexOf(mine[0]));      // 置けるのは3つまで
+            }
+            pushBomb(a, type, m.clone(), dir.multiplyScalar(speed), type === 'sprinkler' ? { hp: 120, shootable: true } : type === 'torpedo' ? { hp: 1, shootable: true } : {});
         }
 
         function placeShield(a, pos, yaw, o = {}) {
@@ -2003,7 +2050,10 @@
                             const t = b.age - b.stickT;
                             if (t > 0.8) {
                                 const e = nearestEnemy(b, 2.6);
-                                if (e) { explode(b.pos.clone(), b.team, b.owner, TRAP_EX); remove = true; }
+                                if (e) {
+                                    for (const a2 of actors) if (a2.alive && a2.team !== b.team && a2.pos.distanceTo(b.pos) < 4) { a2.markT = 6; a2.markTeam = b.team; }
+                                    explode(b.pos.clone(), b.team, b.owner, TRAP_EX); remove = true;
+                                }
                             }
                             if (t > 60) remove = true;
                         }
@@ -2062,15 +2112,85 @@
                             if (e) {
                                 const to = V3(e.pos.x - b.pos.x, 0, e.pos.z - b.pos.z);
                                 const d = to.length();
-                                if (d < 1.4) { explode(b.pos.clone(), b.team, b.owner, SPLASH_EX); remove = true; break; }
+                                if (d < 1.4) { explode(b.pos.clone(), b.team, b.owner, ROBOT_EX); remove = true; break; }
                                 to.normalize();
                                 const ahead = cast(b.pos, to, 0.6);
                                 if (!ahead || Math.abs(worldNormal(ahead).y) > 0.5) b.pos.addScaledVector(to, 4.5 * dt);
                                 const g = cast(V3(b.pos.x, b.pos.y + 0.6, b.pos.z), DOWN, 1.4);
                                 if (g) b.pos.y = g.point.y + 0.15;
                             }
-                            if (b.age - b.landed > 7) { explode(b.pos.clone(), b.team, b.owner, SPLASH_EX); remove = true; }
+                            if (b.age - b.landed > 7) { explode(b.pos.clone(), b.team, b.owner, ROBOT_EX); remove = true; }
                         }
+                        break;
+                    }
+                    case 'fizzy': {
+                        // タンサンボム: はねるたびに爆発（最大3回）
+                        const w = bombStep(b, dt, 28);
+                        if (w) {
+                            bounceBomb(b, w, 0.6);
+                            b.hits = (b.hits || 0) + 1;
+                            explode(b.pos.clone(), b.team, b.owner, FIZZY_EX);
+                            if (b.hits >= 3) remove = true;
+                        }
+                        if (b.age > 4) remove = true;
+                        break;
+                    }
+                    case 'torpedo': {
+                        // トーピード: 地面をすべって敵をおいかけ、近づくと爆発（撃ち落とせる）
+                        if (b.landed === null) {
+                            const w = bombStep(b, dt, 30);
+                            if (w) { const n = bounceBomb(b, w, 0.1); if (n.y > 0.5) { b.landed = b.age; b.dir = V3(b.vel.x, 0, b.vel.z).normalize(); if (b.dir.lengthSq() < 0.1) b.dir = b.owner.vectors().fwd.clone(); } }
+                        } else {
+                            const e = nearestEnemy(b, 22);
+                            if (e) {
+                                const to = V3(e.pos.x - b.pos.x, 0, e.pos.z - b.pos.z);
+                                const d = to.length();
+                                to.normalize();
+                                b.dir.lerp(to, Math.min(1, dt * 3)).normalize();
+                                if (d < 1.8) { explode(b.pos.clone(), b.team, b.owner, TORPEDO_EX); burst(b.pos.clone(), b.team, 12, 4); remove = true; break; }
+                            }
+                            const ahead = cast(b.pos, b.dir, 9 * dt + 0.4);
+                            if (ahead && Math.abs(worldNormal(ahead).y) < 0.5) { explode(b.pos.clone(), b.team, b.owner, TORPEDO_EX); remove = true; break; }
+                            b.pos.addScaledVector(b.dir, 9 * dt);
+                            const g = cast(V3(b.pos.x, b.pos.y + 0.6, b.pos.z), DOWN, 1.4);
+                            if (g) b.pos.y = g.point.y + 0.15;
+                            b.m.lookAt(b.pos.clone().add(b.dir));
+                            if (b.age - b.landed > 4) { explode(b.pos.clone(), b.team, b.owner, TORPEDO_EX); remove = true; }
+                        }
+                        if (b.hp <= 0) { burst(b.pos.clone(), b.team, 8, 4); remove = true; }
+                        break;
+                    }
+                    case 'beakon': {
+                        if (!b.stuck) { const w = bombStep(b, dt, 30); if (w) stickBomb(b, w); }
+                        else b.m.rotation.y += dt * 2;
+                        break;
+                    }
+                    case 'chump': {
+                        // デコイチラシ: 着弾点のまわりにダミーをばらまく
+                        const w = bombStep(b, dt, 26);
+                        if (w || b.age > 3) {
+                            const c = w ? w.point.clone() : b.pos.clone();
+                            for (let k = 0; k < 8; k++) {
+                                const ang = (k / 8) * Math.PI * 2 + rand(-0.2, 0.2), rr = rand(1.5, 4.5);
+                                later(k * 0.08, () => {
+                                    const g = cast(V3(c.x + Math.cos(ang) * rr, c.y + 3, c.z + Math.sin(ang) * rr), DOWN, 8);
+                                    if (g) pushBomb(b.owner, 'decoy', g.point.clone().add(V3(0, 0.15, 0)), V3(), { stuck: true, stickT: 0, hp: 1, shootable: true, n: V3(0, 1, 0) });
+                                });
+                            }
+                            remove = true;
+                        }
+                        break;
+                    }
+                    case 'decoy': {
+                        if (b.age > 6 || b.hp <= 0) {
+                            if (b.hp > 0) explode(b.pos.clone(), b.team, b.owner, DECOY_EX); else burst(b.pos.clone(), b.team, 8, 3);
+                            remove = true;
+                        } else b.m.scale.setScalar(b.age > 4.5 && Math.floor(b.age * 10) % 2 ? 1.3 : 1);
+                        break;
+                    }
+                    case 'stampBomb': {
+                        const w = bombStep(b, dt, 24);
+                        if (w || b.age > 3) { explode((w ? w.point : b.pos).clone(), b.team, b.owner, STAMP_EX); remove = true; }
                         break;
                     }
                     case 'mist': {
@@ -2127,6 +2247,72 @@
                 }
                 if (remove) removeBomb(i);
                 else b.m.position.copy(b.pos);
+            }
+            for (let i = timers.length - 1; i >= 0; i--) {
+                timers[i].t -= dt;
+                if (timers[i].t <= 0) { const fn = timers[i].fn; timers.splice(i, 1); fn(); }
+            }
+            // ホップソナー: 一定間隔で波を出す。波にふれた敵にダメージとマーキング
+            for (let i = sonars.length - 1; i >= 0; i--) {
+                const so = sonars[i];
+                so.t -= dt; so.waveT -= dt;
+                if (so.waveT <= 0) {
+                    so.waveT = 1.4;
+                    const wm = new THREE.Mesh(new THREE.TorusGeometry(1, 0.08, 6, 32), new THREE.MeshBasicMaterial({ color: TEAM_HEX[so.team], transparent: true, opacity: 0.8 }));
+                    wm.rotation.x = Math.PI / 2;
+                    wm.position.set(so.pos.x, so.pos.y + 0.2, so.pos.z);
+                    scene.add(wm);
+                    waves.push({ m: wm, pos: so.pos.clone(), team: so.team, owner: so.owner, r: 0.5, hit: new Set() });
+                }
+                if (so.t <= 0 || so.hp <= 0) { scene.remove(so.m); so.m.geometry.dispose(); so.m.material.dispose(); sonars.splice(i, 1); }
+            }
+            for (let i = waves.length - 1; i >= 0; i--) {
+                const w = waves[i];
+                w.r += 8 * dt;
+                w.m.scale.setScalar(w.r);
+                w.m.material.opacity = Math.max(0, 0.8 * (1 - w.r / 7));
+                for (const a of actors) {
+                    if (!a.alive || a.team === w.team || w.hit.has(a)) continue;
+                    const d = Math.hypot(a.pos.x - w.pos.x, a.pos.z - w.pos.z);
+                    if (Math.abs(d - w.r) < 0.9 && Math.abs(a.pos.y - w.pos.y) < 2.5) { w.hit.add(a); damage(a, 40, w.owner); a.markT = 5; a.markTeam = w.team; }
+                }
+                if (w.r > 7) { scene.remove(w.m); w.m.geometry.dispose(); w.m.material.dispose(); waves.splice(i, 1); }
+            }
+            // エナジースタンド: 近くの味方が自動でドリンクを飲む
+            for (let i = stands.length - 1; i >= 0; i--) {
+                const st = stands[i];
+                st.t -= dt;
+                for (const a of actors) {
+                    if (st.drinks <= 0) break;
+                    if (a.alive && a.team === st.team && !(a.energyT > 0) && Math.hypot(a.pos.x - st.pos.x, a.pos.z - st.pos.z) < 3.5 && Math.abs(a.pos.y - st.pos.y) < 2) {
+                        a.energyT = 15; st.drinks--;
+                        burst(V3(a.pos.x, a.pos.y + 1, a.pos.z), st.team, 10, 3, 0.06);
+                        if (a.isPlayer) say('エナジースタンド！ ドリンクでパワーアップ（15秒）');
+                    }
+                }
+                if (st.t <= 0 || st.drinks <= 0) { scene.remove(st.m); st.m.geometry.dispose(); st.m.material.dispose(); stands.splice(i, 1); }
+            }
+            // スミナガシート: 前に進みながら、ふれた敵にダメージ＋視界ざんぞう
+            for (let i = screens.length - 1; i >= 0; i--) {
+                const sc = screens[i];
+                sc.t -= dt; sc.paintT -= dt;
+                sc.pos.addScaledVector(sc.dir, 7 * dt);
+                sc.m.position.set(sc.pos.x, sc.pos.y + 1.5, sc.pos.z);
+                const right = V3(-sc.dir.z, 0, sc.dir.x);
+                for (const a of actors) {
+                    if (!a.alive || a.team === sc.team || sc.hit.has(a)) continue;
+                    const rel = V3(a.pos.x - sc.pos.x, 0, a.pos.z - sc.pos.z);
+                    if (Math.abs(rel.dot(sc.dir)) < 1.2 && Math.abs(rel.dot(right)) < 2.6) { sc.hit.add(a); damage(a, 40, sc.owner); a.blindT = 3.5; }
+                }
+                if (sc.paintT <= 0) {
+                    sc.paintT = 0.1;
+                    for (let k = -2; k <= 2; k++) {
+                        const g = cast(V3(sc.pos.x + right.x * k * 1.0, sc.pos.y + 1, sc.pos.z + right.z * k * 1.0), DOWN, 3);
+                        if (g) paintHit(g, 1.0, sc.team, sc.owner);
+                    }
+                }
+                const ahead = cast(V3(sc.pos.x, sc.pos.y + 1.2, sc.pos.z), sc.dir, 7 * dt + 0.6);
+                if (sc.t <= 0 || (ahead && Math.abs(worldNormal(ahead).y) < 0.5)) { scene.remove(sc.m); sc.m.geometry.dispose(); sc.m.material.dispose(); screens.splice(i, 1); }
             }
             // バリア
             for (let i = domes.length - 1; i >= 0; i--) {
@@ -2213,6 +2399,9 @@
             mists.length = 0;
             for (const x of clouds) scene.remove(x.m);
             clouds.length = 0;
+            for (const x of [...sonars, ...waves, ...stands, ...screens]) scene.remove(x.m);
+            sonars.length = 0; waves.length = 0; stands.length = 0; screens.length = 0;
+            timers.length = 0;
             for (const f of fxs) scene.remove(f.m);
             fxs.length = 0;
             for (const b of beams) scene.remove(b.m);
@@ -2463,6 +2652,7 @@
                 this.surgeT = 0; this.spinT = 0; this.surgeHold = 0; this.guardT = 0;
                 this.locks = []; this.spDur = 1; this.jetOrigin = null; this.markT = 0; this.markTeam = -1;
                 this.canopy = false; this.canopyBroken = 0; this.canopyHpLeft = null; this.mistSlow = 1; this.pFire = false; this.burst = 0; this.onGrate = false;
+                this.rig.root.scale.setScalar(1); this.energyT = 0; this.blindT = 0; this.markers = []; this.sharkDir = null; this.vacN = 0; this.ammo = 0;
                 this.pSub = false; this.pSp = false; this.pRoll = false; this.pSj = false; this.pJump = false;
                 this.killer = null; this.pitch = 0;
                 this.vel.set(0, 0, 0);
@@ -2549,6 +2739,8 @@
                 this.invuln = Math.max(0, this.invuln - dt);
                 if (this.armorT > 0) { this.armorT -= dt; if (this.armorT <= 0) this.armor = 0; }
                 this.markT = Math.max(0, this.markT - dt);
+                this.energyT = Math.max(0, this.energyT - dt);
+                this.blindT = Math.max(0, this.blindT - dt);
                 this.canopyBroken = Math.max(0, this.canopyBroken - dt);
                 this.yaw = inp.yaw;
                 const { fwd, right } = this.vectors();
@@ -2592,13 +2784,14 @@
                 // スペシャル発動
                 if (spEdge && this.spReady) this.activateSpecial(inp);
 
-                const busy = ['ultra', 'jet', 'multi', 'booyah'].includes(this.spType);
+                const busy = EXCLUSIVE_SP.includes(this.spType);
                 this.squid = !!inp.swim && !busy && this.spType !== 'slam' && this.dodgeT <= 0 && !this.dropping && !this.onGrate;
                 if (this.squid) { this.rolling = false; this.hold = 0; this.charge = 0; this.spraying = false; this.canopy = false; }
 
                 const moveDir = V3().addScaledVector(fwd, inp.mz).addScaledVector(right, inp.mx);
-                const mlen = moveDir.length();
+                let mlen = moveDir.length();
                 if (mlen > 1) moveDir.multiplyScalar(1 / mlen);
+                if (this.spType === 'shark' && this.sharkDir) { moveDir.copy(this.sharkDir); mlen = 1; }    // サメライドは一直線
 
                 // ローリング／スライド（マニューバー）
                 this.rollCd = Math.max(0, this.rollCd - dt);
@@ -2647,7 +2840,7 @@
                 if (this.squid) spd = own ? 11 * sv : (enemyInk ? 2.2 : 6.2 * sv);
                 else {
                     if (this.rolling) spd = S.rollSpd;
-                    else if (busy) spd = ({ ultra: 3.2, jet: 4.5, multi: 4.0, booyah: 5.0 })[this.spType];
+                    else if (busy) spd = ({ ultra: 3.2, jet: 4.5, multi: 4.0, booyah: 5.0, crab: 3.6, stamp: 6.5, shark: 14, kraken: 8.5, triple: 4.5, zip: 4.5, vac: 3.5 })[this.spType];
                     else if (inp.fire && S.kind !== 'roller' && S.kind !== 'charger') spd = 5.4 * hv * S.move;
                     if (S.kind === 'charger' && this.charge > 0) spd = 5.4 * hv * S.move;
                     if (S.kind === 'splatling' && (this.spraying || this.charge > 0)) spd = 5.4 * hv * S.move;
@@ -2655,6 +2848,7 @@
                     if (enemyInk) spd = Math.min(spd, 2.4);
                 }
                 spd *= this.mistSlow;
+                if (this.energyT > 0) spd *= 1.2;
                 if (this.canopy) spd *= 0.6;
                 if (this.dodgeT > 0) {
                     this.dodgeT -= dt;
@@ -2725,7 +2919,7 @@
                 } else if (this.spType === 'slam' && this.slamT > 3) { this.spType = null; this.invuln = 0.3; }
 
                 // インク補給・HP回復
-                if (this.squid && (own || climbing)) this.ink = Math.min(this.cap, this.ink + 40 * dt);
+                if (this.squid && (own || climbing)) this.ink = Math.min(this.cap, this.ink + (this.energyT > 0 ? 60 : 40) * dt);
                 else if (!this.squid && this.t - this.lastFire > 1.0) this.ink = Math.min(this.cap, this.ink + 2.5 * dt);
                 if (this.t - this.lastHurt > 1.5) this.hp = Math.min(100, this.hp + 25 * dt);
 
@@ -2733,9 +2927,7 @@
                 this.cool -= dt;
                 this.rollHitT -= dt;
                 this.subCool -= dt;
-                if (this.spType === 'ultra' || this.spType === 'jet') this.ultraFire(dt, inp);
-                else if (this.spType === 'multi') this.multiUpdate(dt, inp, fireEdge);
-                else if (this.spType === 'booyah') this.booyahUpdate(dt, inp, fireEdge);
+                if (EXCLUSIVE_SP.includes(this.spType)) this.specialUpdate(dt, inp, fireEdge, subEdge);
                 else if (!this.squid && this.spType !== 'slam' && !this.dropping) {
                     if (subEdge && this.subCool <= 0) {
                         const sub = SUBS[S.sub];
@@ -2746,6 +2938,7 @@
                     }
                     this.useWeapon(dt, inp, fwd, right);
                 }
+                if (this.spType === 'wail') this.wailUpdate(dt);
                 this.animate(dt, own);
             }
 
@@ -2755,23 +2948,67 @@
                 this.spUses++;
                 if (this.isPlayer) say(`スペシャル発動！ ${SPECIALS[sp].name}`);
                 this.charge = 0; this.spraying = false; this.canopy = false;
-                if (sp === 'barrier') makeDome(this.pos, this.team);
-                else if (sp === 'ultra') { this.spType = 'ultra'; this.spT = 6; this.spDur = 6; this.cool = 0.3; }
-                else if (sp === 'slam') {
-                    this.spType = 'slam'; this.slamT = 0; this.vel.y = 15; this.onGround = false;
-                    this.invuln = Math.max(this.invuln, 4);
-                } else if (sp === 'jet') {
-                    this.spType = 'jet'; this.spT = 8; this.spDur = 8; this.cool = 0.3;
-                    this.jetOrigin = this.pos.clone(); this.onGround = false;
-                } else if (sp === 'multi') {
-                    this.spType = 'multi'; this.spT = 3; this.spDur = 3; this.locks = [];
-                } else if (sp === 'booyah') {
-                    this.spType = 'booyah'; this.spT = 5.5; this.spDur = 5.5;
-                } else if (sp === 'rain') {
-                    const m = this.muzzle();
-                    const dir = this.aimDir(inp, m);
-                    dir.y += 0.3; dir.normalize();
-                    pushBomb(this, 'rain', m.clone(), dir.multiplyScalar(15));
+                const { fwd } = this.vectors();
+                const m = this.muzzle();
+                const dir = this.aimDir(inp, m);
+                const setT = (t) => { this.spType = sp; this.spT = t; this.spDur = t; };
+                switch (sp) {
+                    case 'barrier': makeDome(this.pos, this.team); break;
+                    case 'ultra': setT(8); this.cool = 0.3; this.ammo = 3; break;
+                    case 'slam':
+                        this.spType = 'slam'; this.slamT = 0; this.vel.y = 15; this.onGround = false;
+                        this.invuln = Math.max(this.invuln, 4);
+                        break;
+                    case 'jet': setT(8); this.cool = 0.3; this.jetOrigin = this.pos.clone(); this.onGround = false; break;
+                    case 'multi': setT(3); this.locks = []; break;
+                    case 'booyah': setT(5.5); break;
+                    case 'rain': { const d = dir.clone(); d.y += 0.3; d.normalize(); pushBomb(this, 'rain', m.clone(), d.multiplyScalar(15)); break; }
+                    case 'chump': { const d = dir.clone(); d.y += 0.3; d.normalize(); pushBomb(this, 'chump', m.clone(), d.multiplyScalar(15)); break; }
+                    case 'wave': {
+                        const pos = V3(this.pos.x, this.pos.y, this.pos.z).addScaledVector(fwd, 2.2);
+                        const dm = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.5, 0.8, 10), new THREE.MeshStandardMaterial({ color: TEAM_HEX[this.team], emissive: TEAM_HEX[this.team], emissiveIntensity: 0.4 }));
+                        dm.position.set(pos.x, pos.y + 0.4, pos.z);
+                        scene.add(dm);
+                        sonars.push({ pos, team: this.team, owner: this, t: 10, waveT: 0, hp: 60, m: dm });
+                        break;
+                    }
+                    case 'cooler': {
+                        const pos = V3(this.pos.x, this.pos.y, this.pos.z).addScaledVector(fwd, 1.6);
+                        const dm = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.4, 0.9), new THREE.MeshStandardMaterial({ color: TEAM_HEX[this.team], emissive: TEAM_HEX[this.team], emissiveIntensity: 0.3 }));
+                        dm.position.set(pos.x, pos.y + 0.7, pos.z);
+                        scene.add(dm);
+                        stands.push({ pos, team: this.team, owner: this, t: 25, drinks: 4, m: dm });
+                        break;
+                    }
+                    case 'screen': {
+                        const d = V3(dir.x, 0, dir.z).normalize();
+                        const dm = new THREE.Mesh(new THREE.BoxGeometry(5.2, 3, 0.25), new THREE.MeshBasicMaterial({ color: 0x111122, transparent: true, opacity: 0.72 }));
+                        const pos = V3(this.pos.x, this.pos.y, this.pos.z).addScaledVector(d, 1.8);
+                        dm.position.set(pos.x, pos.y + 1.5, pos.z);
+                        dm.rotation.y = Math.atan2(d.x, d.z);
+                        scene.add(dm);
+                        screens.push({ pos, dir: d, team: this.team, owner: this, t: 2.8, paintT: 0, hit: new Set(), m: dm });
+                        break;
+                    }
+                    case 'wail': setT(5.2); break;                         // 1.2秒のためのあと、4秒間レーザー
+                    case 'crab': setT(9); this.armor = 300; this.armorT = 9.5; this.cool = 0.2; break;
+                    case 'shark': {
+                        setT(2.0);
+                        this.sharkDir = V3(dir.x, 0, dir.z).normalize();
+                        this.invuln = 60;
+                        break;
+                    }
+                    case 'kraken': {
+                        setT(5);
+                        this.invuln = 60;
+                        this.rig.root.scale.setScalar(2.2);
+                        this.krakenCd = 0;
+                        break;
+                    }
+                    case 'stamp': setT(5); this.stampCd = 0; this.stampPaintT = 0; break;
+                    case 'triple': setT(6); this.markers = []; break;
+                    case 'zip': setT(7); this.zipPhase = 'aim'; this.zipOrigin = this.pos.clone(); break;
+                    case 'vac': setT(6); this.vacN = 0; break;
                 }
             }
 
@@ -2781,16 +3018,42 @@
                     this.pos.copy(this.jetOrigin);
                     this.vel.set(0, 0, 0);
                 }
-                this.spType = null; this.locks = [];
+                if (this.spType === 'zip' && this.zipOrigin) {
+                    burst(V3(this.pos.x, this.pos.y + 0.5, this.pos.z), this.team, 14, 5, 0.08);
+                    this.pos.copy(this.zipOrigin);
+                    this.vel.set(0, 0, 0);
+                }
+                if (this.spType === 'kraken') this.rig.root.scale.setScalar(1);
+                if (this.spType === 'shark' || this.spType === 'kraken' || this.spType === 'zip') this.invuln = 0.3;
+                if (this.spType === 'crab') { this.armor = 0; this.armorT = 0; }
+                for (const mk of this.markers) { scene.remove(mk.m); mk.m.geometry.dispose(); mk.m.material.dispose(); }
+                this.markers = [];
+                this.spType = null; this.locks = []; this.sharkDir = null;
             }
 
-            // ウルトラショット・ジェットパックの爆発弾
+            specialUpdate(dt, inp, fireEdge, subEdge) {
+                switch (this.spType) {
+                    case 'ultra': case 'jet': this.ultraFire(dt, inp); break;
+                    case 'multi': this.multiUpdate(dt, inp, fireEdge); break;
+                    case 'booyah': this.booyahUpdate(dt, inp, fireEdge); break;
+                    case 'crab': this.crabUpdate(dt, inp); break;
+                    case 'stamp': this.stampUpdate(dt, inp, subEdge); break;
+                    case 'shark': this.sharkUpdate(dt, fireEdge); break;
+                    case 'kraken': this.krakenUpdate(dt, fireEdge); break;
+                    case 'triple': this.tripleUpdate(dt, inp, fireEdge); break;
+                    case 'zip': this.zipUpdate(dt, inp, fireEdge); break;
+                    case 'vac': this.vacUpdate(dt, inp, fireEdge); break;
+                }
+            }
+
+            // ウルトラショット（最大3発）・ジェットパック（時間いっぱい）の爆発弾
             ultraFire(dt, inp) {
                 this.spT -= dt;
-                if (this.spT <= 0) { this.endSpecial(); return; }
+                if (this.spT <= 0 || (this.spType === 'ultra' && this.ammo <= 0 && this.cool <= 0)) { this.endSpecial(); return; }
                 if (inp.fire && this.cool <= 0) {
                     const jet = this.spType === 'jet';
-                    this.cool = jet ? 0.25 : 0.4;
+                    this.cool = jet ? 0.25 : 0.55;
+                    if (!jet) this.ammo--;
                     const m = this.muzzle();
                     const dir = this.aimDir(inp, m);
                     if (!jet) this.footPaint(1.8);
@@ -2800,6 +3063,171 @@
                         trail: true, trailR: jet ? 0.8 : 1.0, trailStep: 0.8,
                     });
                     this.lastFire = this.t;
+                }
+            }
+
+            // カニタンク: 固いアーマーつきで、連射弾をばらまく
+            crabUpdate(dt, inp) {
+                this.spT -= dt;
+                if (this.spT <= 0 || this.armor <= 0) { this.endSpecial(); return; }
+                if (inp.fire && this.cool <= 0) {
+                    this.cool = 0.07;
+                    const m = this.muzzle();
+                    const d = this.aimDir(inp, m);
+                    d.x += rand(-0.05, 0.05); d.y += rand(-0.03, 0.03); d.z += rand(-0.05, 0.05); d.normalize();
+                    spawnBullet({ pos: m, vel: d.multiplyScalar(42), team: this.team, owner: this, size: 0.1, straight: 0.3, dmg: 22, r: 1.0, trail: true, trailR: 0.6, trailStep: 0.7 });
+                    this.lastFire = this.t;
+                }
+            }
+
+            // ウルトラハンコ: 前進しながら近くの敵をたたく。サブボタンで投げ飛ばし
+            stampUpdate(dt, inp, subEdge) {
+                this.spT -= dt;
+                this.stampCd -= dt; this.stampPaintT -= dt;
+                const { fwd } = this.vectors();
+                if (this.stampPaintT <= 0) { this.stampPaintT = 0.1; this.footPaint(1.6); }
+                for (const e of actors) {
+                    if (!e.alive || e.team === this.team) continue;
+                    const rel = V3(e.pos.x - this.pos.x, 0, e.pos.z - this.pos.z);
+                    if (rel.length() < 1.9 && rel.dot(fwd) > -0.3 && this.stampCd <= 0) { damage(e, 125, this); this.stampCd = 0.45; burst(V3(e.pos.x, e.pos.y + 0.6, e.pos.z), e.team, 8, 4); }
+                }
+                if (subEdge) {
+                    const m = this.muzzle();
+                    const d = this.aimDir(inp, m); d.y += 0.15; d.normalize();
+                    pushBomb(this, 'stampBomb', m.clone(), d.multiplyScalar(18));
+                    this.endSpecial();
+                } else if (this.spT <= 0) this.endSpecial();
+            }
+
+            // サメライド: 一直線に突進し、ボタン・かべ・敵・時間切れで大爆発
+            sharkUpdate(dt, fireEdge) {
+                this.spT -= dt;
+                this.invuln = Math.max(this.invuln, 60);
+                let boom = this.spT <= 0 || fireEdge;
+                if (this.spDur - this.spT > 0.25 && Math.hypot(this.vel.x, this.vel.z) < 4) boom = true;     // かべにぶつかった
+                for (const e of actors) {
+                    if (e.alive && e.team !== this.team && Math.hypot(e.pos.x - this.pos.x, e.pos.z - this.pos.z) < 1.3) boom = true;
+                }
+                this.footPaint(1.8);
+                if (boom) { explode(V3(this.pos.x, this.pos.y + 0.3, this.pos.z), this.team, this, SHARK_EX); this.endSpecial(); }
+            }
+
+            // テイオウイカ: 無敵の巨大イカ。ふれた敵にダメージ、ボタンで回転攻撃
+            krakenUpdate(dt, fireEdge) {
+                this.spT -= dt;
+                this.krakenCd -= dt;
+                this.invuln = Math.max(this.invuln, 60);
+                this.footPaint(2.4);
+                for (const e of actors) {
+                    if (!e.alive || e.team === this.team) continue;
+                    if (Math.hypot(e.pos.x - this.pos.x, e.pos.z - this.pos.z) < 2.4 && (e.krakenHit || 0) < this.t) { damage(e, 150, this); e.krakenHit = this.t + 0.5; }
+                }
+                if (fireEdge && (this.spinCd || 0) <= 0) {
+                    this.spinCd = 1; this.spinT = 0.55;
+                    for (const e of actors) if (e.alive && e.team !== this.team && Math.hypot(e.pos.x - this.pos.x, e.pos.z - this.pos.z) < 3.6) damage(e, 100, this);
+                    burst(V3(this.pos.x, this.pos.y + 1, this.pos.z), this.team, 16, 6, 0.1);
+                }
+                this.spinCd = (this.spinCd || 0) - dt;
+                if (this.spT <= 0) this.endSpecial();
+            }
+
+            // トリプルトルネード: 狙った場所を最大3か所マーク。そのあと竜巻が落ちてくる
+            tripleUpdate(dt, inp, fireEdge) {
+                this.spT -= dt;
+                if (fireEdge && this.markers.length < 3) {
+                    const m = this.muzzle();
+                    const d = this.aimDir(inp, m);
+                    const hit = cast(m, d, 32);
+                    if (hit) {
+                        const pos = hit.point.clone();
+                        const pm = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 6, 6), new THREE.MeshBasicMaterial({ color: TEAM_HEX[this.team], transparent: true, opacity: 0.7 }));
+                        pm.position.set(pos.x, pos.y + 3, pos.z);
+                        scene.add(pm);
+                        this.markers.push({ pos, m: pm });
+                    }
+                }
+                if (this.markers.length >= 3 || (this.spT <= 0 && this.markers.length > 0)) {
+                    const list = this.markers.map((mk) => mk.pos);
+                    const owner = this, team = this.team;
+                    list.forEach((pos, i) => later(1.4 + i * 0.25, () => {
+                        explode(pos.clone().add(V3(0, 0.3, 0)), team, owner, TORNADO_EX);
+                        later(0.35, () => explode(pos.clone().add(V3(0, 0.3, 0)), team, owner, TORNADO_EX));
+                    }));
+                    this.endSpecial();
+                } else if (this.spT <= 0) this.endSpecial();
+            }
+
+            // ショクワンダー: ボタンで狙った場所へ高速移動。時間切れでもとの場所にもどる
+            zipUpdate(dt, inp, fireEdge) {
+                this.spT -= dt;
+                this.invuln = Math.max(this.invuln, 60);
+                if (this.zipPhase === 'aim' && fireEdge) {
+                    const m = this.muzzle();
+                    const d = this.aimDir(inp, m);
+                    const hit = cast(m, d, 30);
+                    if (hit) {
+                        const n = worldNormal(hit);
+                        this.zipTo = hit.point.clone().addScaledVector(n, 0.6);
+                        this.zipTo.y = Math.max(0, this.zipTo.y - (n.y > 0.5 ? 0 : 0.5));
+                        this.zipFrom = this.pos.clone(); this.zipT = 0; this.zipPhase = 'go';
+                        addBeam(m, hit.point, this.team, 0.06);
+                    }
+                }
+                if (this.zipPhase === 'go') {
+                    this.zipT += dt;
+                    const k = clamp(this.zipT / 0.3, 0, 1);
+                    this.pos.lerpVectors(this.zipFrom, this.zipTo, k);
+                    this.vel.set(0, 0, 0);
+                    if (k >= 1) this.zipPhase = 'hold';
+                }
+                if (this.spT <= 0) this.endSpecial();
+            }
+
+            // キューインキ: 前方の敵の弾をすいこみ、あとで大砲として撃ち返す
+            vacUpdate(dt, inp, fireEdge) {
+                this.spT -= dt;
+                const m = this.muzzle();
+                const { fwd } = this.vectors();
+                for (let i = bullets.length - 1; i >= 0; i--) {
+                    const b = bullets[i];
+                    if (b.team === this.team) continue;
+                    const rel = b.pos.clone().sub(m);
+                    if (rel.length() < 7 && rel.normalize().dot(fwd) > 0.5) {
+                        this.vacN += b.explode ? 3 : 1;
+                        scene.remove(b.m); bullets.splice(i, 1);
+                    }
+                }
+                if (this.spT <= 0 || fireEdge) {
+                    const d = this.aimDir(inp, m);
+                    const n = Math.min(this.vacN, 24);
+                    spawnBullet({
+                        pos: m.clone(), vel: d.multiplyScalar(38), team: this.team, owner: this, size: 0.5, straight: 0.5, gravity: 6, life: 1.4,
+                        explode: { R: 3.0 + n * 0.06, rN: 1.4, dN: Math.min(200, 90 + n * 6), dF: 60, paint: 3.6 + n * 0.05, pr: 4.2 },
+                        trail: true, trailR: 1.1, trailStep: 0.8,
+                    });
+                    this.endSpecial();
+                }
+            }
+
+            // メガホンレーザー5.1ch: 1.2秒のためのあと、前方の敵を自動でねらって4秒間ダメージ。そのあいだもブキは使える
+            wailUpdate(dt) {
+                this.spT -= dt;
+                if (this.spT <= 0) { this.spType = null; return; }
+                if (this.spDur - this.spT < 1.2) return;
+                this.wailT = (this.wailT || 0) - dt;
+                if (this.wailT > 0) return;
+                this.wailT = 0.2;
+                const m = this.muzzle();
+                const { fwd } = this.vectors();
+                for (const e of actors) {
+                    if (!e.alive || e.team === this.team || e.sj) continue;
+                    const c = V3(e.pos.x, e.pos.y + 0.55, e.pos.z);
+                    const to = c.clone().sub(m);
+                    const d = to.length();
+                    if (d > 28 || to.normalize().dot(fwd) < 0.3) continue;
+                    if (cast(m, to, d - 0.3)) continue;
+                    damage(e, 18, this);
+                    addBeam(m, c, this.team, 0.03);
                 }
             }
 
@@ -3349,12 +3777,12 @@
             }
             if (a.hp <= 0) {
                 a.alive = false;
-                a.respawnT = a.home ? 2 : RESPAWN_T;
+                a.respawnT = a.home ? 2 : RESPAWN_T * (a.energyT > 0 ? 0.55 : 1);
                 a.deadT = 0;
                 a.killer = by || null;
                 a.deaths++;
                 a.gauge *= 0.5;
-                a.charge = 0; a.spraying = false; a.spType = null; a.rolling = false; a.canopy = false; a.locks = [];
+                a.charge = 0; a.spraying = false; a.spType = null; a.rolling = false; a.canopy = false; a.locks = []; a.rig.root.scale.setScalar(1); a.sharkDir = null;
                 if (by && by !== a) by.kills++;
                 a.rig.root.visible = false;
                 burst(V3(a.pos.x, a.pos.y + 0.5, a.pos.z), a.team, 30, 6, 0.1);
@@ -3510,7 +3938,7 @@
         let menuOpen = false;
         let paused = false;
         let selectedWeapon = 'shooter';
-        let selectedStage = 'decaline';
+        let selectedStage = 'boulevard';
         let yaw = 0, pitch = 0.15;
 
         const player = new Actor(0, 'shooter', 'あなた', true);
@@ -4321,7 +4749,7 @@
                 const c = Math.round(player.charge * 360);
                 ch.style.background = `conic-gradient(${player.charge >= 1 ? '#ffe36b' : '#fff'} ${c}deg, rgba(255,255,255,0.15) 0deg)`;
             } else ch.style.display = 'none';
-            const lockMsg = player.spType === 'multi' ? `ロックオン ${player.locks.length}/5（ボタンで発射）` : player.spType === 'booyah' ? 'ボタンでナイスダマを投げる！' : '';
+            const lockMsg = player.spType === 'triple' ? `マーカー ${player.markers.length}/3（ボタンで設置）` : player.spType === 'zip' ? (player.zipPhase === 'aim' ? 'ボタンでショクワンダー発射！' : '移動中…（時間でもどる）') : player.spType === 'shark' ? 'ボタンで爆発！' : player.spType === 'vac' ? `すいこみ中 ${player.vacN}（ボタンで発射）` : player.spType === 'stamp' ? 'サブボタンでハンコを投げる' : player.spType === 'ultra' ? `ウルトラショット 残り${player.ammo}発` : player.spType === 'multi' ? `ロックオン ${player.locks.length}/5（ボタンで発射）` : player.spType === 'booyah' ? 'ボタンでナイスダマを投げる！' : '';
             $('msg').textContent = !player.alive ? '' : lockMsg ? lockMsg : player.dropping ? 'スポーン射出！' : player.sj ? 'スーパージャンプ！'
                 : player.noInk ? 'インクがない！ じぶんのインクにもぐってほじゅう' : '';
             if (!player.alive && state === 'playing') {
@@ -4365,6 +4793,7 @@
             for (const k of Object.keys(padPrev)) padPrev[k] = pad[k];
 
             updateGyroMonitor(rdt);
+            canvas.style.filter = player.blindT > 0 ? 'grayscale(1) contrast(1.6)' : '';
             if (gyro.dev && !gyro.calib && !gyro.wiz && (keys.KeyG || pad.lstick) && !gyroZeroHeld) { gyroZeroHeld = true; startGyroCalibration(); }
             if (!(keys.KeyG || pad.lstick)) gyroZeroHeld = false;
             if (paused || state === 'title' || (state === 'lobby' && menuOpen)) {
