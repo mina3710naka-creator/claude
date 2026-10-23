@@ -939,23 +939,29 @@
         };
         // 発動中は通常のブキを使えない（専用の操作になる）スペシャル
         const EXCLUSIVE_SP = ['ultra', 'jet', 'multi', 'booyah', 'crab', 'stamp', 'shark', 'kraken', 'triple', 'zip', 'vac'];
-        const ULTRA_EX = { R: 2.6, rN: 1.0, dN: 150, dF: 60, paint: 2.4, pr: 3 };
-        const JET_EX = { R: 2.2, rN: 0.9, dN: 80, dF: 35, paint: 2.8, pr: 3.2 };
-        const MISSILE_EX = { R: 2.8, rN: 1.2, dN: 100, dF: 40, paint: 3.2, pr: 3.8 };
-        const BOOYAH_EX = { R: 7, rN: 3.5, dN: 200, dF: 90, paint: 6.5, pr: 7.5 };
-        // ボムの爆風: R=ダメージ半径, rN=最大ダメージ半径, dN/dF=近/遠のダメージ, paint=塗り半径, pr=塗りが届く距離
-        const SPLASH_EX = { R: 1.5, rN: 0.75, dN: 180, dF: 30, paint: 2.8, pr: 3.2 };
-        const QUICK_EX = { R: 1.5, rN: 0.8, dN: 35, dF: 25, paint: 1.9, pr: 2.2 };
-        const SUCTION_EX = { R: 1.7, rN: 0.8, dN: 180, dF: 30, paint: 3.4, pr: 3.8 };
-        const TRAP_EX = { R: 2.6, rN: 1.2, dN: 45, dF: 35, paint: 2.4, pr: 3 };
-        const ROBOT_EX = { R: 1.6, rN: 0.8, dN: 150, dF: 30, paint: 2.6, pr: 3 };
-        const FIZZY_EX = { R: 1.8, rN: 0.9, dN: 50, dF: 25, paint: 2.2, pr: 2.6 };
-        const TORPEDO_EX = { R: 2.2, rN: 0.9, dN: 60, dF: 12, paint: 2.4, pr: 3 };
-        const ANGLE_EX = { R: 1.6, rN: 0.8, dN: 40, dF: 20, paint: 2.0, pr: 2.4 };
-        const DECOY_EX = { R: 2.2, rN: 1.0, dN: 70, dF: 35, paint: 2.2, pr: 2.6 };
-        const STAMP_EX = { R: 3.0, rN: 1.4, dN: 150, dF: 60, paint: 3.4, pr: 3.8 };
-        const SHARK_EX = { R: 4.2, rN: 2.0, dN: 150, dF: 60, paint: 4.6, pr: 5.2 };
-        const TORNADO_EX = { R: 4.5, rN: 2.2, dN: 150, dF: 50, paint: 4.8, pr: 5.4 };
+        // 爆風は公式パラメータ(Splatoon 3 v1.13.0)から: tiers=[[距離,ダメージ],...] の段階式(その距離以内ならそのダメージ)。
+        // paint=塗り半径, pr=塗りが届く距離。ブラスターなど段階式でないものは R/rN/dN/dF の直線補間。
+        const EXT = (tiers, paint, pr) => ({ tiers, R: tiers[tiers.length - 1][0], rN: tiers[0][0], dN: tiers[0][1], dF: tiers[tiers.length - 1][1], paint, pr: pr || paint * 1.15 });
+        const ULTRA_EX = EXT([[2.5, 53], [4.0, 35]], 3.2, 4.0);
+        const JET_EX = EXT([[2.55, 50], [5.0, 30]], 3.2, 4.0);
+        const MISSILE_EX = EXT([[1.1, 150], [2.1, 50], [4.25, 30]], 3.0, 3.6);
+        const BOOYAH_EX = { R: 12.6, rN: 7, dN: 200, dF: 100, paint: 13.5, pr: 13.5 };   // 爆風半径12.6・塗り13.5は公式、ダメージは目安
+        // ボムの爆風
+        const SPLASH_EX = EXT([[3.6, 180], [7.0, 30]], 5.0, 5.5);
+        const QUICK_EX = EXT([[2.8, 35], [4.0, 25]], 4.0, 4.5);
+        const SUCTION_EX = EXT([[4.6, 180], [8.0, 30]], 5.0, 5.5);
+        const TRAP_EX = EXT([[3.6, 45], [8.0, 35]], 5.0, 5.5);
+        const ROBOT_EX = EXT([[2.85, 180], [6.5, 30]], 4.5, 5.0);
+        const FIZZY_EXS = [EXT([[1.6, 50], [3.8, 35]], 3.0, 3.4), EXT([[1.95, 50], [4.5, 35]], 3.4, 3.8), EXT([[2.6, 50], [5.45, 35]], 3.8, 4.2)];
+        const FIZZY_EX = FIZZY_EXS[0];
+        const TORPEDO_EX = EXT([[2.6, 60], [6.0, 35]], 3.5, 4.0);
+        const CURLING_EX = EXT([[1.6, 180], [5.0, 30]], 2.13, 2.8);                   // 最小チャージ
+        const ANGLE_EX = { R: 0.1, rN: 0.1, dN: 0, dF: 0, paint: 2.6, pr: 3 };         // ラインマーカーは爆発せず塗るだけ
+        const DECOY_EX = EXT([[3.6, 70], [6.0, 35]], 3.5, 4.0);
+        const STAMP_EX = EXT([[3.6, 220], [8.0, 60]], 5.0, 5.5);
+        const SHARK_EX = EXT([[9.0, 220], [14.9, 70]], 8.26, 9.0);
+        const SLAM_EX = EXT([[7.0, 180], [10.0, 70], [14.0, 55]], 13.0, 13.0);
+        const TORNADO_EX = { R: 7.7, rN: 3, dN: 100, dF: 50, paint: 7.0, pr: 7.5 };
 
         // ブキの性能は、ユーザー提供の性能表（ダメージ・連射F・精度・インク消費・射程「本」）に合わせています。
         // 射程は 1本 = 5ワールド単位として換算。表にないブキ・サブ/スペシャルの組み合わせは目安です。
@@ -1800,7 +1806,9 @@
                 if (d > p.R) continue;
                 const dir = c.clone().sub(pos);
                 if (d > 0.3 && cast(pos, dir.clone().normalize(), d - 0.1)) continue;
-                const dmg = d <= p.rN ? p.dN : lerp(p.dN, p.dF, (d - p.rN) / (p.R - p.rN));
+                let dmg;
+                if (p.tiers) { dmg = p.tiers[p.tiers.length - 1][1]; for (const [td, tv] of p.tiers) if (d <= td) { dmg = tv; break; } }
+                else dmg = d <= p.rN ? p.dN : lerp(p.dN, p.dF, (d - p.rN) / (p.R - p.rN));
                 damage(a, dmg, owner);
             }
             const reach = p.pr || p.R * 0.9;
@@ -2017,7 +2025,7 @@
                     if (!e.alive || e.team === a.team) continue;
                     const c = V3(e.pos.x, e.pos.y + 0.55, e.pos.z);
                     const t = clamp(c.clone().sub(m).dot(dir), 0, dist);
-                    if (m.clone().addScaledVector(dir, t).distanceTo(c) < 0.8) { damage(e, 40, a); e.markT = 6; e.markTeam = a.team; }
+                    if (m.clone().addScaledVector(dir, t).distanceTo(c) < 0.8) { damage(e, 40, a); e.markT = 7.5; e.markTeam = a.team; }
                 }
                 if (hit) later(0.8, () => explode(end.clone().addScaledVector(worldNormal(hit), 0.1), a.team, a, ANGLE_EX));
                 return;
@@ -2098,8 +2106,8 @@
                     case 'splash': {
                         if (!b.stuck) { const w = bombStep(b, dt, 30); if (w) bounceBomb(b, w); }
                         // 地面についてから少し転がって爆発
-                        if ((b.landed !== null && b.age - b.landed > 0.6) || b.age > 3) { explode(b.pos.clone(), b.team, b.owner, SPLASH_EX); remove = true; }
-                        else b.m.scale.setScalar(b.landed !== null && b.age - b.landed > 0.3 && Math.floor(b.age * 16) % 2 ? 1.25 : 1);
+                        if ((b.landed !== null && b.age - b.landed > 1.0) || b.age > 4) { explode(b.pos.clone(), b.team, b.owner, SPLASH_EX); remove = true; }
+                        else b.m.scale.setScalar(b.landed !== null && b.age - b.landed > 0.5 && Math.floor(b.age * 16) % 2 ? 1.25 : 1);
                         break;
                     }
                     case 'quick': {
@@ -2134,9 +2142,9 @@
                         } else {
                             const t = b.age - b.stickT;
                             if (t > 0.8) {
-                                const e = nearestEnemy(b, 2.6);
+                                const e = nearestEnemy(b, 3.5);
                                 if (e) {
-                                    for (const a2 of actors) if (a2.alive && a2.team !== b.team && a2.pos.distanceTo(b.pos) < 4) { a2.markT = 6; a2.markTeam = b.team; }
+                                    for (const a2 of actors) if (a2.alive && a2.team !== b.team && a2.pos.distanceTo(b.pos) < 9.5) { a2.markT = 7.5; a2.markTeam = b.team; }
                                     explode(b.pos.clone(), b.team, b.owner, TRAP_EX); remove = true;
                                 }
                             }
@@ -2175,16 +2183,16 @@
                             if (w) { const n = bounceBomb(b, w); if (n.y > 0.5) { b.landed = b.age; b.dir = V3(b.vel.x, 0, b.vel.z).normalize(); if (b.dir.lengthSq() < 0.1) b.dir = b.owner.vectors().fwd; b.trailD = 0; } }
                         } else {
                             // 地面をすべりながら、通った道をぬる
-                            const step = 7 * dt;
+                            const step = 11 * dt;
                             const ahead = cast(b.pos, b.dir, step + 0.35);
-                            if (ahead && Math.abs(worldNormal(ahead).y) < 0.5) { explode(b.pos.clone(), b.team, b.owner, SPLASH_EX); remove = true; break; }
+                            if (ahead && Math.abs(worldNormal(ahead).y) < 0.5) { explode(b.pos.clone(), b.team, b.owner, CURLING_EX); remove = true; break; }
                             b.pos.addScaledVector(b.dir, step);
                             const g = cast(V3(b.pos.x, b.pos.y + 0.6, b.pos.z), DOWN, 1.4);
                             if (g) b.pos.y = g.point.y + 0.15;
                             b.trailD += step;
                             if (b.trailD > 0.4 && g) { b.trailD = 0; paintHit(g, 0.9, b.team, b.owner); }
                             b.m.rotation.y += dt * 10;
-                            if (b.age - b.landed > 2.2) { explode(b.pos.clone(), b.team, b.owner, SPLASH_EX); remove = true; }
+                            if (b.age > 3.5) { explode(b.pos.clone(), b.team, b.owner, CURLING_EX); remove = true; }
                         }
                         break;
                     }
@@ -2200,11 +2208,11 @@
                                 if (d < 1.4) { explode(b.pos.clone(), b.team, b.owner, ROBOT_EX); remove = true; break; }
                                 to.normalize();
                                 const ahead = cast(b.pos, to, 0.6);
-                                if (!ahead || Math.abs(worldNormal(ahead).y) > 0.5) b.pos.addScaledVector(to, 4.5 * dt);
+                                if (!ahead || Math.abs(worldNormal(ahead).y) > 0.5) b.pos.addScaledVector(to, 5.4 * dt);
                                 const g = cast(V3(b.pos.x, b.pos.y + 0.6, b.pos.z), DOWN, 1.4);
                                 if (g) b.pos.y = g.point.y + 0.15;
                             }
-                            if (b.age - b.landed > 7) { explode(b.pos.clone(), b.team, b.owner, ROBOT_EX); remove = true; }
+                            if (b.age - b.landed > 3.5) { explode(b.pos.clone(), b.team, b.owner, ROBOT_EX); remove = true; }
                         }
                         break;
                     }
@@ -2214,7 +2222,7 @@
                         if (w) {
                             bounceBomb(b, w, 0.6);
                             b.hits = (b.hits || 0) + 1;
-                            explode(b.pos.clone(), b.team, b.owner, FIZZY_EX);
+                            explode(b.pos.clone(), b.team, b.owner, FIZZY_EXS[Math.min(b.hits, 3) - 1]);
                             if (b.hits >= 3) remove = true;
                         }
                         if (b.age > 4) remove = true;
@@ -2296,7 +2304,7 @@
                         const w = bombStep(b, dt, 30);
                         if (w || b.age > 2.5) {
                             for (const a of actors) {
-                                if (a.team !== b.team && a.alive && a.pos.distanceTo(b.pos) < 8) { a.markT = 8; a.markTeam = b.team; }
+                                if (a.team !== b.team && a.alive && a.pos.distanceTo(b.pos) < 6) { a.markT = 12; a.markTeam = b.team; }
                             }
                             burst(b.pos.clone(), b.team, 14, 4, 0.06);
                             remove = true;
@@ -2999,7 +3007,7 @@
                 if (this.dropping && this.onGround) this.landDrop();
                 // ウルトラチャクチ着地
                 if (this.spType === 'slam' && this.slamT > 0.5 && this.onGround) {
-                    explode(V3(p.x, p.y + 0.3, p.z), this.team, this, { R: 6, rN: 3, dN: 180, dF: 90, paint: 5.2 });
+                    explode(V3(p.x, p.y + 0.3, p.z), this.team, this, SLAM_EX);
                     this.spType = null; this.invuln = 0.4; this.slamT = 0;
                 } else if (this.spType === 'slam' && this.slamT > 3) { this.spType = null; this.invuln = 0.3; }
 
@@ -3039,7 +3047,7 @@
                 const setT = (t) => { this.spType = sp; this.spT = t; this.spDur = t; };
                 switch (sp) {
                     case 'barrier': makeDome(this.pos, this.team); break;
-                    case 'ultra': setT(8); this.cool = 0.3; this.ammo = 3; break;
+                    case 'ultra': setT(6.75); this.cool = 0.3; this.ammo = 3; break;
                     case 'slam':
                         this.spType = 'slam'; this.slamT = 0; this.vel.y = 15; this.onGround = false;
                         this.invuln = Math.max(this.invuln, 4);
@@ -3076,7 +3084,7 @@
                         break;
                     }
                     case 'wail': setT(5.2); break;                         // 1.2秒のためのあと、4秒間レーザー
-                    case 'crab': setT(9); this.armor = 300; this.armorT = 9.5; this.cool = 0.2; break;
+                    case 'crab': setT(9.5); this.armor = 300; this.armorT = 10; this.cool = 0.2; break;
                     case 'shark': {
                         setT(2.0);
                         this.sharkDir = V3(dir.x, 0, dir.z).normalize();
@@ -3084,15 +3092,15 @@
                         break;
                     }
                     case 'kraken': {
-                        setT(5);
+                        setT(9);
                         this.invuln = 60;
                         this.rig.root.scale.setScalar(2.2);
                         this.krakenCd = 0;
                         break;
                     }
-                    case 'stamp': setT(5); this.stampCd = 0; this.stampPaintT = 0; break;
+                    case 'stamp': setT(9.5); this.stampCd = 0; this.stampPaintT = 0; break;
                     case 'triple': setT(6); this.markers = []; break;
-                    case 'zip': setT(7); this.zipPhase = 'aim'; this.zipOrigin = this.pos.clone(); break;
+                    case 'zip': setT(9); this.zipPhase = 'aim'; this.zipOrigin = this.pos.clone(); break;
                     case 'vac': setT(6); this.vacN = 0; break;
                 }
             }
@@ -3144,7 +3152,7 @@
                     if (!jet) this.footPaint(1.8);
                     spawnBullet({
                         pos: m, vel: dir.multiplyScalar(jet ? 34 : 40), team: this.team, owner: this, size: jet ? 0.2 : 0.3, straight: jet ? 0.4 : 0.35,
-                        gravity: jet ? 10 : 8, life: 1.5, explode: jet ? JET_EX : ULTRA_EX,
+                        gravity: jet ? 10 : 8, life: 1.5, explode: jet ? JET_EX : ULTRA_EX, direct: jet ? 0 : 220,
                         trail: true, trailR: jet ? 0.8 : 1.0, trailStep: 0.8,
                     });
                     this.lastFire = this.t;
