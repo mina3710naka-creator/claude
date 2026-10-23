@@ -1057,6 +1057,7 @@
                 interval: 40 / 60, ink: 7.5, speed: 52.2, fuse: 0.1833, size: 0.2, move: 0.625, direct: 125, ex: { R: 3.9, rN: 1.7, dN: 70, dF: 50, paint: 2.8, pr: 3.4 },
                 sf: 7,
                 v2: 50.9,
+                blt: {"hr":0.3,"g":57.6,"dw":1.56,"dn":2.496,"gap":1.5,"near":1.0,"num":6.0,"pre":10,"post":26,"js":5.5,"jb":0.5,"direct":125.0,"ex":{"t":[[1.7,70.0],[3.9,50.0]],"lin":true,"paint":3.76,"kb":4.0}},
                 sub: 'splash', sp: 'zip', spPts: 180, desc: '直撃125で一撃。爆風は近70・遠50。射程約1.6本、爆風半径が大きい。',
             },
             blaster: {
@@ -1064,6 +1065,7 @@
                 interval: 50 / 60, ink: 10, speed: 56.7, fuse: 0.2167, size: 0.2, move: 0.562, direct: 125, ex: { R: 3.385, rN: 1.025, dN: 70, dF: 50, paint: 3.0, pr: 3.4 },
                 sf: 9,
                 v2: 54.8,
+                blt: {"hr":0.285,"g":57.6,"dw":1.62,"dn":2.43,"gap":1.5,"near":0.5,"num":7.0,"pre":10,"post":22,"js":10.0,"jb":0.5,"direct":125.0,"ex":{"t":[[1.025,70.0],[3.385,50.0]],"lin":true,"paint":3.5,"kb":3.5}},
                 sub: 'robot', sp: 'barrier', spPts: 180, desc: '直撃125で一撃。爆風は近70・遠50（2発）。射程約2.0本。',
             },
             long: {
@@ -1071,6 +1073,7 @@
                 interval: 60 / 60, ink: 11, speed: 64.8, fuse: 0.25, size: 0.2, move: 0.5, direct: 125, ex: { R: 3.335, rN: 0.975, dN: 70, dF: 50, paint: 3.0, pr: 3.4 },
                 sf: 11,
                 v2: 60.4,
+                blt: {"hr":0.235,"g":57.6,"dw":1.56,"dn":2.184,"gap":1.9,"near":1.0,"num":9.0,"pre":10,"post":30,"js":8.0,"jb":0.5,"direct":125.0,"ex":{"t":[[0.975,70.0],[3.335,50.0]],"lin":true,"paint":3.355,"kb":3.45}},
                 sub: 'suction', sp: 'wave', spPts: 200, desc: '射程約2.7本のブラスター。連射はおそい。',
             },
             crash: {
@@ -1078,6 +1081,7 @@
                 interval: 20 / 60, ink: 4, speed: 56.1, fuse: 0.2, size: 0.18, move: 0.85, direct: 60, ex: { R: 4.085, rN: 4.085, dN: 30, dF: 30, paint: 2.4, pr: 3.0 },
                 sf: 8,
                 v2: 55.6,
+                blt: {"hr":0.285,"g":57.6,"dw":1.45,"dn":1.7976,"gap":3.2,"near":0.5,"num":3.0,"pre":8,"post":20,"js":7.0,"jb":0.5,"direct":60.0,"ex":{"t":[[1.17,30.0],[4.085,30.0]],"lin":true,"paint":3.2,"kb":4.2}},
                 sub: 'splash', sp: 'ultra', spPts: 180, desc: '連射できる小爆発。直撃60（2確）、爆風は近30・遠15。射程約1.9本。',
             },
             rapid: {
@@ -1085,6 +1089,7 @@
                 interval: 35 / 60, ink: 7, speed: 72, fuse: 0.25, size: 0.2, move: 0.688, direct: 85, ex: { R: 3.335, rN: 3.335, dN: 35, dF: 35, paint: 2.8, pr: 3.2 },
                 sf: 11,
                 v2: 68,
+                blt: {"hr":0.235,"g":57.6,"dw":1.452,"dn":1.848,"gap":1.62,"near":0.9,"num":11.0,"pre":8,"post":20,"js":8.0,"jb":0.5,"direct":85.0,"ex":{"t":[[1.01,35.0],[3.335,35.0]],"lin":true,"paint":3.3,"kb":3.4}},
                 sub: 'trap', sp: 'triple', spPts: 200, desc: '射程約3.1本のブラスター。（数値は目安）',
             },
             roller: {
@@ -1264,21 +1269,25 @@
                 name: 'パラシェルター', type: 'シェルター', kind: 'brella', model: 'brella',
                 pellets: 5, dmg: 16.2, interval: 30 / 60, ink: 5, speed: 26, straight: 0.1, life: 0.32, spread: 0.2, r: 1.2, size: 0.1, move: 0.812,
                 canopyHp: 400, canopyDelay: 0.3,
+                she: {"g":[{"n":1,"hd":0.0,"vd":0.0,"ho":0.0,"vo":0.0,"v":156.0,"sf":3,"v2":99.1,"hr":0.285,"dmg":[16.2,10.8],"pw":[2.16,1.68]},{"n":6,"hd":7.2,"vd":4.8,"ho":0.12,"vo":0.1,"v":156.0,"sf":3,"v2":99.1,"hr":0.185,"dmg":[16.2,10.8],"pw":[1.68,1.68]},{"n":4,"hd":2.4,"vd":3.6,"ho":0.05,"vo":0.05,"v":156.0,"sf":3,"v2":99.1,"hr":0.185,"dmg":[16.2,10.8],"pw":[1.68,1.68]}],"cap":81,"mv":0.065,"mvc":0.055,"ink":5.0,"hr":0.0},
                 sub: 'sprinkler', sp: 'triple', spPts: 200, desc: '近距離のショットガン（射程約2.0本）。押し続けるとパラソルが開く。',
             },
             tristring: {
                 name: 'トライストリンガー', type: 'ストリンガー', kind: 'stringer', model: 'stringer',
                 chargeT: 72 / 60, minC: 0.125, dmg: 35, arrows: 3, spread: 0.13, speed: 46, life: 0.57, ink: 8.5, move: 0.85, r: 1.0,
+                st: {"cf":[9,30,72],"ink":[5.0,6.0,8.5],"v":[126.0,126.0,231.0],"d":[30.0,35.0,35.0],"ang":[8.0,8,0],"mg":0.4,"hr":0.205,"sf":4,"g":540.0,"dk":0.76,"fz":[12,15,15],"ex":[45,2.05,30.0,2.0],"pw":[2.5,2.5,3.0],"mv":0.068},
                 sub: 'mist', sp: 'wail', spPts: 200, desc: 'ためて撃つと3本の矢が横にひろがって飛ぶ。射程約5.1本。',
             },
             wiper: {
                 name: 'ドライブワイパー', type: 'ワイパー', kind: 'wiper', model: 'wiper',
-                chargeT: 14 / 60, interval: 16 / 60, tapDmg: 45, chargeDmg: 180, tapInk: 3, chargeInk: 6, speed: 22, r: 1.2, move: 1,
+                chargeT: 14 / 60, interval: 16 / 60, tapDmg: 45, chargeDmg: 180, tapInk: 3.0, chargeInk: 6.0, speed: 22, r: 1.2, move: 1,
+                sb: {"h":{"v":198.0,"sf":5,"g":0.0,"burst":4,"dmg":30.0,"off":[[-0.7,0.0,-0.2],[0.0,0.0,0.0],[0.7,0.0,-0.2]],"hr":[0.42,0.42,0.42],"pw":2.3,"pr":2.2,"di":2.0},"v":{"v":72.0,"sf":10,"g":360.0,"burst":14,"dmg":60.0,"off":[[0.0,1.2,-0.3],[0.0,0.8,-0.2],[0.0,0.4,-0.1],[0.0,0.0,0.0],[0.0,-0.4,0.1],[0.0,-0.8,0.2],[0.0,-1.2,0.3]],"hr":[0.37,0.42,0.52,0.57,0.52,0.42,0.37],"pw":1.28,"pr":3.0,"di":1.5},"sh":{"dmg":15.0,"c":[0.0,0.0,0.4],"h":[1.2,0.15,1.0]},"sv":{"dmg":120.0,"c":[0.0,0.0,0.0],"h":[0.25,1.4,0.7]},"cf":[5,14],"ink":[3.0,6.0],"wf":16,"wpost":15,"cfs":22,"cpost":22,"wb":[3,6],"cb":[3,6],"mv":0.0945,"cmv":0.4,"vo":[2.2,0.8],"ho":[1.0,1.4]},
                 sub: 'torpedo', sp: 'stamp', spPts: 180, desc: '横ぶり45、ためたたて斬りは刃40+波60で100。連射力が高い。射程約3.5本。',
             },
             jim: {
                 name: 'ジムワイパー', type: 'ワイパー', kind: 'wiper', model: 'wiper',
                 chargeT: 20 / 60, interval: 26 / 60, tapDmg: 55, chargeDmg: 210, tapInk: 5.2, chargeInk: 11.7, speed: 25, r: 1.3, move: 0.75,
+                sb: {"h":{"v":169.2,"sf":5,"g":0.0,"burst":6,"dmg":35.0,"off":[[-1.0,0.0,-0.2],[-0.5,0.0,-0.1],[0.0,0.0,0.0],[0.5,0.0,-0.1],[1.0,0.0,-0.2]],"hr":[0.32,0.345,0.37,0.345,0.32],"pw":2.3,"pr":2.2,"di":3.0},"v":{"v":48.0,"sf":22,"g":72.0,"burst":26,"dmg":70.0,"off":[[0.0,1.6,0.1],[0.0,1.2,0.2],[0.0,0.6,0.1],[0.0,0.0,0.0],[0.0,-0.6,0.1],[0.0,-1.2,0.2],[0.0,-1.6,0.1]],"hr":[0.35,0.4,0.5,0.55,0.5,0.4,0.35],"pw":1.8,"pr":3.0,"di":2.0},"sh":{"dmg":20.0,"c":[0.0,0.0,0.4],"h":[1.6,0.25,1.4]},"sv":{"dmg":140.0,"c":[0.0,0.0,0.7],"h":[0.5,1.4,0.7]},"cf":[5,20],"ink":[5.2,11.700000000000001],"wf":26,"wpost":22,"cfs":22,"cpost":14,"wb":[6,9],"cb":[3,6],"mv":0.06,"cmv":0.4,"vo":[2.2,0.8],"ho":[1.0,1.4]},
                 sub: 'quick', sp: 'zip', spPts: 200, desc: '横ぶり35、ためたたて斬り140（刃70+波70）。射程約4.5本。',
             },
         };
@@ -1898,6 +1907,9 @@
                 const len = seg.length();
                 b.dist = (b.dist || 0) + len;
                 let done = b.age > b.life || b.pos.y < -2;
+                if (done && b.age > b.life && b.onEnd) b.onEnd(b);
+                // ストリンガーの矢: 時間がたつと空中でも爆発する
+                if (!done && b.stick && b.age >= b.stick.t) { explode(b.pos.clone(), b.team, b.owner, b.stick.ex); done = true; }
                 // 弾が飛んだ軌道の真下の床をぬる
                 if (b.trail && !done) {
                     // 1フレームで大きく進む弾でも途切れないよう、進んだ区間を等間隔でぬる
@@ -1965,11 +1977,17 @@
                             explode(pt, b.team, b.owner, b.explode, b.direct ? hitActor : null);
                         } else {
                             burst(pt, hitActor.team, 8, 3.5);
-                            // 同じ斬撃・同じ一斉射の弾は、1人に1回しかダメージを与えない
-                            if (!(b.grp && b.grp.has(hitActor))) {
+                            // 同じ斬撃・同じ一斉射の弾は、1人に1回しかダメージを与えない（シェルターは合計に上限）
+                            const dm = b.dmgFn ? b.dmgFn(b) : b.dmg;
+                            if (b.grp instanceof Map) {
+                                const dealt = b.grp.get(hitActor) || 0;
+                                const give = Math.min(dm, b.grpCap - dealt);
+                                if (give > 0) { b.grp.set(hitActor, dealt + give); damage(hitActor, give, b.owner); }
+                            } else if (!(b.grp && b.grp.has(hitActor))) {
                                 if (b.grp) b.grp.add(hitActor);
-                                damage(hitActor, b.dmgFn ? b.dmgFn(b) : b.dmg, b.owner);
+                                damage(hitActor, dm, b.owner);
                             }
+                            if (b.stick) later(Math.max(0.02, b.stick.t - b.age), () => explode(pt.clone(), b.team, b.owner, b.stick.ex));
                         }
                         done = true;
                     } else if (wall) {
@@ -1978,6 +1996,7 @@
                             const wn = worldNormal(wall);
                             if (b.pa) stampShot(wall, wn, b);
                             else splash(wall, wn.y > 0.5 ? b.r : b.r * 0.8, b.team, b.owner);
+                            if (b.stick) { const at = wall.point.clone().addScaledVector(wn, 0.2); later(Math.max(0.02, b.stick.t - b.age), () => explode(at, b.team, b.owner, b.stick.ex)); }
                         }
                         done = true;
                     }
@@ -2786,7 +2805,7 @@
                 this.armor = 0; this.armorT = 0; this.dropping = false; this.waitDrop = false;
                 this.yaw = faceYaw(this.team);
                 this.onGround = false; this.squid = false; this.cool = 0; this.hold = 0;
-                this.rolling = false; this.rollT = 0; this.rollTime = 0; this.swingKind = 'v'; this.rollHitT = 0; this.lastHurt = -99;
+                this.blastPre = 0; this.rolling = false; this.rollT = 0; this.rollTime = 0; this.swingKind = 'v'; this.rollHitT = 0; this.lastHurt = -99;
                 this.climbing = false; this.wasClimbing = false; this.wallN = V3(); this.groundTeam = -1;
                 this.t = 0; this.walk = 0; this.noInk = false;
                 this.charge = 0; this.spraying = false; this.fullSpray = false; this.sprayLeft = 0;
@@ -2989,6 +3008,7 @@
                     else if (busy) spd = ({ ultra: 3.2, jet: 4.5, multi: 4.0, booyah: 5.0, crab: 3.6, stamp: 6.5, shark: 14, kraken: 8.5, triple: 4.5, zip: 4.5, vac: 3.5 })[this.spType];
                     else if (inp.fire && S.kind !== 'roller' && S.kind !== 'charger') spd = 5.4 * hv * S.move;
                     if (S.kind === 'charger' && this.charge > 0) spd = 5.4 * hv * S.move;
+                    if (S.kind === 'stringer' && S.st && this.charge > 0) spd = 5.4 * hv * S.st.mv / 0.08;
                     if (S.kind === 'splatling' && (this.spraying || this.charge > 0)) spd = 5.4 * hv * S.move;
                     if (this.windT > 0) spd = S.rl ? S.rl[this.swingKind].mv * 1.125 : spd * 0.4;
                     if (enemyInk) spd = Math.min(spd, 2.4);
@@ -3489,10 +3509,14 @@
                         }
                         break;
                     case 'blaster':
-                        if (inp.fire && this.cool <= 0) {
+                        if (this.blastPre > 0) {
+                            this.blastPre -= dt;                                   // 押してから弾が出るまでの発射前ディレイ
+                            if (this.blastPre <= 0) this.fireBlaster(this.blastInp);
+                        } else if (inp.fire && this.cool <= 0) {
                             if (this.ink >= S.ink) {
                                 this.ink -= S.ink; this.cool = S.interval; this.lastFire = this.t;
-                                this.fireBlaster(inp);
+                                if (S.blt) { this.blastPre = (this.squid ? S.blt.pre + 5 : S.blt.pre) / 60; this.blastInp = Object.assign({}, inp); }
+                                else this.fireBlaster(inp);
                             } else this.noInk = true;
                         }
                         break;
@@ -3542,21 +3566,75 @@
                 const m = this.muzzle();
                 const base = this.aimDir(inp, m);
                 const c = this.blocked(m);
-                if (c) { splash(c, 1.1, this.team, this); this.footPaint(1.0); return; }
+                if (c) { splash(c, 1.3, this.team, this); this.footPaint(1.0); return; }
                 this.footPaint(1.2);
-                for (let i = 0; i < S.pellets; i++) {
-                    const d = base.clone();
-                    d.x += rand(-S.spread, S.spread); d.y += rand(-S.spread * 0.5, S.spread * 0.5); d.z += rand(-S.spread, S.spread);
-                    d.normalize();
-                    spawnBullet({
-                        pos: m.clone(), vel: d.multiplyScalar(S.speed * rand(0.9, 1.05)), team: this.team, owner: this,
-                        size: S.size, straight: S.straight, life: S.life, dmg: S.dmg, r: S.r,
-                        trail: true, trailR: 0.6, trailStep: 0.6,
-                    });
+                if (!S.she) return;
+                // 公式: 中央1発＋内側6発＋外側4発の散弾。1人にあたえる合計ダメージには上限(81)がある
+                const grp = new Map();
+                const right = V3().crossVectors(base, V3(0, 1, 0)).normalize();
+                const up2 = V3().crossVectors(right, base).normalize();
+                for (const g of S.she.g) {
+                    for (let i = 0; i < g.n; i++) {
+                        const ang = g.n > 1 ? (i / g.n) * Math.PI * 2 + (g.n === 4 ? Math.PI / 4 : 0) : 0;
+                        const yaw = TAN(g.hd) * Math.cos(ang), pit = TAN(g.vd) * Math.sin(ang);
+                        const d = base.clone().addScaledVector(right, yaw).addScaledVector(up2, pit).normalize();
+                        const o = m.clone().addScaledVector(right, g.ho * Math.cos(ang)).addScaledVector(up2, g.vo * Math.sin(ang));
+                        spawnBullet({
+                            pos: o, vel: d.multiplyScalar(g.v), team: this.team, owner: this, size: 0.1, straight: g.sf / 60, drag: g.v2, life: 0.6, r: 1.2,
+                            hr: g.hr, gravity: 57.6, grp, grpCap: S.she.cap, y0: o.y,
+                            dmgFn: (b) => lerp(g.dmg[0], g.dmg[1], clamp((b.age * 60 - 8) / 16, 0, 1)),
+                            pa: { pn: g.pw[0], pf: g.pw[1], pm: 1.1, d1: 1.3, d2: 2.2, wr: 1.3 },
+                            trail: g.n === 1, trailR: 1.2, trailStep: 6, trailD: 4.5,
+                        });
+                    }
                 }
             }
 
             useStringer(dt, inp) {
+                const S = this.spec;
+                if (!S.st) return this.useStringerOld(dt, inp);
+                const st = S.st;
+                if (inp.fire) { this.hold += dt; this.charge = Math.min(1, this.hold * 60 / st.cf[2]); }
+                else {
+                    const f = this.hold * 60;
+                    if (this.hold > 0 && f >= st.cf[0] && this.cool <= 0) {
+                        // インク消費は 5% → 6%(1つめの丸) → 8.5%(フル)
+                        const cost = f <= st.cf[1] ? lerp(st.ink[0], st.ink[1], clamp((f - st.cf[0]) / (st.cf[1] - st.cf[0]), 0, 1)) : lerp(st.ink[1], st.ink[2], clamp((f - st.cf[1]) / (st.cf[2] - st.cf[1]), 0, 1));
+                        if (this.ink >= cost) { this.ink -= cost; this.fireStringerNew(inp, f); }
+                        else this.noInk = true;
+                    }
+                    this.hold = 0; this.charge = 0;
+                }
+            }
+
+            fireStringerNew(inp, f) {
+                const S = this.spec, st = S.st;
+                const stage = f >= st.cf[2] ? 2 : f >= st.cf[1] ? 1 : 0;
+                this.cool = st.fz[stage] / 60 + 0.1; this.lastFire = this.t;
+                const k = clamp((f - st.cf[1]) / (st.cf[2] - st.cf[1]), 0, 1);                // 丸のあとフルまでの進み
+                const speed = lerp(st.v[1], st.v[2], k), ang = lerp(st.ang[1], st.ang[2], k) * Math.PI / 180;
+                const dmg = stage === 0 ? st.d[0] : st.d[1];
+                const m = this.muzzle();
+                const base = this.aimDir(inp, m);
+                const blk = this.blocked(m);
+                if (blk) { splash(blk, 1.4, this.team, this); return; }
+                this.footPaint(1.0);
+                const right = V3().crossVectors(base, V3(0, 1, 0)).normalize();
+                const ex = EXT([[st.ex[1], st.ex[2]]], st.ex[3], st.ex[3] * 1.2);
+                const pw = lerp(st.pw[1], st.pw[2], k);
+                for (let i = -1; i <= 1; i++) {
+                    const dir = base.clone().applyAxisAngle(V3(0, 1, 0), -i * ang);
+                    spawnBullet({
+                        pos: m.clone().addScaledVector(right, i * st.mg), vel: dir.multiplyScalar(speed), team: this.team, owner: this, size: 0.1,
+                        straight: st.sf / 60, drag: speed, dk: st.dk, gravity: st.g, life: 2.0, r: 1.2, hr: st.hr, dmg, y0: m.y,
+                        pa: { pn: pw, pf: pw, pm: 0, d1: 1.2, d2: 2.7, wr: 1.3 },
+                        stick: stage >= 1 ? { t: st.ex[0] / 60, ex } : null,
+                        trail: true, trailR: 1.39, trailStep: 10, trailD: 8,
+                    });
+                }
+            }
+
+            useStringerOld(dt, inp) {
                 const S = this.spec;
                 if (inp.fire) this.charge = Math.min(1, this.charge + dt / S.chargeT);
                 else if (this.charge > 0) {
@@ -3589,6 +3667,67 @@
             }
 
             useWiper(dt, inp) {
+                const S = this.spec;
+                if (!S.sb) return this.useWiperOld(dt, inp);
+                const sb = S.sb;
+                if (inp.fire) { this.hold += dt; this.charge = this.hold * 60 > sb.cf[0] ? Math.min(1, this.hold * 60 / sb.cf[1]) : 0; }
+                else {
+                    if (this.hold > 0 && this.cool <= 0) {
+                        const full = this.hold * 60 >= sb.cf[1];
+                        const cost = full ? S.chargeInk : S.tapInk;
+                        if (this.ink >= cost) { this.ink -= cost; this.fireWiperNew(inp, full); }
+                        else this.noInk = true;
+                    }
+                    this.hold = 0; this.charge = 0;
+                }
+            }
+
+            // ワイパー: 刃(ブレード)の判定と、飛ぶインクの弾(ヨコ=3つ並び / タテ=縦7つ)の2段階
+            fireWiperNew(inp, full) {
+                const S = this.spec, sb = S.sb;
+                const P = full ? sb.v : sb.h, SL = full ? sb.sv : sb.sh;
+                const frames = full ? sb.cb : sb.wb;
+                this.cool = (full ? sb.cfs + 4 : sb.wf) / 60; this.lastFire = this.t;
+                const yaw = this.yaw;
+                const fwd = V3(-Math.sin(yaw), 0, -Math.cos(yaw)), right = V3(Math.cos(yaw), 0, -Math.sin(yaw));
+                const aim = this.aimDir(inp, this.muzzle());
+                this.footPaint(2.0);
+                // 刃の当たり判定
+                later(frames[0] / 60, () => {
+                    if (!this.alive) return;
+                    const lat = full ? 0.55 : SL.h[0], reach = full ? 1.9 : 1.9;
+                    for (const a of actors) {
+                        if (!a.alive || a.team === this.team || a.invuln > 0) continue;
+                        const d = V3(a.pos.x - this.pos.x, 0, a.pos.z - this.pos.z);
+                        const fz = d.dot(fwd), lx = d.dot(right);
+                        if (fz > -0.4 && fz < reach && Math.abs(lx) < lat + 0.35 && Math.abs(a.pos.y - this.pos.y) < 2.2) { burst(a.pos.clone().add(V3(0, 0.6, 0)), a.team, 6, 3); damage(a, SL.dmg, this); }
+                    }
+                });
+                // 飛ぶ弾
+                later(frames[1] / 60, () => {
+                    if (!this.alive) return;
+                    const m0 = V3(this.pos.x, this.pos.y + (full ? 1.4 : 1.0), this.pos.z).addScaledVector(fwd, full ? 0.8 : 1.4);
+                    const blk = cast(V3(this.pos.x, this.pos.y + 0.6, this.pos.z), V3(m0.x - this.pos.x, m0.y - this.pos.y - 0.6, m0.z - this.pos.z).normalize(), m0.distanceTo(V3(this.pos.x, this.pos.y + 0.6, this.pos.z)));
+                    if (blk) { splash(blk, P.pr, this.team, this); return; }
+                    const grp = new Set();
+                    const dir = aim.clone();
+                    const pa = { pn: P.pw, pf: P.pw, pm: 0, d1: 0.8, d2: 1.4, wr: P.pr };
+                    const end = (b) => { const g = cast(V3(b.pos.x, b.pos.y + 0.5, b.pos.z), DOWN, 4); if (g) paintHit(g, P.pr, b.team, b.owner); };
+                    const n = P.off.length;
+                    for (let i = 0; i < n; i++) {
+                        const o = P.off[i];
+                        const pos = m0.clone().addScaledVector(right, o[0]).addScaledVector(fwd, o[2]);
+                        if (full) pos.y += o[1]; 
+                        spawnBullet({
+                            pos, vel: dir.clone().multiplyScalar(P.v), team: this.team, owner: this, size: 0.1, hr: P.hr[Math.min(i, P.hr.length - 1)],
+                            straight: P.sf / 60, gravity: P.g || 0.01, life: (full ? P.burst : P.burst) / 60 + (full ? 0 : 0.01), r: P.pr, grp, dmg: P.dmg, pa, y0: pos.y,
+                            onEnd: end, trail: i === Math.floor(n / 2), trailR: 1.28, trailStep: P.di * 2, trailD: 0,
+                        });
+                    }
+                });
+            }
+
+            useWiperOld(dt, inp) {
                 const S = this.spec;
                 if (inp.fire) { this.hold += dt; this.charge = this.hold > 0.15 ? Math.min(1, this.hold / S.chargeT) : 0; }
                 else {
@@ -3666,13 +3805,23 @@
                 const S = this.spec;
                 const m = this.muzzle();
                 const dir = this.aimDir(inp, m);
+                const bl = S.blt;
+                // 空中では、確率で外側レティクル(円内)に飛ぶ。地上は内側レティクル固定
+                if (bl && !this.onGround && Math.random() < bl.jb) {
+                    const right = V3().crossVectors(dir, V3(0, 1, 0)).normalize();
+                    const up2 = V3().crossVectors(right, dir).normalize();
+                    const rr = TAN(bl.js) * Math.sqrt(Math.random()), ph = Math.random() * Math.PI * 2;
+                    dir.addScaledVector(right, rr * Math.cos(ph)).addScaledVector(up2, rr * Math.sin(ph)).normalize();
+                }
                 const c = this.blocked(m);
                 if (c) { explode(c.point.clone().addScaledVector(worldNormal(c), 0.1), this.team, this, S.ex); return; }
-                this.footPaint(1.5);
+                this.footPaint(bl ? bl.dn : 1.5);
                 spawnBullet({
                     pos: m, vel: dir.multiplyScalar(S.speed), team: this.team, owner: this, size: S.size,
                     straight: S.sf ? S.sf / 60 : 1, drag: S.v2, life: 1, fuse: S.fuse, explode: S.ex, direct: S.direct,
-                    trail: true, trailR: 0.7, trailStep: 0.6,
+                    ...(bl ? { hr: bl.hr, gravity: bl.g } : {}),
+                    // 飛んでいる間、等間隔でしずくが落ちて床をぬる
+                    trail: true, trailR: bl ? bl.dw : 0.7, trailStep: bl ? bl.gap : 0.6, trailD: bl ? Math.max(0, bl.gap - bl.near) : 0,
                 });
             }
 
@@ -4922,8 +5071,8 @@
                 case 'charger': return lerp(S.rangeMin, S.rangeMax, Math.max(a.charge, 0.4));
                 case 'roller': return S.rl ? S.rl.v.di[2][0] : 8;
                 case 'brella': return S.speed * (S.straight + S.life) * 0.8;
-                case 'stringer': return S.speed * S.life * 0.6;
-                case 'wiper': return S.speed * 0.8;
+                case 'stringer': return S.st ? 23 : S.speed * S.life * 0.6;
+                case 'wiper': return S.sb ? (a.charge > 0.9 ? 18 : 15) : S.speed * 0.8;
             }
             return 8;
         }
