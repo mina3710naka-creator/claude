@@ -1133,45 +1133,53 @@
                 name: 'スクイックリンα', type: 'チャージャー', kind: 'charger', model: 'charger', hv: 1.0, sv: 1.05,
                 chargeT: 45 / 60, minC: 0.2, dmgMin: 40, dmgMax: 140, rangeMin: 10.75, rangeMax: 18.25, inkMin: 1.87, inkMax: 10.5, move: 0.375,
                 dmgPart: 80,
+                cp: {"r":[1.068,3.204,3.845],"hr":0.1375,"d":[40.0,80.0,140.0],"L":[9.261,16.765,16.765],"ink":[1.8667,10.5],"mv":0.03},
                 sub: 'sensor', sp: 'barrier', spPts: 190, desc: 'チャージ0.75秒・フルで140ダメージ。射程約3.7本。',
             },
             charger: {
                 name: 'スプラチャージャー', type: 'チャージャー', kind: 'charger', model: 'charger', hv: 0.96, sv: 1.0,
                 chargeT: 60 / 60, minC: 0.15, dmgMin: 40, dmgMax: 160, rangeMin: 10.75, rangeMax: 25.75, inkMin: 2.25, inkMax: 18, move: 0.3,
                 dmgPart: 80,
+                cp: {"r":[0.906,2.719,3.263],"hr":0.125,"d":[40.0,80.0,160.0],"L":[9.033,24.037,24.037],"ink":[2.25,18.0],"mv":0.02},
                 sub: 'splash', sp: 'vac', spPts: 200, desc: 'チャージ1.0秒・フルチャージ160で一撃。貫通する。射程約5.2本。',
             },
             takeshi: {
                 name: '14式竹筒銃・甲', type: 'チャージャー', kind: 'charger', model: 'charger', hv: 1.0, sv: 1.05,
                 chargeT: 20 / 60, minC: 0.3, dmgMin: 30, dmgMax: 85, rangeMin: 20.75, rangeMax: 20.75, nopierce: true, inkMin: 2.8, inkMax: 7, move: 0.85,
                 dmgPart: 85,
+                cp: {"r":[0.994,2.13,2.557],"hr":0.2375,"d":[30.0,85.0,85.0],"L":[19.564,19.564,19.564],"ink":[2.8000000000000003,7.000000000000001],"mv":0.068},
                 sub: 'robot', sp: 'wail', spPts: 200, desc: 'チャージ0.33秒の連射型。フル85で一撃にはならない。射程は一定（約4.1本）。',
             },
             liter: {
                 name: 'リッター4K', type: 'チャージャー', kind: 'charger', model: 'charger', hv: 0.92, sv: 0.9,
                 chargeT: 92 / 60, minC: 0.15, dmgMin: 40, dmgMax: 180, rangeMin: 10.75, rangeMax: 30.76, inkMin: 2.25, inkMax: 25, move: 0.3,
                 dmgPart: 80,
+                cp: {"r":[1.068,3.204,3.845],"hr":0.1125,"d":[40.0,80.0,180.0],"L":[9.045,29.05,29.05],"ink":[2.25,25.0],"mv":0.015},
                 sub: 'trap', sp: 'wave', spPts: 200, desc: 'チャージ1.5秒・フル180。射程約6.2本。重量級で動きがおそい。',
             },
             soy: {
                 name: 'ソイチューバー', type: 'チャージャー', kind: 'charger', model: 'charger', hv: 0.96, sv: 1.0,
                 chargeT: 71 / 60, minC: 0.15, dmgMin: 40, dmgMax: 180, rangeMin: 13.75, rangeMax: 20.95, inkMin: 2, inkMax: 15, move: 0.375,
                 dmgPart: 130,
+                cp: {"r":[1.097,2.797,3.949],"hr":0.1375,"d":[40.0,130.0,180.0],"L":[12.602,18.804,19.804],"ink":[2.0,15.0],"mv":0.03},
                 sub: 'torpedo', sp: 'multi', spPts: 200, desc: 'チャージ1.17秒・フル180。チャージを長く保持できる。射程約4.2本。',
             },
             slosher: {
                 name: 'バケットスロッシャー', type: 'スロッシャー', kind: 'slosher', model: 'slosher',
                 interval: 29 / 60, ink: 7.6, speed: 17, grav: 22, dmg: 70, dmgMin: 50, range: 13.5, r: 2.2, size: 0.28, move: 0.5, blobs: 1,
+                sl: {"f":12,"units":[{"n":4,"v":105.7,"va":101.1,"dv":-9.6,"dd":1,"d0":0,"base":0.0,"rnd":4.5,"rb":0.65,"dmg":[70.0,50.0],"fall":[1.5,7.625],"hr":[0.097,0.97,5],"g":180.0,"sf":2,"dk":0.88,"pa":[4.44,3.84,5.0,15.0,1.0],"yr":0.1},{"n":5,"v":66.0,"va":60.0,"dv":-12.0,"dd":2,"d0":4,"base":0.0,"rnd":4.5,"rb":0.65,"dmg":[50.0,50.0],"fall":[1.5,7.625],"hr":[0.057,0.57,5],"g":180.0,"sf":2,"dk":0.88,"pa":[1.2,1.2,2.0,8.0,1.4],"yr":0.1}]},
                 sub: 'splash', sp: 'triple', spPts: 200, desc: '直撃70（遠いと50）。放物線で障害物ごしに強い。射程約2.7本。',
             },
             hissen: {
                 name: 'ヒッセン', type: 'スロッシャー', kind: 'slosher', model: 'slosher',
                 interval: 23 / 60, ink: 5.7, speed: 19, grav: 24, dmg: 62, dmgMin: 35, range: 11, r: 1.8, size: 0.24, move: 0.825, blobs: 3, fan: 0.4,
+                sl: {"f":12,"units":[{"n":4,"v":73.4,"va":69.1,"dv":-9.6,"dd":1,"d0":0,"base":0.0,"rnd":3.0,"rb":0.5,"dmg":[62.0,35.0],"fall":[1.5,8.0],"hr":[0.107,1.07,5],"g":180.0,"sf":3,"dk":0.88,"pa":[3.75,3.0,5.0,12.0,1.15],"yr":0.1},{"n":3,"v":53.8,"va":48.5,"dv":-15.0,"dd":2,"d0":2,"base":0.0,"rnd":3.0,"rb":0.5,"dmg":[62.0,35.0],"fall":[1.5,8.0],"hr":[0.097,0.97,5],"g":180.0,"sf":3,"dk":0.88,"pa":[1.76,1.54,5.0,8.5,1.9],"yr":0.1},{"n":1,"v":53.8,"va":50.2,"dv":-12.0,"dd":0,"d0":3,"base":15.0,"rnd":3.0,"rb":0.5,"dmg":[62.0,35.0],"fall":[1.5,8.0],"hr":[0.087,0.87,5],"g":180.0,"sf":3,"dk":0.88,"pa":[2.0,1.65,5.0,8.0,1.5],"yr":0.1},{"n":1,"v":53.8,"va":50.2,"dv":-12.0,"dd":0,"d0":3,"base":-15.0,"rnd":3.0,"rb":0.5,"dmg":[62.0,35.0],"fall":[1.5,8.0],"hr":[0.087,0.87,5],"g":180.0,"sf":3,"dk":0.88,"pa":[2.0,1.65,5.0,8.0,1.5],"yr":0.1}]},
                 sub: 'mist', sp: 'jet', spPts: 190, desc: '左右・中央の3方向にインクが飛ぶ（62〜40）。射程約2.2本。',
             },
             screw: {
                 name: 'スクリュースロッシャー', type: 'スロッシャー', kind: 'slosher', model: 'slosher',
                 interval: 38 / 60, ink: 9.2, speed: 20, grav: 24, dmg: 76, dmgMin: 52, range: 14.5, r: 2.0, size: 0.28, move: 0.875, blobs: 1,
+                sl: {"f":12,"units":[{"n":1,"v":88.4,"va":87.4,"dv":0.0,"dd":0,"d0":0,"base":0.0,"rnd":0.0,"rb":0.45,"dmg":[76.0,52.0],"fall":[1.5,8.5],"hr":[0.0285,0.285,5],"g":216.0,"sf":5,"dk":0.84,"pa":[4.156,4.156,5.0,15.0,0.897],"yr":0.1},{"n":4,"v":88.4,"va":87.4,"dv":0.0,"dd":2,"d0":1,"base":0.0,"rnd":0.0,"rb":0.45,"dmg":[38.0,38.0],"fall":[1.5,8.5],"hr":[0.059,0.59,5],"g":216.0,"sf":5,"dk":0.84,"pa":[0.0,0.0,0.0,0.0,1.0],"yr":0.1}]},
                 sub: 'fizzy', sp: 'booyah', spPts: 200, desc: '直撃85の強力な一発（遠いと38）。射程約2.9本。',
             },
             over: {
@@ -1813,7 +1821,7 @@
             burst(hit.point, b.team, 5, 3.0);
             if (n.y < 0.5) { paintHit(hit, pa.wr, b.team, b.owner); return; }       // かべ・急な坂
             const near = b.owner && hit.point.distanceTo(b.owner.pos) <= pa.pm;
-            const W = pa.lin ? lerp(pa.pn, pa.pf, clamp(b.dist / pa.lin, 0, 1)) : near ? pa.pn : pa.pf;
+            const W = pa.near2 ? lerp(pa.pn, pa.pf, clamp((b.dist - pa.near2[0]) / (pa.near2[1] - pa.near2[0]), 0, 1)) : pa.lin ? lerp(pa.pn, pa.pf, clamp(b.dist / pa.lin, 0, 1)) : near ? pa.pn : pa.pf;
             const sp = b.vel.length() || 1;
             const ang = Math.asin(clamp(-b.vel.y / sp, 0, 1)) * 180 / Math.PI;         // 床に対する入射角
             const ds = ang < 10 ? pa.d2 : ang > 35 ? pa.d1 : lerp(pa.d2, pa.d1, (ang - 10) / 25);
@@ -1822,7 +1830,8 @@
             if (hv.lengthSq() < 1e-6) return;
             hv.normalize();
             const half = Math.max(0, W * ds - W);                                    // 中心から両端までの追加の長さ
-            for (let t = W * 0.8; t <= half + 0.01; t += W * 0.8) {
+            if (!(W > 0.05)) return;
+            for (let t = W * 0.8, guard = 0; t <= half + 0.01 && guard++ < 12; t += W * 0.8) {
                 for (const sgn of [1, -1]) {
                     const p = hit.point.clone().addScaledVector(hv, t * sgn);
                     const g = cast(V3(p.x, p.y + 0.6, p.z), DOWN, 1.4);
@@ -1946,7 +1955,7 @@
                             const rr = a.squid ? 0.38 : 0.5;
                             const t = clamp(c.clone().sub(prev).dot(seg), 0, len);
                             const near = prev.clone().addScaledVector(seg, t);
-                            if (near.distanceTo(c) < rr + (b.hr || b.size) && t < hitT) { hitT = t; hitActor = a; }
+                            if (near.distanceTo(c) < rr + (b.hrFn ? b.hrFn(b) : (b.hr || b.size)) && t < hitT) { hitT = t; hitActor = a; }
                         }
                     }
                     if (hitActor) {
@@ -3667,7 +3676,43 @@
                 });
             }
 
+            // スロッシャー: 公式のユニット構成。1回のふりで複数のしぶきを時間差・速度差で投げ、落ちた距離でダメージが下がる
             fireSlosher(inp) {
+                const S = this.spec;
+                if (!S.sl) return this.fireSlosherOld(inp);
+                const m = this.muzzle();
+                const dir = this.aimDir(inp, m);
+                const c = this.blocked(m);
+                if (c) { splash(c, 1.5, this.team, this); return; }
+                this.footPaint(1.8);
+                const ground = this.onGround;
+                const hdir = V3(dir.x, 0, dir.z).normalize();
+                const pitch = Math.atan2(dir.y, Math.hypot(dir.x, dir.z));
+                for (const u of S.sl.units) {
+                    for (let j = 0; j < u.n; j++) {
+                        const delay = (S.sl.f + u.d0 + j * u.dd) / 60;
+                        const spawn = () => {
+                            if (!this.alive) return;
+                            const yaw = (u.base + (Math.random() < u.rb ? rand(-1, 1) : rand(-0.35, 0.35)) * u.rnd) * Math.PI / 180;
+                            const d = hdir.clone().applyAxisAngle(V3(0, 1, 0), -yaw);
+                            const sp = Math.max(2, (ground ? u.v : u.va) + j * u.dv);
+                            const vel = V3(d.x * Math.cos(pitch), Math.sin(pitch), d.z * Math.cos(pitch)).multiplyScalar(sp);
+                            vel.y += sp * Math.cos(pitch) * u.yr;                               // 前に進むほど少し上へ（山なりになる）
+                            const y0 = m.y;
+                            spawnBullet({
+                                pos: m.clone(), vel, team: this.team, owner: this, size: 0.2, straight: u.sf / 60, drag: sp, dk: u.dk, gravity: u.g, life: 2.2, r: 1.5,
+                                // 当たり判定は 0.075→0.75 のように広がる
+                                hrFn: (b) => lerp(u.hr[0], u.hr[1], clamp(b.age * 60 / u.hr[2], 0, 1)), hr: u.hr[1],
+                                y0, pa: { pn: u.pa[0], pf: u.pa[1], lin: 0, near2: [u.pa[2], u.pa[3]], pm: 0, d1: u.pa[4], d2: u.pa[4], wr: 1.3 },
+                                dmgFn: (b) => lerp(u.dmg[0], u.dmg[1], clamp(((y0 - b.pos.y) - u.fall[0]) / (u.fall[1] - u.fall[0]), 0, 1)),
+                            });
+                        };
+                        if (delay <= 0) spawn(); else later(delay, spawn);
+                    }
+                }
+            }
+
+            fireSlosherOld(inp) {
                 const S = this.spec;
                 const m = this.muzzle();
                 const dir = this.aimDir(inp, m);
@@ -3683,14 +3728,6 @@
                         straight: 0, gravity: S.grav, dmg: S.dmg, r: S.r, life: 2,
                         dmgFn: S.dmgMin ? (b) => lerp(S.dmg, S.dmgMin, clamp((b.dist - S.range * 0.6) / (S.range * 0.4), 0, 1)) : null,
                         trail: true, trailR: 0.95, trailStep: 0.7,
-                    });
-                }
-                for (let i = 0; i < (nb > 1 ? 0 : 3); i++) {
-                    const d2 = dir.clone(); d2.x += rand(-0.18, 0.18); d2.z += rand(-0.18, 0.18); d2.normalize();
-                    spawnBullet({
-                        pos: m.clone(), vel: d2.multiplyScalar(S.speed * rand(0.85, 1.05)), team: this.team, owner: this, size: 0.12,
-                        straight: 0, gravity: S.grav, dmg: 20, r: 1.2, life: 2,
-                        trail: true, trailR: 0.55, trailStep: 0.7,
                     });
                 }
             }
@@ -3729,7 +3766,7 @@
                     const ctr = V3(a.pos.x, a.pos.y + (a.squid ? 0.2 : 0.55), a.pos.z);
                     const t = clamp(ctr.clone().sub(origin).dot(dir), 0, dist);
                     const near = origin.clone().addScaledVector(dir, t);
-                    if (near.distanceTo(ctr) < (a.squid ? 0.38 : 0.5) + 0.12) hits.push({ a, t, near });
+                    if (near.distanceTo(ctr) < (a.squid ? 0.38 : 0.5) + (S.cp ? S.cp.hr + 0.1 : 0.12)) hits.push({ a, t, near });
                 }
                 hits.sort((p, q) => p.t - q.t);
                 for (const h of (c >= 1 && !S.nopierce ? hits : hits.slice(0, 1))) {
@@ -3737,7 +3774,7 @@
                     damage(h.a, dmg, this);
                 }
                 this.footPaint(0.8 + 0.9 * c);
-                if (hit) splash(hit, 1.1 + 1.3 * c, this.team, this);
+                if (hit) splash(hit, S.cp ? (c >= 1 ? S.cp.r[2] : lerp(S.cp.r[0], S.cp.r[1], c)) : 1.1 + 1.3 * c, this.team, this);
                 for (let d = 1.5; d < dist; d += 2) {
                     const pt = origin.clone().addScaledVector(dir, d);
                     const g = cast(pt, DOWN, 3);
@@ -4881,7 +4918,7 @@
             switch (S.kind) {
                 case 'auto': case 'dualies': case 'splatling': return S.fallE ? S.fallE + 0.4 : S.speed * (S.straight + 0.2);
                 case 'blaster': { let d = S.speed * S.sf / 60, v = S.v2 / 60; for (let i = 0; i < Math.round(S.fuse * 60 - S.sf); i++) { v *= 0.64; d += v; } return d + 0.3; }
-                case 'slosher': return S.range || 11;
+                case 'slosher': return S.sl ? 14 : (S.range || 11);
                 case 'charger': return lerp(S.rangeMin, S.rangeMax, Math.max(a.charge, 0.4));
                 case 'roller': return S.rl ? S.rl.v.di[2][0] : 8;
                 case 'brella': return S.speed * (S.straight + S.life) * 0.8;
