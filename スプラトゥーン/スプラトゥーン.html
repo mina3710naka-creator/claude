@@ -975,6 +975,7 @@
                 dmgMin: 14,
                 fallS: 9.89,
                 fallE: 10.27,
+                shot: { hr: 0.3, g: 57.6, bm: 0.04, bk: 0.02, bd: 0.01, bx: 0.4, jb: 0.4, pn: 2.11, pf: 1.77, pm: 1.1, d1: 1.31, d2: 2.62, dw: 1.4835, dn: 2.0769, gap: 9.5, near: 1.2, wr: 1.56 },
                 sub: 'splash', sp: 'barrier', spPts: 180, desc: '4発で倒せる。インクタンクが120%あり、ボムを連投しやすい。射程約2.0本。',
             },
             bold: {
@@ -984,6 +985,7 @@
                 dmgMin: 19,
                 fallS: 6.83,
                 fallE: 7.38,
+                shot: { hr: 0.335, g: 57.6, bm: 0.04, bk: 0.02, bd: 0.01, bx: 0.4, jb: 0.4, pn: 2.57, pf: 1.82, pm: 3.75, d1: 1.31, d2: 2.62, dw: 1.38, dn: 1.932, gap: 6, near: 1.15, wr: 1.56 },
                 sub: 'curling', sp: 'stamp', spPts: 180, desc: '3発で倒せる超短射程（約1.2本）。近づいて撃ち合うブキ。',
             },
             nzap: {
@@ -993,6 +995,7 @@
                 dmgMin: 15,
                 fallS: 10.94,
                 fallE: 11.38,
+                shot: { hr: 0.285, g: 57.6, bm: 0.01, bk: 0.005, bd: 0.005, bx: 0.25, jb: 0.4, pn: 1.93, pf: 1.71, pm: 1.1, d1: 1.31, d2: 2.24, dw: 1.334, dn: 1.9743, gap: 11, near: 1, wr: 1.56 },
                 sub: 'suction', sp: 'cooler', spPts: 200, desc: '連射が速い4確のシューター。射程約2.2本。',
             },
             shooter: {
@@ -1002,40 +1005,41 @@
                 dmgMin: 18,
                 fallS: 11.27,
                 fallE: 11.72,
+                shot: { hr: 0.285, g: 57.6, bm: 0.01, bk: 0.01, bd: 0.015, bx: 0.25, jb: 0.4, pn: 1.93, pf: 1.71, pm: 1.1, d1: 1.31, d2: 2.24, dw: 1.472, dn: 2.0608, gap: 9.2, near: 1.2, wr: 1.56 },
                 sub: 'suction', sp: 'ultra', spPts: 200, desc: '3発で倒せる基本ブキ。射程約2.4本。',
             },
             prime: {
                 name: 'プライムシューター', type: 'シューター', kind: 'auto', model: 'shooter', ms: 1.1, hv: 0.96, sv: 1.0,
-                dmg: 45, interval: 8 / 60, ink: 2, speed: 230, straight: 3 / 60, sg: TAN(2.5), sa: TAN(6), r: 1.25, size: 0.12, move: 0.688,
+                dmg: 45, interval: 8 / 60, ink: 2, speed: 230, straight: 3 / 60, sg: TAN(2.5), sa: TAN(6), r: 1.25, size: 0.12, move: 0.6875,
                 v2: 136.2,
                 dmgMin: 22.5,
                 fallS: 14.86,
                 fallE: 15.53,
+                shot: { hr: 0.235, g: 57.6, bm: 0.01, bk: 0.01, bd: 0.005, bx: 0.25, jb: 0.4, pn: 2.08, pf: 1.84, pm: 1.1, d1: 1.31, d2: 2.24, dw: 1.4375, dn: 2.0125, gap: 8.8, near: 0.8, wr: 1.56 },
                 sub: 'angle', sp: 'crab', spPts: 200, desc: '高威力（42）でブレが小さい。射程約3.0本。',
             },
             gal52: {
                 name: '.52ガロン', type: 'シューター', kind: 'auto', model: 'shooter', ms: 1.2, hv: 0.96, sv: 1.0,
                 dmg: 52, dmgMin: 30, fallS: 12.06, fallE: 12.14, interval: 9 / 60, ink: 1.5, speed: 183.6, straight: 3 / 60, sg: TAN(6), sa: TAN(12), r: 1.75, size: 0.14, move: 0.75,
                 v2: 100,
+                shot: { hr: 0.285, g: 57.6, bm: 0.02, bk: 0.03, bd: 0.015, bx: 0.25, jb: 0.4, pn: 2.11, pf: 2.07, pm: 1.1, d1: 1.31, d2: 2.24, dw: 1.495, dn: 2.1677, gap: 5.5, near: 1.3, wr: 1.56 },
                 sub: 'shield', sp: 'wail', spPts: 200, desc: '2発で倒せる（遠いとダメージが下がる）。射程約2.5本。',
             },
             gal96: {
                 name: '.96ガロン', type: 'シューター', kind: 'auto', model: 'shooter', ms: 1.3, hv: 0.96, sv: 1.0,
-                dmg: 62, interval: 12 / 60, ink: 2.3, speed: 147, straight: 5 / 60, sg: TAN(4), sa: TAN(11.351), r: 1.9, size: 0.15, move: 0.5,
+                dmg: 62, interval: 12 / 60, ink: 2.3, speed: 147, straight: 5 / 60, sg: TAN(4), sa: TAN(11.3511), r: 1.9, size: 0.15, move: 0.5,
                 v2: 142.6,
                 dmgMin: 35,
                 fallS: 15.77,
                 fallE: 16.48,
+                shot: { hr: 0.235, g: 57.6, bm: 0.04, bk: 0.03, bd: 0.02, bx: 0.3, jb: 0.4, pn: 2.57, pf: 2.25, pm: 1.1, d1: 1.31, d2: 2.24, dw: 1.5525, dn: 2.1735, gap: 6, near: 1.3, wr: 1.56 },
                 sub: 'sprinkler', sp: 'vac', spPts: 200, desc: '62ダメージの2確。連射はおそいがブレが小さい。射程約3.1本。',
             },
             bottle: {
                 name: 'ボトルガイザー', type: 'シューター', kind: 'auto', model: 'shooter', ms: 1.05, hv: 0.96, sv: 1.0,
                 dmg: 30, interval: 7 / 60, ink: 1.08, speed: 183, straight: 4 / 60, sg: TAN(8), sa: TAN(13), r: 1.3, size: 0.12, move: 0.9,
                 first: { dmg: 38, interval: 8 / 60, ink: 2.4, speed: 183, straight: 4 / 60, v2: 169.8 },
-                v2: 169.8,
-                dmgMin: 15,
-                fallS: 15.91,
-                fallE: 17.23,
+                shot: { hr: 0.225, g: 57.6, bm: 0.01, bk: 0.01, bd: 0.005, bx: 0.25, jb: 0.4, pn: 2.35, pf: 1.61, pm: 0.5, d1: 1.31, d2: 2.24, dw: 1.357, dn: 1.8998, gap: 15, near: 1.25, wr: 1.3 },
                 sub: 'shield', sp: 'ultra', spPts: 200, desc: '1発目はブレ0°で長射程（38）、押し続けると2発目以降は連射（30）。',
             },
             jet: {
@@ -1045,6 +1049,7 @@
                 dmgMin: 16,
                 fallS: 20.1,
                 fallE: 20.77,
+                shot: { hr: 0.225, g: 57.6, bm: 0.02, bk: 0.015, bd: 0.01, bx: 0.25, jb: 0.4, pn: 2.12, pf: 1.88, pm: 1.1, d1: 1.31, d2: 2.24, dw: 1.38, dn: 1.932, gap: 10, near: 1, wr: 1.56 },
                 sub: 'angle', sp: 'vac', spPts: 200, desc: '超長射程（約4.1本）のシューター。4確。',
             },
             nova: {
@@ -1175,6 +1180,7 @@
                 dmgMin: 16,
                 fallS: 13.45,
                 fallE: 13.95,
+                shot: { hr: 0.26, g: 57.6, bm: 0.1, bk: 0.01, bd: 0.015, bx: 0.3, jb: 0.3, pn: 2.28, pf: 2.16, pm: 1, d1: 1.17, d2: 1.83, dw: 1.449, dn: 1.7388, gap: 10, near: 0, wr: 1.3 },
                 sub: 'quick', sp: 'stamp', spPts: 180, desc: 'チャージ0.5秒・24発。撃ちながら速く動ける。射程約2.7本。',
             },
             splatling: {
@@ -1184,6 +1190,7 @@
                 dmgMin: 15,
                 fallS: 18.78,
                 fallE: 19.47,
+                shot: { hr: 0.225, g: 57.6, bm: 0.1, bk: 0.01, bd: 0.015, bx: 0.3, jb: 0.3, pn: 2.226, pf: 2.102, pm: 1.1, d1: 1.17, d2: 1.83, dw: 1.493, dn: 1.8547, gap: 20, near: 0, wr: 1.3 },
                 sub: 'sprinkler', sp: 'wave', spPts: 200, desc: 'チャージ0.83秒・40発。長射程（約3.8本）の標準的スピナー。',
             },
             hydra: {
@@ -1193,6 +1200,7 @@
                 dmgMin: 16,
                 fallS: 21.74,
                 fallE: 22.62,
+                shot: { hr: 0.225, g: 57.6, bm: 0.1, bk: 0.01, bd: 0.015, bx: 0.3, jb: 0.3, pn: 2.1, pf: 1.92, pm: 1.1, d1: 1.17, d2: 1.83, dw: 1.288, dn: 1.5456, gap: 23.5, near: 0, wr: 1.3 },
                 sub: 'robot', sp: 'booyah', spPts: 190, desc: 'チャージ2.5秒・70発。フルチャージだと40ダメージで3確。射程約4.0〜4.9本。',
             },
             nautilus: {
@@ -1202,6 +1210,7 @@
                 dmgMin: 16,
                 fallS: 15.99,
                 fallE: 16.52,
+                shot: { hr: 0.235, g: 57.6, bm: 0.1, bk: 0.01, bd: 0.015, bx: 0.3, jb: 0.3, pn: 1.98, pf: 1.68, pm: 1.1, d1: 1.17, d2: 1.83, dw: 1.449, dn: 2.101, gap: 12, near: 0, wr: 1.3 },
                 sub: 'sensor', sp: 'rain', spPts: 190, desc: 'チャージ0.67秒・22発。射程約3.1本。',
             },
             dualies: {
@@ -1212,6 +1221,7 @@
                 dmgMin: 15,
                 fallS: 10.58,
                 fallE: 11.25,
+                shot: { hr: 0.31, g: 57.6, bm: 0.01, bk: 0.01, bd: 0.005, bx: 0.25, jb: 0.4, pn: 1.71, pf: 1.66, pm: 1.1, d1: 1.31, d2: 2.24, dw: 1.5582, dn: 2.1816, gap: 14, near: 1, wr: 1.3 },
                 sub: 'suction', sp: 'crab', spPts: 200, desc: '二丁拳銃。撃ちながら方向キー+Spaceでスライド（ローリング）。射程約2.4本。',
             },
             kelvin: {
@@ -1222,6 +1232,7 @@
                 dmgMin: 18,
                 fallS: 12.71,
                 fallE: 13.55,
+                shot: { hr: 0.285, g: 57.6, bm: 0.03, bk: 0.03, bd: 0.005, bx: 0.25, jb: 0.4, pn: 2, pf: 1.88, pm: 1.1, d1: 1.31, d2: 2.24, dw: 1.518, dn: 2.1252, gap: 7, near: 1, wr: 1.3 },
                 sub: 'shield', sp: 'booyah', spPts: 180, desc: '高威力のマニューバー。射程約2.5本（スライド時は最大約3.0本）。',
             },
             tetra: {
@@ -1232,6 +1243,7 @@
                 dmgMin: 14,
                 fallS: 12.09,
                 fallE: 12.57,
+                shot: { hr: 0.26, g: 57.6, bm: 0.04, bk: 0.04, bd: 0.005, bx: 0.25, jb: 0.4, pn: 1.76, pf: 1.71, pm: 1.1, d1: 1.27, d2: 2.18, dw: 1.541, dn: 2.1574, gap: 13.5, near: 1, wr: 1.3 },
                 sub: 'robot', sp: 'shark', spPts: 200, desc: 'スライドしながら撃てるマニューバー。射程約2.4本。',
             },
             brella: {
@@ -1789,6 +1801,30 @@
             burst(hit.point, team, 6, 3.2);
         }
 
+        // 弾が床に当たったときの塗り: 近い/遠いで幅が変わり、浅い角度ほど進行方向に長くのびる（公式の PaintParam）
+        function stampShot(hit, n, b) {
+            const pa = b.pa;
+            burst(hit.point, b.team, 5, 3.0);
+            if (n.y < 0.5) { paintHit(hit, pa.wr, b.team, b.owner); return; }       // かべ・急な坂
+            const near = b.owner && hit.point.distanceTo(b.owner.pos) <= pa.pm;
+            const W = near ? pa.pn : pa.pf;
+            const sp = b.vel.length() || 1;
+            const ang = Math.asin(clamp(-b.vel.y / sp, 0, 1)) * 180 / Math.PI;         // 床に対する入射角
+            const ds = ang < 10 ? pa.d2 : ang > 35 ? pa.d1 : lerp(pa.d2, pa.d1, (ang - 10) / 25);
+            paintHit(hit, W, b.team, b.owner);
+            const hv = V3(b.vel.x, 0, b.vel.z);
+            if (hv.lengthSq() < 1e-6) return;
+            hv.normalize();
+            const half = Math.max(0, W * ds - W);                                    // 中心から両端までの追加の長さ
+            for (let t = W * 0.8; t <= half + 0.01; t += W * 0.8) {
+                for (const sgn of [1, -1]) {
+                    const p = hit.point.clone().addScaledVector(hv, t * sgn);
+                    const g = cast(V3(p.x, p.y + 0.6, p.z), DOWN, 1.4);
+                    if (g && worldNormal(g).y > 0.5) paintHit(g, W, b.team, b.owner);
+                }
+            }
+        }
+
         const EXDIRS = [V3(0, -1, 0), V3(1, 0, 0), V3(-1, 0, 0), V3(0, 0, 1), V3(0, 0, -1)];
         for (const a of [0.7, 2.3, 3.9, 5.5]) EXDIRS.push(V3(Math.cos(a) * 0.7, -0.7, Math.sin(a) * 0.7));
 
@@ -1904,7 +1940,7 @@
                             const rr = a.squid ? 0.38 : 0.5;
                             const t = clamp(c.clone().sub(prev).dot(seg), 0, len);
                             const near = prev.clone().addScaledVector(seg, t);
-                            if (near.distanceTo(c) < rr + b.size && t < hitT) { hitT = t; hitActor = a; }
+                            if (near.distanceTo(c) < rr + (b.hr || b.size) && t < hitT) { hitT = t; hitActor = a; }
                         }
                     }
                     if (hitActor) {
@@ -1925,7 +1961,8 @@
                         if (b.explode) explode(wall.point.clone().addScaledVector(worldNormal(wall), 0.1), b.team, b.owner, b.explode);
                         else {
                             const wn = worldNormal(wall);
-                            splash(wall, wn.y > 0.5 ? b.r : b.r * 0.8, b.team, b.owner);
+                            if (b.pa) stampShot(wall, wn, b);
+                            else splash(wall, wn.y > 0.5 ? b.r : b.r * 0.8, b.team, b.owner);
                         }
                         done = true;
                     }
@@ -2757,6 +2794,7 @@
                 const hand = this.rig.hand;
                 while (hand.children.length) hand.remove(hand.children[0]);
                 hand.add(buildWeaponModel(id, this.rig.col));
+                this.bias = this.spec.shot ? this.spec.shot.bm : 0;
                 this.hold = 0; this.rolling = false; this.cool = 0.15; this.charge = 0; this.spraying = false;
                 this.ink = this.cap;
             }
@@ -2958,6 +2996,11 @@
                 this.recoverT = Math.max(0, this.recoverT - dt);
                 if (wasRec && this.recoverT === 0 && S.kind === 'dualies') this.accT = 0.6;
                 this.accT = Math.max(0, this.accT - dt);
+                // ブレの偏り: ジャンプ中は一気に上がり、撃っていないあいだ毎フレーム回復する（公式パラメータ）
+                if (S.shot) {
+                    if (!this.onGround) this.bias = Math.max(this.bias, S.shot.jb);
+                    else if (this.t - this.lastFire > 0.1) this.bias = Math.max(S.shot.bm, this.bias - S.shot.bd * dt * 60);
+                }
 
                 if (climbing) {
                     v.y = this.surgeT > 0 ? 15 : 6.5;
@@ -3576,19 +3619,31 @@
                 const S = this.spec;
                 const m = this.muzzle(side);
                 const dir = this.aimDir(inp, m);
+                const sh = S.shot;
                 let s = this.onGround ? S.sg : S.sa;
                 if (S.kind === 'dualies' && this.accT > 0) s = 0.005;
                 if (first) s = 0;                                     // ボトルガイザーの1発目はブレなし
-                dir.x += rand(-s, s); dir.y += rand(-s, s); dir.z += rand(-s, s);
+                if (sh && !first) {
+                    // 内側レティクルへ飛ぶのが基本で、確率 bias で外側レティクル(円内のランダム点)に飛ぶ
+                    if (Math.random() < this.bias) {
+                        const right = V3().crossVectors(dir, V3(0, 1, 0)).normalize();
+                        const up2 = V3().crossVectors(right, dir).normalize();
+                        const rr = s * Math.sqrt(Math.random()), ph = Math.random() * Math.PI * 2;
+                        dir.addScaledVector(right, rr * Math.cos(ph)).addScaledVector(up2, rr * Math.sin(ph));
+                    }
+                    this.bias = Math.min(sh.bx, this.bias + sh.bk);
+                } else { dir.x += rand(-s, s); dir.y += rand(-s, s); dir.z += rand(-s, s); }
                 dir.normalize();
                 const c = this.blocked(m);
-                if (c) { splash(c, 1.1, this.team, this); this.footPaint(1.0); return; }
-                this.footPaint(S.r * 0.85);
+                if (c) { splash(c, sh ? sh.wr : 1.1, this.team, this); this.footPaint(sh ? sh.dn : 1.0); return; }
+                this.footPaint(sh ? sh.dn : S.r * 0.85);
                 spawnBullet({
                     pos: m, vel: dir.multiplyScalar(first ? S.first.speed : S.speed), team: this.team, owner: this,
                     size: S.size, straight: first ? S.first.straight : S.straight, drag: first ? S.first.v2 : S.v2, dmg: first ? S.first.dmg : (S.fullDmg && this.fullSpray ? S.fullDmg : S.dmg), r: S.r,
                     dmgFn: S.dmgMin ? (b) => lerp(S.dmg, S.dmgMin, clamp((b.dist - S.fallS) / (S.fallE - S.fallS), 0, 1)) : null,
-                    trail: true, trailR: S.r * 0.55, trailStep: 0.6,
+                    // 公式: 弾の当たり判定半径・重力・床につくときの塗りの形・しずくの間隔
+                    pa: sh || null, hr: sh ? sh.hr : null, ...(sh ? { gravity: sh.g } : {}), y0: m.y,
+                    trail: true, trailR: sh ? sh.dw : S.r * 0.55, trailStep: sh ? sh.gap : 0.6, trailD: sh ? Math.max(0, sh.gap - sh.near) : 0,
                 });
             }
 
