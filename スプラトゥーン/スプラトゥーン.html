@@ -969,7 +969,7 @@
         const TAN = (deg) => Math.tan((deg * Math.PI) / 180);
         const WEAPONS = {
             wakaba: {
-                name: 'わかばシューター', type: 'シューター', kind: 'auto', model: 'shooter', ms: 0.85, hv: 1.0, sv: 1.05, inkMax: 120,
+                name: 'わかばシューター', type: 'シューター', kind: 'auto', model: 'shooter', ms: 0.85, hv: 1.0, sv: 1.05, inkMax: 110,
                 dmg: 28, interval: 5 / 60, ink: 0.43, speed: 136, straight: 3 / 60, sg: TAN(11.66), sa: TAN(14.58), r: 1.2, size: 0.1, move: 0.95,
                 v2: 117.1,
                 dmgMin: 14,
@@ -1143,7 +1143,7 @@
             },
             charger: {
                 name: 'スプラチャージャー', type: 'チャージャー', kind: 'charger', model: 'charger', hv: 0.96, sv: 1.0,
-                chargeT: 60 / 60, minC: 0.15, dmgMin: 40, dmgMax: 160, rangeMin: 10.75, rangeMax: 25.75, inkMin: 2.25, inkMax: 18, move: 0.3,
+                chargeT: 60 / 60, minC: 0.15, dmgMin: 40, dmgMax: 160, rangeMin: 10.75, rangeMax: 25.75, inkMin: 2.25, inkMax: 18, move: 0.25,
                 dmgPart: 80,
                 cp: {"r":[0.906,2.719,3.263],"hr":0.125,"d":[40.0,80.0,160.0],"L":[9.033,24.037,24.037],"ink":[2.25,18.0],"mv":0.02},
                 sub: 'splash', sp: 'vac', spPts: 200, desc: 'チャージ1.0秒・フルチャージ160で一撃。貫通する。射程約5.2本。',
@@ -1157,7 +1157,7 @@
             },
             liter: {
                 name: 'リッター4K', type: 'チャージャー', kind: 'charger', model: 'charger', hv: 0.92, sv: 0.9,
-                chargeT: 92 / 60, minC: 0.15, dmgMin: 40, dmgMax: 180, rangeMin: 10.75, rangeMax: 30.76, inkMin: 2.25, inkMax: 25, move: 0.3,
+                chargeT: 92 / 60, minC: 0.15, dmgMin: 40, dmgMax: 180, rangeMin: 10.75, rangeMax: 30.76, inkMin: 2.25, inkMax: 25, move: 0.1875,
                 dmgPart: 80,
                 cp: {"r":[1.068,3.204,3.845],"hr":0.1125,"d":[40.0,80.0,180.0],"L":[9.045,29.05,29.05],"ink":[2.25,25.0],"mv":0.015},
                 sub: 'trap', sp: 'wave', spPts: 200, desc: 'チャージ1.5秒・フル180。射程約6.2本。重量級で動きがおそい。',
@@ -1292,6 +1292,15 @@
             },
         };
         const WEAPON_IDS = Object.keys(WEAPONS);
+        // 公式の「ブキの重さ」: 軽いブキは走る/泳ぐが速く、重いブキは遅い（Splatoon 3: 走り±8.3%・泳ぎ+5%/-10%）
+        const SPEED_TYPE = {"wakaba":"Fast","bold":"Fast","nzap":"Fast","shooter":"Normal","prime":"Normal","gal52":"Normal","gal96":"Normal","bottle":"Normal","jet":"Normal","nova":"Fast","blaster":"Normal","long":"Normal","crash":"Fast","rapid":"Normal","roller":"Normal","carbon":"Fast","dynamo":"Slow","wide":"Normal","pablo":"Fast","hokusai":"Normal","squiffer":"Normal","charger":"Normal","takeshi":"Fast","liter":"Slow","soy":"Normal","slosher":"Normal","hissen":"Fast","screw":"Normal","over":"Normal","spinner":"Normal","splatling":"Normal","hydra":"Slow","nautilus":"Normal","dualies":"Normal","kelvin":"Normal","tetra":"Normal","brella":"Normal","tristring":"Normal","wiper":"Fast","jim":"Normal"};
+        for (const id of WEAPON_IDS) {
+            const t = SPEED_TYPE[id] || 'Normal';
+            WEAPONS[id].hv = t === 'Fast' ? 1.083 : t === 'Slow' ? 0.917 : 1;
+            WEAPONS[id].sv = t === 'Fast' ? 1.05 : t === 'Slow' ? 0.9 : 1;
+        }
+        // 基準の速さ(単位/秒): 走り 0.12/F=7.2、泳ぎ(自分のインク) 0.192/F=11.52。撃ちながらの速さはブキごとの値(例: 0.072/F)
+        const RUN_SPEED = 7.2, SWIM_SPEED = 11.52;
 
         // ------------------------------------------------------------
         // ステージ定義  boxes: [中心x, 中心z, 幅, 奥行, 上面の高さ, 下面の高さ(省略=0)]
@@ -1736,8 +1745,12 @@
         // 塗りポイント: 新しく塗れた分だけ満額、すでに自分の色なら少しだけ
         function paint(s, u, v, rWorld, team, by) {
             if (by) {
-                const base = Math.PI * rWorld * rWorld * 0.16;
-                const add = pixelTeam(s, u, v) === team ? base * 0.12 : base;
+                // 塗りポイント = 新しく塗れた面積。円の中の5点を調べて、まだ自分の色でない割合をかける（重ね塗りはほぼ0点）
+                const base = Math.PI * rWorld * rWorld * 0.29;
+                const du = 0.55 * rWorld / s.w, dv = 0.55 * rWorld / s.h;
+                let fresh = 0;
+                for (const [a, b] of [[0, 0], [du, 0], [-du, 0], [0, dv], [0, -dv]]) if (pixelTeam(s, clamp(u + a, 0, 1), clamp(v + b, 0, 1)) !== team) fresh++;
+                const add = base * Math.max(0.03, fresh / 5);
                 by.points += add;
                 if (!by.spType) by.gauge += add;
             }
@@ -3001,16 +3014,16 @@
 
                 // 速度
                 const hv = S.hv || 1, sv = S.sv || 1;
-                let spd = 5.4 * hv;
-                if (this.squid) spd = own ? 11 * sv : (enemyInk ? 2.2 : 6.2 * sv);
+                let spd = RUN_SPEED * hv;
+                if (this.squid) spd = own ? SWIM_SPEED * sv : (enemyInk ? 2.2 : 6.2 * sv);
                 else {
                     if (this.rolling) spd = S.rl ? this.rollSpeed() : S.rollSpd;
                     else if (busy) spd = ({ ultra: 3.2, jet: 4.5, multi: 4.0, booyah: 5.0, crab: 3.6, stamp: 6.5, shark: 14, kraken: 8.5, triple: 4.5, zip: 4.5, vac: 3.5 })[this.spType];
-                    else if (inp.fire && S.kind !== 'roller' && S.kind !== 'charger') spd = 5.4 * hv * S.move;
-                    if (S.kind === 'charger' && this.charge > 0) spd = 5.4 * hv * S.move;
-                    if (S.kind === 'stringer' && S.st && this.charge > 0) spd = 5.4 * hv * S.st.mv / 0.08;
-                    if (S.kind === 'splatling' && (this.spraying || this.charge > 0)) spd = 5.4 * hv * S.move;
-                    if (this.windT > 0) spd = S.rl ? S.rl[this.swingKind].mv * 1.125 : spd * 0.4;
+                    else if (inp.fire && S.kind !== 'roller' && S.kind !== 'charger') spd = Math.min(RUN_SPEED * hv, 4.8 * S.move);
+                    if (S.kind === 'charger' && this.charge > 0) spd = lerp(Math.min(RUN_SPEED * hv, 4.8 * S.move * 1.4), 4.8 * S.move, this.charge);
+                    if (S.kind === 'stringer' && S.st && this.charge > 0) spd = S.st.mv * 60;
+                    if (S.kind === 'splatling' && (this.spraying || this.charge > 0)) spd = 4.8 * S.move;
+                    if (this.windT > 0) spd = S.rl ? S.rl[this.swingKind].mv : spd * 0.4;
                     if (enemyInk) spd = Math.min(spd, 2.4);
                 }
                 spd *= this.mistSlow;
@@ -3090,7 +3103,7 @@
                 } else if (this.spType === 'slam' && this.slamT > 3) { this.spType = null; this.invuln = 0.3; }
 
                 // インク補給・HP回復
-                if (this.squid && (own || climbing)) this.ink = Math.min(this.cap, this.ink + (this.energyT > 0 ? 60 : 40) * dt);
+                if (this.squid && (own || climbing)) this.ink = Math.min(this.cap, this.ink + (this.energyT > 0 ? 50 : 100 / 3) * dt);
                 else if (!this.squid && this.t - this.lastFire > 1.0) this.ink = Math.min(this.cap, this.ink + 2.5 * dt);
                 if (this.t - this.lastHurt > 1.5) this.hp = Math.min(100, this.hp + 25 * dt);
 
@@ -3960,7 +3973,7 @@
             // 転がしている速さ（公式: 通常→ダッシュ）
             rollSpeed() {
                 const r = this.spec.rl;
-                return (this.rollTime * 60 >= r.df && r.df > 0 ? r.dsh : r.sp) * 1.125;
+                return (this.rollTime * 60 >= r.df && r.df > 0 ? r.dsh : r.sp);
             }
 
             useRoller(dt, inp, fwd, right) {
@@ -3979,7 +3992,7 @@
                             this.lastFire = this.t;
                             this.rollT -= dt;
                             // 転がすインク消費は、速さに応じて毎秒 最小〜最大
-                            const r = S.rl, sp = this.rollSpeed() / 1.125;
+                            const r = S.rl, sp = this.rollSpeed();
                             const f = r.sr[1] > r.sr[0] ? clamp((sp - r.sr[0]) / (r.sr[1] - r.sr[0]), 0, 1) : 1;
                             this.ink = Math.max(0, this.ink - lerp(r.ic[0], r.ic[1], f) * dt);
                             if (this.rollT <= 0) { this.rollT = 0.05; this.rollPaint(fwd, right); }
@@ -4204,21 +4217,37 @@
                 const a = this.a;
                 a.step(dt, { mx: 0, mz: 0, yaw: a.yaw, jump: false, fire: false, swim: false, aim: V3() });
             }
-            // 攻撃ボタンのパターン（ブキの種類ごと）
+            // 攻撃ボタンのパターン（ブキの種類ごと）。実際のプレイヤーに近い押しかた: タップ系は単発、チャージ系は溜めて離す
             firePattern(dt, kind, engaged, dist, diff) {
                 const a = this.a;
                 const S = a.spec;
-                if (kind === 'roller') {
-                    if (engaged && dist < 5 && diff < 0.3) return (a.t * 4) % 1 < S.holdT * 0.6;
-                    return a.ink > 5;
+                const range = weaponRange(a);
+                if (S.kind === 'roller') {
+                    // フデ・ローラー: 近づいたら振る。それ以外はころがして塗る
+                    if (engaged && dist < range * 0.95 && diff < 0.35) return (a.t % 0.55) < 0.07;
+                    return a.ink > 8;
                 }
-                if (kind === 'charger') {
-                    if (engaged) return diff < 0.25 && dist > 4 && (a.t % 1.6) < 1.15;
-                    return (a.t % 2.4) < 0.4 && a.ink > 25;
+                if (S.kind === 'charger' || S.kind === 'stringer') {
+                    const T = S.chargeT || 1;
+                    if (engaged) return diff < 0.7 && dist > 3 && (a.t % (T + 0.6)) < T + 0.08;
+                    return (a.t % 3) < 0.4 && a.ink > 25;
                 }
-                if (kind === 'splatling') {
+                if (S.kind === 'wiper') {
+                    if (!engaged) return a.ink > 30 && (a.t % 0.7) < 0.06;
+                    if (diff > 0.3) return false;
+                    return dist < 3.2 ? (a.t % (S.chargeT + 0.55)) < S.chargeT + 0.06 : (a.t % 0.32) < 0.06;
+                }
+                if (S.kind === 'splatling') {
                     if (engaged) return diff < 0.25 && (a.t % 4) < 2.9;
                     return (a.t % 6) < 1.2 && a.ink > 40;
+                }
+                if (S.kind === 'blaster' || S.kind === 'slosher') {
+                    if (engaged) return diff < 0.18 && dist < range * 1.05 && (a.t % 0.25) < 0.05;
+                    return a.ink > 30 && (a.t % 0.9) < 0.06;
+                }
+                if (S.kind === 'brella') {
+                    if (engaged) return diff < 0.3 && dist < range && (a.t % 0.6) < 0.06;
+                    return a.ink > 30 && (a.t % 0.9) < 0.06;
                 }
                 if (engaged && diff >= 0.25) return false;
                 this.fireOff -= dt;
@@ -4233,7 +4262,7 @@
                 const S = a.spec;
                 const kind = S.kind === 'roller' ? 'roller' : S.kind === 'charger' ? 'charger' : S.kind === 'splatling' ? 'splatling' : 'auto';
 
-                let enemy = null, best = 18;
+                let enemy = null, best = Math.max(18, weaponRange(a) + 3);
                 for (const e of actors) {
                     if (!e.alive || e.team === a.team || e.sj) continue;
                     if (e.squid && e.groundTeam === e.team) continue;
@@ -4270,7 +4299,8 @@
                     if (this.strafeT <= 0) { this.strafe *= -1; this.strafeT = rand(0.6, 1.4); }
                     const right = a.vectors().right;
                     desired = V3();
-                    const keep = kind === 'roller' ? 3 : kind === 'charger' ? 12 : S.kind === 'blaster' ? 6 : 7;
+                    const rg = weaponRange(a);
+                    const keep = S.kind === 'roller' || S.kind === 'wiper' ? Math.max(2.5, rg * 0.6) : clamp(rg * 0.72, 4, 15);
                     if (dist > keep + 1) desired.add(to.clone().normalize());
                     else if (dist < keep - 2) desired.sub(to.clone().normalize());
                     desired.addScaledVector(right, this.strafe * 0.6);
@@ -4334,9 +4364,11 @@
         }
         addBot(0, 'ミケ');
         addBot(0, 'タマ');
+        addBot(0, 'ココ');
         addBot(1, 'クロ');
         addBot(1, 'トラ');
         addBot(1, 'シロ');
+        addBot(1, 'ブチ');
         for (const [x, z, patrol] of [[-8, -9, false], [8, -12, false], [0, -15, false], [-13, 2, true], [13, 0, true]]) {
             const d = new Actor(1, 'shooter', 'まと');
             d.home = V3(x, 0, z);
@@ -4518,7 +4550,7 @@
                 const list = actors.filter((x) => x.team === t).sort((p, q) => q.points - p.points);
                 html += `<div class="team t${t}"><div class="row head"><span>なまえ</span><span>ブキ</span><span>ぬった面積</span><span>キル/デス</span><span>SP</span></div>`;
                 list.forEach((x, i) => {
-                    html += `<div class="row${x.isPlayer ? ' me' : ''}${i === 0 && t === win ? ' top' : ''}"><span>${x.name}</span><span>${x.spec.name}</span><span>${Math.round(x.points * 10)}p</span><span>${x.kills} / ${x.deaths}</span><span>${x.spUses}</span></div>`;
+                    html += `<div class="row${x.isPlayer ? ' me' : ''}${i === 0 && t === win ? ' top' : ''}"><span>${x.name}</span><span>${x.spec.name}</span><span>${Math.round(x.points * 5)}p</span><span>${x.kills} / ${x.deaths}</span><span>${x.spUses}</span></div>`;
                 });
                 html += '</div>';
             }
