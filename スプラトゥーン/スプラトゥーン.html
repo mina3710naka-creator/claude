@@ -127,6 +127,35 @@
             margin: 6px 0;
         }
 
+        .wscroll {
+            max-height: 38vh;
+            overflow-y: auto;
+            padding-right: 4px;
+        }
+
+        .wchips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            width: min(980px, 96vw);
+            margin: 4px 0 2px;
+        }
+
+        .wchips span {
+            padding: 2px 10px;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.12);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            cursor: pointer;
+            font-size: 0.78rem;
+        }
+
+        .wchips span.sel {
+            background: var(--a);
+            color: #111;
+            font-weight: bold;
+        }
+
         .wgrid.stages {
             grid-template-columns: repeat(4, minmax(0, 1fr));
         }
@@ -770,7 +799,8 @@
         </div>
         <div class="panel" id="panel-w">
             <p class="small">バトル中はブキを変えられません</p>
-            <div class="wgrid" id="menuGrid"></div>
+            <div class="wchips" id="wChips"></div>
+            <div class="wgrid wscroll" id="menuGrid"></div>
             <div class="desc" id="wdesc"></div>
         </div>
         <div class="panel" id="panel-s" style="display:none">
@@ -1275,7 +1305,7 @@
             tristring: {
                 name: 'トライストリンガー', type: 'ストリンガー', kind: 'stringer', model: 'stringer',
                 chargeT: 72 / 60, minC: 0.125, dmg: 35, arrows: 3, spread: 0.13, speed: 46, life: 0.57, ink: 8.5, move: 0.85, r: 1.0,
-                st: {"cf":[9,30,72],"ink":[5.0,6.0,8.5],"v":[126.0,126.0,231.0],"d":[30.0,35.0,35.0],"ang":[8.0,8,0],"mg":0.4,"hr":0.205,"sf":4,"g":540.0,"dk":0.76,"fz":[12,15,15],"ex":[45,2.05,30.0,2.0],"pw":[2.5,2.5,3.0],"mv":0.068},
+                st: {"cf":[9,30,72],"ink":[5.0,6.0,8.5],"v":[126.0,126.0,231.0],"d":[30.0,35.0,35.0],"ang":[8.0,8,0.0],"mg":0.4,"n":3,"hr":0.205,"sf":4,"g":540.0,"dk":0.76,"fz":[12,15,15],"ex":[45,2.05,30.0,2.0],"xm":true,"pw":[2.5,2.5,3.0],"mv":0.068},
                 sub: 'mist', sp: 'wail', spPts: 200, desc: 'ためて撃つと3本の矢が横にひろがって飛ぶ。射程約5.1本。',
             },
             wiper: {
@@ -1291,14 +1321,65 @@
                 sub: 'quick', sp: 'zip', spPts: 200, desc: '横ぶり35、ためたたて斬り140（刃70+波70）。射程約4.5本。',
             },
         };
-        const WEAPON_IDS = Object.keys(WEAPONS);
-        // 公式の「ブキの重さ」: 軽いブキは走る/泳ぐが速く、重いブキは遅い（Splatoon 3: 走り±8.3%・泳ぎ+5%/-10%）
-        const SPEED_TYPE = {"wakaba":"Fast","bold":"Fast","nzap":"Fast","shooter":"Normal","prime":"Normal","gal52":"Normal","gal96":"Normal","bottle":"Normal","jet":"Normal","nova":"Fast","blaster":"Normal","long":"Normal","crash":"Fast","rapid":"Normal","roller":"Normal","carbon":"Fast","dynamo":"Slow","wide":"Normal","pablo":"Fast","hokusai":"Normal","squiffer":"Normal","charger":"Normal","takeshi":"Fast","liter":"Slow","soy":"Normal","slosher":"Normal","hissen":"Fast","screw":"Normal","over":"Normal","spinner":"Normal","splatling":"Normal","hydra":"Slow","nautilus":"Normal","dualies":"Normal","kelvin":"Normal","tetra":"Normal","brella":"Normal","tristring":"Normal","wiper":"Fast","jim":"Normal"};
-        for (const id of WEAPON_IDS) {
-            const t = SPEED_TYPE[id] || 'Normal';
-            WEAPONS[id].hv = t === 'Fast' ? 1.083 : t === 'Slow' ? 0.917 : 1;
-            WEAPONS[id].sv = t === 'Fast' ? 1.05 : t === 'Slow' ? 0.9 : 1;
-        }
+        // ---- 公式パラメータ(v1.13.0)から生成した追加ブキ ----
+        const GEN_WEAPONS = {
+            blaze: { type: "シューター", kind: "auto", model: "shooter", dmg: 24, dmgMin: 12, fallS: 9.89, fallE: 10.27, interval: 4 / 60, ink: 0.5, speed: 136, straight: 3 / 60, v2: 117.1, move: 0.9, sg: TAN(12.63), sa: TAN(15.54), r: 1.4, size: 0.11, shot: {"hr":0.3,"g":"57.6","bm":0.06,"bk":0.03,"bd":0.01,"bx":0.5,"jb":0.4,"pn":2.31,"pf":2.051,"pm":4.2,"d1":1.25,"d2":2.5,"dw":1.52,"dn":1.932,"gap":12.5,"near":1.3,"wr":1.56}, stype: "Fast" },
+            sharp: { type: "シューター", kind: "auto", model: "shooter", dmg: 28, dmgMin: 14, fallS: 9.78, fallE: 10.97, interval: 5 / 60, ink: 0.8, speed: 242.3, straight: 2 / 60, v2: 97.7, move: 0.9, sg: TAN(0), sa: TAN(0), r: 1.4, size: 0.11, shot: {"hr":0.285,"g":"57.6","bm":0.01,"bk":0.01,"bd":0.005,"bx":0.25,"jb":0.4,"pn":2.19,"pf":1.77,"pm":1.1,"d1":1.18,"d2":2.02,"dw":1.428,"dn":2.0608,"gap":9.5,"near":1.15,"wr":1.56}, stype: "Fast" },
+            space: { type: "シューター", kind: "auto", model: "shooter", dmg: 24, dmgMin: 12, fallS: 14.6, fallE: 15.03, interval: 6 / 60, ink: 0.96, speed: 165, straight: 4 / 60, v2: 136.2, move: 0.9875, sg: TAN(4.5), sa: TAN(8), r: 1.4, size: 0.11, shot: {"hr":0.26,"g":"57.6","bm":0.1,"bk":0.03,"bd":0.02,"bx":0.25,"jb":0.4,"pn":2.3,"pf":2.04,"pm":1.1,"d1":1.31,"d2":2.24,"dw":1.334,"dn":1.9743,"gap":11.0,"near":1.0,"wr":1.56}, stype: "Normal" },
+            h3: { type: "シューター", kind: "auto", model: "shooter", dmg: 45, dmgMin: 22.5, fallS: 14.86, fallE: 15.54, interval: 20 / 60, ink: 2.08, speed: 172.5, straight: 4 / 60, v2: 136.2, move: 0.75, sg: TAN(1), sa: TAN(1), r: 1.4, size: 0.11, shot: {"hr":0.235,"g":"57.6","bm":0.01,"bk":0.01,"bd":0.005,"bx":0.25,"jb":0.4,"pn":2.25,"pf":2.25,"pm":1.1,"d1":1.31,"d2":2.24,"dw":1.633,"dn":2.2862,"gap":6.0,"near":1.35,"wr":1.92}, tri: {"n":3,"gap":5,"span":20}, stype: "Normal" },
+            l3: { type: "シューター", kind: "auto", model: "shooter", dmg: 31, dmgMin: 15.5, fallS: 13.79, fallE: 14.16, interval: 8 / 60, ink: 1.1, speed: 214, straight: 3 / 60, v2: 116.8, move: 1, sg: TAN(1), sa: TAN(6), r: 1.4, size: 0.11, shot: {"hr":0.26,"g":"57.6","bm":0.01,"bk":0.01,"bd":0.005,"bx":0.25,"jb":0.4,"pn":1.7765,"pf":1.7765,"pm":1.1,"d1":1.31,"d2":2.24,"dw":1.7825,"dn":2.4955,"gap":12.0,"near":1.0,"wr":1.56}, tri: {"n":3,"gap":4,"span":8}, stype: "Normal" },
+            relite: { type: "ブラスター", kind: "blaster", model: "blaster", interval: 40 / 60, ink: 9.12, speed: 84, fuse: 0.25, size: 0.2, move: 0.625, direct: 85, sf: 11, v2: 80.6, ex: {"R":3.325,"rN":0.99,"dN":35.0,"dF":35.0,"paint":"3.22","pr":3.4}, blt: {"hr":0.225,"g":"57.6","dw":1.32,"dn":1.848,"gap":1.62,"near":0.9,"pre":8,"post":20,"js":8.0,"jb":0.5,"ex":{"t":[[0.99,35.0],[3.325,35.0]],"lin":true}}, stype: "Normal" },
+            sblast: { type: "ブラスター", kind: "blaster", model: "blaster", interval: 55 / 60, ink: 9.5, speed: 102, fuse: 0.1833, size: 0.2, move: 0.5, direct: 125, sf: 7, v2: 99, ex: {"R":2.035,"rN":1.035,"dN":70.0,"dF":50.0,"paint":"2.23","pr":3.4}, blt: {"hr":0.235,"g":"57.6","dw":1.56,"dn":2.184,"gap":1.9,"near":0.9,"pre":10,"post":26,"js":8.0,"jb":0.5,"ex":{"t":[[1.035,70.0],[2.035,50.0]],"lin":true}}, stype: "Normal" },
+            vincent: { type: "フデ", kind: "roller", model: "brush", holdT: 0.12, rl: {"W":1.3,"hw":1.2,"bd":30.0,"sp":10.8,"dsh":10.8,"df":0,"ic":[10.8,10.8],"sr":[10.8,10.8],"v":{"f":23,"mv":1.44,"ink":4.8,"rej":[24,45,0.5],"di":[[5.0,60.0],[13.0,31.0],[13.0,31.0],[13.0,31.0]],"do":[[5.0,60.0],[13.0,31.0],[13.0,31.0],[13.0,31.0]],"ang":[60.0,80.0],"dep":0.5,"u":[{"n":1,"dn":1,"v":63.0,"vr":1.2,"fan":0.0,"pit":0,"dpit":0,"dv":0,"sf":9,"g":144.0,"dk":0.9,"hr":1.32,"dsp":0.5,"pa":[2.23,2.23,10.0,1.4,1.8],"po":false},{"n":2,"dn":2,"v":60.0,"vr":1.2,"fan":6.0,"pit":0,"dpit":0,"dv":0,"sf":9,"g":144.0,"dk":0.9,"hr":1.32,"dsp":0.5,"pa":[2.23,2.23,10.0,1.4,1.8],"po":false},{"n":2,"dn":2,"v":54.0,"vr":1.2,"fan":12.0,"pit":0,"dpit":0,"dv":0,"sf":9,"g":144.0,"dk":0.9,"hr":1.32,"dsp":0.5,"pa":[2.23,2.23,10.0,1.4,1.8],"po":false},{"n":2,"dn":1,"v":54.0,"vr":6.0,"fan":6.0,"pit":0,"dpit":0,"dv":0,"sf":6,"g":144.0,"dk":0.9,"hr":0.92,"dsp":0.5,"pa":[1.7,1.7,5.0,1.0,2.4],"po":false},{"n":1,"dn":1,"v":54.0,"vr":18.0,"fan":3.0,"pit":0,"dpit":0,"dv":0,"sf":2,"g":144.0,"dk":0.9,"hr":0.92,"dsp":0.5,"pa":[1.7,1.7,5.0,1.2,2.4],"po":false}]}}, move: 1, dr: 0.129, dw: 0.286, stype: "Normal" },
+            variable: { type: "ローラー", kind: "roller", model: "roller", holdT: 0.2, rl: {"W":2.6,"hw":1.4,"bd":125.0,"sp":6.48,"dsh":7.92,"df":60,"ic":[1.2,6.0],"sr":[1.2,7.92],"v":{"f":42,"mv":4.8,"ink":12.0,"rej":[40,65,0.5],"di":[[5.2,150.0],[10.2,100.0],[10.2,100.0],[16.2,40.0]],"do":[[5.2,150.0],[10.2,100.0],[10.2,100.0],[16.2,40.0]],"ang":[5.0,20.0],"dep":0.5,"u":[{"n":1,"dn":1,"v":102.2,"vr":0,"fan":0,"pit":7.5,"dpit":0,"dv":0,"sf":9,"g":144.0,"dk":0.9,"hr":1.12,"dsp":0.7,"pa":[3.9,4.1,20.0,1.2,1.6],"po":false},{"n":2,"dn":2,"v":90.2,"vr":0,"fan":0,"pit":5.0,"dpit":-2.5,"dv":-12.0,"sf":9,"g":144.0,"dk":0.9,"hr":1.12,"dsp":0.7,"pa":[2.2,2.65,20.0,1.2,1.6],"po":false},{"n":2,"dn":0,"v":66.2,"vr":0,"fan":0,"pit":0,"dpit":-2.5,"dv":-12.0,"sf":9,"g":144.0,"dk":0.9,"hr":0.97,"dsp":0.7,"pa":[1.8,2.2,20.0,1.2,1.6],"po":false},{"n":6,"dn":6,"v":51.0,"vr":36.0,"fan":4.0,"pit":0,"dpit":0,"dv":0.0,"sf":9,"g":144.0,"dk":0.9,"hr":0.17,"dsp":0.7,"pa":[0.8,1.05,20.0,1.2,1.6],"po":true},{"n":6,"dn":6,"v":51.0,"vr":36.0,"fan":-4.0,"pit":0,"dpit":0,"dv":0,"sf":9,"g":144.0,"dk":0.9,"hr":0.17,"dsp":0.7,"pa":[0.8,1.05,20.0,1.2,1.6],"po":true}]},"w":{"f":19,"mv":4.32,"ink":8.0,"rej":[24,44,0.5],"di":[[4.2,150.0],[7.2,100.0],[7.2,100.0],[10.96923,30.0]],"do":[[2.0,100.0],[6.2,50.0],[6.2,50.0],[8.2,30.0]],"ang":[15.0,25.0],"dep":0.25,"u":[{"n":10,"dn":3,"v":56.4,"vr":14.4,"fan":18.0,"pit":0,"dpit":0,"dv":0,"sf":7,"g":144.0,"dk":0.9,"hr":0.96,"dsp":0.5,"pa":[1.58,1.28,10.0,1.2,2.4],"po":false},{"n":1,"dn":1,"v":25.2,"vr":5.4,"fan":6.0,"pit":0,"dpit":0,"dv":0,"sf":7,"g":144.0,"dk":0.9,"hr":0.96,"dsp":0.5,"pa":[1.58,1.28,10.0,1.2,2.4],"po":false}]}}, move: 1, dr: 0.187, dw: 0.572, stype: "Normal" },
+            splascope: { type: "チャージャー", kind: "charger", model: "charger", chargeT: 60 / 60, minC: 0.1333, dmgMin: 40, dmgPart: 80, dmgMax: 160, rangeMin: 10.75, rangeMax: 27.75, inkMin: 2.25, inkMax: 18, move: 0.25, cp: {"r":[0.906,2.719,3.085],"hr":0.125,"d":[40.0,80.0,160.0],"L":[9.033,24.037,26.037],"ink":[2.25,18.0],"mv":0.02}, scope: true, stype: "Normal" },
+            scope4k: { type: "チャージャー", kind: "charger", model: "charger", chargeT: 92 / 60, minC: 0.087, dmgMin: 40, dmgPart: 80, dmgMax: 180, rangeMin: 10.76, rangeMax: 32.77, inkMin: 2.25, inkMax: 25, move: 0.1875, cp: {"r":[1.068,3.204,3.69],"hr":0.1125,"d":[40.0,80.0,180.0],"L":[9.045,29.05,31.05],"ink":[2.25,25.0],"mv":0.015}, scope: true, stype: "Slow" },
+            rpen: { type: "チャージャー", kind: "charger", model: "charger", chargeT: 72 / 60, minC: 0.1111, dmgMin: 40, dmgPart: 68, dmgMax: 68, rangeMin: 10.75, rangeMax: 27.75, inkMin: 2.11, inkMax: 37.5, move: 0.85, cp: {"r":[0.78,2.34,2.808],"hr":0.225,"d":[40.0,68.0,68.0],"L":[9.033,24.037,26.037],"ink":[2.11,37.5],"mv":0.068}, divide: 5, nopierce: true, stype: "Normal" },
+            mopplin: { type: "スロッシャー", kind: "slosher", model: "slosher", sl: {"f":16,"units":[{"n":8,"v":111.0,"va":107.4,"dv":-13.5,"dd":1,"d0":0,"base":0.0,"rnd":4.5,"rb":0.65,"dmg":[48.0,35.0],"fall":[1.5,7.625],"hr":[0.112,1.12,5],"g":180.0,"sf":2,"dk":0.88,"pa":[4.4,3.8,5.0,15.0,1.0],"yr":0.1},{"n":8,"v":111.0,"va":107.4,"dv":-13.5,"dd":1,"d0":8,"base":0.0,"rnd":4.5,"rb":0.65,"dmg":[42.0,35.0],"fall":[1.5,7.625],"hr":[0.092,0.92,5],"g":180.0,"sf":2,"dk":0.88,"pa":[3.8,3.2,5.0,15.0,1.0],"yr":0.1}]}, ink: 9, interval: 45 / 60, move: 0.5, dmg: 48, dmgMin: 35, range: 14, r: 1.5, size: 0.2, speed: 20, grav: 24, blobs: 1, stype: "Normal" },
+            explosher: { type: "スロッシャー", kind: "slosher", model: "slosher", sl: {"f":16,"units":[{"n":1,"v":84.6,"va":83.4,"dv":0.0,"dd":1,"d0":0,"base":0.0,"rnd":0.0,"rb":0.0,"dmg":[55.0,55.0],"fall":[1.5,9.0],"hr":[0.0435,0.435,5],"g":180.0,"sf":8,"dk":0.88,"pa":[2.28,2.28,5.0,15.0,1.0],"yr":0.1}],"blast":[2.87,35.0]}, ink: 11.7, interval: 55 / 60, move: 0.5625, dmg: 55, dmgMin: 55, range: 14, r: 1.5, size: 0.2, speed: 20, grav: 24, blobs: 1, stype: "Slow" },
+            kugel: { type: "スピナー", kind: "splatling", model: "splatling", chargeT: 100 / 60, sprayT: 200 / 60, interval: 3 / 60, dmg: 28, dmgMin: 14, ink: 0.375, speed: 66, straight: 8 / 60, v2: 61.6, move: 1.075, sg: TAN(6), sa: TAN(12), fallS: 10.15, fallE: 10.61, r: 1.3, size: 0.1, shot: {"hr":0.225,"g":"57.6","bm":0.1,"bk":0.0,"bd":0.01,"bx":0.4,"jb":0.4,"pn":2.28,"pf":2.16,"pm":1.1,"d1":1.17,"d2":1.83,"dw":1.472,"dn":1.7664,"gap":11.0,"near":0.0,"wr":1.3}, stype: "Normal" },
+            examiner: { type: "スピナー", kind: "splatling", model: "splatling", chargeT: 120 / 60, sprayT: 180 / 60, interval: 3 / 60, dmg: 26, dmgMin: 13, ink: 0.3333, speed: 108, straight: 8 / 60, v2: 66.3, move: 1.075, sg: TAN(3), sa: TAN(6), fallS: 15.85, fallE: 16.35, r: 1.3, size: 0.1, shot: {"hr":0.235,"g":"57.6","bm":0.1,"bk":0.0,"bd":0.01,"bx":0.3,"jb":0.3,"pn":1.85,"pf":1.75,"pm":1.0,"d1":1.4,"d2":2.2,"dw":1.594,"dn":1.913,"gap":24.0,"near":0.0,"wr":1.3}, stype: "Normal" },
+            dualsweeper: { type: "マニューバー", kind: "dualies", model: "dualies", dmg: 28, dmgMin: 14, fallS: 14.86, fallE: 15.53, interval: 6 / 60, ink: 1.2, speed: 138, straight: 5 / 60, v2: 136.2, move: 0.9, sg: TAN(4), sa: TAN(8), r: 1.4, size: 0.11, shot: {"hr":0.235,"g":"57.6","bm":0.04,"bk":0.02,"bd":0.01,"bx":0.3,"jb":0.4,"pn":2.11,"pf":1.77,"pm":1.1,"d1":1.31,"d2":2.24,"dw":1.38,"dn":1.932,"gap":9.0,"near":1.1,"wr":1.3}, rollCost: 8, rollT: 0.2, rollSpd: 26, recT: 0.1333, slide: false, stype: "Normal" },
+            gaen: { type: "マニューバー", kind: "dualies", model: "dualies", dmg: 25.5, dmgMin: 12.8, fallS: 18.57, fallE: 19, interval: 8 / 60, ink: 1.2, speed: 223.2, straight: 4 / 60, v2: 139.5, move: 0.875, sg: TAN(2.5), sa: TAN(8), r: 1.4, size: 0.11, shot: {"hr":0.275,"g":"57.6","bm":0.1,"bk":0.04,"bd":0.005,"bx":0.3,"jb":0.4,"pn":1.93,"pf":1.77,"pm":1.1,"d1":1.31,"d2":2.24,"dw":1.38,"dn":1.932,"gap":10.0,"near":1.3,"wr":1.3}, rollCost: 10, rollT: 0.2667, rollSpd: 19.5, recT: 0.6667, slide: false, stype: "Normal" },
+            sputtery: { type: "マニューバー", kind: "dualies", model: "dualies", dmg: 36, dmgMin: 18, fallS: 8.19, fallE: 8.71, interval: 5 / 60, ink: 0.663, speed: 110, straight: 3 / 60, v2: 109, move: 1.05, sg: TAN(6.8), sa: TAN(11.66), r: 1.4, size: 0.11, shot: {"hr":0.335,"g":"57.6","bm":0.05,"bk":0.03,"bd":0.005,"bx":0.4,"jb":0.4,"pn":1.93,"pf":1.77,"pm":1.1,"d1":1.31,"d2":2.24,"dw":1.5525,"dn":2.1735,"gap":11.0,"near":1.0,"wr":1.3}, rollCost: 5, rollT: 0.1333, rollSpd: 39, recT: 0.4667, slide: false, stype: "Fast" },
+            spygadget: { type: "シェルター", kind: "brella", model: "brella", she: {"g":[{"n":1,"hd":0.0,"vd":0.0,"ho":0.0,"vo":0.0,"v":120.0,"sf":4,"v2":114.5,"hr":0.335,"dmg":[12.0,9.0],"pw":[1.9,1.62]},{"n":2,"hd":4.0,"vd":2.7,"ho":0.12,"vo":0.1,"v":120.0,"sf":4,"v2":114.5,"hr":0.245,"dmg":[12.0,9.0],"pw":[1.62,1.62]},{"n":4,"hd":2.0,"vd":2.6,"ho":0.05,"vo":0.05,"v":120.0,"sf":4,"v2":114.5,"hr":0.245,"dmg":[12.0,9.0],"pw":[1.62,1.62]}],"cap":60.0,"mv":0.072,"mvc":0.072,"ink":3.6999999999999997,"hr":0.0}, ink: 3.7, interval: 26 / 60, move: 0.9, canopyHp: 200, canopyDelay: 0.1667, canopy: {"t":1.6666666666666667,"spd":7.92,"dmg":15.0,"naked":3.7,"shot":false}, pellets: 1, dmg: 12, speed: 156, straight: 0.05, life: 0.5, spread: 0.1, r: 1.2, size: 0.1, stype: "Fast" },
+            camping: { type: "シェルター", kind: "brella", model: "brella", she: {"g":[{"n":1,"hd":0.0,"vd":0.0,"ho":0.0,"vo":0.0,"v":144.0,"sf":4,"v2":138.8,"hr":0.235,"dmg":[17.0,17.0],"pw":[2.2,1.5]},{"n":6,"hd":7.0,"vd":4.5,"ho":0.12,"vo":0.1,"v":144.0,"sf":4,"v2":138.8,"hr":0.135,"dmg":[17.0,17.0],"pw":[1.5,1.5]},{"n":6,"hd":2.5,"vd":3.0,"ho":0.05,"vo":0.05,"v":144.0,"sf":4,"v2":138.8,"hr":0.135,"dmg":[17.0,17.0],"pw":[1.5,1.5]}],"cap":85.0,"mv":0.05,"mvc":0.04,"ink":11.0,"hr":0.0}, ink: 11, interval: 35 / 60, move: 0.625, canopyHp: 700, canopyDelay: 0.75, canopy: {"t":6.0,"spd":4.6,"dmg":15.0,"naked":5.666666666666667,"shot":false}, pellets: 1, dmg: 17, speed: 156, straight: 0.05, life: 0.5, spread: 0.1, r: 1.2, size: 0.1, stype: "Slow" },
+            focus24: { type: "シェルター", kind: "brella", model: "brella", she: {"g":[{"n":1,"hd":0.0,"vd":0.0,"ho":0.0,"vo":0.0,"v":180.0,"sf":3,"v2":120.0,"hr":0.26,"dmg":[15.0,10.0],"pw":[1.6,1.3]},{"n":6,"hd":3.0,"vd":1.5,"ho":0.1,"vo":0.1,"v":180.0,"sf":3,"v2":120.0,"hr":0.16,"dmg":[15.0,10.0],"pw":[1.3,1.3]},{"n":4,"hd":2.0,"vd":1.5,"ho":0.05,"vo":0.05,"v":180.0,"sf":3,"v2":120.0,"hr":0.16,"dmg":[15.0,10.0],"pw":[1.3,1.3]}],"cap":75.0,"mv":0.058,"mvc":0.05,"ink":6.0,"hr":0.0}, ink: 6, interval: 20 / 60, move: 0.725, canopyHp: 150, canopyDelay: 0.1667, canopy: {"t":2.8333333333333335,"spd":9.0,"dmg":20.0,"naked":2.1666666666666665,"shot":true}, pellets: 1, dmg: 15, speed: 156, straight: 0.05, life: 0.5, spread: 0.1, r: 1.2, size: 0.1, stype: "Normal" },
+            lact: { type: "ストリンガー", kind: "stringer", model: "stringer", st: {"cf":[6,12,34],"ink":[3.5,4.68,6.5],"v":[87.0,87.0,153.0],"d":[30.0,45.0,45.0],"ang":[10.5,5,0.5],"mg":0.2,"n":3,"hr":0.215,"sf":4,"g":540.0,"dk":0.76,"fz":[8,15,15],"ex":[45,2.0,28.0,2.0],"xm":false,"pw":[2.8,2.8,2.8],"mv":0.084}, chargeT: 34 / 60, minC: 0.1765, dmg: 45, arrows: 3, spread: 0.13, speed: 46, life: 0.57, ink: 6.5, move: 1.05, r: 1, stype: "Fast" },
+            fluid: { type: "ストリンガー", kind: "stringer", model: "stringer", st: {"cf":[12,40,80],"ink":[7.0,8.0,9.0],"v":[87.0,137.6,210.0],"d":[24.0,24.0,35.0],"ang":[12.0,-4,-12.0],"mg":0.2,"n":5,"hr":0.205,"sf":4,"g":540.0,"dk":0.76,"fz":[12,15,15],"ex":[45,2.05,30.0,2.0],"xm":true,"pw":[2.3,2.3,2.76],"mv":0.04}, chargeT: 80 / 60, minC: 0.15, dmg: 24, arrows: 5, spread: 0.13, speed: 46, life: 0.57, ink: 9, move: 0.5, r: 1, stype: "Slow" },
+            dental: { type: "ワイパー", kind: "wiper", model: "wiper", sb: {"h":{"v":138.0,"sf":6,"g":0.0,"burst":6,"dmg":40.0,"off":[[-1.2,0.0,-0.2],[-0.8,0.0,-0.125],[-0.4,0.0,-0.075],[0.0,0.0,0.0],[0.4,0.0,-0.075],[0.8,0.0,-0.125],[1.2,0.0,-0.2]],"hr":[0.37,0.37,0.395,0.42,0.395,0.37,0.37],"pw":2.6,"pr":2.2,"di":2.0},"v":{"v":42.0,"sf":21,"g":360.0,"burst":21,"dmg":80.0,"off":[[2.4,0.0,-0.2],[1.6,0.0,-0.125],[0.8,0.0,-0.075],[0.0,0.0,0.0],[-0.8,0.0,-0.075],[-1.6,0.0,-0.125],[-2.4,0.0,-0.2]],"hr":[0.32,0.32,0.345,0.37,0.345,0.32,0.32],"pw":2.6,"pr":3.0,"di":2.5},"sh":{"dmg":30.0,"c":[0.0,0.0,0.4],"h":[1.8,0.25,1.6]},"sv":{"dmg":160.0,"c":[0.0,0.0,0.0],"h":[1.8,0.3,1.7]},"cf":[5,20],"ink":[6.5,13.0],"wf":30,"wpost":27,"cfs":32,"cpost":30,"wb":[9,12],"cb":[20,23],"mv":0.055,"cmv":0.35,"vo":[1.0,1.4],"ho":[1.0,1.4]}, interval: 30 / 60, chargeT: 20 / 60, tapInk: 6.5, chargeInk: 13, tapDmg: 70, chargeDmg: 240, speed: 20, r: 1.2, move: 1, stype: "Normal" },
+        };
+        Object.assign(WEAPONS, GEN_WEAPONS);
+        const FAM_BASE = {"WeaponShooterFirst":"wakaba","WeaponShooterShort":"bold","WeaponShooterQuickMiddle":"nzap","WeaponShooterNormal":"shooter","WeaponShooterExpert":"prime","WeaponShooterGravity":"gal52","WeaponShooterHeavy":"gal96","WeaponShooterFlash":"bottle","WeaponShooterLong":"jet","WeaponBlasterShort":"nova","WeaponBlasterMiddle":"blaster","WeaponBlasterLong":"long","WeaponBlasterLightShort":"crash","WeaponBlasterLight":"rapid","WeaponRollerNormal":"roller","WeaponRollerCompact":"carbon","WeaponRollerHeavy":"dynamo","WeaponRollerWide":"wide","WeaponBrushMini":"pablo","WeaponBrushNormal":"hokusai","WeaponChargerQuick":"squiffer","WeaponChargerNormal":"charger","WeaponChargerLight":"takeshi","WeaponChargerLong":"liter","WeaponChargerKeeper":"soy","WeaponSlosherStrong":"slosher","WeaponSlosherDiffusion":"hissen","WeaponSlosherLauncher":"screw","WeaponSlosherBathtub":"over","WeaponSpinnerQuick":"spinner","WeaponSpinnerStandard":"splatling","WeaponSpinnerHyper":"hydra","WeaponSpinnerSerein":"nautilus","WeaponManeuverNormal":"dualies","WeaponManeuverGallon":"kelvin","WeaponManeuverStepper":"tetra","WeaponShelterNormal":"brella","WeaponStringerNormal":"tristring","WeaponSaberLite":"wiper","WeaponSaberNormal":"jim","WeaponShooterBlaze":"blaze","WeaponShooterPrecision":"sharp","WeaponShooterQuickLong":"space","WeaponShooterTripleMiddle":"h3","WeaponShooterTripleQuick":"l3","WeaponBlasterLightLong":"relite","WeaponBlasterPrecision":"sblast","WeaponBrushHeavy":"vincent","WeaponRollerHunter":"variable","WeaponChargerNormalScope":"splascope","WeaponChargerLongScope":"scope4k","WeaponChargerPencil":"rpen","WeaponSlosherDouble":"mopplin","WeaponSlosherWashtub":"explosher","WeaponSpinnerDownpour":"kugel","WeaponSpinnerHyperShort":"examiner","WeaponManeuverDual":"dualsweeper","WeaponManeuverLong":"gaen","WeaponManeuverShort":"sputtery","WeaponShelterCompact":"spygadget","WeaponShelterWide":"camping","WeaponShelterFocus":"focus24","WeaponStringerShort":"lact","WeaponStringerExplosion":"fluid","WeaponSaberHeavy":"dental"};
+        const WEAPON_ROWS = [["Blaster_LightLong_00","Rブラスターエリート","WeaponBlasterLightLong","mist","vac",180],["Blaster_LightLong_01","Rブラスターエリートデコ","WeaponBlasterLightLong","angle","wail",200],["Blaster_LightLong_02","RブラスターエリートWNTR","WeaponBlasterLightLong","suction","cooler",200],["Blaster_LightShort_00","クラッシュブラスター","WeaponBlasterLightShort","splash","ultra",180],["Blaster_LightShort_01","クラッシュブラスターネオ","WeaponBlasterLightShort","curling","chump",170],["Blaster_Light_00","ラピッドブラスター","WeaponBlasterLight","trap","triple",190],["Blaster_Light_01","ラピッドブラスターデコ","WeaponBlasterLight","torpedo","jet",210],["Blaster_Long_00","ロングブラスター","WeaponBlasterLong","suction","wave",210],["Blaster_Long_01","ロングブラスターカスタム","WeaponBlasterLong","splash","kraken",210],["Blaster_Middle_00","ホットブラスター","WeaponBlasterMiddle","robot","barrier",190],["Blaster_Middle_01","ホットブラスターカスタム","WeaponBlasterMiddle","sensor","slam",190],["Blaster_Middle_02","ホットブラスター艶","WeaponBlasterMiddle","beakon","crab",180],["Blaster_Precision_00","S-BLAST92","WeaponBlasterPrecision","sprinkler","shark",180],["Blaster_Precision_01","S-BLAST91","WeaponBlasterPrecision","quick","booyah",210],["Blaster_Short_00","ノヴァブラスター","WeaponBlasterShort","splash","zip",170],["Blaster_Short_01","ノヴァブラスターネオ","WeaponBlasterShort","fizzy","stamp",200],["Brush_Heavy_00","フィンセント","WeaponBrushHeavy","curling","wave",190],["Brush_Heavy_01","フィンセント・ヒュー","WeaponBrushHeavy","sensor","multi",190],["Brush_Heavy_02","フィンセントBRNZ","WeaponBrushHeavy","shield","ultra",190],["Brush_Mini_00","パブロ","WeaponBrushMini","splash","wail",180],["Brush_Mini_01","パブロ・ヒュー","WeaponBrushMini","trap","stamp",190],["Brush_Normal_00","ホクサイ","WeaponBrushNormal","suction","zip",190],["Brush_Normal_01","ホクサイ・ヒュー","WeaponBrushNormal","beakon","rain",180],["Brush_Normal_02","ホクサイ彗","WeaponBrushNormal","robot","kraken",190],["Charger_Keeper_00","ソイチューバー","WeaponChargerKeeper","torpedo","multi",200],["Charger_Keeper_01","ソイチューバーカスタム","WeaponChargerKeeper","fizzy","stamp",200],["Charger_Light_00","14式竹筒銃・甲","WeaponChargerLight","robot","wail",190],["Charger_Light_01","14式竹筒銃・乙","WeaponChargerLight","fizzy","chump",190],["Charger_LongScope_00","4Kスコープ","WeaponChargerLongScope","trap","wave",210],["Charger_LongScope_01","4Kスコープカスタム","WeaponChargerLongScope","beakon","kraken",210],["Charger_Long_00","リッター4K","WeaponChargerLong","trap","wave",210],["Charger_Long_01","リッター4Kカスタム","WeaponChargerLong","beakon","kraken",210],["Charger_NormalScope_00","スプラスコープ","WeaponChargerNormalScope","splash","vac",190],["Charger_NormalScope_01","スプラスコープコラボ","WeaponChargerNormalScope","shield","triple",200],["Charger_NormalScope_02","スプラスコープFRST","WeaponChargerNormalScope","sprinkler","crab",200],["Charger_Normal_00","スプラチャージャー","WeaponChargerNormal","splash","vac",190],["Charger_Normal_01","スプラチャージャーコラボ","WeaponChargerNormal","shield","triple",200],["Charger_Normal_02","スプラチャージャーFRST","WeaponChargerNormal","sprinkler","crab",200],["Charger_Pencil_00","R-PEN/5H","WeaponChargerPencil","sprinkler","cooler",220],["Charger_Pencil_01","R-PEN/5B","WeaponChargerPencil","shield","rain",200],["Charger_Quick_00","スクイックリンα","WeaponChargerQuick","sensor","barrier",190],["Charger_Quick_01","スクイックリンβ","WeaponChargerQuick","robot","zip",180],["Maneuver_Dual_00","デュアルスイーパー","WeaponManeuverDual","splash","wave",200],["Maneuver_Dual_01","デュアルスイーパーカスタム","WeaponManeuverDual","beakon","chump",200],["Maneuver_Dual_02","デュアルスイーパー蹄","WeaponManeuverDual","sensor","screen",190],["Maneuver_Gallon_00","ケルビン525","WeaponManeuverGallon","shield","booyah",180],["Maneuver_Gallon_01","ケルビン525デコ","WeaponManeuverGallon","sensor","ultra",190],["Maneuver_Long_00","ガエンFF","WeaponManeuverLong","trap","wail",190],["Maneuver_Long_01","ガエンFFカスタム","WeaponManeuverLong","quick","triple",200],["Maneuver_Normal_00","スプラマニューバー","WeaponManeuverNormal","suction","crab",200],["Maneuver_Normal_01","スプラマニューバーコラボ","WeaponManeuverNormal","curling","slam",190],["Maneuver_Normal_02","スプラマニューバー耀","WeaponManeuverNormal","fizzy","barrier",190],["Maneuver_Short_00","スパッタリー","WeaponManeuverShort","beakon","cooler",180],["Maneuver_Short_01","スパッタリー・ヒュー","WeaponManeuverShort","torpedo","shark",190],["Maneuver_Short_02","スパッタリーOWL","WeaponManeuverShort","splash","wail",190],["Maneuver_Stepper_00","クアッドホッパーブラック","WeaponManeuverStepper","robot","shark",200],["Maneuver_Stepper_01","クアッドホッパーホワイト","WeaponManeuverStepper","sprinkler","zip",190],["Roller_Compact_00","カーボンローラー","WeaponRollerCompact","robot","zip",160],["Roller_Compact_01","カーボンローラーデコ","WeaponRollerCompact","quick","ultra",190],["Roller_Compact_02","カーボンローラーANGL","WeaponRollerCompact","fizzy","chump",170],["Roller_Heavy_00","ダイナモローラー","WeaponRollerHeavy","sprinkler","cooler",210],["Roller_Heavy_01","ダイナモローラーテスラ","WeaponRollerHeavy","splash","chump",190],["Roller_Heavy_02","ダイナモローラー冥","WeaponRollerHeavy","sensor","wail",180],["Roller_Hunter_00","ヴァリアブルローラー","WeaponRollerHunter","trap","multi",210],["Roller_Hunter_01","ヴァリアブルローラーフォイル","WeaponRollerHunter","suction","screen",200],["Roller_Normal_00","スプラローラー","WeaponRollerNormal","curling","barrier",180],["Roller_Normal_01","スプラローラーコラボ","WeaponRollerNormal","beakon","kraken",170],["Roller_Wide_00","ワイドローラー","WeaponRollerWide","shield","vac",180],["Roller_Wide_01","ワイドローラーコラボ","WeaponRollerWide","angle","rain",180],["Roller_Wide_02","ワイドローラー惑","WeaponRollerWide","torpedo","slam",180],["Saber_Heavy_00","デンタルワイパーミント","WeaponSaberHeavy","suction","barrier",210],["Saber_Heavy_01","デンタルワイパースミ","WeaponSaberHeavy","shield","jet",200],["Saber_Lite_00","ドライブワイパー","WeaponSaberLite","torpedo","stamp",190],["Saber_Lite_01","ドライブワイパーデコ","WeaponSaberLite","beakon","multi",190],["Saber_Lite_02","ドライブワイパーRUST","WeaponSaberLite","curling","ultra",190],["Saber_Normal_00","ジムワイパー","WeaponSaberNormal","quick","zip",210],["Saber_Normal_01","ジムワイパー・ヒュー","WeaponSaberNormal","mist","crab",210],["Saber_Normal_02","ジムワイパー封","WeaponSaberNormal","robot","booyah",190],["Shelter_Compact_00","スパイガジェット","WeaponShelterCompact","trap","shark",180],["Shelter_Compact_01","スパイガジェットソレーラ","WeaponShelterCompact","torpedo","screen",180],["Shelter_Compact_02","スパイガジェット繚","WeaponShelterCompact","curling","wail",180],["Shelter_Focus_00","24式張替傘・甲","WeaponShelterFocus","angle","barrier",190],["Shelter_Focus_01","24式張替傘・乙","WeaponShelterFocus","mist","slam",190],["Shelter_Normal_00","パラシェルター","WeaponShelterNormal","sprinkler","triple",210],["Shelter_Normal_01","パラシェルターソレーラ","WeaponShelterNormal","robot","jet",210],["Shelter_Wide_00","キャンピングシェルター","WeaponShelterWide","beakon","vac",190],["Shelter_Wide_01","キャンピングシェルターソレーラ","WeaponShelterWide","trap","ultra",200],["Shelter_Wide_02","キャンピングシェルターCREM","WeaponShelterWide","mist","chump",180],["Shooter_Blaze_00","プロモデラーMG","WeaponShooterBlaze","fizzy","shark",180],["Shooter_Blaze_01","プロモデラーRG","WeaponShooterBlaze","sprinkler","booyah",190],["Shooter_Blaze_02","プロモデラー彩","WeaponShooterBlaze","quick","screen",180],["Shooter_Expert_00","プライムシューター","WeaponShooterExpert","angle","crab",190],["Shooter_Expert_01","プライムシューターコラボ","WeaponShooterExpert","suction","booyah",200],["Shooter_Expert_02","プライムシューターFRZN","WeaponShooterExpert","splash","multi",180],["Shooter_First_00","わかばシューター","WeaponShooterFirst","splash","barrier",180],["Shooter_First_01","もみじシューター","WeaponShooterFirst","torpedo","wave",190],["Shooter_Flash_00","ボトルガイザー","WeaponShooterFlash","shield","ultra",220],["Shooter_Flash_01","ボトルガイザーフォイル","WeaponShooterFlash","robot","screen",190],["Shooter_Gravity_00",".52ガロン","WeaponShooterGravity","shield","wail",210],["Shooter_Gravity_01",".52ガロンデコ","WeaponShooterGravity","curling","screen",190],["Shooter_Heavy_00",".96ガロン","WeaponShooterHeavy","sprinkler","vac",190],["Shooter_Heavy_01",".96ガロンデコ","WeaponShooterHeavy","shield","kraken",210],["Shooter_Heavy_02",".96ガロン爪","WeaponShooterHeavy","angle","cooler",190],["Shooter_Long_00","ジェットスイーパー","WeaponShooterLong","angle","vac",180],["Shooter_Long_01","ジェットスイーパーカスタム","WeaponShooterLong","mist","rain",180],["Shooter_Long_02","ジェットスイーパーCOBR","WeaponShooterLong","quick","slam",190],["Shooter_Normal_00","スプラシューター","WeaponShooterNormal","suction","ultra",200],["Shooter_Normal_01","スプラシューターコラボ","WeaponShooterNormal","splash","triple",190],["Shooter_Normal_02","スプラシューター煌","WeaponShooterNormal","quick","kraken",190],["Shooter_Precision_00","シャープマーカー","WeaponShooterPrecision","quick","crab",210],["Shooter_Precision_01","シャープマーカーネオ","WeaponShooterPrecision","suction","triple",200],["Shooter_Precision_02","シャープマーカーGECK","WeaponShooterPrecision","mist","rain",180],["Shooter_QuickLong_00","スペースシューター","WeaponShooterQuickLong","sensor","wail",190],["Shooter_QuickLong_01","スペースシューターコラボ","WeaponShooterQuickLong","trap","jet",210],["Shooter_QuickMiddle_00","N-ZAP85","WeaponShooterQuickMiddle","suction","cooler",200],["Shooter_QuickMiddle_01","N-ZAP89","WeaponShooterQuickMiddle","robot","chump",170],["Shooter_Short_00","ボールドマーカー","WeaponShooterShort","curling","stamp",190],["Shooter_Short_01","ボールドマーカーネオ","WeaponShooterShort","beakon","wail",170],["Shooter_TripleMiddle_00","H3リールガン","WeaponShooterTripleMiddle","sensor","cooler",190],["Shooter_TripleMiddle_01","H3リールガンD","WeaponShooterTripleMiddle","shield","barrier",200],["Shooter_TripleMiddle_02","H3リールガンSNAK","WeaponShooterTripleMiddle","suction","triple",200],["Shooter_TripleQuick_00","L3リールガン","WeaponShooterTripleQuick","curling","crab",190],["Shooter_TripleQuick_01","L3リールガンD","WeaponShooterTripleQuick","quick","stamp",200],["Shooter_TripleQuick_02","L3リールガン箔","WeaponShooterTripleQuick","splash","jet",200],["Slosher_Bathtub_00","オーバーフロッシャー","WeaponSlosherBathtub","sprinkler","rain",190],["Slosher_Bathtub_01","オーバーフロッシャーデコ","WeaponSlosherBathtub","angle","kraken",190],["Slosher_Diffusion_00","ヒッセン","WeaponSlosherDiffusion","mist","jet",180],["Slosher_Diffusion_01","ヒッセン・ヒュー","WeaponSlosherDiffusion","fizzy","cooler",200],["Slosher_Diffusion_02","ヒッセンASH","WeaponSlosherDiffusion","splash","screen",180],["Slosher_Double_00","モップリン","WeaponSlosherDouble","suction","shark",200],["Slosher_Double_01","モップリンD","WeaponSlosherDouble","beakon","wave",190],["Slosher_Double_02","モップリン角","WeaponSlosherDouble","curling","crab",200],["Slosher_Launcher_00","スクリュースロッシャー","WeaponSlosherLauncher","fizzy","booyah",210],["Slosher_Launcher_01","スクリュースロッシャーネオ","WeaponSlosherLauncher","sensor","ultra",190],["Slosher_Strong_00","バケットスロッシャー","WeaponSlosherStrong","splash","triple",220],["Slosher_Strong_01","バケットスロッシャーデコ","WeaponSlosherStrong","angle","zip",170],["Slosher_Washtub_00","エクスプロッシャー","WeaponSlosherWashtub","sensor","rain",200],["Slosher_Washtub_01","エクスプロッシャーカスタム","WeaponSlosherWashtub","shield","slam",190],["Spinner_Downpour_00","クーゲルシュライバー","WeaponSpinnerDownpour","fizzy","jet",210],["Spinner_Downpour_01","クーゲルシュライバー・ヒュー","WeaponSpinnerDownpour","trap","vac",200],["Spinner_HyperShort_00","イグザミナー","WeaponSpinnerHyperShort","curling","cooler",200],["Spinner_HyperShort_01","イグザミナー・ヒュー","WeaponSpinnerHyperShort","splash","crab",200],["Spinner_Hyper_00","ハイドラント","WeaponSpinnerHyper","robot","booyah",190],["Spinner_Hyper_01","ハイドラントカスタム","WeaponSpinnerHyper","trap","screen",190],["Spinner_Hyper_02","ハイドラント圧","WeaponSpinnerHyper","sprinkler","barrier",200],["Spinner_Quick_00","スプラスピナー","WeaponSpinnerQuick","quick","stamp",200],["Spinner_Quick_01","スプラスピナーコラボ","WeaponSpinnerQuick","mist","barrier",200],["Spinner_Quick_02","スプラスピナーPYTN","WeaponSpinnerQuick","beakon","ultra",200],["Spinner_Serein_00","ノーチラス47","WeaponSpinnerSerein","sensor","rain",190],["Spinner_Serein_01","ノーチラス79","WeaponSpinnerSerein","suction","slam",200],["Spinner_Standard_00","バレルスピナー","WeaponSpinnerStandard","sprinkler","wave",210],["Spinner_Standard_01","バレルスピナーデコ","WeaponSpinnerStandard","sensor","kraken",200],["Stringer_Explosion_00","フルイドV","WeaponStringerExplosion","robot","stamp",200],["Stringer_Explosion_01","フルイドVカスタム","WeaponStringerExplosion","sensor","wave",190],["Stringer_Normal_00","トライストリンガー","WeaponStringerNormal","mist","wail",190],["Stringer_Normal_01","トライストリンガーコラボ","WeaponStringerNormal","sprinkler","chump",200],["Stringer_Normal_02","トライストリンガー燈","WeaponStringerNormal","angle","jet",200],["Stringer_Short_00","LACT-450","WeaponStringerShort","curling","multi",210],["Stringer_Short_01","LACT-450デコ","WeaponStringerShort","shield","shark",200],["Stringer_Short_02","LACT-450MILK","WeaponStringerShort","torpedo","booyah",210]];
+        const TYPE_ORDER = ['シューター', 'ブラスター', 'ローラー', 'フデ', 'チャージャー', 'スロッシャー', 'スピナー', 'マニューバー', 'シェルター', 'ストリンガー', 'ワイパー'];
+        (function buildAllWeapons() {
+            const SPEED_OLD = {"wakaba":"Fast","bold":"Fast","nzap":"Fast","shooter":"Normal","prime":"Normal","gal52":"Normal","gal96":"Normal","bottle":"Normal","jet":"Normal","nova":"Fast","blaster":"Normal","long":"Normal","crash":"Fast","rapid":"Normal","roller":"Normal","carbon":"Fast","dynamo":"Slow","wide":"Normal","pablo":"Fast","hokusai":"Normal","squiffer":"Normal","charger":"Normal","takeshi":"Fast","liter":"Slow","soy":"Normal","slosher":"Normal","hissen":"Fast","screw":"Normal","over":"Normal","spinner":"Normal","splatling":"Normal","hydra":"Slow","nautilus":"Normal","dualies":"Normal","kelvin":"Normal","tetra":"Normal","brella":"Normal","tristring":"Normal","wiper":"Fast","jim":"Normal"};
+            for (const [rid, jp, fam, sub, sp, pts] of WEAPON_ROWS) {
+                const bid = FAM_BASE[fam];
+                const base = WEAPONS[bid];
+                if (!base) continue;
+                if (base.stype === undefined) base.stype = SPEED_OLD[bid] || 'Normal';
+                const isBase = /_00$/.test(rid);
+                const id = isBase ? bid : rid.toLowerCase();
+                const W = isBase ? base : Object.assign({}, base);
+                W.name = jp; W.sub = sub; W.sp = sp; W.spPts = pts; W.fam = bid;
+                if (!W.desc || !isBase) W.desc = (isBase ? '' : `【${base.name}と同じ性能】`) + (base.desc || `${base.type}。公式パラメータ準拠。`);
+                if (!isBase) { W.variant = true; WEAPONS[id] = W; }
+            }
+            for (const id of Object.keys(WEAPONS)) {
+                const W = WEAPONS[id];
+                W.hv = W.stype === 'Fast' ? 1.083 : W.stype === 'Slow' ? 0.917 : 1;
+                W.sv = W.stype === 'Fast' ? 1.05 : W.stype === 'Slow' ? 0.9 : 1;
+            }
+        })();
+        // メニューの並び: ブキの種類 → 公式の並び
+        const WEAPON_IDS = (() => {
+            const order = [];
+            for (const [rid, , fam] of WEAPON_ROWS) { const bid = FAM_BASE[fam]; const id = /_00$/.test(rid) ? bid : rid.toLowerCase(); if (WEAPONS[id] && !order.includes(id)) order.push(id); }
+            for (const id of Object.keys(WEAPONS)) if (!order.includes(id)) order.push(id);
+            return order.sort((a, b) => TYPE_ORDER.indexOf(WEAPONS[a].type) - TYPE_ORDER.indexOf(WEAPONS[b].type));
+        })();
         // 基準の速さ(単位/秒): 走り 0.12/F=7.2、泳ぎ(自分のインク) 0.192/F=11.52。撃ちながらの速さはブキごとの値(例: 0.072/F)
         const RUN_SPEED = 7.2, SWIM_SPEED = 11.52;
 
@@ -2818,7 +2899,7 @@
                 this.armor = 0; this.armorT = 0; this.dropping = false; this.waitDrop = false;
                 this.yaw = faceYaw(this.team);
                 this.onGround = false; this.squid = false; this.cool = 0; this.hold = 0;
-                this.blastPre = 0; this.rolling = false; this.rollT = 0; this.rollTime = 0; this.swingKind = 'v'; this.rollHitT = 0; this.lastHurt = -99;
+                this.blastPre = 0; this.triLeft = 0; this.triT = 0; this.rolling = false; this.rollT = 0; this.rollTime = 0; this.swingKind = 'v'; this.rollHitT = 0; this.lastHurt = -99;
                 this.climbing = false; this.wasClimbing = false; this.wallN = V3(); this.groundTeam = -1;
                 this.t = 0; this.walk = 0; this.noInk = false;
                 this.charge = 0; this.spraying = false; this.fullSpray = false; this.sprayLeft = 0;
@@ -3510,7 +3591,16 @@
                 switch (S.kind) {
                     case 'auto':
                     case 'dualies':
-                        if (inp.fire && this.cool <= 0 && this.recoverT <= 0) {
+                        if (S.tri && this.triLeft > 0) {
+                            this.triT -= dt;
+                            if (this.triT <= 0) { this.triLeft--; this.triT = S.tri.gap / 60; this.fireShot(this.triInp, 0, false); }
+                        } else if (S.tri && inp.fire && this.cool <= 0) {
+                            if (this.ink >= S.ink * 3) {
+                                this.ink -= S.ink * 3; this.cool = S.interval; this.lastFire = this.t;
+                                this.triLeft = 2; this.triT = S.tri.gap / 60; this.triInp = Object.assign({}, inp);
+                                this.fireShot(inp, 0, false);
+                            } else this.noInk = true;
+                        } else if (!S.tri && inp.fire && this.cool <= 0 && this.recoverT <= 0) {
                             const first = !!S.first && this.burst === 0;
                             const cost = first ? S.first.ink : S.ink;
                             if (this.ink >= cost) {
@@ -3624,9 +3714,11 @@
                 const S = this.spec, st = S.st;
                 const stage = f >= st.cf[2] ? 2 : f >= st.cf[1] ? 1 : 0;
                 this.cool = st.fz[stage] / 60 + 0.1; this.lastFire = this.t;
-                const k = clamp((f - st.cf[1]) / (st.cf[2] - st.cf[1]), 0, 1);                // 丸のあとフルまでの進み
-                const speed = lerp(st.v[1], st.v[2], k), ang = lerp(st.ang[1], st.ang[2], k) * Math.PI / 180;
+                // 速さ・拡がり・塗り幅は 最小 → 1つめの丸 → フル で段階的に変わる
+                const pw3 = (arr) => f < st.cf[1] ? lerp(arr[0], arr[1], clamp((f - st.cf[0]) / (st.cf[1] - st.cf[0]), 0, 1)) : lerp(arr[1], arr[2], clamp((f - st.cf[1]) / (st.cf[2] - st.cf[1]), 0, 1));
+                const speed = pw3(st.v), ang = (st.n ? pw3(st.ang) : 0) * Math.PI / 180, pw = pw3(st.pw);
                 const dmg = stage === 0 ? st.d[0] : st.d[1];
+                const n = st.n || 3;
                 const m = this.muzzle();
                 const base = this.aimDir(inp, m);
                 const blk = this.blocked(m);
@@ -3634,14 +3726,15 @@
                 this.footPaint(1.0);
                 const right = V3().crossVectors(base, V3(0, 1, 0)).normalize();
                 const ex = EXT([[st.ex[1], st.ex[2]]], st.ex[3], st.ex[3] * 1.2);
-                const pw = lerp(st.pw[1], st.pw[2], k);
-                for (let i = -1; i <= 1; i++) {
+                const explosive = stage >= 1 && st.xm !== false;
+                for (let j = 0; j < n; j++) {
+                    const i = j - (n - 1) / 2;
                     const dir = base.clone().applyAxisAngle(V3(0, 1, 0), -i * ang);
                     spawnBullet({
                         pos: m.clone().addScaledVector(right, i * st.mg), vel: dir.multiplyScalar(speed), team: this.team, owner: this, size: 0.1,
                         straight: st.sf / 60, drag: speed, dk: st.dk, gravity: st.g, life: 2.0, r: 1.2, hr: st.hr, dmg, y0: m.y,
                         pa: { pn: pw, pf: pw, pm: 0, d1: 1.2, d2: 2.7, wr: 1.3 },
-                        stick: stage >= 1 ? { t: st.ex[0] / 60, ex } : null,
+                        stick: explosive ? { t: st.ex[0] / 60, ex } : null,
                         trail: true, trailR: 1.39, trailStep: 10, trailD: 8,
                     });
                 }
@@ -3866,6 +3959,7 @@
                                 // 当たり判定は 0.075→0.75 のように広がる
                                 hrFn: (b) => lerp(u.hr[0], u.hr[1], clamp(b.age * 60 / u.hr[2], 0, 1)), hr: u.hr[1],
                                 y0, pa: { pn: u.pa[0], pf: u.pa[1], lin: 0, near2: [u.pa[2], u.pa[3]], pm: 0, d1: u.pa[4], d2: u.pa[4], wr: 1.3 },
+                                ...(S.sl.blast ? { explode: EXT([[S.sl.blast[0], S.sl.blast[1]]], 5.5, 6), direct: u.dmg[0] } : {}),
                                 dmgFn: (b) => lerp(u.dmg[0], u.dmg[1], clamp(((y0 - b.pos.y) - u.fall[0]) / (u.fall[1] - u.fall[0]), 0, 1)),
                             });
                         };
@@ -3921,6 +4015,18 @@
                 const end = origin.clone().addScaledVector(dir, dist);
                 addBeam(m, end, this.team, 0.03 + 0.05 * c);
                 const dmg = c >= 1 ? S.dmgMax : lerp(S.dmgMin, S.dmgPart || S.dmgMax, c);
+                if (S.divide && c >= 1 && !this.dividing) {
+                    // R-PEN: フルチャージは5本に分かれて飛ぶ
+                    this.dividing = true;
+                    const n = S.divide;
+                    for (let i = 0; i < n; i++) {
+                        const ang = (i - (n - 1) / 2) * 0.05;
+                        const inp2 = Object.assign({}, inp, { aim: this.muzzle().add(this.aimDir(inp, this.muzzle()).applyAxisAngle(V3(0, 1, 0), ang).multiplyScalar(20)) });
+                        this.fireCharger(inp2, c);
+                    }
+                    this.dividing = false;
+                    return;
+                }
                 // フルチャージだけが貫通する（竹筒銃は貫通しない）
                 const hits = [];
                 for (const a of actors) {
@@ -4043,7 +4149,7 @@
                         spawnBullet({
                             pos: o.clone().add(lat),
                             vel: V3(-Math.sin(yaw) * Math.cos(pit), Math.sin(pit), -Math.cos(yaw) * Math.cos(pit)).multiplyScalar(sp),
-                            team: this.team, owner: this, size: 0.13, hr: u.hr, straight: u.sf / 60, drag: sp, dk: u.dk, gravity: u.g, life: 1.6, r: 1.2,
+                            team: this.team, owner: this, size: 0.13, hr: u.hr, straight: u.sf / 60, drag: sp, dk: u.dk, gravity: u.g, life: 1.6, r: 1.2, noHit: !!u.po,
                             pa, y0: o.y,
                             dmgFn: (b) => {
                                 let d = Actor.polyDmg(pts, b.dist) * dmul;
@@ -4580,11 +4686,24 @@
         // メニューUI（ブキ・ステージ）
         // ------------------------------------------------------------
         const grids = [$('menuGrid')];
+        let weaponFilter = 'all';
+        function buildChips() {
+            const box = $('wChips');
+            box.innerHTML = '';
+            for (const t of ['all', ...TYPE_ORDER]) {
+                const el = document.createElement('span');
+                el.textContent = t === 'all' ? `すべて(${WEAPON_IDS.length})` : `${t}(${WEAPON_IDS.filter((i) => WEAPONS[i].type === t).length})`;
+                el.classList.toggle('sel', t === weaponFilter);
+                el.addEventListener('click', () => { weaponFilter = t; buildChips(); buildGrids(); selectWeapon(selectedWeapon); });
+                box.appendChild(el);
+            }
+        }
         function buildGrids() {
             for (const grid of grids) {
                 grid.innerHTML = '';
                 for (const id of WEAPON_IDS) {
                     const S = WEAPONS[id];
+                    if (weaponFilter !== 'all' && S.type !== weaponFilter) continue;
                     const el = document.createElement('div');
                     el.className = 'wcard';
                     el.dataset.id = id;
@@ -4618,7 +4737,11 @@
         function selectWeapon(id) {
             selectedWeapon = id;
             for (const grid of grids) {
-                for (const el of grid.children) el.classList.toggle('sel', el.dataset.id === id);
+                for (const el of grid.children) {
+                    const on = el.dataset.id === id;
+                    el.classList.toggle('sel', on);
+                    if (on && el.scrollIntoView) el.scrollIntoView({ block: 'nearest' });
+                }
             }
             const S = WEAPONS[id];
             $('wdesc').textContent = `【${S.name}】${S.desc}`;
@@ -5033,7 +5156,7 @@
             if (h) camPos.copy(target);
             camera.position.copy(camPos);
             // チャージャーのチャージ中はズーム
-            if (player.spec.kind === 'charger' && player.charge > 0) fov = lerp(BASE_FOV, 42, player.charge);
+            if (player.spec.kind === 'charger' && player.charge > 0) fov = lerp(BASE_FOV, player.spec.scope ? 24 : 42, player.charge);
             if (Math.abs(camera.fov - fov) > 0.05) { camera.fov = lerp(camera.fov, fov, Math.min(1, dt * 12)); camera.updateProjectionMatrix(); }
         }
 
@@ -5290,6 +5413,7 @@
         // 起動
         // ------------------------------------------------------------
         buildGrids();
+        buildChips();
         selectWeapon(selectedWeapon);
         selectStage(selectedStage);
         loadStage('lobby');
