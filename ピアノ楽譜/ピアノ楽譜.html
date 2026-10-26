@@ -1566,7 +1566,9 @@ function extractNotes() {
     let sixteenth = 0.11;
     if (state.beats && state.beats.length > 8) sixteenth = median(state.beats.slice(1).map((b, i) => b - state.beats[i])) / 4;
     const mergeDur = Math.min(0.1, Math.max(0.06, 0.8 * sixteenth));
-    state.rawNotes = absorbGlides(segmentMelody(m, rms, hop, +$('minLen').value / 1000), mergeDur);
+    let notes = absorbGlides(segmentMelody(m, rms, hop, +$('minLen').value / 1000), mergeDur);
+    notes = dropHighOutliers(notes);
+    state.rawNotes = snapToLocalScale(notes);
     return;
   }
   if (state.aiOut.melodia) {
@@ -1635,7 +1637,8 @@ function segmentMelody(midi, rms, hop, minDur) {
   const center = vals => { const v = vals.slice().sort((a, b) => a - b); return v[v.length >> 1]; };
   const close = () => {
     if (cur && cur.end - cur.start >= minN) {
-      notes.push({ start: cur.start * hop, dur: (cur.end - cur.start) * hop, pitch: Math.round(center(cur.vals)), amp: 0.8 });
+      const c = center(cur.vals);
+      notes.push({ start: cur.start * hop, dur: (cur.end - cur.start) * hop, pitch: Math.round(c), f: c, amp: 0.8 });
     }
     cur = null;
   };
@@ -1686,6 +1689,36 @@ function absorbGlides(notes, mergeDur) {
     }
   }
   return ns;
+}
+
+// まわりの旋律より極端に高い音(合いの手・重なった別の声など)は主旋律ではないとみなして除く
+function dropHighOutliers(notes, win = 3, above = 9) {
+  return notes.filter(n => {
+    const loc = notes.filter(m => Math.abs(m.start - n.start) <= win).map(m => m.pitch);
+    return n.pitch <= median(loc) + above;
+  });
+}
+
+// 半音のあいだで迷う音(少し低め・高めに歌われた音)は、その部分の音階の音に寄せる。
+// 音階は前後 win 秒のはっきりした音から決める(曲の途中で転調・借用和音があっても対応できるように)
+function snapToLocalScale(notes, win = 5, band = 0.2, reach = 0.75) {
+  const MAJ = [0, 2, 4, 5, 7, 9, 11];
+  return notes.map(n => {
+    const f = n.f === undefined ? n.pitch : n.f, r = Math.round(f);
+    if (Math.abs(f - r) <= band) return n;
+    const h = new Array(12).fill(0);
+    notes.forEach(m => {
+      if (Math.abs(m.start - n.start) > win) return;
+      const mf = m.f === undefined ? m.pitch : m.f;
+      h[((Math.round(mf) % 12) + 12) % 12] += m.dur * (Math.abs(mf - Math.round(mf)) < 0.25 ? 1 : 0.3);
+    });
+    let best = 0, bestW = -1;
+    for (let k = 0; k < 12; k++) { const w = MAJ.reduce((a, x) => a + h[(k + x) % 12], 0); if (w > bestW) { bestW = w; best = k; } }
+    const inScale = q => MAJ.includes((((q - best) % 12) + 12) % 12);
+    const other = r + (f > r ? 1 : -1);
+    if (!inScale(r) && inScale(other) && Math.abs(f - other) < reach) return { ...n, pitch: other };
+    return n;
+  });
 }
 
 // ---- 主旋律の取り出し(Melodia が使えないときの予備)----
