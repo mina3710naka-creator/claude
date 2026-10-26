@@ -820,14 +820,17 @@ async function run() {
             const notes = await transcribePiano(await resample(state.hiMix, SR_HI, PIANO.sr));
             state.aiOut = { pianoNotes: notes, kind };
           } else {
-            let sig = state.hiMix;
             if (sepOn) {
+              // 歌声だけを取り出してから、歌声用の音程の取り方(pYIN)を使う
               const [vl, vr] = await separateVocals(L, R);
-              sig = new Float32Array(vl.length);
+              const sig = new Float32Array(vl.length);
               for (let i = 0; i < sig.length; i++) sig[i] = (vl[i] + vr[i]) / 2;
+              await runVocalPitch(sig);
+              state.aiOut.kind = 'vocal-sep';
+            } else {
+              await runMelodia(state.hiMix);
+              state.aiOut.kind = 'vocal';
             }
-            await runMelodia(sig);
-            state.aiOut.kind = sepOn ? 'vocal-sep' : 'vocal';
           }
           done = true;
         } catch (err) {
@@ -1214,6 +1217,152 @@ async function detectSource(L, R) {
   return ratio > 0.08 ? 'vocal' : 'instrument';
 }
 
+// ---- 歌声の音程(pYIN 法。librosa.pyin と同じ手順)----
+// x: 22.05kHz モノラル。戻り値: 10ms ごとの MIDI 音高(声がないところは 0)
+async function pyinTrack(x, sr = 22050, fmin = 70, fmax = 1100) {
+  const N = 2048, hop = Math.round(sr / 100);
+  const minP = Math.floor(sr / fmax), maxP = Math.min(Math.ceil(sr / fmin), N - 1);
+  const L = maxP - minP + 1;
+  const nF = 1 + Math.floor(x.length / hop);
+  // しきい値ごとの重み(Beta(2,18) 分布)
+  const NT = 100, thr = [], beta = [];
+  const cdf = t => 1 - (Math.pow(1 - t, 19) + 19 * t * Math.pow(1 - t, 18));
+  for (let j = 1; j <= NT; j++) { thr.push(j / NT); beta.push(cdf(j / NT) - cdf((j - 1) / NT)); }
+  const RES = 10;                                       // 1半音を10に分ける
+  const NB = Math.floor(12 * RES * Math.log2(fmax / fmin)) + 1;
+  const LAM = Math.exp(-2);                             // Boltzmann 分布(2)
+  const lamPow = new Float64Array(L + 1), bNorm = new Float64Array(L + 1);
+  for (let k = 0; k <= L; k++) { lamPow[k] = Math.pow(LAM, k); bNorm[k] = k ? (1 - LAM) / (1 - Math.pow(LAM, k)) : 0; }
+  const hts = new Float64Array(L);
+  // 各フレームの観測確率(有声の音高区切りごと)と有声の確率
+  const obsBin = [], obsP = [], vprob = new Float32Array(nF);
+  const fft = makeFFT(2 * N), re = new Float64Array(2 * N), im = new Float64Array(2 * N);
+  const fr = new Float64Array(N), d = new Float64Array(maxP + 1), yin = new Float64Array(L);
+  for (let f = 0; f < nF; f++) {
+    const o = f * hop - N / 2;
+    for (let j = 0; j < N; j++) { const v = x[o + j]; fr[j] = v === undefined ? 0 : v; }
+    re.fill(0); im.fill(0);
+    for (let j = 0; j < N; j++) re[j] = fr[j];
+    fft(re, im);
+    for (let k = 0; k < 2 * N; k++) { re[k] = re[k] * re[k] + im[k] * im[k]; im[k] = 0; }
+    fft(re, im);                                        // 実数で対称なので、もう一度 FFT すると自己相関(×2N)
+    const r0 = re[0] / (2 * N);
+    let cum = 0, sq = 0, dsum = 0;
+    d[0] = 0;
+    for (let k = 1; k <= maxP; k++) {
+      sq += fr[k - 1] * fr[k - 1];
+      d[k] = 2 * (r0 - re[k] / (2 * N)) - sq;
+      dsum += d[k];
+      if (k >= minP) yin[k - minP] = d[k] / (dsum / k + 1e-30);
+    }
+    // 谷
+    const tr = [];
+    if (yin[0] < yin[1]) tr.push(0);
+    for (let i = 1; i < L - 1; i++) if (yin[i] < yin[i - 1] && yin[i] <= yin[i + 1]) tr.push(i);
+    const bins = [], ps = [];
+    if (tr.length) {
+      const probs = new Float64Array(tr.length);
+      let gmin = 0;
+      for (let a = 1; a < tr.length; a++) if (yin[tr[a]] < yin[tr[gmin]]) gmin = a;
+      for (let a = 0; a < tr.length; a++) hts[a] = yin[tr[a]];
+      for (let j = 0; j < NT; j++) {
+        const t = thr[j];
+        let n = 0;
+        for (let a = 0; a < tr.length; a++) if (hts[a] < t) n++;
+        if (!n) continue;
+        const w = bNorm[n] * beta[j];
+        let pos = 0;
+        for (let a = 0; a < tr.length; a++) if (hts[a] < t) { probs[a] += w * lamPow[pos]; pos++; }
+      }
+      let below = 0;
+      for (let j = 0; j < NT; j++) if (!(yin[tr[gmin]] < thr[j])) below += beta[j];
+      probs[gmin] += 0.01 * below;
+      let vp = 0;
+      for (let a = 0; a < tr.length; a++) {
+        if (!(probs[a] > 0)) continue;
+        const i = tr[a];
+        let sh = 0;
+        if (i > 0 && i < L - 1) {
+          const aa = yin[i + 1] + yin[i - 1] - 2 * yin[i], bb = (yin[i + 1] - yin[i - 1]) / 2;
+          if (Math.abs(bb) < Math.abs(aa)) sh = -bb / aa;
+        }
+        const f0 = sr / (minP + i + sh);
+        const bin = Math.min(NB - 1, Math.max(0, Math.round(12 * RES * Math.log2(f0 / fmin))));
+        bins.push(bin); ps.push(probs[a]); vp += probs[a];
+      }
+      vprob[f] = Math.min(1, vp);
+    }
+    obsBin.push(bins); obsP.push(ps);
+    if (f % 1500 === 0) { setStatus(`歌の音程を聞き取っています… ${Math.round(60 * f / nF)}%`); setProgress(0.7 + 0.15 * f / nF); await tick(); }
+  }
+  // ビタビ(状態: 有声の音高 NB 個 + 無声の音高 NB 個)
+  const HW = Math.round(35.92 * 12 * hop / sr) * RES; // 1フレームに動ける幅(区切り)
+  const tri = [];
+  for (let k = -HW; k <= HW; k++) tri.push(1 - Math.abs(k) / (HW + 1));
+  // 行(移る前の状態)ごとの正規化
+  const rowNorm = new Float64Array(NB);
+  for (let b = 0; b < NB; b++) { let s = 0; for (let k = -HW; k <= HW; k++) if (b + k >= 0 && b + k < NB) s += tri[k + HW]; rowNorm[b] = s; }
+  const W2 = 2 * HW + 1, logT = new Float64Array(NB * W2);
+  for (let b = 0; b < NB; b++) for (let k = -HW; k <= HW; k++) logT[b * W2 + k + HW] = Math.log(tri[k + HW] / rowNorm[b]);
+  const lStay = Math.log(0.99), lSw = Math.log(0.01), tiny = Math.log(1e-300);
+  let Vv = new Float64Array(NB).fill(Math.log(1 / (2 * NB))), Vu = new Float64Array(NB).fill(Math.log(1 / (2 * NB)));
+  const back = new Int32Array(nF * 2 * NB);
+  const nVv = new Float64Array(NB), nVu = new Float64Array(NB), ob = new Float64Array(NB);
+  for (let f = 0; f < nF; f++) {
+    if (f % 1500 === 0) { setStatus(`歌の音程を聞き取っています… ${60 + Math.round(40 * f / nF)}%`); setProgress(0.85 + 0.1 * f / nF); await tick(); }
+    ob.fill(0);
+    const bs = obsBin[f], pp = obsP[f];
+    for (let a = 0; a < bs.length; a++) ob[bs[a]] = pp[a];
+    const uo = Math.log(Math.max(1e-300, (1 - vprob[f]) / NB));
+    if (f === 0) {
+      for (let b = 0; b < NB; b++) { Vv[b] += ob[b] > 0 ? Math.log(ob[b]) : tiny; Vu[b] += uo; }
+      continue;
+    }
+    for (let b = 0; b < NB; b++) {
+      let bv = -Infinity, bvi = 0, bu = -Infinity, bui = 0;
+      const lo = Math.max(0, b - HW), hi = Math.min(NB - 1, b + HW);
+      for (let p = lo; p <= hi; p++) {
+        const t = logT[p * W2 + b - p + HW];
+        const fromV = Vv[p] + t, fromU = Vu[p] + t;
+        // 有声へ: 有声のまま / 無声から
+        if (fromV + lStay > bv) { bv = fromV + lStay; bvi = p; }
+        if (fromU + lSw > bv) { bv = fromU + lSw; bvi = NB + p; }
+        // 無声へ
+        if (fromU + lStay > bu) { bu = fromU + lStay; bui = NB + p; }
+        if (fromV + lSw > bu) { bu = fromV + lSw; bui = p; }
+      }
+      nVv[b] = bv + (ob[b] > 0 ? Math.log(ob[b]) : tiny);
+      nVu[b] = bu + uo;
+      back[f * 2 * NB + b] = bvi; back[f * 2 * NB + NB + b] = bui;
+    }
+    Vv.set(nVv); Vu.set(nVu);
+  }
+  let st = 0, best = -Infinity;
+  for (let b = 0; b < NB; b++) { if (Vv[b] > best) { best = Vv[b]; st = b; } if (Vu[b] > best) { best = Vu[b]; st = NB + b; } }
+  const out = new Float32Array(nF);
+  for (let f = nF - 1; f >= 0; f--) {
+    out[f] = st < NB ? 69 + 12 * Math.log2(fmin * Math.pow(2, st / (12 * RES)) / 440) : 0;
+    if (f > 0) st = back[f * 2 * NB + st];
+  }
+  return out;
+}
+
+// 分けた歌声(44.1kHz)の音程と音量をとる
+async function runVocalPitch(sig) {
+  const x = await resample(sig, SR_HI, 22050);
+  const midi = await pyinTrack(x);
+  const hop = Math.round(22050 / 100) / 22050;
+  // 音量(フレームごとの RMS)
+  const rms = new Float32Array(midi.length);
+  const H = Math.round(hop * 22050);
+  for (let f = 0; f < midi.length; f++) {
+    let e = 0, n = 0;
+    for (let i = Math.max(0, f * H - 1024); i < Math.min(x.length, f * H + 1024); i++) { e += x[i] * x[i]; n++; }
+    rms[f] = Math.sqrt(e / Math.max(1, n));
+  }
+  state.aiOut = { pitchMidi: midi, rms, hop };
+}
+
 async function centerExtract(L, R, sr = SR) {
   const N = sr > 30000 ? 4096 : 2048, H = N / 4, fft = makeFFT(N);
   const win = new Float64Array(N);
@@ -1406,8 +1555,20 @@ function extractNotes() {
     state.rawNotes = isMelody() ? topLine(state.aiOut.pianoNotes) : state.aiOut.pianoNotes.slice();
     return;
   }
+  if (state.aiOut.pitchMidi) {
+    // 分けた歌声がとても小さいところ(伴奏のもれ)は歌っていないとみなす
+    const { pitchMidi, rms, hop } = state.aiOut;
+    const voicedRms = [];
+    pitchMidi.forEach((m, i) => { if (m > 0) voicedRms.push(rms[i]); });
+    const gate = 0.1 * median(voicedRms);
+    const m = pitchMidi.map((v, i) => (v > 0 && rms[i] >= gate ? v : 0));
+    state.rawNotes = segmentMelody(m, rms, hop, +$('minLen').value / 1000);
+    return;
+  }
   if (state.aiOut.melodia) {
-    state.rawNotes = segmentMelody(state.aiOut.melodia, state.aiOut.rms, MEL_HOP / SR_HI, +$('minLen').value / 1000);
+    const hz = state.aiOut.melodia;
+    const midi = hz.map(v => (v > 0 ? 69 + 12 * Math.log2(v / 440) : 0));
+    state.rawNotes = segmentMelody(midi, state.aiOut.rms, MEL_HOP / SR_HI, +$('minLen').value / 1000);
     return;
   }
   const { frames, onsets, simple } = state.aiOut;
@@ -1436,10 +1597,10 @@ function extractNotes() {
 
 // ---- Melodia の音程(Hz)→ 音符 ----
 // ビブラートは1つの音のまま、音程がはっきり移ったところ・声が途切れたところで区切る
-function segmentMelody(hz, rms, hop, minDur) {
-  const F = hz.length;
+function segmentMelody(midi, rms, hop, minDur) {
+  const F = midi.length;
   const m = new Float32Array(F).fill(NaN);
-  for (let i = 0; i < F; i++) if (hz[i] > 0) m[i] = 69 + 12 * Math.log2(hz[i] / 440);
+  for (let i = 0; i < F; i++) if (midi[i] > 0) m[i] = midi[i];
   // 細かい揺れをならす(30ms の中央値)
   const W = Math.max(1, Math.round(0.03 / hop));
   const p = new Float32Array(F).fill(NaN);
@@ -2213,7 +2374,8 @@ function buildScore() {
 function engineLabel() {
   const o = state.aiOut || {};
   if (o.pianoNotes) return isMelody() ? 'ピアノ採譜 → 一番上の旋律' : 'AI ピアノ採譜';
-  if (o.melodia) return o.kind === 'vocal-sep' ? '歌声分離 + Melodia' : 'Melodia(歌メロ)';
+  if (o.pitchMidi) return '歌声分離 + pYIN';
+  if (o.melodia) return 'Melodia(歌メロ)';
   return o.simple ? '簡易' : 'Basic Pitch';
 }
 
