@@ -1562,7 +1562,11 @@ function extractNotes() {
     pitchMidi.forEach((m, i) => { if (m > 0) voicedRms.push(rms[i]); });
     const gate = 0.1 * median(voicedRms);
     const m = pitchMidi.map((v, i) => (v > 0 && rms[i] >= gate ? v : 0));
-    state.rawNotes = segmentMelody(m, rms, hop, +$('minLen').value / 1000);
+    // 音と音の間の「すべり」でできたごく短い音は、となりの長い音にまとめる(長さは16分音符の8割くらい)
+    let sixteenth = 0.11;
+    if (state.beats && state.beats.length > 8) sixteenth = median(state.beats.slice(1).map((b, i) => b - state.beats[i])) / 4;
+    const mergeDur = Math.min(0.1, Math.max(0.06, 0.8 * sixteenth));
+    state.rawNotes = absorbGlides(segmentMelody(m, rms, hop, +$('minLen').value / 1000), mergeDur);
     return;
   }
   if (state.aiOut.melodia) {
@@ -1657,6 +1661,31 @@ function segmentMelody(midi, rms, hop, minDur) {
   }
   close();
   return notes;
+}
+
+// 短い音(mergeDur 秒未満)が、すきま 0.06 秒以内でとなりの音(5半音以内)とくっついていたら、長い方の音にまとめる
+function absorbGlides(notes, mergeDur) {
+  const ns = notes.map(n => ({ ...n })).sort((a, b) => a.start - b.start);
+  for (let changed = true; changed;) {
+    changed = false;
+    for (let i = 0; i < ns.length; i++) {
+      const n = ns[i];
+      if (n.dur >= mergeDur) continue;
+      const near = [];
+      const prev = ns[i - 1], next = ns[i + 1];
+      if (prev && n.start - (prev.start + prev.dur) <= 0.06 && Math.abs(prev.pitch - n.pitch) <= 5) near.push(prev);
+      if (next && next.start - (n.start + n.dur) <= 0.06 && Math.abs(next.pitch - n.pitch) <= 5) near.push(next);
+      if (!near.length) continue;
+      const t = near.reduce((a, b) => (b.dur > a.dur ? b : a));
+      if (t.dur < n.dur) continue;
+      const st = Math.min(t.start, n.start), en = Math.max(t.start + t.dur, n.start + n.dur);
+      t.start = st; t.dur = en - st;
+      ns.splice(i, 1);
+      changed = true;
+      break;
+    }
+  }
+  return ns;
 }
 
 // ---- 主旋律の取り出し(Melodia が使えないときの予備)----
@@ -2050,8 +2079,9 @@ function arrange() {
     const byS = new Map();
     uniq.forEach(n => { const o = byS.get(n.s); if (!o || (n.e - n.s) * (0.3 + n.amp) > (o.e - o.s) * (0.3 + o.amp)) byS.set(n.s, n); });
     const evs = [...byS.values()].sort((a, b) => a.s - b.s).map(n => ({ s: n.s, e: n.e, pitches: [n.pitch] }));
-    // 歌の音域から大きく外れた音はオクターブの取り違えとみなして近づける(楽器の曲は広い音域を使うのでしない)
-    if (!(state.aiOut && state.aiOut.pianoNotes)) {
+    // 伴奏ごと解析した(Melodia)ときだけ、歌の音域から大きく外れた音をオクターブの取り違えとみなして近づける
+    // 分けた歌声を pYIN で読んだときはオクターブの読み違いが少ないので、折り返すとかえって高い音を壊す
+    if (state.aiOut && state.aiOut.melodia) {
       const med = median(evs.map(e => e.pitches[0]));
       evs.forEach(e => { let p = e.pitches[0]; while (p > med + 14) p -= 12; while (p < med - 14) p += 12; e.pitches[0] = p; });
     }
