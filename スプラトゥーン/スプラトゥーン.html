@@ -1425,6 +1425,11 @@ const ACTOR_ROW = {"WeaponBlasterLightLong":"Blaster","WeaponBlasterLightShort":
             const t = DR[col];
             return t && row && t[row] !== undefined ? t[row] : 1;
         }
+        // スペシャル性能アップ: 爆風半径・塗り半径が広がる（0APの値→57APの値の倍率）
+        function spScale(ex, owner, kR, kP) {
+            const r = owner && owner.gearSppR || 0, a = 1 + kR * r, b = 1 + kP * r;
+            return Object.assign({}, ex, { tiers: ex.tiers && ex.tiers.map(([d, v]) => [d * a, v]), R: ex.R * a, rN: ex.rN * a, paint: ex.paint * b, pr: (ex.pr || ex.paint * 1.15) * b });
+        }
         function scaleEx(ex, k) { return Object.assign({}, ex, { tiers: ex.tiers && ex.tiers.map(([d, v]) => [d * k, v]), R: ex.R * k, rN: ex.rN * k, paint: ex.paint * k, pr: ex.pr * k }); }
         const SUB_IRS = { splash: 60, suction: 60, quick: 60, curling: 70, fizzy: 85, robot: 85, torpedo: 88, trap: 0, mist: 80, sensor: 75, angle: 50, sprinkler: 60, beakon: 0, shield: 85 };
         (function buildAllWeapons() {
@@ -1498,6 +1503,8 @@ const ACTOR_ROW = {"WeaponBlasterLightLong":"Blaster","WeaponBlasterLightShort":
         const SURGE_F = [45, 35, 30, 26, 25, 22, 20, 18, 17, 12, 5];                                                // アクション強化: イカノボリのチャージ(フレーム)
         const SUB_SAVE = [[0.8, 0.9], [0.7, 0.85], [0.65, 0.825], [0.6, 0.8], [0.711111, 0.855555]];
         const SUB_SAVE_LV = { quick: 4, fizzy: 1, robot: 1, trap: 3, mist: 1, sensor: 1, angle: 0, sprinkler: 3, beakon: 3 };    // 記載なしのサブは Lv2
+        const SPU_TO_QSJ = [[0, 0], [3, 3], [6, 7], [9, 12], [10, 13], [12, 16], [13, 18], [15, 21], [16, 22], [18, 25], [19, 26], [20, 28], [21, 29], [22, 30], [23, 32], [24, 33], [25, 34], [26, 35], [27, 36], [28, 38], [29, 39], [30, 40], [31, 41], [32, 42], [33, 43], [34, 44], [35, 45], [36, 46], [37, 47], [39, 48], [41, 50], [44, 52], [47, 53], [48, 54], [51, 55], [54, 56], [57, 57]];
+        function spuToQsj(g) { for (let i = 1; i < SPU_TO_QSJ.length; i++) if (g <= SPU_TO_QSJ[i][0]) return lerp(SPU_TO_QSJ[i - 1][1], SPU_TO_QSJ[i][1], (g - SPU_TO_QSJ[i - 1][0]) / (SPU_TO_QSJ[i][0] - SPU_TO_QSJ[i - 1][0])); return 57; }
         function apTab(ap, ys) { for (let i = 1; i < AP_X.length; i++) if (ap <= AP_X[i]) return lerp(ys[i - 1], ys[i], (ap - AP_X[i - 1]) / (AP_X[i] - AP_X[i - 1])); return ys[ys.length - 1]; }
         function gearLerp3(low, mid, high, r) { return mid === undefined || mid === null ? lerp(low, high, r) : r < 0.5 ? lerp(low, mid, r * 2) : lerp(mid, high, (r - 0.5) * 2); }
 
@@ -2342,8 +2349,9 @@ const ACTOR_ROW = {"WeaponBlasterLightLong":"Blaster","WeaponBlasterLightShort":
             }
             dir.y += 0.22;
             dir.normalize();
-            const spu = a.gearSpu;      // サブ性能アップ: 投げたあとの速さ(=飛ぶ距離)
-            const speed = (type === 'quick' ? 19 : type === 'curling' ? 12 : type === 'torpedo' ? 12 : type === 'fizzy' ? 13 : 14) * (type === 'torpedo' || type === 'fizzy' ? spu[2] : type === 'sensor' ? spu[1] : spu[0]);
+            // 投げる速さ: 公式 SpawnSpeedZSpecUp の [0AP, 中間, 57AP]（サブ性能アップで変わる）
+            const Z = ({ fizzy: [1.36, 1.6, 1.84], torpedo: [1.4, 1.65, 1.9], sensor: [1.38, 1.64, 1.87], curling: [0.4, 0.46, 0.52] })[type] || [1.12, 1.4, 1.68];
+            const speed = (type === 'curling' ? 30 : 12.5) * gearLerp3(Z[0], Z[1], Z[2], a.gearSpuR);
             if (type === 'curling' || type === 'torpedo') { dir.y = 0.05; dir.normalize(); }
             if (type === 'beakon') {
                 const mine = bombs.filter((x) => x.type === 'beakon' && x.owner === a);
@@ -2453,7 +2461,7 @@ const ACTOR_ROW = {"WeaponBlasterLightLong":"Blaster","WeaponBlasterLightShort":
                         } else {
                             const t = b.age - b.stickT;
                             if (t > 0.8) {
-                                const e = nearestEnemy(b, 3.0 * (1 + 0.333 * b.owner.gearSpuR));      // 探知範囲 サブ性能アップで最大 +33%（0.60→0.80）
+                                const e = nearestEnemy(b, 3.0 * (1 + 0.375 * b.owner.gearSpuR));      // 検知範囲 サブ性能アップで最大 +37.5%（1.60→2.20）
                                 if (e) {
                                     for (const a2 of actors) if (a2.alive && a2.team !== b.team && a2.pos.distanceTo(b.pos) < 8.0) { a2.markT = (5 + 4.99 * b.owner.gearSpuR) * a2.gearSubRes[2]; a2.markTeam = b.team; }
                                     explode(b.pos.clone(), b.team, b.owner, scaleEx(TRAP_EX, 1 + 0.375 * b.owner.gearSpuR)); remove = true;      // 爆風範囲 最大 +37.5%
@@ -2588,7 +2596,7 @@ const ACTOR_ROW = {"WeaponBlasterLightLong":"Blaster","WeaponBlasterLightShort":
                     }
                     case 'decoy': {
                         if (b.age > 6 || b.hp <= 0) {
-                            if (b.hp > 0) explode(b.pos.clone(), b.team, b.owner, DECOY_EX); else burst(b.pos.clone(), b.team, 8, 3);
+                            if (b.hp > 0) explode(b.pos.clone(), b.team, b.owner, spScale(DECOY_EX, b.owner, 0.2, 0.2)); else burst(b.pos.clone(), b.team, 8, 3);
                             remove = true;
                         } else b.m.scale.setScalar(b.age > 4.5 && Math.floor(b.age * 10) % 2 ? 1.3 : 1);
                         break;
@@ -2782,7 +2790,7 @@ const ACTOR_ROW = {"WeaponBlasterLightLong":"Blaster","WeaponBlasterLightShort":
                     for (const a of actors) {
                         // アメフラシ(スプラ3): 範囲内の味方は体力が回復する（ヒト状態で通常の約3.3倍）
                         if (a.alive && a.team === c.team && Math.hypot(a.pos.x - c.pos.x, a.pos.z - c.pos.z) < c.R && a.pos.y < c.pos.y + 4 && a.hp < 100) a.hp = Math.min(100, a.hp + 12.5 * 3.3 * 0.25);
-                        if (a.alive && a.team !== c.team && Math.hypot(a.pos.x - c.pos.x, a.pos.z - c.pos.z) < c.R && a.pos.y < c.pos.y + 4) damage(a, 4, c.owner, 'rain');
+                        if (a.alive && a.team !== c.team && Math.hypot(a.pos.x - c.pos.x, a.pos.z - c.pos.z) < c.R && a.pos.y < c.pos.y + 4) damage(a, 6, c.owner, 'rain');      // 毎秒24ダメージ
                     }
                 }
                 c.m.position.y = c.pos.y + 5.5 + Math.sin(performance.now() * 0.003) * 0.15;
@@ -3137,6 +3145,8 @@ const ACTOR_ROW = {"WeaponBlasterLightLong":"Blaster","WeaponBlasterLightShort":
                 }
                 if (this.comebackT > 0) add(['inkMain', 'inkSub', 'inkRec', 'run', 'swim', 'spc'], 10);
                 if (this.dropRollT > 0) add(['run', 'swim', 'intres'], 30);
+                // エナジースタンドのドリンク: ヒト・イカ速度 29AP、相手インク影響軽減・スペシャル減少量ダウン・スーパージャンプ短縮・アクション強化・復活時間短縮 57AP。ギアと足さず、大きいほうが優先
+                if (this.energyT > 0) for (const [id, t] of [['run', 29], ['swim', 29], ['intres', 57], ['sav', 57], ['qsj', 57], ['inten', 57], ['qr', 57]]) { const have = (this.gearAP[id] || 0) + (b[id] || 0); if (have < t) add([id], t - have); }
                 if (this.flowT > 0) add(['run', 'swim', 'intres', 'inten'], 30);       // イカフロー状態(Ver.11.0.0): ヒト速度・イカ速度・相手インク影響軽減・アクション強化
                 return b;
             }
@@ -3169,7 +3179,7 @@ const ACTOR_ROW = {"WeaponBlasterLightLong":"Blaster","WeaponBlasterLightShort":
                 this.gearRoll = apTab(a('inten'), ROLL_KEEP);
                 this.gearSurgeT = apTab(a('inten'), SURGE_F) / 60;
                 // サブ性能アップはジャンプビーコンへのスーパージャンプにだけ、スーパージャンプ時間短縮として効く
-                this.gearQsjB = [GEAR_T.qsj[0][Math.min(57, a('qsj') + a('spu'))] + (this.ex.stealth ? 0.75 : 0), GEAR_T.qsj[1][Math.min(57, a('qsj') + a('spu'))] + (this.ex.stealth ? 5 / 60 : 0)];
+                this.gearQsjB = [GEAR_T.qsj[0][Math.min(57, Math.round(a('qsj') + spuToQsj(a('spu'))))] + (this.ex.stealth ? 0.75 : 0), GEAR_T.qsj[1][Math.min(57, Math.round(a('qsj') + spuToQsj(a('spu'))))] + (this.ex.stealth ? 5 / 60 : 0)];
             }
             get h() { return this.squid ? H_SQUID : H_STAND; }
             get cap() { return (this.spec && this.spec.inkMax) || 100; }
@@ -3359,7 +3369,6 @@ const ACTOR_ROW = {"WeaponBlasterLightLong":"Blaster","WeaponBlasterLightShort":
                     if (enemyInk) spd = Math.min(spd, inp.fire ? gearLerp3(0.72, 1.98, 2.52, this.gearIntRes) : gearLerp3(1.44, 3.34, 4.608, this.gearIntRes));      // 公式 OpInk_MoveVel(_Shot): 敵インクの上では遅い。相手インク影響軽減で速く動ける
                 }
                 spd *= this.mistSlow;
-                if (this.energyT > 0) spd *= 1.2;
                 if (this.canopy) spd *= 0.6;
                 if (this.dashT > 0) {
                     this.dashT -= dt;
@@ -3434,12 +3443,12 @@ const ACTOR_ROW = {"WeaponBlasterLightLong":"Blaster","WeaponBlasterLightShort":
                 if (this.dropping && this.onGround) this.landDrop();
                 // ウルトラチャクチ着地
                 if (this.spType === 'slam' && this.slamT > 0.5 && this.onGround) {
-                    explode(V3(p.x, p.y + 0.3, p.z), this.team, this, SLAM_EX);
+                    explode(V3(p.x, p.y + 0.3, p.z), this.team, this, spScale(SLAM_EX, this, 0.1, 0.2));
                     this.spType = null; this.invuln = 0.4; this.slamT = 0;
                 } else if (this.spType === 'slam' && this.slamT > 3) { this.spType = null; this.invuln = 0.3; }
 
                 // インク補給・HP回復
-                if (this.squid && (own || climbing)) this.ink = Math.min(this.cap, this.ink + this.gearSwimRate * (this.energyT > 0 ? 1.5 : 1) * dt);
+                if (this.squid && (own || climbing)) this.ink = Math.min(this.cap, this.ink + this.gearSwimRate * dt);
                 else if (!this.squid && this.t - (this.lastInkUse || -99) > (this.recStop || 0.333)) this.ink = Math.min(this.cap, this.ink + this.gearStandRate * dt);
                 // 敵インクを踏むと、ダメージがたまる(最大40・毎秒18。相手インク影響軽減で最大20・毎秒9。やられはしない)。ダメージ後1秒たつと回復(ヒト12.5/秒・インク内100/秒)
                 if (enemyInk && this.onGround) {
@@ -3501,8 +3510,8 @@ const ACTOR_ROW = {"WeaponBlasterLightLong":"Blaster","WeaponBlasterLightShort":
                         this.armor = BOOYAH_ARMOR; this.armorT = t + 1;
                         break;
                     }
-                    case 'rain': { const d = dir.clone(); d.y += 0.3; d.normalize(); pushBomb(this, 'rain', m.clone(), d.multiplyScalar(15)); break; }
-                    case 'chump': { const d = dir.clone(); d.y += 0.3; d.normalize(); pushBomb(this, 'chump', m.clone(), d.multiplyScalar(15)); break; }
+                    case 'rain': { const d = dir.clone(); d.y += 0.3; d.normalize(); pushBomb(this, 'rain', m.clone(), d.multiplyScalar(15 * lerp(1, 1.5, this.gearSppR))); break; }
+                    case 'chump': { const d = dir.clone(); d.y += 0.3; d.normalize(); pushBomb(this, 'chump', m.clone(), d.multiplyScalar(15 * lerp(1, 1.5, this.gearSppR))); break; }
                     case 'wave': {
                         const pos = V3(this.pos.x, this.pos.y, this.pos.z).addScaledVector(fwd, 2.2);
                         const dm = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.5, 0.8, 10), new THREE.MeshStandardMaterial({ color: TEAM_HEX[this.team], emissive: TEAM_HEX[this.team], emissiveIntensity: 0.4 }));
@@ -3598,7 +3607,7 @@ const ACTOR_ROW = {"WeaponBlasterLightLong":"Blaster","WeaponBlasterLightShort":
                     if (!jet) this.footPaint(1.8);
                     spawnBullet({
                         pos: m, vel: dir.multiplyScalar(jet ? 34 : 40), team: this.team, owner: this, size: jet ? 0.2 : 0.3, straight: jet ? 0.4 : 0.35,
-                        gravity: jet ? 10 : 8, life: 1.5, explode: jet ? JET_EX : ULTRA_EX, direct: jet ? 0 : 220,
+                        gravity: jet ? 10 : 8, life: 1.5, explode: jet ? spScale(JET_EX, this, 0.3, 0.25) : spScale(ULTRA_EX, this, 0.25, 0.25), direct: jet ? 0 : 220,
                         trail: true, trailR: jet ? 0.8 : 1.0, trailStep: 0.8,
                     });
                     this.lastFire = this.t;
@@ -3648,7 +3657,7 @@ const ACTOR_ROW = {"WeaponBlasterLightLong":"Blaster","WeaponBlasterLightShort":
                     if (e.alive && e.team !== this.team && Math.hypot(e.pos.x - this.pos.x, e.pos.z - this.pos.z) < 1.3) boom = true;
                 }
                 this.footPaint(1.8);
-                if (boom) { explode(V3(this.pos.x, this.pos.y + 0.3, this.pos.z), this.team, this, SHARK_EX); this.endSpecial(); }
+                if (boom) { explode(V3(this.pos.x, this.pos.y + 0.3, this.pos.z), this.team, this, spScale(SHARK_EX, this, 0.2, 0.2)); this.endSpecial(); }
             }
 
             // テイオウイカ: 無敵の巨大イカ。ふれた敵にダメージ、ボタンで回転攻撃
@@ -3783,7 +3792,7 @@ const ACTOR_ROW = {"WeaponBlasterLightLong":"Blaster","WeaponBlasterLightShort":
                     for (const e of this.locks) {
                         spawnBullet({
                             pos: m.clone().add(V3(rand(-0.3, 0.3), 0.3, rand(-0.3, 0.3))), vel: V3(rand(-4, 4), 17, rand(-4, 4)),
-                            team: this.team, owner: this, size: 0.25, life: 3.5, explode: MISSILE_EX, homing: e, homeDelay: 0.35,
+                            team: this.team, owner: this, size: 0.25, life: 3.5, explode: spScale(MISSILE_EX, this, 0, 0.19), homing: e, homeDelay: 0.35,
                             trail: false,
                         });
                     }
@@ -5170,7 +5179,7 @@ const ACTOR_ROW = {"WeaponBlasterLightLong":"Blaster","WeaponBlasterLightShort":
             if (a('spp')) lines.push(`スペシャル性能 ×${f(player.gearSpp(S.sp), 2)}（${SPECIALS[S.sp].name}の持続など）`);
             if (a('qsj') || ap.stealth) lines.push(`スーパージャンプ ためる${f(player.gearQsj[0], 2)}秒＋移動${f(player.gearQsj[1], 2)}秒`);
             if (a('qr')) lines.push(`連続でやられたときの復活 約${f(player.gearQr, 1)}秒（基本8.5秒）`);
-            if (a('spu')) lines.push(`サブの投げる速さ ×${f(player.gearSpu[0], 2)}（タンサン・トルネード ×${f(player.gearSpu[2], 2)}）`);
+            if (a('spu')) lines.push(`サブの投げる速さ ×${f(gearLerp3(1.12, 1.4, 1.68, player.gearSpuR) / 1.12, 2)}（タンサン・トーピード ×${f(gearLerp3(1.36, 1.6, 1.84, player.gearSpuR) / 1.36, 2)}）／マーキング時間 +${f(5 * player.gearSpuR, 1)}秒／シールド耐久 ${f(gearLerp3(800, 1150, 1500, player.gearSpuR), 0)}`);
             if (a('subres')) lines.push(`サブから受けるダメージ ${f(player.gearSubRes[0] * 100)}%・マーキング時間 ${f(player.gearSubRes[2] * 100)}%`);
             if (a('intres')) lines.push(`敵インクのダメージ 最大${f(lerp(40, 20, player.gearIntRes), 0)}・毎秒${f(lerp(18, 9, player.gearIntRes), 1)}／敵インク上の歩き ${f(gearLerp3(1.44, 3.34, 4.608, player.gearIntRes), 1)}`);
             if (a('inten')) lines.push(`ジャンプ撃ちのブレ増加を ${f(player.gearInten * 100)}% おさえる`);
