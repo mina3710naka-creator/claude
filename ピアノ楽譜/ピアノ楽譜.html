@@ -1,0 +1,2627 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ピアノ耳コピ楽譜メーカー</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/abcjs@6.4.4/abcjs-audio.css">
+<style>
+  :root {
+    --bg: #0f172a;
+    --panel: #1e293b;
+    --panel2: #273449;
+    --line: rgba(255,255,255,0.1);
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --accent2: #c084fc;
+    --ok: #4ade80;
+    --warn: #fbbf24;
+    --err: #f87171;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: 'Helvetica Neue', Arial, 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', sans-serif;
+    background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);
+    color: var(--text);
+    min-height: 100vh;
+  }
+  header {
+    padding: 20px 16px 8px;
+    text-align: center;
+  }
+  header h1 {
+    margin: 0;
+    font-size: 1.7rem;
+    background: linear-gradient(45deg, #38bdf8, #818cf8, #c084fc);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  header p { color: var(--muted); margin: 6px 0 0; font-size: 0.9rem; }
+  header a.back { position: absolute; left: 16px; top: 18px; color: var(--muted); text-decoration: none; font-size: 0.9rem; }
+  main {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 12px 16px 60px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 340px;
+    gap: 16px;
+  }
+  @media (max-width: 960px) { main { grid-template-columns: 1fr; } }
+  .card {
+    background: rgba(30,41,59,0.85);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 16px;
+    margin-bottom: 16px;
+  }
+  .card h2 { margin: 0 0 12px; font-size: 1.05rem; color: #e2e8f0; display: flex; align-items: center; gap: 8px; }
+  #drop {
+    border: 2px dashed rgba(56,189,248,0.5);
+    border-radius: 14px;
+    padding: 28px 16px;
+    text-align: center;
+    cursor: pointer;
+    transition: background .2s, border-color .2s;
+  }
+  #drop.over { background: rgba(56,189,248,0.1); border-color: var(--accent); }
+  #drop .big { font-size: 2.2rem; }
+  #drop strong { display: block; margin: 6px 0; font-size: 1.05rem; }
+  #drop small { color: var(--muted); }
+  #mediaWrap { margin-top: 12px; display: none; }
+  #mediaWrap video, #mediaWrap audio { width: 100%; max-height: 260px; border-radius: 10px; background: #000; }
+  #fileInfo { color: var(--muted); font-size: 0.85rem; margin-top: 6px; word-break: break-all; }
+  .settings {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    gap: 10px 14px;
+    margin-top: 12px;
+  }
+  .settings label { display: flex; flex-direction: column; font-size: 0.82rem; color: var(--muted); gap: 4px; }
+  .settings label.chk { flex-direction: row; align-items: center; gap: 6px; color: var(--text); }
+  select, input[type=number], input[type=text] {
+    background: var(--panel2);
+    color: var(--text);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 7px 8px;
+    font-size: 0.9rem;
+    width: 100%;
+  }
+  input[type=range] { width: 100%; accent-color: var(--accent); }
+  .rangeval { color: var(--text); font-weight: 600; }
+  button {
+    background: linear-gradient(90deg, #0ea5e9, #8b5cf6);
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    padding: 10px 18px;
+    font-size: 0.95rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  button.sub { background: var(--panel2); border: 1px solid var(--line); font-weight: 600; }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  #progressWrap { display: none; margin-top: 12px; }
+  .bar { height: 10px; background: var(--panel2); border-radius: 6px; overflow: hidden; }
+  .bar > div { height: 100%; width: 0; background: linear-gradient(90deg, #38bdf8, #c084fc); transition: width .2s; }
+  #status { font-size: 0.85rem; color: var(--muted); margin-top: 6px; min-height: 1.2em; }
+  #status.err { color: var(--err); }
+  #scoreCard { display: none; }
+  #paperWrap {
+    background: #fff;
+    border-radius: 10px;
+    padding: 8px;
+    max-height: 70vh;
+    overflow-y: auto;
+  }
+  #paper { color: #000; }
+  #paper .abcjs-highlight, #paper .abcjs-note_selected { fill: #e11d48 !important; }
+  #paper .cursor { stroke: #e11d48; }
+  #synth { margin: 10px 0; }
+  .abcjs-inline-audio { border-radius: 8px; }
+  .abcjs-inline-audio .abcjs-midi-tempo { width: 3.4em; }
+  #keyboard {
+    position: relative;
+    height: 90px;
+    margin: 10px 0 4px;
+    background: #111;
+    border-radius: 6px;
+    overflow: hidden;
+    user-select: none;
+  }
+  #keyboard .w, #keyboard .b { position: absolute; top: 0; border-radius: 0 0 3px 3px; }
+  #keyboard .w { height: 100%; background: #f8fafc; border-right: 1px solid #94a3b8; z-index: 1; }
+  #keyboard .b { height: 60%; background: #0f172a; z-index: 2; }
+  #keyboard .w.on { background: #7dd3fc; }
+  #keyboard .b.on { background: #0284c7; }
+  #keyboard .w.on.lh { background: #f0abfc; }
+  #keyboard .b.on.lh { background: #a21caf; }
+  .stats { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 10px; }
+  .chip { background: var(--panel2); border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; font-size: 0.8rem; color: #cbd5e1; }
+  .chip b { color: #fff; }
+  details summary { cursor: pointer; color: var(--muted); font-size: 0.9rem; margin-top: 10px; }
+  #abcText {
+    width: 100%;
+    min-height: 220px;
+    font-family: ui-monospace, Menlo, Consolas, monospace;
+    font-size: 0.8rem;
+    background: #0b1220;
+    color: #e2e8f0;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 8px;
+    margin-top: 8px;
+  }
+  /* 外部情報 */
+  #infoPanel .empty { color: var(--muted); font-size: 0.88rem; }
+  .src { border-top: 1px solid var(--line); padding: 10px 0; }
+  .src:first-child { border-top: none; padding-top: 0; }
+  .src h3 { margin: 0 0 6px; font-size: 0.85rem; color: var(--accent); display: flex; justify-content: space-between; gap: 6px; }
+  .src h3 span.state { color: var(--muted); font-weight: 400; }
+  .src .body { font-size: 0.85rem; color: #cbd5e1; line-height: 1.5; }
+  .src .body a { color: #7dd3fc; }
+  .track { display: flex; gap: 10px; align-items: center; margin-bottom: 8px; }
+  .track img { width: 56px; height: 56px; border-radius: 6px; object-fit: cover; flex-shrink: 0; background: #000; }
+  .track .t { font-weight: 700; color: #fff; }
+  .track .a { color: var(--muted); font-size: 0.8rem; }
+  .links { display: flex; flex-wrap: wrap; gap: 6px; }
+  .links a { background: var(--panel2); border: 1px solid var(--line); padding: 5px 9px; border-radius: 8px; color: #e2e8f0; text-decoration: none; font-size: 0.8rem; }
+  .links a:hover { border-color: var(--accent); }
+  .metaForm { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+  .metaForm label { font-size: 0.78rem; color: var(--muted); display: flex; flex-direction: column; gap: 3px; }
+  .hidden { display: none !important; }
+  .note { font-size: 0.78rem; color: var(--muted); margin-top: 8px; line-height: 1.5; }
+  @media print {
+    body { background: #fff; }
+    header, #infoPanel, #inputCard, .noprint, #synth, #keyboard, details, .stats { display: none !important; }
+    main { display: block; padding: 0; }
+    .card { border: none; background: #fff; padding: 0; }
+    #paperWrap { max-height: none; overflow: visible; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <a class="back" href="../index.html">← トップ</a>
+  <h1>🎹 ピアノ耳コピ楽譜メーカー</h1>
+  <p>mp3 / mp4 をアップロードすると、AIが歌のメロディ(主旋律)を聞き取って楽譜にし、ピアノで再生できます。カラオケの練習に</p>
+</header>
+
+<main>
+  <div>
+    <section class="card" id="inputCard">
+      <h2>① 音源をアップロード</h2>
+      <div id="drop">
+        <div class="big">🎵</div>
+        <strong>ここに mp3 / mp4 をドロップ</strong>
+        <small>またはクリックしてファイルを選択(m4a・wav・webm・mov なども可)</small>
+        <input type="file" id="file" accept="audio/*,video/*,.mp3,.mp4,.m4a,.wav,.webm,.mov,.ogg" hidden>
+      </div>
+      <div id="mediaWrap">
+        <div id="mediaHolder"></div>
+        <div id="fileInfo"></div>
+      </div>
+
+      <h2 style="margin-top:16px">② 設定</h2>
+      <div class="settings">
+        <label>楽譜の種類
+          <select id="mode">
+            <option value="melody" selected>主旋律だけ(歌のメロディ)</option>
+            <option value="piano">ピアノ両手(伴奏も全部)</option>
+          </select>
+        </label>
+        <label class="pianoOnly">解析エンジン
+          <select id="engine">
+            <option value="piano">AI ピアノ採譜(高精度・初回約150MB)</option>
+            <option value="ai">AI Basic Pitch(軽い・どんな楽器でも)</option>
+            <option value="simple">簡易(オフラインでも動作)</option>
+          </select>
+        </label>
+        <label>解析する範囲(秒)
+          <div class="row" style="flex-wrap:nowrap">
+            <input type="number" id="tStart" min="0" step="1" value="0">
+            <span>〜</span>
+            <input type="number" id="tEnd" min="0" step="1" value="0" title="0 = 最後まで">
+          </div>
+        </label>
+        <label>音を拾う感度 <span class="rangeval" id="sensVal">50</span>
+          <input type="range" id="sens" min="10" max="90" value="50">
+        </label>
+        <label>短い音を無視(ミリ秒) <span class="rangeval" id="minLenVal">80</span>
+          <input type="range" id="minLen" min="40" max="400" step="10" value="80">
+        </label>
+        <label>拍子
+          <select id="meter">
+            <option value="4/4">4/4</option>
+            <option value="3/4">3/4</option>
+            <option value="2/4">2/4</option>
+            <option value="6/8">6/8</option>
+          </select>
+        </label>
+        <label>テンポ BPM(0 = 自動)
+          <input type="number" id="bpm" min="0" max="300" step="1" value="0">
+        </label>
+        <label>リズムの細かさ
+          <select id="grid">
+            <option value="1">16分音符まで</option>
+            <option value="2">8分音符まで(やさしい)</option>
+          </select>
+        </label>
+        <label>キー変更(カラオケの ♯♭)
+          <select id="transpose"></select>
+        </label>
+        <label class="pianoOnly">右手/左手の分かれ目
+          <select id="split">
+            <option value="55">G3</option>
+            <option value="57">A3</option>
+            <option value="60" selected>C4(真ん中のド)</option>
+            <option value="62">D4</option>
+            <option value="64">E4</option>
+          </select>
+        </label>
+        <label class="pianoOnly">和音の最大音数(片手)
+          <select id="maxPoly">
+            <option value="1">1(メロディだけ)</option>
+            <option value="2">2</option>
+            <option value="3" selected>3</option>
+            <option value="4">4</option>
+            <option value="6">6</option>
+          </select>
+        </label>
+        <label>調(キー)
+          <select id="keySel">
+            <option value="auto">自動判定</option>
+          </select>
+        </label>
+        <label class="melodyOnly">曲の種類
+          <select id="source">
+            <option value="auto">自動で見分ける</option>
+            <option value="vocal">歌の曲(歌のメロディを楽譜に)</option>
+            <option value="instrument">ピアノ・楽器の曲(一番上の旋律を楽譜に)</option>
+          </select>
+        </label>
+        <label class="chk melodyOnly"><input type="checkbox" id="vocal" checked> 歌声を AI で伴奏から分ける(高精度・初回約67MB)</label>
+        <label class="chk melodyOnly"><input type="checkbox" id="doremi" checked> 音符の下にドレミを表示</label>
+        <label class="chk pianoOnly"><input type="checkbox" id="ghost" checked> 倍音のゴースト音を消す</label>
+        <label class="chk"><input type="checkbox" id="useExtBpm" checked> 外部サイトのBPMが見つかったら使う</label>
+        <label class="chk"><input type="checkbox" id="autoLookup" checked> アップロード時に外部情報を自動検索</label>
+      </div>
+      <div class="row" style="margin-top:14px">
+        <button id="go" disabled>🎼 楽譜を作る</button>
+        <span class="note" style="margin:0">設定を変えると楽譜はすぐ作り直されます(音の再解析は不要)</span>
+      </div>
+      <div id="progressWrap">
+        <div class="bar"><div id="progress"></div></div>
+      </div>
+      <div id="status"></div>
+    </section>
+
+    <section class="card" id="scoreCard">
+      <h2>③ 楽譜</h2>
+      <div class="stats" id="stats"></div>
+      <div class="row noprint">
+        <button class="sub" id="rebuild">🔁 楽譜を作り直す</button>
+        <button class="sub" id="dlMidi">⬇ MIDI</button>
+        <button class="sub" id="dlAbc">⬇ ABC譜</button>
+        <button class="sub" id="printBtn">🖨 印刷 / PDF</button>
+        <button class="sub" id="playOrig">▶ 原曲を再生</button>
+      </div>
+      <div id="synth"></div>
+      <div id="keyboard"></div>
+      <div id="paperWrap"><div id="paper"></div></div>
+      <details>
+        <summary>楽譜を直接編集する(ABC記法)</summary>
+        <textarea id="abcText" spellcheck="false"></textarea>
+        <div class="row"><button class="sub" id="applyAbc">編集を反映</button></div>
+      </details>
+    </section>
+  </div>
+
+  <aside>
+    <section class="card" id="infoPanel">
+      <h2>🌐 外部サイトから集めた情報</h2>
+      <div class="metaForm">
+        <label>曲名<input type="text" id="mTitle"></label>
+        <label>アーティスト<input type="text" id="mArtist"></label>
+      </div>
+      <div class="row" style="margin-bottom:10px">
+        <button class="sub" id="lookupBtn">🔍 この名前で検索</button>
+      </div>
+      <div id="sources"><div class="empty">ファイルをアップロードすると、タグやファイル名から曲を推定して iTunes・Deezer・MusicBrainz・Wikipedia を自動で調べます。</div></div>
+    </section>
+    <p class="note">解析に使っているもの: <a href="https://essentia.upf.edu/essentiajs.html" target="_blank" rel="noopener" style="color:#7dd3fc">essentia.js</a>(歌メロ・拍・調の解析、AGPL-3.0)、<a href="https://github.com/bytedance/piano_transcription" target="_blank" rel="noopener" style="color:#7dd3fc">ByteDance ピアノ採譜</a>(MIT)、<a href="https://github.com/Anjok07/ultimatevocalremovergui" target="_blank" rel="noopener" style="color:#7dd3fc">UVR MDX-Net</a>(歌声分離)、<a href="https://onnxruntime.ai/" target="_blank" rel="noopener" style="color:#7dd3fc">ONNX Runtime</a>、<a href="https://github.com/spotify/basic-pitch-ts" target="_blank" rel="noopener" style="color:#7dd3fc">Basic Pitch</a>(Apache-2.0)、<a href="https://www.abcjs.net/" target="_blank" rel="noopener" style="color:#7dd3fc">abcjs</a>(楽譜・再生、MIT)。音声はすべてブラウザの中で処理し、どこにも送りません。</p>
+  </aside>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/abcjs@6.4.4/dist/abcjs-basic-min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsmediatags@3.9.7/dist/jsmediatags.min.js"></script>
+<script>
+'use strict';
+
+// ===================== 定数 =====================
+const BP_VERSION = '1.0.1';
+const BP_URL = `https://cdn.jsdelivr.net/npm/@spotify/basic-pitch@${BP_VERSION}/+esm`;
+const BP_MODEL = `https://cdn.jsdelivr.net/npm/@spotify/basic-pitch@${BP_VERSION}/model/model.json`;
+const SR = 22050;               // Basic Pitch の入力サンプルレート
+const SR_HI = 44100;            // essentia(Melodia・拍の検出)の入力サンプルレート
+const ESS_VERSION = '0.1.3';
+const ESS_WASM = `https://cdn.jsdelivr.net/npm/essentia.js@${ESS_VERSION}/dist/essentia-wasm.es.js`;
+const ESS_CORE = `https://cdn.jsdelivr.net/npm/essentia.js@${ESS_VERSION}/dist/essentia.js-core.es.js`;
+const MEL_HOP = 128;            // Melodia のフレーム間隔(サンプル)
+const FPS = SR / 256;           // Basic Pitch のフレームレート(約86fps)
+
+const $ = id => document.getElementById(id);
+
+const state = {
+  file: null,
+  mediaEl: null,
+  decoded: null,      // AudioBuffer(元の音)
+  mono: null,         // Float32Array 22050Hz mono(解析範囲)
+  offsetSec: 0,       // 解析範囲の開始秒
+  aiOut: null,        // {frames, onsets}
+  rawNotes: null,     // [{start, dur, pitch, amp}] 秒
+  arranged: null,     // 楽譜化した結果
+  meta: { title: '', artist: '', album: '' },
+  ext: { bpm: 0, bpmSource: '', key: '' },
+  visualObj: null,
+  synthControl: null,
+  analyzedKey: '',    // 解析し直しが必要か判定する鍵
+};
+
+// ===================== UI 基本 =====================
+function setStatus(msg, isErr) {
+  const s = $('status');
+  s.textContent = msg;
+  s.classList.toggle('err', !!isErr);
+}
+function setProgress(p) {
+  $('progressWrap').style.display = p == null ? 'none' : 'block';
+  if (p != null) $('progress').style.width = Math.round(p * 100) + '%';
+}
+const tick = () => new Promise(r => setTimeout(r, 0));
+
+$('sens').oninput = () => $('sensVal').textContent = $('sens').value;
+$('minLen').oninput = () => $('minLenVal').textContent = $('minLen').value;
+
+// 調の選択肢
+const MAJOR_BY_FIFTHS = { '-6': 'Gb', '-5': 'Db', '-4': 'Ab', '-3': 'Eb', '-2': 'Bb', '-1': 'F', '0': 'C', '1': 'G', '2': 'D', '3': 'A', '4': 'E', '5': 'B', '6': 'F#' };
+const MINOR_BY_FIFTHS = { '-6': 'Eb', '-5': 'Bb', '-4': 'F', '-3': 'C', '-2': 'G', '-1': 'D', '0': 'A', '1': 'E', '2': 'B', '3': 'F#', '4': 'C#', '5': 'G#', '6': 'D#' };
+(function fillKeys() {
+  const sel = $('keySel');
+  for (let f = -6; f <= 6; f++) {
+    const o = document.createElement('option');
+    o.value = 'M' + f; o.textContent = MAJOR_BY_FIFTHS[f] + ' メジャー(' + MINOR_BY_FIFTHS[f] + ' マイナー)' + (f ? ` ${Math.abs(f)}${f > 0 ? '♯' : '♭'}` : '');
+    sel.appendChild(o);
+  }
+})();
+
+(function fillTranspose() {
+  const sel = $('transpose');
+  for (let t = -12; t <= 12; t++) {
+    const o = document.createElement('option');
+    o.value = t;
+    o.textContent = t === 0 ? '原曲キー' : (t > 0 ? '+' : '−') + Math.abs(t) + (Math.abs(t) === 12 ? '(1オクターブ)' : '');
+    if (t === 0) o.selected = true;
+    sel.appendChild(o);
+  }
+})();
+function isMelody() { return $('mode').value === 'melody'; }
+function updateModeUi() {
+  document.querySelectorAll('.pianoOnly').forEach(el => el.classList.toggle('hidden', isMelody()));
+  document.querySelectorAll('.melodyOnly').forEach(el => el.classList.toggle('hidden', !isMelody()));
+}
+updateModeUi();
+
+// ===================== ファイル入力 =====================
+const drop = $('drop');
+drop.onclick = () => $('file').click();
+drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
+drop.ondragleave = () => drop.classList.remove('over');
+drop.ondrop = e => {
+  e.preventDefault(); drop.classList.remove('over');
+  if (e.dataTransfer.files[0]) loadFile(e.dataTransfer.files[0]);
+};
+$('file').onchange = e => { if (e.target.files[0]) loadFile(e.target.files[0]); };
+
+async function loadFile(file) {
+  state.file = file;
+  state.decoded = null; state.mono = null; state.aiOut = null; state.rawNotes = null; state.analyzedKey = ''; state.rhythmKey = '';
+  state.ext = { bpm: 0, bpmSource: '', key: '' };
+  $('go').disabled = true;
+
+  // プレビュー
+  const holder = $('mediaHolder');
+  holder.innerHTML = '';
+  const isVideo = file.type.startsWith('video') || /\.(mp4|mov|webm|m4v)$/i.test(file.name);
+  const el = document.createElement(isVideo ? 'video' : 'audio');
+  el.controls = true;
+  el.src = URL.createObjectURL(file);
+  holder.appendChild(el);
+  state.mediaEl = el;
+  $('mediaWrap').style.display = 'block';
+  $('fileInfo').textContent = `${file.name}(${(file.size / 1048576).toFixed(1)} MB)`;
+
+  // 曲名の推定 → 外部情報
+  const meta = await readTags(file);
+  state.meta = meta;
+  $('mTitle').value = meta.title;
+  $('mArtist').value = meta.artist;
+  if ($('autoLookup').checked) lookupExternal(meta);
+
+  // 音声デコード
+  setStatus('音声を読み込んでいます…');
+  setProgress(0.02);
+  try {
+    const buf = await file.arrayBuffer();
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    state.decoded = await new Promise((res, rej) => ctx.decodeAudioData(buf, res, rej));
+    ctx.close();
+  } catch (err) {
+    console.error(err);
+    setProgress(null);
+    setStatus('この形式の音声を読み込めませんでした。別の形式(mp3 / AAC入りのmp4 など)でお試しください。', true);
+    return;
+  }
+  const d = state.decoded.duration;
+  $('tStart').value = 0;
+  $('tEnd').value = Math.ceil(d);
+  $('tEnd').max = Math.ceil(d);
+  $('fileInfo').textContent += ` ・ 長さ ${fmtTime(d)}`;
+  setProgress(null);
+  setStatus(d > 240 ? '読み込み完了。長い曲なので、範囲を絞ると速く・見やすくなります。' : '読み込み完了。「楽譜を作る」を押してください。');
+  $('go').disabled = false;
+}
+
+function fmtTime(s) {
+  const m = Math.floor(s / 60), r = Math.floor(s % 60);
+  return `${m}:${String(r).padStart(2, '0')}`;
+}
+
+// タグ(ID3 / MP4)とファイル名から曲情報を推定
+function cleanName(name) {
+  return name
+    .replace(/\.[^.]+$/, '')
+    .replace(/[_]+/g, ' ')
+    .replace(/[\[【(（][^\]】)）]*(official|mv|pv|music video|lyric|歌詞|audio|full|hd|4k|公式)[^\]】)）]*[\]】)）]/gi, ' ')
+    .replace(/\b(official|music video|mv|pv|lyrics?|audio|hq|hd)\b/gi, ' ')
+    .replace(/^\d{3,}[A-Z]{0,3}[_\s-]+\d*\s*/i, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+function readTags(file) {
+  const fallback = () => {
+    const base = cleanName(file.name);
+    let title = base, artist = '';
+    const m = base.match(/^(.+?)\s+[-–—\/／]\s+(.+)$/);
+    if (m) { artist = m[1].trim(); title = m[2].trim(); }
+    return { title, artist, album: '', fromTags: false };
+  };
+  return new Promise(resolve => {
+    if (!window.jsmediatags) return resolve(fallback());
+    const timer = setTimeout(() => resolve(fallback()), 4000);
+    try {
+      window.jsmediatags.read(file, {
+        onSuccess: tag => {
+          clearTimeout(timer);
+          const t = tag.tags || {};
+          const fb = fallback();
+          const meta = {
+            title: (t.title || '').trim() || fb.title,
+            artist: (t.artist || '').trim() || fb.artist,
+            album: (t.album || '').trim(),
+            fromTags: !!t.title,
+          };
+          if (t.picture) {
+            try {
+              const { data, format } = t.picture;
+              const blob = new Blob([new Uint8Array(data)], { type: format });
+              meta.picture = URL.createObjectURL(blob);
+            } catch (e) { /* 画像なし */ }
+          }
+          resolve(meta);
+        },
+        onError: () => { clearTimeout(timer); resolve(fallback()); },
+      });
+    } catch (e) { clearTimeout(timer); resolve(fallback()); }
+  });
+}
+
+// ===================== 外部情報 =====================
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+let jsonpSeq = 0;
+function jsonp(url, timeout = 8000) {
+  return new Promise((resolve, reject) => {
+    const cb = '__jsonp_' + (++jsonpSeq) + '_' + Date.now();
+    const s = document.createElement('script');
+    const timer = setTimeout(() => { cleanup(); reject(new Error('timeout')); }, timeout);
+    function cleanup() { clearTimeout(timer); delete window[cb]; s.remove(); }
+    window[cb] = data => { cleanup(); resolve(data); };
+    s.onerror = () => { cleanup(); reject(new Error('load error')); };
+    s.src = url + (url.includes('?') ? '&' : '?') + 'callback=' + cb;
+    document.head.appendChild(s);
+  });
+}
+async function fetchJson(url, timeout = 8000) {
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), timeout);
+  try {
+    const r = await fetch(url, { signal: ctl.signal, headers: { Accept: 'application/json' } });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return await r.json();
+  } finally { clearTimeout(timer); }
+}
+
+function srcBox(id, title) {
+  let box = document.getElementById('src-' + id);
+  if (!box) {
+    box = document.createElement('div');
+    box.className = 'src';
+    box.id = 'src-' + id;
+    $('sources').appendChild(box);
+  }
+  box.innerHTML = `<h3>${esc(title)} <span class="state">検索中…</span></h3><div class="body"></div>`;
+  return {
+    done(html, stateText = '') { box.querySelector('.state').textContent = stateText; box.querySelector('.body').innerHTML = html; },
+    fail(msg) { box.querySelector('.state').textContent = ''; box.querySelector('.body').innerHTML = `<span style="color:var(--muted)">${esc(msg)}</span>`; },
+  };
+}
+
+// 2つの文字列がどれくらい似ているか(0〜1)
+function similar(a, b) {
+  const n = s => String(s || '').toLowerCase().replace(/[\s\-_.,!?'"()（）「」『』【】\[\]・〜~]/g, '');
+  a = n(a); b = n(b);
+  if (!a || !b) return 0;
+  if (a === b) return 1;
+  if (a.includes(b) || b.includes(a)) return 0.8;
+  const grams = s => { const g = new Set(); for (let i = 0; i < s.length - 1; i++) g.add(s.slice(i, i + 2)); return g; };
+  const ga = grams(a), gb = grams(b);
+  let inter = 0; ga.forEach(x => { if (gb.has(x)) inter++; });
+  return (2 * inter) / (ga.size + gb.size || 1);
+}
+
+let lookupSeq = 0;
+async function lookupExternal(meta) {
+  const seq = ++lookupSeq;
+  const title = (meta.title || '').trim();
+  const artist = (meta.artist || '').trim();
+  const q = [artist, title].filter(Boolean).join(' ');
+  $('sources').innerHTML = '';
+  if (!q) { $('sources').innerHTML = '<div class="empty">曲名がわかりませんでした。上に曲名を入れて検索してください。</div>'; return; }
+
+  // 楽譜・演奏動画の検索リンク(すぐ出す)
+  const linkBox = srcBox('links', '🔗 楽譜・弾いてみた動画を探す');
+  const enc = encodeURIComponent;
+  linkBox.done(`<div class="links">
+    <a target="_blank" rel="noopener" href="https://musescore.com/sheetmusic?text=${enc(q)}">MuseScore</a>
+    <a target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${enc(q + ' ピアノ')}">YouTube ピアノ</a>
+    <a target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${enc(q + ' piano tutorial')}">Piano Tutorial</a>
+    <a target="_blank" rel="noopener" href="https://www.google.com/search?q=${enc(q + ' ピアノ 楽譜')}">Google 楽譜検索</a>
+    <a target="_blank" rel="noopener" href="https://www.google.com/search?q=${enc(q + ' コード進行')}">コード進行</a>
+    <a target="_blank" rel="noopener" href="https://imslp.org/index.php?search=${enc(q)}">IMSLP(クラシック)</a>
+    <a target="_blank" rel="noopener" href="https://songbpm.com/searches?query=${enc(q)}">SongBPM</a>
+  </div>`);
+
+  const tasks = [
+    lookupITunes(q, title, artist, seq),
+    lookupDeezer(q, title, artist, seq),
+    lookupMusicBrainz(title, artist, seq),
+    lookupWikipedia(title, artist, seq),
+  ];
+  await Promise.allSettled(tasks);
+}
+
+async function lookupITunes(q, title, artist, seq) {
+  const box = srcBox('itunes', '🍎 iTunes(Apple Music)');
+  try {
+    const url = `https://itunes.apple.com/search?term=${encodeURIComponent(q)}&entity=song&limit=5&country=JP&lang=ja_jp`;
+    let data;
+    try { data = await fetchJson(url); } catch (e) { data = await jsonp(url); }
+    if (seq !== lookupSeq) return;
+    const res = (data.results || []).map(r => ({ r, score: similar(r.trackName, title) * 2 + similar(r.artistName, artist) }))
+      .sort((a, b) => b.score - a.score);
+    if (!res.length || res[0].score < 0.6) return box.fail('一致する曲は見つかりませんでした' + (res.length ? `(近い候補: ${res.slice(0, 2).map(x => x.r.trackName + ' / ' + x.r.artistName).join('、')})` : ''));
+    const best = res[0].r;
+    let html = trackHtml(best.artworkUrl100, best.trackName, best.artistName,
+      [best.collectionName, best.primaryGenreName, best.releaseDate && best.releaseDate.slice(0, 10)].filter(Boolean).join(' ・ '));
+    if (best.previewUrl) html += `<audio controls preload="none" src="${esc(best.previewUrl)}" style="width:100%;height:32px"></audio>`;
+    html += `<div class="links" style="margin-top:6px"><a target="_blank" rel="noopener" href="${esc(best.trackViewUrl)}">Apple Music で開く</a></div>`;
+    if (res.length > 1) html += `<div class="note">他の候補: ${res.slice(1, 4).map(x => esc(x.r.trackName + ' / ' + x.r.artistName)).join('、')}</div>`;
+    box.done(html, res[0].score >= 1.5 ? '一致' : '候補');
+    applyFoundMeta(best.trackName, best.artistName, res[0].score);
+  } catch (e) { box.fail('取得できませんでした(' + e.message + ')'); }
+}
+
+async function lookupDeezer(q, title, artist, seq) {
+  const box = srcBox('deezer', '🎧 Deezer(BPM情報)');
+  try {
+    const data = await jsonp(`https://api.deezer.com/search?q=${encodeURIComponent(q)}&limit=5&output=jsonp`);
+    if (seq !== lookupSeq) return;
+    const res = (data.data || []).map(r => ({ r, score: similar(r.title, title) * 2 + similar(r.artist && r.artist.name, artist) }))
+      .sort((a, b) => b.score - a.score);
+    if (!res.length || res[0].score < 0.6) return box.fail('一致する曲は見つかりませんでした');
+    const best = res[0].r;
+    let detail = {};
+    try { detail = await jsonp(`https://api.deezer.com/track/${best.id}?output=jsonp`); } catch (e) { /* 詳細なし */ }
+    if (seq !== lookupSeq) return;
+    const bpm = Math.round(detail.bpm || 0);
+    let html = trackHtml(best.album && best.album.cover_medium, best.title, best.artist && best.artist.name,
+      [best.album && best.album.title, best.duration && fmtTime(best.duration), detail.release_date].filter(Boolean).join(' ・ '));
+    html += bpm > 0 ? `<div>テンポ: <b style="color:#fff">${bpm} BPM</b>${$('useExtBpm').checked ? '(楽譜に使用)' : ''}</div>` : '<div>BPM情報はありませんでした</div>';
+    html += `<div class="links" style="margin-top:6px"><a target="_blank" rel="noopener" href="${esc(best.link)}">Deezer で開く</a></div>`;
+    box.done(html, res[0].score >= 1.5 ? '一致' : '候補');
+    if (bpm >= 40 && bpm <= 260 && res[0].score >= 1.2) {
+      state.ext.bpm = bpm;
+      state.ext.bpmSource = 'Deezer';
+      if (state.rawNotes && $('useExtBpm').checked && +$('bpm').value === 0) buildScore();
+    }
+  } catch (e) { box.fail('取得できませんでした(' + e.message + ')'); }
+}
+
+async function lookupMusicBrainz(title, artist, seq) {
+  const box = srcBox('mb', '🧠 MusicBrainz(作詞・作曲・収録)');
+  try {
+    let query = `recording:"${title.replace(/"/g, '')}"`;
+    if (artist) query += ` AND artist:"${artist.replace(/"/g, '')}"`;
+    const data = await fetchJson(`https://musicbrainz.org/ws/2/recording?query=${encodeURIComponent(query)}&limit=5&fmt=json`);
+    if (seq !== lookupSeq) return;
+    const recs = data.recordings || [];
+    if (!recs.length) return box.fail('見つかりませんでした');
+    const r = recs[0];
+    const artists = (r['artist-credit'] || []).map(a => a.name).join(', ');
+    const rel = (r.releases || [])[0];
+    const tags = (r.tags || []).sort((a, b) => b.count - a.count).slice(0, 5).map(t => t.name);
+    let html = `<div><b style="color:#fff">${esc(r.title)}</b> — ${esc(artists)}</div>`;
+    if (r.length) html += `<div>長さ: ${fmtTime(r.length / 1000)}</div>`;
+    if (rel) html += `<div>収録: ${esc(rel.title)}${rel.date ? '(' + esc(rel.date) + ')' : ''}</div>`;
+    if (r['first-release-date']) html += `<div>初リリース: ${esc(r['first-release-date'])}</div>`;
+    if (r.isrcs && r.isrcs.length) html += `<div>ISRC: ${esc(r.isrcs[0])}</div>`;
+    if (tags.length) html += `<div>タグ: ${tags.map(esc).join(', ')}</div>`;
+    html += `<div class="links" style="margin-top:6px"><a target="_blank" rel="noopener" href="https://musicbrainz.org/recording/${esc(r.id)}">MusicBrainz で開く</a></div>`;
+    box.done(html, `一致度 ${r.score || '-'}%`);
+    // 作曲者などの関係情報
+    try {
+      const work = await fetchJson(`https://musicbrainz.org/ws/2/recording/${r.id}?inc=work-rels+artist-rels&fmt=json`);
+      if (seq !== lookupSeq) return;
+      const rels = (work.relations || []);
+      const w = rels.find(x => x.work);
+      if (w) {
+        const wd = await fetchJson(`https://musicbrainz.org/ws/2/work/${w.work.id}?inc=artist-rels&fmt=json`);
+        if (seq !== lookupSeq) return;
+        const roles = {};
+        (wd.relations || []).forEach(x => { if (x.artist) (roles[x.type] = roles[x.type] || []).push(x.artist.name); });
+        const jp = { composer: '作曲', lyricist: '作詞', writer: '作詞作曲', arranger: '編曲' };
+        const lines = Object.keys(roles).map(k => `${jp[k] || k}: ${esc([...new Set(roles[k])].join(', '))}`);
+        if (lines.length) {
+          document.querySelector('#src-mb .body').insertAdjacentHTML('beforeend', `<div style="margin-top:4px">${lines.join('<br>')}</div>`);
+          if (roles.composer && !state.meta.composer) { state.meta.composer = roles.composer[0]; if (state.rawNotes) buildScore(); }
+        }
+      }
+    } catch (e) { /* 関係情報は任意 */ }
+  } catch (e) { box.fail('取得できませんでした(' + e.message + ')'); }
+}
+
+async function lookupWikipedia(title, artist, seq) {
+  const box = srcBox('wiki', '📖 Wikipedia');
+  const tryLang = async (lang, q) => {
+    const url = `https://${lang}.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(q)}&gsrlimit=3&prop=extracts|info&exintro=1&explaintext=1&exsentences=4&exlimit=max&inprop=url&format=json&origin=*`;
+    const data = await fetchJson(url);
+    const pages = Object.values((data.query && data.query.pages) || {}).sort((a, b) => a.index - b.index);
+    return pages.map(p => ({ ...p, lang }));
+  };
+  try {
+    const q = [title, artist].filter(Boolean).join(' ');
+    // 日本語版と英語版を同時に調べ、曲名に一番近い記事を選ぶ(同点なら日本語版)
+    let errors = 0;
+    const safe = p => p.catch(() => { errors++; return []; });
+    const [ja, en] = await Promise.all([safe(tryLang('ja', q)), safe(tryLang('en', q + ' song'))]);
+    if (seq !== lookupSeq) return;
+    const pages = [...ja, ...en];
+    if (!pages.length) return box.fail(errors === 2 ? '取得できませんでした(混み合っているかもしれません)' : '記事が見つかりませんでした');
+    const lc = x => String(x || '').toLowerCase();
+    const best = pages.map((p, i) => {
+      let sc = similar(p.title, title) - i * 0.001;
+      if (artist && (lc(p.title).includes(lc(artist)) || lc(p.extract).includes(lc(artist)))) sc += 0.4;
+      if ((p.extract || '').length < 80) sc -= 0.6;   // 曖昧さ回避ページなど
+      return { p, s: sc };
+    }).sort((a, b) => b.s - a.s)[0].p;
+    let html = `<div><b style="color:#fff">${esc(best.title)}</b></div><div>${esc((best.extract || '').slice(0, 320))}${(best.extract || '').length > 320 ? '…' : ''}</div>`;
+    html += `<div class="links" style="margin-top:6px"><a target="_blank" rel="noopener" href="${esc(best.fullurl)}">記事を読む</a>`;
+    pages.filter(p => p !== best && p.lang === best.lang).slice(0, 2).forEach(p => { html += `<a target="_blank" rel="noopener" href="${esc(p.fullurl)}">${esc(p.title)}</a>`; });
+    html += '</div>';
+    // 本文から調やテンポの記述を探す
+    const found = scanTextForMusic(best.extract || '');
+    if (found) html += `<div class="note">記事中の記述: ${esc(found)}</div>`;
+    box.done(html, best.lang === 'ja' ? '日本語版' : '英語版');
+  } catch (e) { box.fail('取得できませんでした(' + e.message + ')'); }
+}
+
+// 記事テキストから「ト長調」「BPM 120」などを拾う
+function scanTextForMusic(text) {
+  const hits = [];
+  const bpm = text.match(/(?:BPM|テンポ)[\s:：は約]*(\d{2,3})/i) || text.match(/(\d{2,3})\s*BPM/i);
+  if (bpm) hits.push('BPM ' + bpm[1]);
+  const key = text.match(/([ハニホヘトイロ][長短]調|[A-G][#♯b♭]?\s?(?:major|minor))/i);
+  if (key) hits.push('調 ' + key[1]);
+  return hits.join(' / ');
+}
+
+function trackHtml(img, t, a, sub) {
+  return `<div class="track">${img ? `<img src="${esc(img)}" alt="">` : ''}<div><div class="t">${esc(t)}</div><div class="a">${esc(a)}</div><div class="a">${esc(sub)}</div></div></div>`;
+}
+
+// タグが無かったときは外部で見つかった名前を楽譜のタイトルに使う
+function applyFoundMeta(t, a, score) {
+  if (state.meta.fromTags || score < 1.5) return;
+  state.meta.foundTitle = t;
+  state.meta.foundArtist = a;
+  if (state.rawNotes) buildScore();
+}
+
+$('lookupBtn').onclick = () => {
+  state.meta.title = $('mTitle').value.trim();
+  state.meta.artist = $('mArtist').value.trim();
+  state.meta.fromTags = true; // 手入力を優先
+  lookupExternal(state.meta);
+  if (state.rawNotes) buildScore();
+};
+
+// ===================== 解析 =====================
+$('go').onclick = () => run();
+$('rebuild').onclick = () => run();
+
+async function run() {
+  if (!state.decoded) return;
+  $('go').disabled = true;
+  try {
+    const t0 = Math.max(0, +$('tStart').value || 0);
+    let t1 = +$('tEnd').value || state.decoded.duration;
+    t1 = Math.min(t1, state.decoded.duration);
+    if (t1 - t0 < 1) throw new Error('解析範囲が短すぎます');
+    state.offsetSec = t0;
+    const melody = isMelody();
+    const vocal = melody && $('vocal').checked && state.decoded.numberOfChannels > 1;
+
+    // 拍・テンポ・調(曲全体から)
+    if (state.rhythmKey !== `${t0}|${t1}`) {
+      state.beats = null; state.songKey = null; state.flux = null;
+      setStatus('音声を読み込んでいます…'); setProgress(0.02);
+      const hi = await toStereo(state.decoded, t0, t1, SR_HI);
+      state.hiStereo = hi;
+      const mix = new Float32Array(hi[0].length);
+      for (let i = 0; i < mix.length; i++) mix[i] = (hi[0][i] + hi[1][i]) / 2;
+      state.hiMix = mix;
+      try {
+        await analyzeRhythm(mix);
+      } catch (err) {
+        console.error(err);
+        setStatus('拍の検出に失敗したので簡易推定に切り替えます…');
+        state.flux = onsetEnvelope(await resample(mix, SR_HI, SR), SR);
+      }
+      state.rhythmKey = `${t0}|${t1}`;
+      state.analyzedKey = '';
+    }
+
+    const sens = +$('sens').value;
+    const engine = $('engine').value, srcSel = $('source').value;
+    const sepOn = $('vocal').checked;
+    const key = melody ? `mel|${t0}|${t1}|${srcSel}|${sepOn}|${sens}` : `${engine}|${t0}|${t1}`;
+    if (state.analyzedKey !== key) {
+      state.aiOut = null;
+      let done = false;
+      const [L, R] = state.hiStereo;
+      if (melody) {
+        try {
+          const kind = srcSel === 'auto' ? await detectSource(L, R) : srcSel;
+          if (kind === 'instrument') {
+            const notes = await transcribePiano(await resample(state.hiMix, SR_HI, PIANO.sr));
+            state.aiOut = { pianoNotes: notes, kind };
+          } else {
+            if (sepOn) {
+              // 歌声だけを取り出してから、歌声用の音程の取り方(pYIN)を使う
+              const [vl, vr] = await separateVocals(L, R);
+              const sig = new Float32Array(vl.length);
+              for (let i = 0; i < sig.length; i++) sig[i] = (vl[i] + vr[i]) / 2;
+              await runVocalPitch(sig);
+              state.aiOut.kind = 'vocal-sep';
+            } else {
+              await runMelodia(state.hiMix);
+              state.aiOut.kind = 'vocal';
+            }
+          }
+          done = true;
+        } catch (err) {
+          console.error(err);
+          setStatus('高精度の解析(AIモデル)を使えなかったので、簡単な方法で解析します…');
+          try {
+            let sig = state.hiMix;
+            if (vocal) sig = await centerExtract(L, R, SR_HI);
+            await runMelodia(sig);
+            done = true;
+          } catch (err2) { console.error(err2); }
+        }
+      } else if (engine === 'piano') {
+        try {
+          state.aiOut = { pianoNotes: await transcribePiano(await resample(state.hiMix, SR_HI, PIANO.sr)), kind: 'instrument' };
+          done = true;
+        } catch (err) {
+          console.error(err);
+          setStatus('ピアノ採譜モデルを使えなかったので、Basic Pitch で解析します…');
+          $('engine').value = 'ai';
+        }
+      }
+      if (!done) {
+        setStatus('音声を解析用に変換しています…');
+        state.mono = await resample(state.hiMix, SR_HI, SR);
+        if ($('engine').value !== 'simple') {
+          try {
+            await runBasicPitch();
+          } catch (err) {
+            console.error(err);
+            setStatus('AIモデルを読み込めなかったので簡易解析に切り替えます…');
+            $('engine').value = 'simple';
+            await runSimple();
+          }
+        } else {
+          await runSimple();
+        }
+      }
+      state.analyzedKey = melody ? key : `${$('engine').value}|${t0}|${t1}`;
+    }
+    extractNotes();
+    buildScore();
+    setProgress(null);
+  } catch (err) {
+    console.error(err);
+    setProgress(null);
+    setStatus('エラー: ' + err.message, true);
+  } finally {
+    $('go').disabled = false;
+    $('go').textContent = '🎼 楽譜を作り直す';
+  }
+}
+
+async function toStereo(buf, t0, t1, sr) {
+  const len = Math.ceil((t1 - t0) * sr);
+  const off = new OfflineAudioContext(2, len, sr);
+  const src = off.createBufferSource();
+  src.buffer = buf;
+  src.connect(off.destination);
+  src.start(0, t0, t1 - t0);
+  const out = await off.startRendering();
+  return [out.getChannelData(0).slice(), out.getChannelData(1).slice()];
+}
+async function resample(x, from, to) {
+  const off = new OfflineAudioContext(1, Math.ceil(x.length * to / from), to);
+  const b = off.createBuffer(1, x.length, from);
+  b.copyToChannel(x, 0);
+  const src = off.createBufferSource();
+  src.buffer = b;
+  src.connect(off.destination);
+  src.start();
+  return (await off.startRendering()).getChannelData(0).slice();
+}
+
+// ---- essentia.js(音楽解析ライブラリ)----
+let essentia = null;
+async function loadEssentia() {
+  if (essentia) return essentia;
+  setStatus('音楽解析ライブラリ(essentia.js)を読み込んでいます…初回は少し時間がかかります');
+  const [{ EssentiaWASM }, { default: Essentia }] = await Promise.all([import(ESS_WASM), import(ESS_CORE)]);
+  essentia = new Essentia(EssentiaWASM);
+  return essentia;
+}
+// essentia に配列を渡して処理し、使い終わったメモリを解放する
+function withVector(arr, fn) {
+  const v = essentia.arrayToVector(arr);
+  try { return fn(v); } finally { v.delete && v.delete(); }
+}
+
+// 拍の位置・テンポ・調
+async function analyzeRhythm(mix) {
+  await loadEssentia();
+  setStatus('拍とテンポを調べています…'); setProgress(0.05); await tick();
+  const r = withVector(mix, v => essentia.RhythmExtractor2013(v, 208, 'multifeature', 40));
+  state.beats = Array.from(essentia.vectorToArray(r.ticks));
+  r.ticks.delete && r.ticks.delete();
+  state.trackerBpm = r.bpm;
+  setStatus('調を調べています…'); setProgress(0.12); await tick();
+  const k = withVector(mix, v => essentia.KeyExtractor(v));
+  state.songKey = { tonic: k.key, minor: k.scale === 'minor', strength: k.strength };
+}
+
+// 歌のメロディの音程を Melodia で取り出す(30秒ずつ処理して進み具合を表示)
+async function runMelodia(sig) {
+  await loadEssentia();
+  const sens = +$('sens').value / 100;
+  const vt = -0.475 + 1.75 * sens;          // 感度 50 → 0.4(Melodia の既定 0.2 より少し拾いやすく)
+  const CH = 30 * SR_HI, PAD = SR_HI;
+  const nFrames = Math.ceil(sig.length / MEL_HOP);
+  const hz = new Float32Array(nFrames);
+  for (let s = 0; s < sig.length; s += CH) {
+    setStatus(`歌のメロディを聞き取っています… ${Math.round(100 * s / sig.length)}%`);
+    setProgress(0.15 + 0.8 * s / sig.length);
+    await tick();
+    const a = Math.max(0, s - PAD), b = Math.min(sig.length, s + CH + PAD);
+    const pitch = withVector(sig.subarray(a, b), v => {
+      const eq = essentia.EqualLoudness(v, SR_HI).signal;
+      try {
+        const r = essentia.PredominantPitchMelodia(eq, 10, 3, 2048, false, 0.8, MEL_HOP, 1, 40, 20000, 100, 80, 20, 0.9, 0.9, 27.5625, 55, SR_HI, 100, false, vt);
+        const out = Float32Array.from(essentia.vectorToArray(r.pitch));
+        r.pitch.delete && r.pitch.delete(); r.pitchConfidence && r.pitchConfidence.delete && r.pitchConfidence.delete();
+        return out;
+      } finally { eq.delete && eq.delete(); }
+    });
+    const f0 = Math.floor(s / MEL_HOP), fa = Math.floor(a / MEL_HOP);
+    const f1 = Math.min(nFrames, Math.floor(Math.min(sig.length, s + CH) / MEL_HOP));
+    for (let f = f0; f < f1; f++) hz[f] = pitch[f - fa] || 0;
+  }
+  // 音量(約23ms の窓の RMS)。同じ高さの音が続くときの区切りに使う
+  const rms = new Float32Array(nFrames), cs = new Float64Array(sig.length + 1);
+  for (let i = 0; i < sig.length; i++) cs[i + 1] = cs[i] + sig[i] * sig[i];
+  for (let f = 0; f < nFrames; f++) {
+    const a = Math.max(0, f * MEL_HOP - 512), b = Math.min(sig.length, f * MEL_HOP + 512);
+    rms[f] = Math.sqrt((cs[b] - cs[a]) / Math.max(1, b - a));
+  }
+  state.aiOut = { melodia: hz, rms };
+}
+
+// ---- 歌声の分離(MDX-Net / UVR の ONNX モデル)----
+// 長さが2のべき乗でない FFT(Bluestein 法)。2のべき乗の FFT を3回使って計算する
+const czCache = {};
+function makeDFT(n) {
+  if (czCache[n]) return czCache[n];
+  let m = 1; while (m < 2 * n - 1) m <<= 1;
+  const fft = makeFFT(m);
+  const wr = new Float64Array(n), wi = new Float64Array(n);
+  for (let k = 0; k < n; k++) { const a = Math.PI * ((k * k) % (2 * n)) / n; wr[k] = Math.cos(a); wi[k] = Math.sin(a); }
+  // 畳み込みの核 b_k = exp(+iπk²/n) を FFT しておく
+  const br = new Float64Array(m), bi = new Float64Array(m);
+  br[0] = wr[0]; bi[0] = wi[0];
+  for (let k = 1; k < n; k++) { br[k] = br[m - k] = wr[k]; bi[k] = bi[m - k] = wi[k]; }
+  fft(br, bi);
+  const ar = new Float64Array(m), ai = new Float64Array(m);
+  // inverse=false: X_k = Σ x_n e^{-2πikn/N}
+  const fn = (re, im, inverse = false) => {
+    const s = inverse ? -1 : 1;
+    ar.fill(0); ai.fill(0);
+    for (let k = 0; k < n; k++) {
+      // a_k = x_k * e^{-iπk²/n}(逆変換は符号を反対に)
+      const c = wr[k], d = -s * wi[k];
+      ar[k] = re[k] * c - im[k] * d; ai[k] = re[k] * d + im[k] * c;
+    }
+    fft(ar, ai);
+    for (let k = 0; k < m; k++) {
+      const c = br[k], d = s * bi[k];
+      const r = ar[k] * c - ai[k] * d; ai[k] = ar[k] * d + ai[k] * c; ar[k] = r;
+    }
+    // 逆 FFT = 共役をとって FFT して共役 / m
+    for (let k = 0; k < m; k++) ai[k] = -ai[k];
+    fft(ar, ai);
+    for (let k = 0; k < n; k++) {
+      const r = ar[k] / m, i = -ai[k] / m;
+      const c = wr[k], d = -s * wi[k];
+      re[k] = r * c - i * d; im[k] = r * d + i * c;
+    }
+  };
+  return (czCache[n] = fn);
+}
+
+const MDX = {
+  url: 'https://huggingface.co/masszhou/mdxnet/resolve/main/UVR-MDX-NET-Voc_FT.onnx',
+  nfft: 7680, dimF: 3072, dimT: 256, hop: 1024, comp: 1.021,
+};
+const ORT_BASE = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/';
+function loadScript(src) {
+  return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('読み込み失敗: ' + src)); document.head.appendChild(s); });
+}
+// モデルは大きい(約67MB)のでブラウザに保存して、2回目からはダウンロードしない
+async function fetchCached(url, label) {
+  let cache = null;
+  try { cache = await caches.open('piano-gakufu-models'); const hit = await cache.match(url); if (hit) return await hit.arrayBuffer(); } catch (e) { cache = null; }
+  const r = await fetch(url);
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  const total = +r.headers.get('content-length') || 0;
+  const reader = r.body.getReader(), parts = [];
+  let got = 0, last = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    parts.push(value); got += value.length;
+    if (performance.now() - last > 200) { last = performance.now(); setStatus(`${label}をダウンロードしています… ${total ? Math.round(100 * got / total) + '%' : (got / 1048576).toFixed(0) + 'MB'}(初回だけ)`); }
+  }
+  const buf = new Uint8Array(got);
+  let o = 0; for (const p of parts) { buf.set(p, o); o += p.length; }
+  if (cache) { try { await cache.put(url, new Response(buf)); } catch (e) { /* 保存できなくても続ける */ } }
+  return buf.buffer;
+}
+async function loadOrt() {
+  if (!window.ort) await loadScript(ORT_BASE + 'ort.webgpu.min.js');
+  ort.env.wasm.wasmPaths = ORT_BASE;
+}
+// GPU(WebGPU)が使えないと AI の解析にかなり時間がかかるので、先に知らせる
+function slowNote() {
+  return navigator.gpu ? '' : '(この端末では GPU が使えないため、3分の曲で10分以上かかることがあります。Chrome・Edge の最新版だと速くなります)';
+}
+let mdxSession = null;
+async function loadMdx() {
+  if (mdxSession) return mdxSession;
+  await loadOrt();
+  const model = await fetchCached(MDX.url, '歌声分離モデル');
+  setStatus('歌声分離モデルを準備しています…');
+  const eps = navigator.gpu ? ['webgpu', 'wasm'] : ['wasm'];
+  try { mdxSession = await ort.InferenceSession.create(model, { executionProviders: eps }); }
+  catch (e) { console.warn(e); mdxSession = await ort.InferenceSession.create(model, { executionProviders: ['wasm'] }); }
+  return mdxSession;
+}
+
+// 左右の音(44.1kHz)から歌声だけを取り出す。戻り値は [L, R]
+async function separateVocals(L, R, quiet = false) {
+  const sess = await loadMdx();
+  const { nfft, dimF, dimT, hop, comp } = MDX;
+  const half = nfft / 2, nb = half + 1;
+  const chunk = hop * (dimT - 1), trim = half, gen = chunk - 2 * trim;
+  const n = L.length, pad = gen - (n % gen);
+  const total = trim + n + pad + trim;
+  const pL = new Float32Array(total), pR = new Float32Array(total);
+  pL.set(L, trim); pR.set(R, trim);
+  const outL = new Float32Array(n + pad), outR = new Float32Array(n + pad);
+  const win = new Float64Array(nfft);
+  for (let i = 0; i < nfft; i++) win[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / nfft);
+  const dft = makeDFT(nfft);
+  const re = new Float64Array(nfft), im = new Float64Array(nfft);
+  const input = new Float32Array(4 * dimF * dimT);
+  const olaL = new Float64Array(chunk + nfft), olaR = new Float64Array(chunk + nfft), norm = new Float64Array(chunk + nfft);
+  for (let t = 0; t < dimT; t++) for (let j = 0; j < nfft; j++) norm[t * hop + j] += win[j] * win[j];
+  const refl = j => (j < 0 ? -j : j >= chunk ? 2 * (chunk - 1) - j : j);
+  const nChunks = (n + pad) / gen;
+  for (let ci = 0, i = 0; i < n + pad; i += gen, ci++) {
+    if (!quiet) {
+      setStatus(`歌声を伴奏から分けています… ${Math.round(100 * ci / nChunks)}%${slowNote()}`);
+      setProgress(0.15 + 0.5 * ci / nChunks);
+    }
+    await tick();
+    // STFT(左右を実部・虚部にまとめて1回で計算)
+    for (let t = 0; t < dimT; t++) {
+      for (let j = 0; j < nfft; j++) { const s = i + refl(t * hop - half + j); re[j] = pL[s] * win[j]; im[j] = pR[s] * win[j]; }
+      dft(re, im);
+      for (let k = 0; k < dimF; k++) {
+        const k2 = k ? nfft - k : 0;
+        // Z[k] = X_L[k] + i X_R[k] から左右を取り出す
+        const lr = (re[k] + re[k2]) / 2, li = (im[k] - im[k2]) / 2;
+        const rr = (im[k] + im[k2]) / 2, ri = -(re[k] - re[k2]) / 2;
+        const o = k * dimT + t;
+        input[o] = lr; input[dimF * dimT + o] = li; input[2 * dimF * dimT + o] = rr; input[3 * dimF * dimT + o] = ri;
+      }
+    }
+    const feeds = {}; feeds[sess.inputNames[0]] = new ort.Tensor('float32', input, [1, 4, dimF, dimT]);
+    const res = await sess.run(feeds);
+    const y = res[sess.outputNames[0]].data;
+    // 逆 STFT
+    olaL.fill(0); olaR.fill(0);
+    for (let t = 0; t < dimT; t++) {
+      re.fill(0); im.fill(0);
+      for (let k = 0; k < dimF; k++) {
+        const o = k * dimT + t;
+        const lr = y[o], li = y[dimF * dimT + o], rr = y[2 * dimF * dimT + o], ri = y[3 * dimF * dimT + o];
+        // Z = X_L + i X_R(X_L, X_R は実信号のスペクトル: X[N-k] = conj(X[k]))
+        re[k] = lr - ri; im[k] = li + rr;
+        if (k) { re[nfft - k] = lr + ri; im[nfft - k] = -li + rr; }
+      }
+      dft(re, im, true);
+      for (let j = 0; j < nfft; j++) { olaL[t * hop + j] += re[j] / nfft * win[j]; olaR[t * hop + j] += im[j] / nfft * win[j]; }
+    }
+    for (let s = trim; s < chunk - trim; s++) {
+      const p = s + half, nz = norm[p] > 1e-8 ? norm[p] : 1;
+      outL[i + s - trim] = olaL[p] / nz * comp; outR[i + s - trim] = olaR[p] / nz * comp;
+    }
+  }
+  return [outL.subarray(0, n), outR.subarray(0, n)];
+}
+
+// ---- ピアノ採譜(ByteDance の高精度ピアノ採譜モデル / ONNX)----
+const PIANO = { url: 'https://huggingface.co/stelee/piano-transcription-onnx/resolve/main/piano_crnn.onnx', sr: 16000, seg: 160000, hop: 80000 };
+let pianoSession = null;
+async function loadPiano() {
+  if (pianoSession) return pianoSession;
+  await loadOrt();
+  const model = await fetchCached(PIANO.url, 'ピアノ採譜モデル');
+  setStatus('ピアノ採譜モデルを準備しています…');
+  // このモデルはグラフ最適化を切らないと正しく動かない
+  const opts = eps => ({ executionProviders: eps, graphOptimizationLevel: 'disabled' });
+  try { pianoSession = await ort.InferenceSession.create(model, opts(navigator.gpu ? ['webgpu', 'wasm'] : ['wasm'])); }
+  catch (e) { console.warn(e); pianoSession = await ort.InferenceSession.create(model, opts(['wasm'])); }
+  return pianoSession;
+}
+// 16kHz モノラルの音 → 音符(秒)。10秒ずつ半分重ねて処理し、まん中を使う
+async function transcribePiano(x16) {
+  const sess = await loadPiano();
+  const { seg, hop } = PIANO;
+  const L = Math.ceil(x16.length / hop) * hop + hop;
+  const xp = new Float32Array(L); xp.set(x16);
+  const starts = [];
+  for (let s = 0; s + seg <= L; s += hop) starts.push(s);
+  const F = 100 * L / 16000;
+  const on = new Float32Array(F * 88), off = new Float32Array(F * 88), fr = new Float32Array(F * 88);
+  let pos = 0;
+  for (let si = 0; si < starts.length; si++) {
+    setStatus(`ピアノの音を聞き取っています… ${Math.round(100 * si / starts.length)}%${slowNote()}`);
+    setProgress(0.15 + 0.75 * si / starts.length);
+    await tick();
+    const r = await sess.run({ audio: new ort.Tensor('float32', xp.slice(starts[si], starts[si] + seg), [1, seg]) });
+    const a = si === 0 ? 0 : 250, b = si === starts.length - 1 ? 1000 : 750;
+    for (let f = a; f < b; f++, pos++) {
+      for (let k = 0; k < 88; k++) {
+        on[pos * 88 + k] = r.reg_onset.data[f * 88 + k];
+        off[pos * 88 + k] = r.reg_offset.data[f * 88 + k];
+        fr[pos * 88 + k] = r.frame.data[f * 88 + k];
+      }
+    }
+  }
+  return pianoNotes(on, off, fr, pos);
+}
+// 回帰出力から音符を取り出す(Kong らの方法を簡単にしたもの)
+function pianoNotes(on, off, fr, F, onsetThr = 0.3, frameThr = 0.1, offsetThr = 0.3) {
+  const notes = [];
+  const at = (a, f, k) => a[f * 88 + k];
+  for (let k = 0; k < 88; k++) {
+    const peaks = [];
+    for (let f = 2; f < F - 2; f++) {
+      const v = at(on, f, k);
+      if (v <= onsetThr || v <= at(on, f - 1, k)) continue;
+      if (v < at(on, f + 1, k) || v < at(on, f + 2, k) || v < at(on, f - 2, k)) continue;
+      peaks.push(f);
+    }
+    peaks.forEach((f, j) => {
+      const a = at(on, f - 1, k), b = at(on, f, k), c = at(on, f + 1, k);
+      const sh = a > c ? (c - a) / (b - c) / 2 : (c - a) / (b - a) / 2;
+      const next = j + 1 < peaks.length ? peaks[j + 1] : F;
+      let e = f + 1;
+      while (e < Math.min(next, f + 600) && at(fr, e, k) > frameThr) {
+        const o = at(off, e, k);
+        if (o > offsetThr && e > f + 2 && o >= at(off, e - 1, k) && o >= at(off, Math.min(F - 1, e + 1), k)) break;
+        e++;
+      }
+      notes.push({ start: (f + sh) / 100, dur: Math.max(0.03, (e - f - sh) / 100), pitch: k + 21, amp: b });
+    });
+  }
+  return notes.sort((a, b) => a.start - b.start || a.pitch - b.pitch);
+}
+// 楽器の演奏から主旋律を取り出す: 同時に鳴り始めた音の一番上をとり、
+// まわりの旋律よりずっと低い音(右手が休んでいる間の左手など)は除く
+function topLine(notes) {
+  const TOL = 0.05;
+  const sorted = notes.slice().sort((a, b) => a.start - b.start);
+  const top = sorted.filter(n => !sorted.some(m => m !== n && m.pitch > n.pitch && Math.abs(m.start - n.start) <= TOL));
+  const floor = median(top.map(n => n.pitch)) - 10;
+  const upper = top.filter(n => n.pitch >= floor);
+  return upper.filter(n => {
+    const loc = upper.filter(m => Math.abs(m.start - n.start) <= 1).map(m => m.pitch);
+    return n.pitch >= median(loc) - 8;
+  });
+}
+
+// 歌の曲か、ピアノなど楽器だけの曲かを見分ける(曲の途中12秒だけ歌声を分けて、歌声の大きさを比べる)
+async function detectSource(L, R) {
+  const len = Math.min(L.length, 12 * SR_HI);
+  const a = Math.max(0, Math.floor(L.length * 0.4) - (len >> 1));
+  const l = L.slice(a, a + len), r = R.slice(a, a + len);
+  setStatus('歌が入っている曲か調べています…');
+  const [vl, vr] = await separateVocals(l, r, true);
+  let ev = 0, em = 0;
+  for (let i = 0; i < l.length; i++) { ev += vl[i] * vl[i] + vr[i] * vr[i]; em += l[i] * l[i] + r[i] * r[i]; }
+  const ratio = Math.sqrt(ev / Math.max(1e-12, em));
+  return ratio > 0.08 ? 'vocal' : 'instrument';
+}
+
+// ---- 歌声の音程(pYIN 法。librosa.pyin と同じ手順)----
+// x: 22.05kHz モノラル。戻り値: 10ms ごとの MIDI 音高(声がないところは 0)
+async function pyinTrack(x, sr = 22050, fmin = 70, fmax = 1100) {
+  const N = 2048, hop = Math.round(sr / 100);
+  const minP = Math.floor(sr / fmax), maxP = Math.min(Math.ceil(sr / fmin), N - 1);
+  const L = maxP - minP + 1;
+  const nF = 1 + Math.floor(x.length / hop);
+  // しきい値ごとの重み(Beta(2,18) 分布)
+  const NT = 100, thr = [], beta = [];
+  const cdf = t => 1 - (Math.pow(1 - t, 19) + 19 * t * Math.pow(1 - t, 18));
+  for (let j = 1; j <= NT; j++) { thr.push(j / NT); beta.push(cdf(j / NT) - cdf((j - 1) / NT)); }
+  const RES = 10;                                       // 1半音を10に分ける
+  const NB = Math.floor(12 * RES * Math.log2(fmax / fmin)) + 1;
+  const LAM = Math.exp(-2);                             // Boltzmann 分布(2)
+  const lamPow = new Float64Array(L + 1), bNorm = new Float64Array(L + 1);
+  for (let k = 0; k <= L; k++) { lamPow[k] = Math.pow(LAM, k); bNorm[k] = k ? (1 - LAM) / (1 - Math.pow(LAM, k)) : 0; }
+  const hts = new Float64Array(L);
+  // 各フレームの観測確率(有声の音高区切りごと)と有声の確率
+  const obsBin = [], obsP = [], vprob = new Float32Array(nF);
+  const fft = makeFFT(2 * N), re = new Float64Array(2 * N), im = new Float64Array(2 * N);
+  const fr = new Float64Array(N), d = new Float64Array(maxP + 1), yin = new Float64Array(L);
+  for (let f = 0; f < nF; f++) {
+    const o = f * hop - N / 2;
+    for (let j = 0; j < N; j++) { const v = x[o + j]; fr[j] = v === undefined ? 0 : v; }
+    re.fill(0); im.fill(0);
+    for (let j = 0; j < N; j++) re[j] = fr[j];
+    fft(re, im);
+    for (let k = 0; k < 2 * N; k++) { re[k] = re[k] * re[k] + im[k] * im[k]; im[k] = 0; }
+    fft(re, im);                                        // 実数で対称なので、もう一度 FFT すると自己相関(×2N)
+    const r0 = re[0] / (2 * N);
+    let cum = 0, sq = 0, dsum = 0;
+    d[0] = 0;
+    for (let k = 1; k <= maxP; k++) {
+      sq += fr[k - 1] * fr[k - 1];
+      d[k] = 2 * (r0 - re[k] / (2 * N)) - sq;
+      dsum += d[k];
+      if (k >= minP) yin[k - minP] = d[k] / (dsum / k + 1e-30);
+    }
+    // 谷
+    const tr = [];
+    if (yin[0] < yin[1]) tr.push(0);
+    for (let i = 1; i < L - 1; i++) if (yin[i] < yin[i - 1] && yin[i] <= yin[i + 1]) tr.push(i);
+    const bins = [], ps = [];
+    if (tr.length) {
+      const probs = new Float64Array(tr.length);
+      let gmin = 0;
+      for (let a = 1; a < tr.length; a++) if (yin[tr[a]] < yin[tr[gmin]]) gmin = a;
+      for (let a = 0; a < tr.length; a++) hts[a] = yin[tr[a]];
+      for (let j = 0; j < NT; j++) {
+        const t = thr[j];
+        let n = 0;
+        for (let a = 0; a < tr.length; a++) if (hts[a] < t) n++;
+        if (!n) continue;
+        const w = bNorm[n] * beta[j];
+        let pos = 0;
+        for (let a = 0; a < tr.length; a++) if (hts[a] < t) { probs[a] += w * lamPow[pos]; pos++; }
+      }
+      let below = 0;
+      for (let j = 0; j < NT; j++) if (!(yin[tr[gmin]] < thr[j])) below += beta[j];
+      probs[gmin] += 0.01 * below;
+      let vp = 0;
+      for (let a = 0; a < tr.length; a++) {
+        if (!(probs[a] > 0)) continue;
+        const i = tr[a];
+        let sh = 0;
+        if (i > 0 && i < L - 1) {
+          const aa = yin[i + 1] + yin[i - 1] - 2 * yin[i], bb = (yin[i + 1] - yin[i - 1]) / 2;
+          if (Math.abs(bb) < Math.abs(aa)) sh = -bb / aa;
+        }
+        const f0 = sr / (minP + i + sh);
+        const bin = Math.min(NB - 1, Math.max(0, Math.round(12 * RES * Math.log2(f0 / fmin))));
+        bins.push(bin); ps.push(probs[a]); vp += probs[a];
+      }
+      vprob[f] = Math.min(1, vp);
+    }
+    obsBin.push(bins); obsP.push(ps);
+    if (f % 1500 === 0) { setStatus(`歌の音程を聞き取っています… ${Math.round(60 * f / nF)}%`); setProgress(0.7 + 0.15 * f / nF); await tick(); }
+  }
+  // ビタビ(状態: 有声の音高 NB 個 + 無声の音高 NB 個)
+  const HW = Math.round(35.92 * 12 * hop / sr) * RES; // 1フレームに動ける幅(区切り)
+  const tri = [];
+  for (let k = -HW; k <= HW; k++) tri.push(1 - Math.abs(k) / (HW + 1));
+  // 行(移る前の状態)ごとの正規化
+  const rowNorm = new Float64Array(NB);
+  for (let b = 0; b < NB; b++) { let s = 0; for (let k = -HW; k <= HW; k++) if (b + k >= 0 && b + k < NB) s += tri[k + HW]; rowNorm[b] = s; }
+  const W2 = 2 * HW + 1, logT = new Float64Array(NB * W2);
+  for (let b = 0; b < NB; b++) for (let k = -HW; k <= HW; k++) logT[b * W2 + k + HW] = Math.log(tri[k + HW] / rowNorm[b]);
+  const lStay = Math.log(0.99), lSw = Math.log(0.01), tiny = Math.log(1e-300);
+  let Vv = new Float64Array(NB).fill(Math.log(1 / (2 * NB))), Vu = new Float64Array(NB).fill(Math.log(1 / (2 * NB)));
+  const back = new Int32Array(nF * 2 * NB);
+  const nVv = new Float64Array(NB), nVu = new Float64Array(NB), ob = new Float64Array(NB);
+  for (let f = 0; f < nF; f++) {
+    if (f % 1500 === 0) { setStatus(`歌の音程を聞き取っています… ${60 + Math.round(40 * f / nF)}%`); setProgress(0.85 + 0.1 * f / nF); await tick(); }
+    ob.fill(0);
+    const bs = obsBin[f], pp = obsP[f];
+    for (let a = 0; a < bs.length; a++) ob[bs[a]] = pp[a];
+    const uo = Math.log(Math.max(1e-300, (1 - vprob[f]) / NB));
+    if (f === 0) {
+      for (let b = 0; b < NB; b++) { Vv[b] += ob[b] > 0 ? Math.log(ob[b]) : tiny; Vu[b] += uo; }
+      continue;
+    }
+    for (let b = 0; b < NB; b++) {
+      let bv = -Infinity, bvi = 0, bu = -Infinity, bui = 0;
+      const lo = Math.max(0, b - HW), hi = Math.min(NB - 1, b + HW);
+      for (let p = lo; p <= hi; p++) {
+        const t = logT[p * W2 + b - p + HW];
+        const fromV = Vv[p] + t, fromU = Vu[p] + t;
+        // 有声へ: 有声のまま / 無声から
+        if (fromV + lStay > bv) { bv = fromV + lStay; bvi = p; }
+        if (fromU + lSw > bv) { bv = fromU + lSw; bvi = NB + p; }
+        // 無声へ
+        if (fromU + lStay > bu) { bu = fromU + lStay; bui = NB + p; }
+        if (fromV + lSw > bu) { bu = fromV + lSw; bui = p; }
+      }
+      nVv[b] = bv + (ob[b] > 0 ? Math.log(ob[b]) : tiny);
+      nVu[b] = bu + uo;
+      back[f * 2 * NB + b] = bvi; back[f * 2 * NB + NB + b] = bui;
+    }
+    Vv.set(nVv); Vu.set(nVu);
+  }
+  let st = 0, best = -Infinity;
+  for (let b = 0; b < NB; b++) { if (Vv[b] > best) { best = Vv[b]; st = b; } if (Vu[b] > best) { best = Vu[b]; st = NB + b; } }
+  const out = new Float32Array(nF);
+  for (let f = nF - 1; f >= 0; f--) {
+    out[f] = st < NB ? 69 + 12 * Math.log2(fmin * Math.pow(2, st / (12 * RES)) / 440) : 0;
+    if (f > 0) st = back[f * 2 * NB + st];
+  }
+  return out;
+}
+
+// 分けた歌声(44.1kHz)の音程と音量をとる
+async function runVocalPitch(sig) {
+  const x = await resample(sig, SR_HI, 22050);
+  const midi = await pyinTrack(x);
+  const hop = Math.round(22050 / 100) / 22050;
+  // 音量(フレームごとの RMS)
+  const rms = new Float32Array(midi.length);
+  const H = Math.round(hop * 22050);
+  for (let f = 0; f < midi.length; f++) {
+    let e = 0, n = 0;
+    for (let i = Math.max(0, f * H - 1024); i < Math.min(x.length, f * H + 1024); i++) { e += x[i] * x[i]; n++; }
+    rms[f] = Math.sqrt(e / Math.max(1, n));
+  }
+  state.aiOut = { pitchMidi: midi, rms, hop };
+}
+
+async function centerExtract(L, R, sr = SR) {
+  const N = sr > 30000 ? 4096 : 2048, H = N / 4, fft = makeFFT(N);
+  const win = new Float64Array(N);
+  for (let i = 0; i < N; i++) win[i] = Math.sqrt(0.5 - 0.5 * Math.cos(2 * Math.PI * i / N));
+  const out = new Float32Array(L.length);
+  const lr = new Float64Array(N), li = new Float64Array(N), rr = new Float64Array(N), ri = new Float64Array(N);
+  const kLo = Math.floor(80 * N / sr), kHi = Math.ceil(8000 * N / sr);
+  const total = Math.ceil(L.length / H);
+  for (let fi = 0, o = -N + H; o < L.length; o += H, fi++) {
+    for (let i = 0; i < N; i++) {
+      const j = o + i, ok = j >= 0 && j < L.length;
+      lr[i] = ok ? L[j] * win[i] : 0; li[i] = 0;
+      rr[i] = ok ? R[j] * win[i] : 0; ri[i] = 0;
+    }
+    fft(lr, li); fft(rr, ri);
+    for (let k = 0; k <= N / 2; k++) {
+      let m = 0;
+      if (k >= kLo && k <= kHi) {
+        const num = 2 * (lr[k] * rr[k] + li[k] * ri[k]);
+        const den = lr[k] * lr[k] + li[k] * li[k] + rr[k] * rr[k] + ri[k] * ri[k] + 1e-12;
+        m = Math.max(0, num / den);
+        m = m * m * m * m;
+      }
+      // 中央成分 (L+R)/2 にマスクをかける。逆変換のため共役をとる
+      const mr = (lr[k] + rr[k]) / 2 * m, mi = (li[k] + ri[k]) / 2 * m;
+      lr[k] = mr; li[k] = -mi;
+      if (k > 0 && k < N / 2) { lr[N - k] = mr; li[N - k] = mi; }
+    }
+    fft(lr, li);
+    for (let i = 0; i < N; i++) {
+      const j = o + i;
+      if (j >= 0 && j < out.length) out[j] += lr[i] / N * win[i] / 2;
+    }
+    if (fi % 300 === 0) { setProgress(0.13 + 0.02 * fi / total); setStatus(`歌声を取り出しています… ${Math.round(100 * fi / total)}%`); await tick(); }
+  }
+  return out;
+}
+
+// 音の立ち上がりの強さ(100fps)。テンポを調べるのに使う
+function onsetEnvelope(x, sr = SR) {
+  const N = 1024, hop = Math.round(sr / 100), fft = makeFFT(N);
+  const win = new Float64Array(N);
+  for (let i = 0; i < N; i++) win[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / N);
+  const n = Math.floor(x.length / hop);
+  const env = new Float32Array(n);
+  const re = new Float64Array(N), im = new Float64Array(N);
+  let prev = new Float64Array(N / 2), cur = new Float64Array(N / 2);
+  for (let f = 0; f < n; f++) {
+    const o = f * hop - N / 2;
+    for (let i = 0; i < N; i++) { const j = o + i; re[i] = j >= 0 && j < x.length ? x[j] * win[i] : 0; im[i] = 0; }
+    fft(re, im);
+    let flux = 0;
+    for (let k = 1; k < N / 2; k++) {
+      cur[k] = Math.log1p(100 * Math.sqrt(re[k] * re[k] + im[k] * im[k]));
+      const d = cur[k] - prev[k];
+      if (d > 0) flux += d;
+    }
+    env[f] = flux;
+    [prev, cur] = [cur, prev];
+  }
+  // 1秒の移動平均を引いて、ゆっくりした音量変化を取り除く
+  const out = new Float32Array(n);
+  let acc = 0;
+  for (let i = 0; i < n; i++) {
+    acc += env[i]; if (i >= 100) acc -= env[i - 100];
+    out[i] = Math.max(0, env[i] - acc / Math.min(i + 1, 100));
+  }
+  return out;
+}
+
+let bpModule = null;
+async function runBasicPitch() {
+  setStatus('AIモデル(Basic Pitch)を読み込んでいます…初回は少し時間がかかります');
+  setProgress(0.05);
+  if (!bpModule) bpModule = await import(BP_URL);
+  const basicPitch = new bpModule.BasicPitch(BP_MODEL);
+  await basicPitch.model;
+  const frames = [], onsets = [], contours = [];
+  setStatus('AIが音を聞き取っています…');
+  let lastUi = 0;
+  await basicPitch.evaluateModel(state.mono, (f, o, c) => {
+    frames.push(...f); onsets.push(...o); contours.push(...c);
+  }, p => {
+    const now = performance.now();
+    if (now - lastUi > 100) { setProgress(0.08 + p * 0.85); setStatus(`AIが音を聞き取っています… ${Math.round(p * 100)}%`); lastUi = now; }
+  });
+  state.aiOut = { frames, onsets, contours };
+}
+
+// ---- FFT(長さごとに表を作って使い回す)----
+const fftCache = {};
+function makeFFT(n) {
+  if (fftCache[n]) return fftCache[n];
+  const rev = new Uint32Array(n);
+  for (let i = 1, j = 0; i < n; i++) {
+    let bit = n >> 1;
+    for (; j & bit; bit >>= 1) j ^= bit;
+    j ^= bit;
+    rev[i] = j;
+  }
+  const cos = new Float64Array(n / 2), sin = new Float64Array(n / 2);
+  for (let i = 0; i < n / 2; i++) { cos[i] = Math.cos(-2 * Math.PI * i / n); sin[i] = Math.sin(-2 * Math.PI * i / n); }
+  const fn = (re, im) => {
+    for (let i = 1; i < n; i++) {
+      const j = rev[i];
+      if (i < j) { let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; }
+    }
+    for (let len = 2; len <= n; len <<= 1) {
+      const half = len >> 1, step = n / len;
+      for (let i = 0; i < n; i += len) {
+        for (let k = 0; k < half; k++) {
+          const a = i + k, b = a + half;
+          const cr = cos[k * step], ci = sin[k * step];
+          const tr = re[b] * cr - im[b] * ci, ti = re[b] * ci + im[b] * cr;
+          re[b] = re[a] - tr; im[b] = im[a] - ti;
+          re[a] += tr; im[a] += ti;
+        }
+      }
+    }
+  };
+  return (fftCache[n] = fn);
+}
+
+// ---- 簡易解析(FFT + 倍音キャンセル)----
+async function runSimple() {
+  const x = state.mono;
+  const N = 4096, hop = 256;
+  const nFrames = Math.max(1, Math.floor((x.length - N) / hop) + 1);
+  const win = new Float32Array(N);
+  for (let i = 0; i < N; i++) win[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / N);
+  const LO = 28, HI = 100, NP = HI - LO + 1, NH = 6;
+  const re = new Float64Array(N), im = new Float64Array(N), fft = makeFFT(N);
+  const mag = new Float32Array(N / 2);
+  const binOf = (p, h) => 440 * Math.pow(2, (p + LO - 69) / 12) * h * N / SR;
+  const peakAt = bin => { const b0 = Math.round(bin); return Math.max(mag[b0 - 1] || 0, mag[b0] || 0, mag[b0 + 1] || 0); };
+  const frames = [], onsets = [];
+  let globalMax = 1e-9;
+  for (let f = 0; f < nFrames; f++) {
+    const o = f * hop;
+    for (let i = 0; i < N; i++) { re[i] = (x[o + i] || 0) * win[i]; im[i] = 0; }
+    fft(re, im);
+    let energy = 0;
+    for (let k = 0; k < N / 2; k++) { mag[k] = Math.sqrt(re[k] * re[k] + im[k] * im[k]); energy += mag[k]; }
+    const fr = new Float32Array(88);
+    // 一番強い音を選び、その倍音を消してから次の音を探す(最大5音)
+    let first = 0;
+    for (let iter = 0; iter < 5; iter++) {
+      let best = -1, bestV = 0;
+      for (let p = 0; p < NP; p++) {
+        let v = 0, hmax = 0;
+        const f0 = peakAt(binOf(p, 1));
+        for (let h = 1; h <= NH; h++) {
+          const bin = binOf(p, h);
+          if (bin >= N / 2 - 2) break;
+          const m = peakAt(bin);
+          v += m / h;
+          if (m > hmax) hmax = m;
+        }
+        // 基音そのものが弱い候補(低すぎるオクターブ)は減点
+        if (f0 < hmax * 0.25) v *= 0.3;
+        if (v > bestV) { bestV = v; best = p; }
+      }
+      if (best < 0 || bestV < first * 0.3 || bestV < energy * 0.004) break;
+      if (!iter) first = bestV;
+      const k = best + LO - 21;
+      if (k >= 0 && k < 88) fr[k] = bestV;
+      if (bestV > globalMax) globalMax = bestV;
+      for (let h = 1; h <= NH + 2; h++) {
+        const b0 = Math.round(binOf(best, h));
+        for (let d = -2; d <= 2; d++) if (b0 + d > 0 && b0 + d < N / 2) mag[b0 + d] *= 0.15;
+      }
+    }
+    frames.push(fr);
+    if (f % 200 === 0) { setProgress(0.05 + 0.85 * f / nFrames); setStatus(`簡易解析中… ${Math.round(100 * f / nFrames)}%`); await tick(); }
+  }
+  // 0〜1 に正規化(Basic Pitch と同じ形にそろえる)
+  for (let f = 0; f < frames.length; f++) {
+    const fr = frames[f];
+    for (let k = 0; k < 88; k++) fr[k] = Math.sqrt(fr[k] / globalMax);
+    const on = new Array(88).fill(0);
+    for (let k = 0; k < 88; k++) on[k] = Math.max(0, Math.min(1, (fr[k] - (f ? frames[f - 1][k] : 0)) * 4));
+    onsets.push(on);
+  }
+  state.aiOut = { frames: frames.map(a => Array.from(a)), onsets, simple: true };
+}
+
+// frames/onsets → 音符(秒)
+function extractNotes() {
+  if (state.aiOut.pianoNotes) {
+    state.rawNotes = isMelody() ? topLine(state.aiOut.pianoNotes) : state.aiOut.pianoNotes.slice();
+    return;
+  }
+  if (state.aiOut.pitchMidi) {
+    // 分けた歌声がとても小さいところ(伴奏のもれ)は歌っていないとみなす
+    const { pitchMidi, rms, hop } = state.aiOut;
+    const voicedRms = [];
+    pitchMidi.forEach((m, i) => { if (m > 0) voicedRms.push(rms[i]); });
+    const gate = 0.1 * median(voicedRms);
+    const m = pitchMidi.map((v, i) => (v > 0 && rms[i] >= gate ? v : 0));
+    // 音と音の間の「すべり」でできたごく短い音は、となりの長い音にまとめる(長さは16分音符の8割くらい)
+    let sixteenth = 0.11;
+    if (state.beats && state.beats.length > 8) sixteenth = median(state.beats.slice(1).map((b, i) => b - state.beats[i])) / 4;
+    const mergeDur = Math.min(0.1, Math.max(0.06, 0.8 * sixteenth));
+    let notes = absorbGlides(segmentMelody(m, rms, hop, +$('minLen').value / 1000), mergeDur);
+    notes = dropHighOutliers(notes);
+    state.rawNotes = snapToLocalScale(notes);
+    return;
+  }
+  if (state.aiOut.melodia) {
+    const hz = state.aiOut.melodia;
+    const midi = hz.map(v => (v > 0 ? 69 + 12 * Math.log2(v / 440) : 0));
+    state.rawNotes = segmentMelody(midi, state.aiOut.rms, MEL_HOP / SR_HI, +$('minLen').value / 1000);
+    return;
+  }
+  const { frames, onsets, simple } = state.aiOut;
+  const sens = +$('sens').value / 100;          // 0.1〜0.9
+  const minLenSec = +$('minLen').value / 1000;
+  const minFrames = Math.max(2, Math.round(minLenSec * FPS));
+  let notes;
+  if (isMelody()) {
+    // AI は 1半音を3つに分けた細かい音程(contours)、簡易解析は半音ごとの値を使う
+    notes = !simple && state.aiOut.contours
+      ? melodyTrack(state.aiOut.contours, onsets, 3, sens, minFrames)
+      : melodyTrack(frames, onsets, 1, sens, minFrames);
+  } else if (!simple && bpModule) {
+    const onsetThresh = 0.75 - sens * 0.6;      // 感度が高いほど閾値が低い
+    const frameThresh = 0.5 - sens * 0.35;
+    const ev = bpModule.outputToNotesPoly(frames, onsets, onsetThresh, frameThresh, minFrames, true, 4200, 27, true);
+    notes = bpModule.noteFramesToTime(ev).map(n => ({ start: n.startTimeSeconds, dur: n.durationSeconds, pitch: n.pitchMidi, amp: n.amplitude }));
+  } else {
+    notes = trackSimple(frames, onsets, 0.55 - sens * 0.5, minFrames);
+  }
+  notes = notes.filter(n => n.pitch >= 21 && n.pitch <= 108);
+  notes.sort((a, b) => a.start - b.start || a.pitch - b.pitch);
+  if (!isMelody() && $('ghost').checked) notes = removeOvertones(notes);
+  state.rawNotes = notes;
+}
+
+// ---- Melodia の音程(Hz)→ 音符 ----
+// ビブラートは1つの音のまま、音程がはっきり移ったところ・声が途切れたところで区切る
+function segmentMelody(midi, rms, hop, minDur) {
+  const F = midi.length;
+  const m = new Float32Array(F).fill(NaN);
+  for (let i = 0; i < F; i++) if (midi[i] > 0) m[i] = midi[i];
+  // 細かい揺れをならす(30ms の中央値)
+  const W = Math.max(1, Math.round(0.03 / hop));
+  const p = new Float32Array(F).fill(NaN);
+  const w = [];
+  for (let i = 0; i < F; i++) {
+    if (isNaN(m[i])) continue;
+    w.length = 0;
+    for (let d = -W; d <= W; d++) { const v = m[i + d]; if (v !== undefined && !isNaN(v)) w.push(v); }
+    w.sort((a, b) => a - b);
+    p[i] = w[w.length >> 1];
+  }
+  // 音量の谷(いったん小さくなって、また大きくなるところ)= 歌い直し
+  const dipAt = new Uint8Array(F);
+  if (rms) {
+    const R = Math.round(0.1 / hop);
+    for (let i = 1; i < F - 1; i++) {
+      if (!(rms[i] <= rms[i - 1] && rms[i] < rms[i + 1])) continue;
+      let before = 0, after = 0;
+      for (let k = Math.max(0, i - R); k < i; k++) before = Math.max(before, rms[k]);
+      for (let k = i + 1; k < Math.min(F, i + R); k++) after = Math.max(after, rms[k]);
+      if (rms[i] < 0.6 * before && rms[i] < 0.6 * after) dipAt[i] = 1;
+    }
+  }
+  const GAP = 0.05, DEV = 0.7;
+  const lookN = Math.round(0.05 / hop), minN = Math.round(minDur / hop);
+  const notes = [];
+  let cur = null, gap = 0;
+  const center = vals => { const v = vals.slice().sort((a, b) => a - b); return v[v.length >> 1]; };
+  const close = () => {
+    if (cur && cur.end - cur.start >= minN) {
+      const c = center(cur.vals);
+      notes.push({ start: cur.start * hop, dur: (cur.end - cur.start) * hop, pitch: Math.round(c), f: c, amp: 0.8 });
+    }
+    cur = null;
+  };
+  for (let i = 0; i < F; i++) {
+    const v = p[i];
+    if (isNaN(v)) { if (cur && ++gap * hop > GAP) close(); continue; }
+    gap = 0;
+    if (cur) {
+      if (dipAt[i] && i - cur.start >= minN) close();
+      else {
+        // 音の中心(今までの中央値)から、はっきり離れたままなら次の音
+        if (cur.vals.length % 8 === 0 || cur.c === undefined) cur.c = center(cur.vals);
+        if (Math.abs(v - cur.c) > DEV) {
+          let away = 0, n = 0;
+          for (let k = i; k < Math.min(F, i + lookN); k++) if (!isNaN(p[k])) { n++; if (Math.abs(p[k] - cur.c) > DEV) away++; }
+          if (n && away / n > 0.7) close();
+        }
+      }
+    }
+    if (!cur) cur = { start: i, end: i + 1, vals: [] };
+    cur.end = i + 1;
+    cur.vals.push(v);
+  }
+  close();
+  return notes;
+}
+
+// 短い音(mergeDur 秒未満)が、すきま 0.06 秒以内でとなりの音(5半音以内)とくっついていたら、長い方の音にまとめる
+function absorbGlides(notes, mergeDur) {
+  const ns = notes.map(n => ({ ...n })).sort((a, b) => a.start - b.start);
+  for (let changed = true; changed;) {
+    changed = false;
+    for (let i = 0; i < ns.length; i++) {
+      const n = ns[i];
+      if (n.dur >= mergeDur) continue;
+      const near = [];
+      const prev = ns[i - 1], next = ns[i + 1];
+      if (prev && n.start - (prev.start + prev.dur) <= 0.06 && Math.abs(prev.pitch - n.pitch) <= 5) near.push(prev);
+      if (next && next.start - (n.start + n.dur) <= 0.06 && Math.abs(next.pitch - n.pitch) <= 5) near.push(next);
+      if (!near.length) continue;
+      const t = near.reduce((a, b) => (b.dur > a.dur ? b : a));
+      if (t.dur < n.dur) continue;
+      const st = Math.min(t.start, n.start), en = Math.max(t.start + t.dur, n.start + n.dur);
+      t.start = st; t.dur = en - st;
+      ns.splice(i, 1);
+      changed = true;
+      break;
+    }
+  }
+  return ns;
+}
+
+// まわりの旋律より極端に高い音(合いの手・重なった別の声など)は主旋律ではないとみなして除く
+function dropHighOutliers(notes, win = 3, above = 9) {
+  return notes.filter(n => {
+    const loc = notes.filter(m => Math.abs(m.start - n.start) <= win).map(m => m.pitch);
+    return n.pitch <= median(loc) + above;
+  });
+}
+
+// 半音のあいだで迷う音(少し低め・高めに歌われた音)は、その部分の音階の音に寄せる。
+// 音階は前後 win 秒のはっきりした音から決める(曲の途中で転調・借用和音があっても対応できるように)
+function snapToLocalScale(notes, win = 5, band = 0.2, reach = 0.75) {
+  const MAJ = [0, 2, 4, 5, 7, 9, 11];
+  return notes.map(n => {
+    const f = n.f === undefined ? n.pitch : n.f, r = Math.round(f);
+    if (Math.abs(f - r) <= band) return n;
+    const h = new Array(12).fill(0);
+    notes.forEach(m => {
+      if (Math.abs(m.start - n.start) > win) return;
+      const mf = m.f === undefined ? m.pitch : m.f;
+      h[((Math.round(mf) % 12) + 12) % 12] += m.dur * (Math.abs(mf - Math.round(mf)) < 0.25 ? 1 : 0.3);
+    });
+    let best = 0, bestW = -1;
+    for (let k = 0; k < 12; k++) { const w = MAJ.reduce((a, x) => a + h[(k + x) % 12], 0); if (w > bestW) { bestW = w; best = k; } }
+    const inScale = q => MAJ.includes((((q - best) % 12) + 12) % 12);
+    const other = r + (f > r ? 1 : -1);
+    if (!inScale(r) && inScale(other) && Math.abs(f - other) < reach) return { ...n, pitch: other };
+    return n;
+  });
+}
+
+// ---- 主旋律の取り出し(Melodia が使えないときの予備)----
+// 音程の強さの表(フレーム × 音程)から、ビタビ法で「一番それらしい1本の旋律」をたどる。
+// 大きく音程が飛ぶほど・鳴る/休むが切り替わるほど減点するので、伴奏に飛びにくい。
+function melodyTrack(sal, onsets, bps, sens, minFrames) {
+  const F = sal.length;
+  if (!F) return [];
+  const nb = sal[0].length;
+  const lo = Math.round((43 - 21) * bps);                  // G2(男声の低音)
+  const hi = Math.min(nb - 1, Math.round((84 - 21) * bps)); // C6(女声の高音)
+  const S = hi - lo + 1;
+  const thr = 0.42 - sens * 0.34;   // これより弱いところは「歌っていない」
+  const lam = 0.05 / bps;           // 1半音動くごとの減点
+  const sw = 0.35;                  // 鳴る/休むの切り替えの減点
+  // 主旋律はふつう一番上の声部なので、高い音ほど少し有利にする
+  const lift = new Float32Array(S);
+  for (let s = 0; s < S; s++) lift[s] = 0.15 * s / S - thr;
+  let V = new Float32Array(S), nV = new Float32Array(S);
+  const g = new Float32Array(S), gi = new Int16Array(S);
+  const back = new Int16Array(F * S), backU = new Int16Array(F);
+  for (let s = 0; s < S; s++) V[s] = sal[0][lo + s] + lift[s];
+  let U = 0;
+  backU[0] = -1;
+  for (let f = 1; f < F; f++) {
+    // 距離に比例した減点つきの最大値を、前後2回の走査でまとめて求める
+    g[0] = V[0]; gi[0] = 0;
+    for (let s = 1; s < S; s++) {
+      if (V[s] >= g[s - 1] - lam) { g[s] = V[s]; gi[s] = s; } else { g[s] = g[s - 1] - lam; gi[s] = gi[s - 1]; }
+    }
+    for (let s = S - 2; s >= 0; s--) {
+      if (g[s + 1] - lam > g[s]) { g[s] = g[s + 1] - lam; gi[s] = gi[s + 1]; }
+    }
+    let vmax = -Infinity, vmaxi = 0;
+    for (let s = 0; s < S; s++) if (V[s] > vmax) { vmax = V[s]; vmaxi = s; }
+    const row = sal[f], base = f * S, fromU = U - sw;
+    for (let s = 0; s < S; s++) {
+      let best = g[s], from = gi[s];
+      if (fromU > best) { best = fromU; from = -1; }
+      nV[s] = best + row[lo + s] + lift[s];
+      back[base + s] = from;
+    }
+    if (U >= vmax - sw) { backU[f] = -1; } else { U = vmax - sw; backU[f] = vmaxi; }
+    [V, nV] = [nV, V];
+  }
+  // 後ろからたどる
+  const path = new Int16Array(F);
+  let cur = -1, bestEnd = U;
+  for (let s = 0; s < S; s++) if (V[s] > bestEnd) { bestEnd = V[s]; cur = s; }
+  for (let f = F - 1; f >= 0; f--) {
+    path[f] = cur;
+    cur = cur < 0 ? backU[f] : back[f * S + cur];
+  }
+  // 細かい音程(放物線補間)
+  const pitch = new Float32Array(F).fill(NaN);
+  for (let f = 0; f < F; f++) {
+    const s = path[f];
+    if (s < 0) continue;
+    const b = lo + s, row = sal[f];
+    let d = 0;
+    if (bps > 1 && b > 0 && b < nb - 1) {
+      const den = row[b - 1] - 2 * row[b] + row[b + 1];
+      if (den < 0) d = Math.max(-0.5, Math.min(0.5, 0.5 * (row[b - 1] - row[b + 1]) / den));
+    }
+    pitch[f] = 21 + (b + d) / bps;
+  }
+  // 録音全体のチューニングのずれ(A=440Hz からのずれ)を直す
+  if (bps > 1) {
+    let cx = 0, cy = 0;
+    for (let f = 0; f < F; f++) if (!isNaN(pitch[f])) { cx += Math.cos(2 * Math.PI * pitch[f]); cy += Math.sin(2 * Math.PI * pitch[f]); }
+    const tune = Math.atan2(cy, cx) / (2 * Math.PI);
+    for (let f = 0; f < F; f++) if (!isNaN(pitch[f])) pitch[f] -= tune;
+  }
+  // ビブラートやしゃくりをならす(中央値フィルタ)して半音に丸める
+  const semi = new Int16Array(F).fill(-1);
+  for (let f = 0; f < F; f++) {
+    if (isNaN(pitch[f])) continue;
+    const w = [];
+    for (let d = -3; d <= 3; d++) { const v = pitch[f + d]; if (v !== undefined && !isNaN(v)) w.push(v); }
+    w.sort((a, b) => a - b);
+    semi[f] = Math.round(w[w.length >> 1]);
+  }
+  // 同じ音程が続く区間を1つの音にする。
+  // 同じ音程でも「いったん弱くなってから強く歌い直した」ところは別の音に分ける
+  // (ビブラートでは弱くならないので分けない)
+  const strength = new Float32Array(F);
+  for (let f = 0; f < F; f++) if (path[f] >= 0) strength[f] = sal[f][lo + path[f]];
+  const onAt = (f, p) => (onsets[f] && onsets[f][p - 21]) || 0;
+  const raw = [];
+  let n = null;
+  const close = () => { if (n) raw.push(n); n = null; };
+  for (let f = 0; f < F; f++) {
+    const p = semi[f];
+    if (p < 0) { close(); continue; }
+    let reattack = false;
+    if (n && n.pitch === p && f - n.start >= minFrames) {
+      const on = onAt(f, p);
+      let dip = Infinity;
+      for (let d = 0; d <= 5; d++) if (f - d >= 0) dip = Math.min(dip, strength[f - d]);
+      reattack = on > 0.7 && on >= onAt(f - 1, p) && on >= onAt(f + 1, p) && dip < n.peak * 0.6;
+    }
+    if (!n || n.pitch !== p || reattack) { close(); n = { start: f, end: f + 1, pitch: p, sum: 0, peak: 0, attack: reattack }; }
+    n.end = f + 1;
+    n.sum += strength[f];
+    if (strength[f] > n.peak) n.peak = strength[f];
+  }
+  close();
+  // 短すぎる音(音程の移り変わり)は前後の音に吸収させる
+  const out = [];
+  for (let i = 0; i < raw.length; i++) {
+    const r = raw[i];
+    if (r.end - r.start >= minFrames) {
+      const last = out[out.length - 1];
+      if (last && last.pitch === r.pitch && last.end >= r.start && !r.attack) { last.end = r.end; last.sum += r.sum; continue; }
+      out.push(r);
+      continue;
+    }
+    const last = out[out.length - 1], next = raw[i + 1];
+    if (last && last.end >= r.start) last.end = r.end;
+    else if (next && next.start <= r.end && next.end - next.start >= minFrames) next.start = r.start;
+  }
+  // 歌い出しは音程が安定するより少し前なので、直前の「音の立ち上がり」まで始まりを戻す
+  for (let i = 0; i < out.length; i++) {
+    const r = out[i], prev = out[i - 1];
+    const limit = Math.max(0, r.start - 10, prev ? prev.start + minFrames : 0);
+    let bestF = -1, bestOn = 0.4;
+    for (let f = r.start; f >= limit; f--) { const v = onAt(f, r.pitch); if (v > bestOn) { bestOn = v; bestF = f; } }
+    if (bestF >= 0 && bestF < r.start) {
+      r.start = bestF;
+      if (prev && prev.end > bestF) prev.end = bestF;
+    }
+  }
+  const res = out.map(r => ({ start: r.start / FPS, dur: (r.end - r.start) / FPS, pitch: r.pitch, amp: Math.min(1, r.sum / (r.end - r.start)) }));
+  // 歌の音よりずっと弱い音(歌っていない間に拾った伴奏など)は消す
+  const amps = res.map(r => r.amp).sort((a, b) => a - b);
+  const med = amps[amps.length >> 1] || 0;
+  return res.filter(r => r.amp >= med * 0.55);
+}
+
+// 同時に鳴っている低い音の倍音(オクターブ上・12度上など)として拾われた弱い音を消す
+function removeOvertones(notes) {
+  const RATIO = { 12: 0.9, 19: 0.8, 24: 0.8, 28: 0.8, 31: 0.8 };
+  return notes.filter(n => !notes.some(m => {
+    const r = RATIO[n.pitch - m.pitch];
+    return r && Math.abs(m.start - n.start) < 0.12 && n.amp < m.amp * r && n.dur <= m.dur + 0.15;
+  }));
+}
+
+function trackSimple(frames, onsets, thr, minFrames) {
+  const notes = [];
+  for (let k = 0; k < 88; k++) {
+    let start = -1, ampSum = 0, gap = 0;
+    const close = end => {
+      if (end - start >= minFrames) notes.push({ start: start / FPS, dur: (end - start) / FPS, pitch: k + 21, amp: Math.min(1, ampSum / (end - start)) });
+      start = -1; gap = 0;
+    };
+    for (let f = 0; f <= frames.length; f++) {
+      const v = f < frames.length ? frames[f][k] : 0;
+      if (v >= thr) {
+        // 鳴っている途中で強く打ち直されたら別の音にする
+        if (start >= 0 && onsets[f][k] > 0.6 && f - start >= minFrames) close(f);
+        if (start < 0) { start = f; ampSum = 0; }
+        ampSum += v; gap = 0;
+      } else if (start >= 0) {
+        if (++gap > 2 || f === frames.length) close(f - gap + 1);
+      }
+    }
+  }
+  return notes;
+}
+
+// ===================== テンポ・調の推定 =====================
+// 拍の手がかり(100fps): 採譜した音の始まり + 音源全体の立ち上がり(ドラムなども含む)
+function rhythmEnv(notes) {
+  const R = 100;
+  const end = Math.max(1, ...notes.map(n => n.start)) + 1;
+  const len = Math.max(Math.ceil(end * R) + 1, state.flux ? state.flux.length : 0);
+  const env = new Float32Array(len);
+  notes.forEach(n => { env[Math.round(n.start * R)] += 0.3 + n.amp; });
+  const norm = a => { let m = 1e-9; for (const v of a) if (v > m) m = v; return m; };
+  const mN = norm(env);
+  for (let i = 0; i < len; i++) env[i] /= mN;
+  if (state.flux && state.flux.length) {
+    const mF = norm(state.flux);
+    for (let i = 0; i < state.flux.length; i++) env[i] += state.flux[i] / mF;
+  }
+  // ぼかし
+  const sm = new Float32Array(len);
+  for (let i = 0; i < len; i++) {
+    let v = 0;
+    for (let d = -3; d <= 3; d++) { const j = i + d; if (j >= 0 && j < len) v += env[j] * Math.exp(-d * d / 4); }
+    sm[i] = v;
+  }
+  return sm;
+}
+function estimateTempo(notes) {
+  if (notes.length < 4 && !state.flux) return { bpm: 100 };
+  const R = 100;
+  const sm = rhythmEnv(notes);
+  const lagMin = Math.floor(R * 60 / 200), lagMax = Math.ceil(R * 60 / 50);
+  let best = -1, bestLag = 60;
+  const scores = [];
+  for (let lag = lagMin; lag <= lagMax; lag++) {
+    let ac = 0;
+    for (let i = 0; i + lag < sm.length; i++) ac += sm[i] * sm[i + lag];
+    // 2倍のテンポも足して安定させる
+    let ac2 = 0;
+    const lag2 = lag * 2;
+    for (let i = 0; i + lag2 < sm.length; i++) ac2 += sm[i] * sm[i + lag2];
+    const bpm = R * 60 / lag;
+    const prior = Math.exp(-Math.pow(Math.log2(bpm / 110), 2) / (2 * 0.45 * 0.45));
+    const sc = (ac + 0.5 * ac2) * prior;
+    scores[lag] = sc;
+    if (sc > best) { best = sc; bestLag = lag; }
+  }
+  // 放物線補間
+  let lag = bestLag;
+  const a = scores[bestLag - 1], b = scores[bestLag], c = scores[bestLag + 1];
+  if (a != null && c != null) { const d = (a - c) / (2 * (a - 2 * b + c) || 1); if (Math.abs(d) < 1) lag += d; }
+  return { bpm: Math.round(R * 60 / lag) };
+}
+// 拍の位置(秒)。拍の手がかりが一番そろう位置を選ぶ
+function estimatePhase(notes, bpm) {
+  const R = 100, spb = 60 / bpm;
+  const sm = rhythmEnv(notes);
+  let bestOff = 0, bestScore = -1;
+  for (let i = 0; i < 48; i++) {
+    const off = spb * i / 48;
+    let sc = 0;
+    for (let t = off; t * R < sm.length; t += spb) sc += sm[Math.round(t * R)] || 0;
+    if (sc > bestScore) { bestScore = sc; bestOff = off; }
+  }
+  return bestOff;
+}
+
+const KS_MAJOR = [6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88];
+const KS_MINOR = [6.33, 2.68, 3.52, 5.38, 2.60, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17];
+function corr(a, b) {
+  const ma = a.reduce((s, v) => s + v, 0) / 12, mb = b.reduce((s, v) => s + v, 0) / 12;
+  let n = 0, da = 0, db = 0;
+  for (let i = 0; i < 12; i++) { n += (a[i] - ma) * (b[i] - mb); da += (a[i] - ma) ** 2; db += (b[i] - mb) ** 2; }
+  return n / Math.sqrt(da * db || 1);
+}
+// 戻り値: { fifths, minor, name }
+function estimateKey(notes) {
+  const hist = new Array(12).fill(0);
+  notes.forEach(n => { hist[n.pitch % 12] += Math.min(n.dur, 2) * (0.3 + n.amp); });
+  let best = { score: -2 };
+  for (let t = 0; t < 12; t++) {
+    const rot = i => hist[(i + t) % 12];
+    const h = Array.from({ length: 12 }, (_, i) => rot(i));
+    const sM = corr(h, KS_MAJOR), sm = corr(h, KS_MINOR);
+    if (sM > best.score) best = { score: sM, tonic: t, minor: false };
+    if (sm > best.score) best = { score: sm, tonic: t, minor: true };
+  }
+  // 主音 → 五度圏の位置
+  const majorTonic = best.minor ? (best.tonic + 3) % 12 : best.tonic;
+  let fifths = ((majorTonic * 7) % 12 + 12) % 12;  // C=0,G=1,...
+  if (fifths > 6) fifths -= 12;
+  return { fifths, minor: best.minor };
+}
+function keyName(k) {
+  return k.minor ? MINOR_BY_FIFTHS[k.fifths] + 'm' : MAJOR_BY_FIFTHS[k.fifths];
+}
+function keyNameJa(k) {
+  return k.minor ? MINOR_BY_FIFTHS[k.fifths] + ' マイナー' : MAJOR_BY_FIFTHS[k.fifths] + ' メジャー';
+}
+
+// ===================== 楽譜化(量子化・左右の手) =====================
+const METERS = {
+  '4/4': { bar: 16, beat: 4, q: '1/4' },
+  '3/4': { bar: 12, beat: 4, q: '1/4' },
+  '2/4': { bar: 8, beat: 4, q: '1/4' },
+  '6/8': { bar: 12, beat: 6, q: '3/8' },
+};
+
+function arrange() {
+  const tr = +$('transpose').value;
+  const notes = state.rawNotes.map(n => ({ ...n, pitch: n.pitch + tr })).filter(n => n.pitch >= 21 && n.pitch <= 108);
+  const melody = isMelody();
+  const meterName = $('meter').value;
+  const meter = METERS[meterName];
+  const grid = +$('grid').value;     // 1 = 16分, 2 = 8分
+  const split = +$('split').value;
+  const maxPoly = +$('maxPoly').value;
+
+  // テンポと「秒 → マス目(16分音符)の位置」の対応
+  let bpm = +$('bpm').value, bpmSource = '手動';
+  let toUnits, toSec, offset = 0, unitSec = 0, usedBeats = null;
+  const ext = $('useExtBpm').checked ? state.ext.bpm : 0;
+  if (!bpm && state.beats && state.beats.length >= 8) {
+    // 検出した拍に合わせる(演奏のテンポの揺れにもついていける)
+    let beats = state.beats.slice();
+    let ivl = median(beats.slice(1).map((b, i) => b - beats[i]));
+    bpmSource = '拍を検出';
+    if (ext) {
+      // 外部サイトの BPM が倍・半分なら拍の取り方を直す
+      const r = (60 / ivl) / ext;
+      if (Math.abs(Math.log(r / 2)) < 0.07) { beats = pickHalf(beats, notes); ivl *= 2; bpmSource = `拍を検出 + ${state.ext.bpmSource}で補正`; }
+      else if (Math.abs(Math.log(r * 2)) < 0.07) {
+        const mid = [];
+        beats.forEach((b, i) => { mid.push(b); if (i + 1 < beats.length) mid.push((b + beats[i + 1]) / 2); });
+        beats = mid; ivl /= 2; bpmSource = `拍を検出 + ${state.ext.bpmSource}で補正`;
+      }
+    }
+    bpm = Math.round(60 / ivl);
+    unitSec = ivl / meter.beat;
+    const n = beats.length;
+    const pos = t => {
+      if (t <= beats[0]) return (t - beats[0]) / ivl;
+      if (t >= beats[n - 1]) return n - 1 + (t - beats[n - 1]) / ivl;
+      let lo = 0, hi = n - 1;
+      while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (beats[mid] <= t) lo = mid; else hi = mid; }
+      return lo + (t - beats[lo]) / (beats[hi] - beats[lo]);
+    };
+    toUnits = t => pos(t) * meter.beat;
+    // 逆向き(マス目 → 秒)
+    toSec = u => {
+      const b = u / meter.beat;
+      if (b <= 0) return beats[0] + b * ivl;
+      if (b >= n - 1) return beats[n - 1] + (b - n + 1) * ivl;
+      const i = Math.floor(b);
+      return beats[i] + (b - i) * (beats[i + 1] - beats[i]);
+    };
+    usedBeats = beats;
+  } else {
+    if (!bpm) {
+      const est = estimateTempo(notes);
+      let q = est.bpm;   // 4分音符あたりの BPM
+      bpmSource = '自動推定';
+      if (ext) {
+        // 外部の BPM は「倍・半分」の取り違えを直すヒントとして使う。
+        // 音源と合わない(カバー・ライブ版など)ときは使わない。
+        const dist = x => Math.abs(Math.log(x / ext));
+        const cand = [1, 2, 0.5, 1.5, 2 / 3].map(f => est.bpm * f).reduce((a, b) => dist(b) < dist(a) ? b : a);
+        if (dist(cand) < 0.025) { q = ext; bpmSource = state.ext.bpmSource; }
+        else if (dist(cand) < 0.07) { q = Math.round(cand); bpmSource = `自動推定 + ${state.ext.bpmSource}で補正`; }
+        else bpmSource = `自動推定(${state.ext.bpmSource}の ${ext} は音源と合わないため不使用)`;
+      }
+      // 6/8 は付点4分が1拍
+      bpm = meterName === '6/8' ? Math.round(q * 2 / 3) : Math.round(q);
+    }
+    unitSec = 60 / bpm / meter.beat;     // 16分音符の秒数
+    offset = estimatePhase(notes, bpm);
+    toUnits = t => (t - offset) / unitSec;
+    toSec = u => u * unitSec + offset;
+  }
+  // 歌い出しは拍より少し遅れがちなので、音の始まりが一番マス目にそろうように細かくずらす
+  let cx = 0, cy = 0;
+  notes.forEach(n => { const a = 2 * Math.PI * toUnits(n.start) / grid, w = 0.3 + n.amp; cx += w * Math.cos(a); cy += w * Math.sin(a); });
+  const fine = notes.length ? Math.atan2(cy, cx) / (2 * Math.PI) * grid : 0;
+
+  // 量子化
+  const q = [];
+  notes.forEach(n => {
+    let s = Math.round((toUnits(n.start) - fine) / grid) * grid;
+    let e = Math.round((toUnits(n.start + n.dur) - fine) / grid) * grid;
+    if (e <= s) e = s + grid;
+    q.push({ s, e, pitch: n.pitch, amp: n.amp });
+  });
+  if (!q.length) return null;
+  // 小節の頭: 和音が変わる拍(伴奏から)と、長い音が来る拍(メロディから)を合わせて決める
+  const perBar = meter.bar / meter.beat;
+  const mel = new Array(perBar).fill(0);
+  q.forEach(n => { if (n.s % meter.beat === 0) mel[((n.s / meter.beat) % perBar + perBar) % perBar] += Math.min(n.e - n.s, meter.bar); });
+  const score = mel.map(v => 0.5 * v / (Math.max(...mel) || 1));
+  if (usedBeats && state.hiMix) {
+    const nov = harmonicChange(state.hiMix, usedBeats);
+    const groups = Array.from({ length: perBar }, () => []);
+    nov.forEach((v, k) => { if (!isNaN(v)) groups[k % perBar].push(v); });
+    const hm = groups.map(g => median(g)), mx = Math.max(...hm) || 1;
+    hm.forEach((v, i) => { score[i] += v / mx; });
+  }
+  const down = score.indexOf(Math.max(...score)) * meter.beat;
+  const minS = Math.min(...q.map(n => n.s));
+  const shift = down + Math.floor((minS - down) / meter.bar) * meter.bar;
+  q.forEach(n => { n.s -= shift; n.e -= shift; });
+  // 楽譜の位置(マス目)→ 音源の秒数(原曲との同期などに使う)
+  const unitToSec = u => toSec(u + shift + fine);
+  // 同じ高さ・同じ位置の重複を除く
+  const seen = new Map();
+  q.forEach(n => {
+    const k = n.s + ':' + n.pitch;
+    const o = seen.get(k);
+    if (!o) seen.set(k, n); else { o.e = Math.max(o.e, n.e); o.amp = Math.max(o.amp, n.amp); }
+  });
+  const uniq = [...seen.values()];
+
+  if (melody) {
+    // 主旋律: 1度に1音だけ。同じ位置に2音あれば長くて強い方を残す
+    const byS = new Map();
+    uniq.forEach(n => { const o = byS.get(n.s); if (!o || (n.e - n.s) * (0.3 + n.amp) > (o.e - o.s) * (0.3 + o.amp)) byS.set(n.s, n); });
+    const evs = [...byS.values()].sort((a, b) => a.s - b.s).map(n => ({ s: n.s, e: n.e, pitches: [n.pitch] }));
+    // 伴奏ごと解析した(Melodia)ときだけ、歌の音域から大きく外れた音をオクターブの取り違えとみなして近づける
+    // 分けた歌声を pYIN で読んだときはオクターブの読み違いが少ないので、折り返すとかえって高い音を壊す
+    if (state.aiOut && state.aiOut.melodia) {
+      const med = median(evs.map(e => e.pitches[0]));
+      evs.forEach(e => { let p = e.pitches[0]; while (p > med + 14) p -= 12; while (p < med - 14) p += 12; e.pitches[0] = p; });
+    }
+    for (let i = 0; i < evs.length; i++) {
+      if (i + 1 < evs.length) {
+        // 8分音符以下のすき間は息つぎではないので、前の音をのばしてつなぐ
+        if (evs[i + 1].s - evs[i].e <= 2) evs[i].e = evs[i + 1].s;
+        evs[i].e = Math.min(evs[i].e, evs[i + 1].s);
+      }
+      evs[i].e = Math.min(evs[i].e, evs[i].s + meter.bar * 2);
+      if (evs[i].e <= evs[i].s) evs[i].e = evs[i].s + grid;
+    }
+    const lastEnd = Math.max(1, ...evs.map(e => e.e));
+    const ps = evs.map(e => e.pitches[0]).sort((a, b) => a - b);
+    const range = ps.length ? { lo: ps[0], hi: ps[ps.length - 1], median: ps[ps.length >> 1] } : null;
+    return { melody: true, events: { rh: evs, lh: [] }, range, nBars: Math.ceil(lastEnd / meter.bar), meter, meterName, bpm, bpmSource, key: pickKey(notes), unitSec, offset, shift, tr, unitToSec };
+  }
+
+  // 弱い音を和音数の上限まで削る
+  const hands = { rh: [], lh: [] };
+  uniq.forEach(n => hands[n.pitch >= split ? 'rh' : 'lh'].push(n));
+  const events = {};
+  for (const h of ['rh', 'lh']) {
+    const byStart = new Map();
+    hands[h].forEach(n => { if (!byStart.has(n.s)) byStart.set(n.s, []); byStart.get(n.s).push(n); });
+    const starts = [...byStart.keys()].sort((a, b) => a - b);
+    const evs = [];
+    starts.forEach(s => {
+      let group = byStart.get(s);
+      if (group.length > maxPoly) {
+        // 右手は一番高い音(メロディ)、左手は一番低い音(ベース)を必ず残す
+        const keep = h === 'rh' ? group.reduce((a, b) => a.pitch > b.pitch ? a : b) : group.reduce((a, b) => a.pitch < b.pitch ? a : b);
+        const rest = group.filter(n => n !== keep).sort((a, b) => b.amp - a.amp).slice(0, maxPoly - 1);
+        group = [keep, ...rest];
+      }
+      // 1オクターブ以上の広がりは片手で弾けないので、外側の音を優先して内側の弱い音を落とす
+      group.sort((a, b) => a.pitch - b.pitch);
+      while (group.length > 1 && group[group.length - 1].pitch - group[0].pitch > 12) {
+        if (h === 'rh') group.shift(); else group.pop();
+      }
+      const e = Math.max(...group.map(n => n.e));
+      evs.push({ s, e, pitches: group.map(n => n.pitch) });
+    });
+    // 次の音が始まったら前の音を切る(楽譜を読みやすくするため)
+    for (let i = 0; i < evs.length; i++) {
+      if (i + 1 < evs.length) evs[i].e = Math.min(evs[i].e, evs[i + 1].s);
+      // 長すぎる音は 1小節まで
+      evs[i].e = Math.min(evs[i].e, evs[i].s + meter.bar);
+      if (evs[i].e <= evs[i].s) evs[i].e = evs[i].s + grid;
+    }
+    events[h] = evs;
+  }
+  const lastEnd = Math.max(...['rh', 'lh'].flatMap(h => events[h].map(e => e.e)), 1);
+  const nBars = Math.ceil(lastEnd / meter.bar);
+
+  return { events, nBars, meter, meterName, bpm, bpmSource, key: pickKey(notes), unitSec, offset, shift, tr, unitToSec };
+}
+
+function pickKey(notes) {
+  const ks = $('keySel').value;
+  if (ks !== 'auto') return { fifths: +ks.slice(1), minor: false };
+  // 曲全体(伴奏も含む)から調べた調があればそれを使う
+  const sk = state.songKey;
+  const PC = { C: 0, 'C#': 1, Db: 1, D: 2, 'D#': 3, Eb: 3, E: 4, F: 5, 'F#': 6, Gb: 6, G: 7, 'G#': 8, Ab: 8, A: 9, 'A#': 10, Bb: 10, B: 11 };
+  const fromNotes = estimateKey(notes);
+  if (!(sk && sk.tonic in PC)) return fromNotes;
+  const tonic = (PC[sk.tonic] + +$('transpose').value + 120) % 12;
+  const major = sk.minor ? (tonic + 3) % 12 : tonic;
+  let fifths = (major * 7) % 12;
+  if (fifths > 6) fifths -= 12;
+  const fromSong = { fifths, minor: sk.minor };
+  // 楽譜に大事なのは調号。採譜した音がより多く調号の中に収まる方を選ぶ(同じなら曲全体の判定)
+  const cover = k => {
+    const t = ((k.fifths * 7) % 12 + 12) % 12;
+    const scale = new Set([0, 2, 4, 5, 7, 9, 11].map(x => (t + x) % 12));
+    let inS = 0, all = 0;
+    notes.forEach(n => { all += n.dur; if (scale.has(n.pitch % 12)) inS += n.dur; });
+    return all ? inS / all : 0;
+  };
+  return cover(fromNotes) > cover(fromSong) + 0.02 ? fromNotes : fromSong;
+}
+
+// 拍ごとの「和音の変わり具合」(0〜1)。拍ごとに低音域のクロマ(ドレミ12音の強さ)を求めて前の拍と比べる。
+// 低音(ベース)は和音と一緒に小節の頭で変わることが多く、歌のメロディの影響も受けにくい
+let novCache = null;
+function harmonicChange(x, beats) {
+  const key = beats.length + ':' + beats[0] + ':' + beats[beats.length - 1];
+  if (novCache && novCache.key === key && novCache.x === x) return novCache.nov;
+  const N = 4096, fft = makeFFT(N), re = new Float64Array(N), im = new Float64Array(N);
+  const win = new Float64Array(N);
+  for (let i = 0; i < N; i++) win[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / N);
+  const pcOf = new Int8Array(N / 2).fill(-1);
+  for (let k = 1; k < N / 2; k++) {
+    const f = k * SR_HI / N;
+    if (f >= 40 && f <= 260) pcOf[k] = ((Math.round(69 + 12 * Math.log2(f / 440)) % 12) + 12) % 12;
+  }
+  const energy = [];
+  const chroma = beats.map((b, i) => {
+    const e = i + 1 < beats.length ? beats[i + 1] : b + (b - beats[i - 1]);
+    const c = new Float64Array(12);
+    let en = 0;
+    for (let j = 0; j < 3; j++) {
+      const o = Math.round((b + (e - b) * (j + 0.5) / 3) * SR_HI) - N / 2;
+      for (let n = 0; n < N; n++) { const v = x[o + n]; re[n] = v ? v * win[n] : 0; im[n] = 0; en += v ? v * v : 0; }
+      fft(re, im);
+      for (let k = 1; k < N / 2; k++) if (pcOf[k] >= 0) c[pcOf[k]] += Math.log1p(100 * Math.hypot(re[k], im[k]));
+    }
+    energy.push(en);
+    return c;
+  });
+  const quiet = median(energy) * 0.1;
+  const nov = chroma.map((c, i) => {
+    // 最初の拍・音がほとんどない拍(曲の終わりなど)は判断に使わない
+    if (!i || energy[i] < quiet || energy[i - 1] < quiet) return NaN;
+    const d = chroma[i - 1];
+    let dot = 0, a = 0, b = 0;
+    for (let k = 0; k < 12; k++) { dot += c[k] * d[k]; a += c[k] * c[k]; b += d[k] * d[k]; }
+    return 1 - dot / Math.sqrt(a * b || 1);
+  });
+  novCache = { key, x, nov };
+  return nov;
+}
+
+function median(a) {
+  const s = a.slice().sort((x, y) => x - y);
+  return s.length ? s[s.length >> 1] : 0;
+}
+// 拍を1つおきにする。音の始まりがより多く重なる側を選ぶ
+function pickHalf(beats, notes) {
+  const hits = [0, 0];
+  notes.forEach(n => {
+    let best = 0, bd = Infinity;
+    beats.forEach((b, i) => { const d = Math.abs(b - n.start); if (d < bd) { bd = d; best = i; } });
+    if (bd < 0.08) hits[best % 2]++;
+  });
+  const ph = hits[1] > hits[0] ? 1 : 0;
+  return beats.filter((_, i) => i % 2 === ph);
+}
+
+// ===================== ABC 記譜 =====================
+const LETTERS = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
+const NATURAL_PC = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+const SHARP_ORDER = ['F', 'C', 'G', 'D', 'A', 'E', 'B'];
+const FLAT_ORDER = ['B', 'E', 'A', 'D', 'G', 'C', 'F'];
+
+function keySigMap(fifths) {
+  const m = { C: 0, D: 0, E: 0, F: 0, G: 0, A: 0, B: 0 };
+  if (fifths > 0) SHARP_ORDER.slice(0, fifths).forEach(l => m[l] = 1);
+  if (fifths < 0) FLAT_ORDER.slice(0, -fifths).forEach(l => m[l] = -1);
+  return m;
+}
+// 音高 → {letter, alt, octave}
+function spell(midi, fifths, sig) {
+  const pc = midi % 12;
+  // 調号どおりの音ならそれを使う
+  for (const l of LETTERS) {
+    if ((NATURAL_PC[l] + sig[l] + 12) % 12 === pc) return mk(l, sig[l]);
+  }
+  for (const l of LETTERS) if (NATURAL_PC[l] === pc) return mk(l, 0);
+  // 黒鍵: ♯系の調は♯、♭系の調は♭
+  if (fifths >= 0) { for (const l of LETTERS) if ((NATURAL_PC[l] + 1) % 12 === pc) return mk(l, 1); }
+  for (const l of LETTERS) if ((NATURAL_PC[l] + 11) % 12 === pc) return mk(l, -1);
+  return mk('C', 0);
+  function mk(letter, alt) {
+    const nat = midi - alt;
+    return { letter, alt, octave: Math.floor(nat / 12) - 1 };
+  }
+}
+function abcPitch(sp, accState, sig) {
+  const id = sp.letter + sp.octave;
+  const cur = id in accState ? accState[id] : sig[sp.letter];
+  let acc = '';
+  if (cur !== sp.alt) {
+    acc = sp.alt === 1 ? '^' : sp.alt === -1 ? '_' : sp.alt === 2 ? '^^' : sp.alt === -2 ? '__' : '=';
+    accState[id] = sp.alt;
+  }
+  let s;
+  if (sp.octave >= 5) s = sp.letter.toLowerCase() + "'".repeat(sp.octave - 5);
+  else s = sp.letter + ','.repeat(Math.max(0, 4 - sp.octave));
+  return acc + s;
+}
+const DUR_CHOICES = [16, 12, 8, 6, 4, 3, 2, 1];
+const REST_CHOICES = [16, 8, 4, 2, 1];   // 休符は付点を使わない
+function splitDur(pos, len, beat, isRest) {
+  const out = [];
+  while (len > 0) {
+    let d = 1;
+    for (const c of isRest ? REST_CHOICES : DUR_CHOICES) {
+      if (c <= len && pos % Math.min(c, beat) === 0) { d = c; break; }
+    }
+    out.push(d); pos += d; len -= d;
+  }
+  return out;
+}
+const durStr = d => d === 1 ? '' : String(d);
+
+const DOREMI = { C: 'ド', D: 'レ', E: 'ミ', F: 'ファ', G: 'ソ', A: 'ラ', B: 'シ' };
+function doremi(sp) { return DOREMI[sp.letter] + (sp.alt > 0 ? '♯' : sp.alt < 0 ? '♭' : ''); }
+
+// 戻り値: { bars: 小節ごとの ABC, lyrics: 小節ごとのドレミ }
+function voiceBars(evs, nBars, meter, key) {
+  const sig = keySigMap(key.fifths);
+  // 小節ごとの区間に分ける
+  const pieces = Array.from({ length: nBars }, () => []);
+  let cursor = 0;
+  const pushSpan = (s, e, pitches) => {
+    while (s < e) {
+      const b = Math.floor(s / meter.bar);
+      const be = (b + 1) * meter.bar;
+      const pe = Math.min(e, be);
+      if (b < nBars) pieces[b].push({ pos: s - b * meter.bar, len: pe - s, pitches, tie: pitches && pe < e });
+      s = pe;
+    }
+  };
+  evs.forEach(ev => {
+    if (ev.s > cursor) pushSpan(cursor, ev.s, null);
+    pushSpan(ev.s, ev.e, ev.pitches);
+    cursor = ev.e;
+  });
+  if (cursor < nBars * meter.bar) pushSpan(cursor, nBars * meter.bar, null);
+
+  const bars = [], lyrics = [];
+  let tiedIn = false;   // 前の音からタイでつながっているか
+  pieces.forEach(list => {
+    const acc = {};
+    const toks = [], lyr = [];
+    if (list.every(p => !p.pitches)) { bars.push('z' + durStr(meter.bar)); lyrics.push(''); tiedIn = false; return; }
+    list.forEach(p => {
+      const parts = splitDur(p.pos, p.len, meter.beat, !p.pitches);
+      let pos = p.pos;
+      parts.forEach((d, i) => {
+        if (!p.pitches) { toks.push('z' + durStr(d)); tiedIn = false; }
+        else {
+          const sps = p.pitches.map(m => spell(m, key.fifths, sig));
+          const ps = sps.map(sp => abcPitch(sp, acc, sig));
+          const body = ps.length > 1 ? '[' + ps.join('') + ']' : ps[0];
+          const tied = i < parts.length - 1 || p.tie;
+          toks.push(body + durStr(d) + (tied ? '-' : ''));
+          // タイでつながった後ろの音には名前をつけない
+          lyr.push(tiedIn ? '*' : doremi(sps[sps.length - 1]));
+          tiedIn = tied;
+        }
+        // 拍ごとに空白で区切ると連桁(ビーム)がきれいにつく
+        pos += d;
+        if (pos % meter.beat === 0) toks.push(' ');
+      });
+    });
+    bars.push(toks.join('').replace(/\s+/g, ' ').trim());
+    lyrics.push(lyr.join(' '));
+  });
+  return { bars, lyrics };
+}
+
+function makeAbc(arr) {
+  const m = state.meta;
+  const title = m.fromTags ? m.title : (m.foundTitle || m.title || 'Untitled');
+  const artist = m.fromTags ? m.artist : (m.foundArtist || m.artist || '');
+  const lines = [
+    'X:1',
+    `T:${(title || 'Untitled').replace(/\n/g, ' ')}`,
+  ];
+  if (artist) lines.push(`C:${artist}${m.composer && m.composer !== artist ? ' / 作曲: ' + m.composer : ''}`);
+  else if (m.composer) lines.push(`C:作曲: ${m.composer}`);
+  if (arr.tr) lines.push(`N:キー${arr.tr > 0 ? '+' : '−'}${Math.abs(arr.tr)}`);
+  lines.push(`M:${arr.meterName}`, 'L:1/16', `Q:${arr.meter.q}=${arr.bpm}`);
+  const perLine = arr.meterName === '2/4' ? 6 : 4;
+  if (arr.melody) {
+    // 低い声(男声)の曲はヘ音記号
+    const clef = arr.range && arr.range.median < 55 ? 'bass' : 'treble';
+    const mel = voiceBars(arr.events.rh, arr.nBars, arr.meter, arr.key);
+    lines.push(`V:MEL clef=${clef}`, `K:${keyName(arr.key)}`);
+    for (let i = 0; i < arr.nBars; i += perLine) {
+      const end = i + perLine >= arr.nBars;
+      lines.push(`[V:MEL] ${mel.bars.slice(i, i + perLine).join(' | ')} |${end ? ']' : ''}`);
+      if ($('doremi').checked) lines.push(`w: ${mel.lyrics.slice(i, i + perLine).map(l => l || ' ').join(' | ')} |`);
+    }
+    return lines.join('\n');
+  }
+  const rh = voiceBars(arr.events.rh, arr.nBars, arr.meter, arr.key).bars;
+  const lh = voiceBars(arr.events.lh, arr.nBars, arr.meter, arr.key).bars;
+  lines.push('%%score {RH | LH}', 'V:RH clef=treble name="右手"', 'V:LH clef=bass name="左手"');
+  lines.push(`K:${keyName(arr.key)}`);
+  for (let i = 0; i < arr.nBars; i += perLine) {
+    const rs = rh.slice(i, i + perLine), ls = lh.slice(i, i + perLine);
+    lines.push(`[V:RH] ${rs.join(' | ')} |${i + perLine >= arr.nBars ? ']' : ''}`);
+    lines.push(`[V:LH] ${ls.join(' | ')} |${i + perLine >= arr.nBars ? ']' : ''}`);
+  }
+  return lines.join('\n');
+}
+
+// ===================== 表示・再生 =====================
+function buildScore() {
+  if (!state.rawNotes) return;
+  if (!state.rawNotes.length) { setStatus('音符を検出できませんでした。感度を上げてみてください。', true); return; }
+  const arr = arrange();
+  if (!arr) return;
+  state.arranged = arr;
+  const abc = makeAbc(arr);
+  $('abcText').value = abc;
+  renderAbc(abc);
+
+  const nNotes = arr.events.rh.reduce((s, e) => s + e.pitches.length, 0) + arr.events.lh.reduce((s, e) => s + e.pitches.length, 0);
+  const rangeChip = arr.range
+    ? [`音域 <b>${midiName(arr.range.lo)}(${doremiOf(arr.range.lo, arr.key)})〜${midiName(arr.range.hi)}(${doremiOf(arr.range.hi, arr.key)})</b>`]
+    : [];
+  $('stats').innerHTML = [
+    ...rangeChip,
+    `テンポ <b>${arr.bpm}</b> BPM(${esc(arr.bpmSource)})`,
+    `調 <b>${keyNameJa(arr.key)}</b>`,
+    `拍子 <b>${arr.meterName}</b>`,
+    `<b>${arr.nBars}</b> 小節`,
+    `音符 <b>${nNotes}</b>`,
+    `検出 <b>${state.rawNotes.length}</b> 音`,
+    `解析 <b>${engineLabel()}</b>`,
+    ...(arr.tr ? [`キー <b>${arr.tr > 0 ? '+' : '−'}${Math.abs(arr.tr)}</b>`] : []),
+  ].map(s => `<span class="chip">${s}</span>`).join('');
+  setStatus('楽譜ができました!下の ▶ で再生できます。音符をクリックするとその音が鳴ります。');
+}
+
+function engineLabel() {
+  const o = state.aiOut || {};
+  if (o.pianoNotes) return isMelody() ? 'ピアノ採譜 → 一番上の旋律' : 'AI ピアノ採譜';
+  if (o.pitchMidi) return '歌声分離 + pYIN';
+  if (o.melodia) return 'Melodia(歌メロ)';
+  return o.simple ? '簡易' : 'Basic Pitch';
+}
+
+function doremiOf(m, key) { return doremi(spell(m, key.fifths, keySigMap(key.fifths))); }
+
+function renderAbc(abc) {
+  $('scoreCard').style.display = 'block';
+  const width = Math.min(1000, $('paperWrap').clientWidth - 20 || 900);
+  const vis = ABCJS.renderAbc('paper', abc, {
+    add_classes: true,
+    responsive: 'resize',
+    staffwidth: width,
+    wrap: { minSpacing: 1.6, maxSpacing: 2.8, preferredMeasuresPerLine: 4 },
+    clickListener: (el) => {
+      if (el && el.midiPitches) ABCJS.synth.playEvent(el.midiPitches, el.midiGraceNotePitches, state.visualObj.millisecondsPerMeasure()).catch(() => {});
+    },
+  })[0];
+  state.visualObj = vis;
+  setupSynth();
+}
+
+const cursorControl = {
+  beatSubdivisions: 2,
+  onStart() { clearKeys(); },
+  onFinished() {
+    document.querySelectorAll('#paper .abcjs-highlight').forEach(e => e.classList.remove('abcjs-highlight'));
+    clearKeys();
+  },
+  onEvent(ev) {
+    if (ev.measureStart && ev.left === null) return;
+    document.querySelectorAll('#paper .abcjs-highlight').forEach(e => e.classList.remove('abcjs-highlight'));
+    (ev.elements || []).forEach(group => group.forEach(e => e.classList.add('abcjs-highlight')));
+    // 自動スクロール
+    const first = ev.elements && ev.elements[0] && ev.elements[0][0];
+    if (first) {
+      const wrap = $('paperWrap');
+      const r = first.getBoundingClientRect(), wr = wrap.getBoundingClientRect();
+      if (r.top < wr.top + 20 || r.bottom > wr.bottom - 20) wrap.scrollTop += r.top - wr.top - wrap.clientHeight / 3;
+    }
+    // 鍵盤
+    const sc = state.synthControl;
+    const warp = sc && sc.warp ? sc.warp : 100;
+    const [num, den] = state.arranged ? state.arranged.meterName.split('/').map(Number) : [4, 4];
+    const msPerWhole = state.visualObj.millisecondsPerMeasure() * 100 / warp / (num / den);
+    const twoHands = state.arranged && !state.arranged.melody;
+    (ev.midiPitches || []).forEach(p => lightKey(p.pitch, p.duration * msPerWhole, twoHands && p.pitch < +$('split').value));
+  },
+};
+
+async function setupSynth() {
+  if (!ABCJS.synth.supportsAudio()) {
+    $('synth').innerHTML = '<div class="note">このブラウザは音声再生に対応していません。</div>';
+    return;
+  }
+  if (!state.synthControl) {
+    state.synthControl = new ABCJS.synth.SynthController();
+    state.synthControl.load('#synth', cursorControl, {
+      displayLoop: true, displayRestart: true, displayPlay: true, displayProgress: true, displayWarp: true,
+    });
+  }
+  try {
+    await state.synthControl.setTune(state.visualObj, false, { program: 0, chordsOff: true });
+  } catch (e) {
+    console.warn(e);
+  }
+}
+
+// ---- 鍵盤 ----
+const keyEls = {};
+(function buildKeyboard() {
+  const kb = $('keyboard');
+  const isBlack = m => [1, 3, 6, 8, 10].includes(m % 12);
+  let whites = 0;
+  for (let m = 21; m <= 108; m++) if (!isBlack(m)) whites++;
+  const w = 100 / whites;
+  let wi = 0;
+  for (let m = 21; m <= 108; m++) {
+    const d = document.createElement('div');
+    if (isBlack(m)) {
+      d.className = 'b';
+      d.style.left = (wi * w - w * 0.32) + '%';
+      d.style.width = (w * 0.64) + '%';
+    } else {
+      d.className = 'w';
+      d.style.left = (wi * w) + '%';
+      d.style.width = w + '%';
+      wi++;
+    }
+    d.title = midiName(m);
+    d.onmousedown = () => ABCJS.synth.playEvent([{ pitch: m, volume: 90, start: 0, duration: 0.5, instrument: 0 }], [], 1000).catch(() => {});
+    kb.appendChild(d);
+    keyEls[m] = d;
+  }
+})();
+function midiName(m) { return ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'][m % 12] + (Math.floor(m / 12) - 1); }
+const keyTimers = {};
+function lightKey(m, ms, lh) {
+  const el = keyEls[m];
+  if (!el) return;
+  el.classList.add('on');
+  el.classList.toggle('lh', !!lh);
+  clearTimeout(keyTimers[m]);
+  keyTimers[m] = setTimeout(() => el.classList.remove('on'), Math.max(80, ms - 20));
+}
+function clearKeys() { Object.values(keyEls).forEach(el => el.classList.remove('on')); }
+
+// ---- 編集・ダウンロード ----
+$('applyAbc').onclick = () => renderAbc($('abcText').value);
+$('printBtn').onclick = () => window.print();
+$('playOrig').onclick = () => {
+  const el = state.mediaEl;
+  if (!el) return;
+  if (el.paused) { el.currentTime = state.offsetSec; el.play(); $('playOrig').textContent = '⏸ 原曲を止める'; }
+  else { el.pause(); $('playOrig').textContent = '▶ 原曲を再生'; }
+};
+function baseName() {
+  const m = state.meta;
+  return ((m.fromTags ? m.title : (m.foundTitle || m.title)) || 'score').replace(/[\\/:*?"<>|]/g, '_');
+}
+function download(blob, name) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+$('dlAbc').onclick = () => download(new Blob([$('abcText').value], { type: 'text/plain' }), baseName() + '.abc');
+$('dlMidi').onclick = () => {
+  const arr = state.arranged;
+  if (!arr) return;
+  download(new Blob([makeMidi(arr)], { type: 'audio/midi' }), baseName() + '.mid');
+};
+
+// 量子化した音を2トラック(右手・左手)の MIDI にする
+function makeMidi(arr) {
+  const TPQ = 480;
+  const unitTicks = TPQ / 4;  // 16分音符
+  const tempo = Math.round(60000000 / (arr.meterName === '6/8' ? arr.bpm * 1.5 : arr.bpm));
+  const vlq = n => { const b = [n & 0x7f]; while ((n >>= 7)) b.unshift((n & 0x7f) | 0x80); return b; };
+  const str = s => [...new TextEncoder().encode(s)];
+  const track = (evs, ch, name) => {
+    const list = [];
+    evs.forEach(e => e.pitches.forEach(p => {
+      list.push({ t: e.s * unitTicks, d: [0x90 | ch, p, 90] });
+      list.push({ t: e.e * unitTicks, d: [0x80 | ch, p, 0] });
+    }));
+    list.sort((a, b) => a.t - b.t || (a.d[0] & 0xf0) - (b.d[0] & 0xf0));
+    const nameBytes = str(name);
+    let bytes = [0, 0xff, 0x03, ...vlq(nameBytes.length), ...nameBytes, 0, 0xc0 | ch, 0];
+    let last = 0;
+    list.forEach(ev => { bytes.push(...vlq(ev.t - last), ...ev.d); last = ev.t; });
+    bytes.push(0, 0xff, 0x2f, 0);
+    return bytes;
+  };
+  const [num, den] = arr.meterName.split('/').map(Number);
+  const tempoTrack = [0, 0xff, 0x51, 3, (tempo >> 16) & 255, (tempo >> 8) & 255, tempo & 255,
+    0, 0xff, 0x58, 4, num, Math.log2(den), 24, 8,
+    0, 0xff, 0x59, 2, arr.key.fifths & 255, arr.key.minor ? 1 : 0,
+    0, 0xff, 0x2f, 0];
+  const chunk = (type, data) => [...str(type), (data.length >>> 24) & 255, (data.length >>> 16) & 255, (data.length >>> 8) & 255, data.length & 255, ...data];
+  const header = chunk('MThd', [0, 1, 0, arr.melody ? 2 : 3, (TPQ >> 8) & 255, TPQ & 255]);
+  return new Uint8Array([
+    ...header,
+    ...chunk('MTrk', tempoTrack),
+    ...chunk('MTrk', track(arr.events.rh, 0, arr.melody ? 'Melody' : 'Right Hand')),
+    ...(arr.melody ? [] : chunk('MTrk', track(arr.events.lh, 1, 'Left Hand'))),
+  ]);
+}
+
+// 設定変更 → 解析し直さずに楽譜だけ作り直す
+['meter', 'grid', 'split', 'maxPoly', 'keySel', 'useExtBpm', 'transpose', 'doremi'].forEach(id => $(id).addEventListener('change', () => { if (state.rawNotes) buildScore(); }));
+['minLen', 'ghost'].forEach(id => $(id).addEventListener('change', () => { if (state.aiOut) { extractNotes(); buildScore(); } }));
+// 主旋律モードの感度は Melodia の設定なので解析し直す
+$('sens').addEventListener('change', () => { if (!state.aiOut) return; if (isMelody()) run(); else { extractNotes(); buildScore(); } });
+$('mode').addEventListener('change', () => {
+  updateModeUi();
+  // 必要なときだけ音を解析し直す(run が判断する)
+  if (state.aiOut) run();
+});
+$('vocal').addEventListener('change', () => { if (state.aiOut) run(); });
+$('source').addEventListener('change', () => { if (state.aiOut) run(); });
+$('engine').addEventListener('change', () => { if (state.aiOut && !isMelody()) run(); });
+$('bpm').addEventListener('change', () => { if (state.rawNotes) buildScore(); });
+</script>
+</body>
+</html>
