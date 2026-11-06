@@ -930,7 +930,7 @@
         const R = 0.35;
         const H_STAND = 1.65;
         const H_SQUID = 0.9;
-        const SQUID_HIT_R = 0.61;      // Ver.11.0.0 で「イカ状態の当たり判定を少し小さく」（大きさの数値は非公開のため約1割小さく）
+        const SQUID_HIT_R = 0.675;     // 公式 ColBullet_Radius_Squid（Ver.11.0.0で追加された「イカ状態の当たり判定を小さく」の値）
         const WALL_H = 4.5;
         const IS_TOUCH = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
         if (IS_TOUCH) document.body.classList.add('touch');
@@ -1023,6 +1023,7 @@
         const SHARK_EX = EXT([[9.0, 220], [14.9, 70]], 8.26, 9.0);
         const SLAM_EX = EXT([[7.0, 180], [10.0, 70], [14.0, 55]], 13.0, 13.0);
         const TORNADO_EX = { R: 7.7, rN: 3, dN: 100, dF: 50, paint: 7.0, pr: 7.5 };
+        for (const [e, k] of [[ULTRA_EX, 'ultra'], [JET_EX, 'jet'], [MISSILE_EX, 'multi'], [STAMP_EX, 'stamp'], [SHARK_EX, 'shark'], [SLAM_EX, 'slam']]) e.src = k;
 
         // ブキの性能は、ユーザー提供の性能表（ダメージ・連射F・精度・インク消費・射程「本」）に合わせています。
         // 射程は 1本 = 5ワールド単位として換算。表にないブキ・サブ/スペシャルの組み合わせは目安です。
@@ -1387,6 +1388,20 @@
         const INKSAVE = {"prime":[0.7,0.5],"nova":[0.7,0.5],"hydra":[0.7,0.5],"h3":[0.7,0.5],"camping":[0.7,0.5]};   // 公式: メインのインク効率アップの効きかたが違うブキ
         // 公式: 撃った(インクを使った)あと、インクが回復しはじめるまでのフレーム数。ブキ: m=基本 / r=ローラーの転がし v=たて w=よこ。サブ: ボムなどの種類ごと。書かれていないものは20フレーム
         const IRS = {"WeaponBlasterLight":{"m":47.0},"WeaponBlasterLightLong":{"m":60.0},"WeaponBlasterLightShort":{"m":40.0},"WeaponBlasterLong":{"m":70.0},"WeaponBlasterMiddle":{"m":57.0},"WeaponBlasterPrecision":{"m":60.0},"WeaponBlasterShort":{"m":55.0},"WeaponBrushHeavy":{"r":20.0,"v":50.0,"w":50.0,"m":50.0},"WeaponBrushMini":{"m":30.0},"WeaponBrushNormal":{"m":30.0},"WeaponChargerPencil":{"m":20.0},"WeaponManeuverDual":{"m":20,"s":60.0},"WeaponManeuverShort":{"m":20,"s":50.0},"WeaponRollerCompact":{"r":20.0,"v":45.0,"w":40.0,"m":40.0},"WeaponRollerHeavy":{"r":20.0,"v":70.0,"w":55.0,"m":55.0},"WeaponRollerHunter":{"r":20.0,"v":65.0,"w":45.0,"m":45.0},"WeaponRollerNormal":{"r":20.0,"v":58.0,"w":43.0,"m":43.0},"WeaponRollerWide":{"r":20.0,"v":50.0,"w":45.0,"m":45.0},"WeaponSaberHeavy":{"m":50.0},"WeaponSaberLite":{"m":30.0},"WeaponSaberNormal":{"m":40.0},"WeaponSaberNormal_Msn":{"m":40.0},"WeaponShelterCompact":{"m":40.0},"WeaponShelterFocus":{"m":50.0},"WeaponShelterWide":{"m":70.0},"WeaponShooterBlaze":{"m":15.0},"WeaponShooterFirst":{"m":15.0},"WeaponShooterShort":{"m":15.0},"WeaponShooterTripleMiddle":{"m":25.0},"WeaponShooterTripleQuick":{"m":25.0},"WeaponSlosherBathtub":{"m":40.0},"WeaponSlosherDiffusion":{"m":35.0},"WeaponSlosherDouble":{"m":50.0},"WeaponSlosherLauncher":{"m":42.0},"WeaponSlosherStrong":{"m":40.0},"WeaponSlosherWashtub":{"m":70.0},"WeaponSpinnerDownpour":{"m":40.0},"WeaponSpinnerHyper":{"m":40.0},"WeaponSpinnerHyperShort":{"m":40.0},"WeaponSpinnerQuick":{"m":30.0},"WeaponSpinnerSerein":{"m":40.0},"WeaponSpinnerStandard":{"m":40.0}};
+        // ダメージ倍率表(公式 DamageRateInfoConfig): 攻撃の種類(行) × あたる相手(列) → 倍率。載っていない組み合わせは1倍
+const DR = {"BulletUmbrellaCanopyCompact":{"Blaster_BlasterLightShort":1.6,"Blaster_BlasterMiddle":1.6,"Blaster_BlasterShort":1.6,"Blaster_KillOneShot":1.6,"Blaster":1.6,"BlowerExhale_BombCore":5.0,"BlowerExhale":0.0,"Bomb_DirectHit":2.0,"Bomb_Fizzy":3.6,"Bomb_Suction":2.0,"Bomb_TorpedoBullet":4.0,"Bomb_Trap":2.0,"Bomb":2.0,"BrushSplash_Heavy":1.5,"BrushSplash":1.5,"Castle":5.0,"ChargerFull_Light":2.0,"ChargerFull_Long":2.4,"ChargerFull":2.0,"Charger_Light":2.0,"Charger_Long":2.4,"Charger":2.0,"Chariot_Body":0.0,"Chariot_Cannon":3.0,"Chimney":1.0,"Default":1.0,"InkStormRain":0.0,"InkStorm":3.0,"Jetpack_BombCore":2.5,"Jetpack_Bullet":2.5,"Jetpack_Coop":1.0,"Jetpack_Jet":2.0,"Maneuver_Short":0.7,"Maneuver_SideStep_BombCore":2.0,"Maneuver":0.7,"MicroLaser":2.0,"MultiMissile_BombCore":2.0,"MultiMissile_Bullet":1.5,"NiceBall":2.5,"Pogo":3.0,"RollerSplash_Compact":1.5,"RollerSplash_Heavy":1.5,"RollerSplash_Hunter":1.5,"RollerSplash_Wide":3.0,"RollerSplash":1.5,"Saber_ChargeShot":4.8,"Saber_ChargeSlash_Penetrate":1.2,"Saber_ChargeSlash":1.2,"Saber_Shot":4.8,"Saber_Slash":2.4,"ShelterCanopy_Compact":5.0,"ShelterCanopy_Wide":5.0,"ShelterCanopy":5.0,"ShelterShot_Compact":2.0,"ShelterShot_Wide":2.0,"ShelterShot":2.0,"Shield":0.0,"Shooter_Blaze":0.7,"Shooter_Expert":0.7,"Shooter_First":0.7,"Shooter_FlashRepeat":0.7,"Shooter_Flash":0.7,"Shooter_Gravity":0.7,"Shooter_Heavy":0.7,"Shooter_Long":0.7,"Shooter_Precision":0.7,"Shooter_Short":0.7,"Shooter_TripleMiddle":0.8,"Shooter_TripleQuick":0.85,"Shooter":0.7,"Skewer_Body":100.0,"Skewer":6.0,"Slosher_Bathtub":1.6,"Slosher_Bear":2.0,"Slosher_WashtubBombCore":2.0,"Slosher_Washtub":2.0,"Slosher":2.0,"Spinner":0.7,"Stringer_Short":1.5556,"Stringer":2.0,"SuperHook":2.0,"SuperLanding":2.0,"TripleTornado":2.0,"UltraShot":6.0,"UltraStamp_Swing":20.0,"UltraStamp_Throw_BombCore":4.091,"UltraStamp_Throw":4.091},"BulletUmbrellaCanopyNormal":{"Blaster_BlasterLightShort":2.2,"Blaster_BlasterMiddle":2.2,"Blaster_BlasterShort":3.6,"Blaster_KillOneShot":2.2,"Blaster":2.2,"BlowerExhale_BombCore":5.0,"BlowerExhale":0.0,"Bomb_DirectHit":2.0,"Bomb_Fizzy":3.6,"Bomb_Suction":2.0,"Bomb_TorpedoBullet":4.0,"Bomb_Trap":2.0,"Bomb":2.0,"BrushSplash_Heavy":1.5,"BrushSplash":1.5,"Castle":5.0,"ChargerFull_Light":2.4,"ChargerFull_Long":3.5,"ChargerFull":3.0,"Charger_Light":2.4,"Charger_Long":3.5,"Charger":3.0,"Chariot_Body":0.0,"Chariot_Cannon":3.0,"Chimney":1.0,"Default":1.0,"InkStormRain":0.0,"InkStorm":3.0,"Jetpack_BombCore":2.5,"Jetpack_Bullet":2.5,"Jetpack_Coop":1.0,"Jetpack_Jet":2.0,"Maneuver_Short":0.7,"Maneuver_SideStep_BombCore":2.0,"Maneuver":0.7,"MicroLaser":2.0,"MultiMissile_BombCore":2.0,"MultiMissile_Bullet":1.5,"NiceBall":2.5,"Pogo":4.75,"RollerSplash_Compact":1.7,"RollerSplash_Heavy":1.5,"RollerSplash_Hunter":1.7,"RollerSplash_Wide":3.4,"RollerSplash":1.7,"Saber_ChargeShot":4.8,"Saber_ChargeSlash_Penetrate":1.2,"Saber_ChargeSlash":1.2,"Saber_Shot":4.8,"Saber_Slash":2.4,"ShelterCanopy_Compact":5.0,"ShelterCanopy_Wide":5.0,"ShelterCanopy":5.0,"ShelterShot_Compact":2.0,"ShelterShot_Wide":2.0,"ShelterShot":2.0,"Shield":0.0,"Shooter_Blaze":0.7,"Shooter_Expert":0.7,"Shooter_First":0.7,"Shooter_FlashRepeat":1.1,"Shooter_Flash":1.1,"Shooter_Gravity":0.85,"Shooter_Heavy":1.1,"Shooter_Long":0.7,"Shooter_Precision":0.7,"Shooter_Short":0.7,"Shooter_TripleMiddle":0.8,"Shooter_TripleQuick":0.85,"Shooter":0.7,"Skewer_Body":100.0,"Skewer":9.5,"Slosher_Bathtub":1.6,"Slosher_Bear":2.0,"Slosher_WashtubBombCore":2.0,"Slosher_Washtub":2.0,"Slosher":2.0,"Spinner":0.7,"Stringer_Short":2.3333,"Stringer":3.0,"SuperHook":2.0,"SuperLanding":2.0,"TripleTornado":2.0,"UltraShot":6.0,"UltraStamp_Swing":20.0,"UltraStamp_Throw_BombCore":4.091,"UltraStamp_Throw":4.091},"BulletUmbrellaCanopyWide":{"Blaster_BlasterLightShort":1.6,"Blaster_BlasterMiddle":1.6,"Blaster_BlasterShort":2.0,"Blaster_KillOneShot":1.6,"Blaster":1.6,"BlowerExhale_BombCore":7.0,"BlowerExhale":0.0,"Bomb_DirectHit":2.0,"Bomb_Fizzy":3.6,"Bomb_Suction":2.0,"Bomb_TorpedoBullet":4.0,"Bomb_Trap":2.0,"Bomb":2.0,"BrushSplash_Heavy":1.5,"BrushSplash":1.5,"Castle":5.0,"ChargerFull_Light":2.0,"ChargerFull_Long":2.4,"ChargerFull":2.0,"Charger_Light":2.0,"Charger_Long":2.4,"Charger":2.0,"Chariot_Body":0.0,"Chariot_Cannon":3.0,"Default":1.0,"InkStormRain":0.0,"InkStorm":3.0,"Jetpack_BombCore":3.5,"Jetpack_Bullet":3.5,"Jetpack_Coop":1.0,"Jetpack_Jet":2.0,"Maneuver_Short":1.1,"Maneuver_SideStep_BombCore":2.0,"Maneuver":0.7,"MicroLaser":2.0,"MultiMissile_BombCore":2.0,"MultiMissile_Bullet":1.5,"NiceBall":2.5,"Pogo":3.0,"RollerSplash_Compact":1.8,"RollerSplash_Heavy":1.5,"RollerSplash_Hunter":1.5,"RollerSplash_Wide":3.6,"RollerSplash":1.78,"Saber_ChargeShot":4.8,"Saber_ChargeSlash_Penetrate":1.2,"Saber_ChargeSlash":1.2,"Saber_Shot":4.8,"Saber_Slash":2.4,"ShelterCanopy_Compact":5.0,"ShelterCanopy_Wide":5.0,"ShelterCanopy":5.0,"ShelterShot_Compact":2.0,"ShelterShot_Wide":2.0,"ShelterShot":2.0,"Shield":0.0,"Shooter_Blaze":1.1,"Shooter_Expert":0.7,"Shooter_First":1.1,"Shooter_FlashRepeat":0.7,"Shooter_Flash":0.7,"Shooter_Gravity":0.7,"Shooter_Heavy":0.7,"Shooter_Long":0.7,"Shooter_Precision":1.1,"Shooter_Short":1.1,"Shooter_TripleMiddle":0.8,"Shooter_TripleQuick":0.85,"Shooter":0.7,"Skewer_Body":100.0,"Skewer":6.0,"Slosher_Bathtub":1.6,"Slosher_Bear":2.0,"Slosher_WashtubBombCore":2.0,"Slosher_Washtub":2.0,"Slosher":2.0,"Spinner":0.7,"Stringer_Short":1.5556,"Stringer":2.0,"SuperHook":2.0,"SuperLanding":2.0,"TripleTornado":2.0,"UltraShot":6.0,"UltraStamp_Swing":20.0,"UltraStamp_Throw_BombCore":4.091,"UltraStamp_Throw":4.091},"GreatBarrier_Barrier":{"Blaster_BlasterLightShort":2.1,"Blaster_BlasterMiddle":1.9,"Blaster_BlasterShort":2.1,"Blaster_KillOneShot":1.9,"Blaster":2.1,"BlowerExhale_BombCore":4.2,"BlowerExhale":0.0,"BlowerInhale":1.0,"BombFlower":1.0,"Bomb_CurlingBullet":1.0,"Bomb_DirectHit":2.0,"Bomb_Fizzy":3.6,"Bomb_Suction":2.0,"Bomb_TorpedoBullet":4.0,"Bomb_TorpedoSplashBurst":1.0,"Bomb_Trap":2.0,"Bomb":2.0,"BrushCore":1.0,"BrushSplash_Heavy":1.8,"BrushSplash":1.8,"CannonMissile":1.0,"Castle":2.5,"ChargerFull_Light":2.0,"ChargerFull_Long":2.3,"ChargerFull":2.0,"Charger_Light":2.0,"Charger_Long":2.0,"Charger":2.0,"Chariot_Body":0.0,"Chariot_Cannon":3.0,"Default":1.0,"InkStormRain":0.0,"InkStorm":5.0,"Jetpack_BombCore":1.82,"Jetpack_Bullet":1.82,"Jetpack_Coop":1.0,"Jetpack_Jet":2.8,"Maneuver_Short":1.0,"Maneuver_SideStep_BombCore":2.0,"Maneuver":1.0,"MicroLaser":2.4,"MultiMissile_BombCore":0.5,"MultiMissile_Bullet":0.5,"NiceBall":2.0,"Pogo":2.5,"RollerCore":1.0,"RollerSplash_Compact":1.8,"RollerSplash_Heavy":1.8,"RollerSplash_Hunter":1.8,"RollerSplash_Wide":3.6,"RollerSplash":1.8,"Saber_ChargeShot":4.8,"Saber_ChargeSlash_Penetrate":1.2,"Saber_ChargeSlash":1.2,"Saber_Shot":4.8,"Saber_Slash":2.4,"ShelterCanopy_Compact":2.4,"ShelterCanopy_Wide":2.4,"ShelterCanopy":2.4,"ShelterShot_Compact":2.4,"ShelterShot_Wide":2.4,"ShelterShot":2.4,"Shield":0.2,"ShockSonar_Wave":8.0,"Shooter_Blaze":1.0,"Shooter_Expert":1.0,"Shooter_First":1.0,"Shooter_FlashRepeat":1.1,"Shooter_Flash":1.1,"Shooter_Gravity":1.0,"Shooter_Heavy":1.0,"Shooter_Long":1.0,"Shooter_Precision":1.0,"Shooter_Short":1.1,"Shooter_TripleMiddle":1.2,"Shooter_TripleQuick":1.15,"Shooter":1.0,"Skewer_Body":5.0,"Skewer":5.0,"Slosher_Bathtub":2.0,"Slosher_Bear":2.4,"Slosher_WashtubBombCore":3.2,"Slosher_Washtub":3.6,"Slosher":2.4,"Spinner":1.0,"Sprinkler":0.6,"Stringer_Short":1.5556,"Stringer":2.0,"SuperHook":2.0,"SuperLanding":2.0,"TripleTornado":1.0,"UltraShot":1.3,"UltraStamp_Swing":1.5,"UltraStamp_Throw_BombCore":1.909,"UltraStamp_Throw":1.909},"ShockSonar":{"Blaster_BlasterLightShort":2.0,"Blaster_BlasterMiddle":2.0,"Blaster_BlasterShort":2.0,"Blaster_KillOneShot":2.0,"Blaster":2.0,"BlowerExhale_BombCore":5.6,"BlowerExhale":0.0,"Bomb_Fizzy":1.8,"Bomb_TorpedoBullet":2.0,"BrushSplash_Heavy":1.8,"BrushSplash":1.8,"Castle":4.0,"ChargerFull_Light":1.6,"ChargerFull_Long":2.2,"ChargerFull":2.0,"Charger_Light":1.6,"Charger_Long":2.2,"Charger":2.0,"Chariot_Cannon":3.0,"InkStormRain":0.0,"InkStorm":3.0,"Jetpack_BombCore":2.8,"Jetpack_Bullet":2.8,"Jetpack_Coop":1.0,"Jetpack_Jet":2.8,"MicroLaser":2.4,"MultiMissile_BombCore":2.0,"MultiMissile_Bullet":2.0,"NiceBall":3.0,"Pogo":2.5,"RollerSplash_Compact":1.2,"RollerSplash_Heavy":1.2,"RollerSplash_Hunter":1.2,"RollerSplash_Wide":2.4,"RollerSplash":1.2,"Saber_ChargeShot":2.4,"Saber_ChargeSlash_Penetrate":1.2,"Saber_ChargeSlash":1.2,"Saber_Shot":2.4,"Saber_Slash":2.4,"ShelterCanopy_Compact":5.0,"ShelterCanopy_Wide":5.0,"ShelterCanopy":5.0,"ShelterShot_Compact":2.4,"ShelterShot_Wide":2.4,"ShelterShot":2.4,"ShockSonar_Wave":2.0,"Shooter_FlashRepeat":1.1,"Shooter_Flash":1.1,"Shooter_Gravity":1.1,"Shooter_Heavy":1.1,"Skewer_Body":5.0,"Skewer":5.0,"Slosher_Bear":1.25,"Slosher_Washtub":1.25,"Slosher":1.25,"Stringer_Short":1.5556,"Stringer":2.0,"TripleTornado":2.0,"UltraShot":1.0,"UltraStamp_Swing":20.0,"UltraStamp_Throw_BombCore":2.182,"UltraStamp_Throw":2.182},"Wsb_Shield":{"Blaster_BlasterLightShort":2.2,"Blaster_BlasterMiddle":2.0,"Blaster_BlasterShort":2.2,"Blaster_KillOneShot":2.0,"Blaster":2.0,"BlowerExhale_BombCore":5.6,"BlowerExhale":0.0,"Bomb_DirectHit":2.0,"Bomb_Fizzy":3.6,"Bomb_Suction":2.0,"Bomb_TorpedoBullet":4.0,"Bomb_TorpedoSplashBurst":1.0,"Bomb_Trap":2.0,"Bomb":2.0,"BrushSplash_Heavy":1.8,"BrushSplash":1.98,"Castle":7.5,"ChargerFull_Light":1.6,"ChargerFull_Long":2.2,"ChargerFull":2.0,"Charger_Light":1.6,"Charger_Long":2.2,"Charger":2.0,"Chariot_Body":100.0,"Chariot_Cannon":3.0,"Chimney":3.0,"InkStormRain":0.0,"InkStorm":3.0,"Jetpack_BombCore":2.8,"Jetpack_Bullet":2.8,"Jetpack_Coop":1.0,"Jetpack_Jet":2.8,"Maneuver_Short":1.1,"Maneuver_SideStep_BombCore":2.0,"MicroLaser":2.4,"MultiMissile_BombCore":2.0,"MultiMissile_Bullet":2.0,"NiceBall":3.0,"Pogo":2.5,"RollerSplash_Compact":2.64,"RollerSplash_Heavy":2.4,"RollerSplash_Hunter":2.4,"RollerSplash_Wide":4.8,"RollerSplash":2.64,"Saber_ChargeShot":4.8,"Saber_ChargeSlash_Penetrate":1.2,"Saber_ChargeSlash":1.2,"Saber_Shot":4.8,"Saber_Slash":2.4,"ShelterCanopy_Compact":1.0,"ShelterCanopy_Wide":1.0,"ShelterCanopy":1.0,"ShelterShot_Compact":2.4,"ShelterShot_Wide":2.4,"ShelterShot":2.4,"Shield":0.0,"ShockSonar_Wave":100.0,"Shooter_Blaze":1.1,"Shooter_First":1.1,"Shooter_FlashRepeat":1.1,"Shooter_Flash":1.1,"Shooter_Gravity":1.1,"Shooter_Heavy":1.1,"Shooter_Short":1.1,"Skewer_Body":5.0,"Skewer":5.0,"Slosher_Bathtub":2.0,"Slosher_Bear":2.5,"Slosher_WashtubBombCore":2.0,"Slosher_Washtub":2.5,"Slosher":2.5,"Stringer_Short":1.5556,"Stringer":2.0,"SuperHook":2.0,"SuperLanding":2.0,"TripleTornado":2.0,"UltraShot":6.0,"UltraStamp_Swing":20.0,"UltraStamp_Throw_BombCore":2.182,"UltraStamp_Throw":2.182},"Wsb_Sprinkler":{"Blaster_BlasterLightShort":2.4,"Blaster_BlasterMiddle":2.4,"Blaster_BlasterShort":2.4,"Blaster_KillOneShot":2.4,"Blaster":2.4,"BlowerExhale_BombCore":5.6,"Bomb_CurlingBullet":100.0,"Bomb_DirectHit":2.0,"Bomb_Fizzy":3.2,"Bomb_Suction":2.0,"Bomb_TorpedoBullet":3.0,"Bomb_Trap":2.0,"Bomb":2.0,"BrushCore":100.0,"BrushSplash_Heavy":1.8,"BrushSplash":1.8,"Castle":100.0,"ChargerFull_Light":2.0,"ChargerFull_Long":2.0,"ChargerFull":2.0,"Charger_Light":2.0,"Charger_Long":2.0,"Charger":2.0,"Chariot_Body":100.0,"Chariot_Cannon":3.0,"Chimney":100.0,"InkStormRain":0.0,"Jetpack_BombCore":2.8,"Jetpack_Bullet":2.8,"Jetpack_Coop":1.0,"Jetpack_Jet":2.8,"Maneuver_SideStep_BombCore":2.0,"MultiMissile_BombCore":2.0,"MultiMissile_Bullet":2.0,"Pogo":5.0,"RollerCore":100.0,"RollerSplash_Compact":2.88,"RollerSplash_Heavy":2.88,"RollerSplash_Hunter":2.88,"RollerSplash_Wide":5.76,"RollerSplash":2.88,"Saber_ChargeShot":4.8,"Saber_ChargeSlash_Penetrate":1.2,"Saber_ChargeSlash":1.2,"Saber_Shot":4.8,"Saber_Slash":2.4,"ShelterCanopy_Compact":100.0,"ShelterCanopy_Wide":100.0,"ShelterCanopy":100.0,"ShelterShot_Compact":2.4,"ShelterShot_Wide":2.4,"ShelterShot":2.4,"ShockSonar_Wave":100.0,"Shooter_TripleMiddle":1.2,"Shooter_TripleQuick":1.2,"Skewer_Body":5.0,"Skewer":5.0,"Slosher_Bathtub":2.5,"Slosher_Bear":2.5,"Slosher_WashtubBombCore":4.0,"Slosher_Washtub":5.0,"Slosher":2.5,"Stringer_Short":1.5556,"Stringer":2.0,"SuperHook":2.0,"SuperLanding":2.0,"TripleTornado":2.0,"UltraStamp_Swing":3.0,"UltraStamp_Throw_BombCore":1.636,"UltraStamp_Throw":1.636},"Chariot":{"BlowerExhale_BombCore":2.8,"BlowerExhale":0.0,"Bomb_Fizzy":1.6,"Bomb_TorpedoBullet":2.0,"BrushSplash_Heavy":1.4,"BrushSplash":1.4,"Castle":4.0,"ChargerFull_Light":0.8,"ChargerFull_Long":1.3,"ChargerFull":1.3,"Charger_Light":0.8,"Charger_Long":1.3,"Charger":1.3,"Chariot_Cannon":1.5,"InkStormRain":0.0,"InkStorm":2.5,"Jetpack_BombCore":3.5,"Jetpack_Bullet":2.0835,"Jetpack_Jet":2.5,"Maneuver_Short":1.0,"Maneuver":1.0,"MicroLaser":1.5,"MultiMissile_BombCore":1.5,"MultiMissile_Bullet":1.5,"NiceBall":4.0,"Pogo":3.64,"RollerSplash_Compact":1.4,"RollerSplash_Heavy":1.6,"RollerSplash_Hunter":1.4,"RollerSplash_Wide":2.8,"RollerSplash":1.4,"Saber_ChargeShot":2.6,"Saber_ChargeSlash_Penetrate":0.65,"Saber_ChargeSlash":0.65,"Saber_Shot":2.6,"Saber_Slash":1.3,"ShelterShot_Compact":1.3,"ShelterShot_Wide":1.3,"ShelterShot":1.3,"ShockSonar_Wave":2.0,"Shooter_Blaze":1.0,"Shooter_Expert":1.0,"Shooter_First":1.0,"Shooter_FlashRepeat":1.0,"Shooter_Flash":1.0,"Shooter_Gravity":1.0,"Shooter_Heavy":1.0,"Shooter_Long":1.0,"Shooter_Precision":1.0,"Shooter_Short":1.0,"Shooter_TripleMiddle":1.0,"Shooter_TripleQuick":1.0,"Shooter":1.0,"Skewer_Body":7.28,"Skewer":7.28,"Spinner":1.0,"Stringer":1.3,"TripleTornado":3.0,"UltraShot":1.8,"UltraStamp_Swing":4.5,"UltraStamp_Throw_BombCore":3.273,"UltraStamp_Throw":3.273},"NiceBall_Armor":{"BlowerExhale_BombCore":4.0,"Bomb_DirectHit":1.5,"Bomb_Fizzy":2.4,"Bomb_Suction":1.5,"Bomb_TorpedoBullet":2.5,"Bomb_Trap":1.5,"Bomb":1.5,"BrushSplash_Heavy":1.4,"BrushSplash":1.4,"Castle":5.0,"ChargerFull_Light":0.9,"ChargerFull_Long":1.35,"ChargerFull":1.3,"Charger_Light":0.9,"Charger_Long":1.35,"Charger":1.3,"Chariot_Body":1.0,"Chariot_Cannon":2.0,"Chimney":1.0,"Default":1.0,"InkStormRain":0.0,"InkStorm":2.0,"Jetpack_BombCore":2.0,"Jetpack_Bullet":1.3334,"Maneuver_Short":0.6,"Maneuver_SideStep_BombCore":1.5,"Maneuver":0.6,"MicroLaser":1.0,"MultiMissile_BombCore":1.5,"MultiMissile_Bullet":1.5,"NiceBall":1.5,"Pogo":3.75,"RollerSplash_Compact":1.43,"RollerSplash_Heavy":1.6,"RollerSplash_Hunter":1.4,"RollerSplash_Wide":2.86,"RollerSplash":1.43,"Saber_ChargeShot":1.82,"Saber_ChargeSlash_Penetrate":0.455,"Saber_ChargeSlash":0.455,"Saber_Shot":1.82,"Saber_Slash":0.91,"ShelterShot_Compact":1.56,"ShelterShot_Wide":1.3,"ShelterShot":1.3,"Shield":3.75,"Shooter_Blaze":0.7,"Shooter_Expert":0.6,"Shooter_First":0.7,"Shooter_FlashRepeat":0.7,"Shooter_Flash":0.7,"Shooter_Gravity":0.7,"Shooter_Heavy":0.6,"Shooter_Long":0.6,"Shooter_Precision":0.7,"Shooter_Short":0.7,"Shooter_TripleMiddle":0.7,"Shooter_TripleQuick":0.65,"Shooter":0.7,"Skewer_Body":7.5,"Skewer":7.5,"Spinner":0.6,"Stringer":1.3,"SuperHook":1.5,"SuperLanding":1.5,"TripleTornado":2.0,"UltraShot":2.0,"UltraStamp_Swing":1.8,"UltraStamp_Throw_BombCore":1.364,"UltraStamp_Throw":1.364},"Bomb_TorpedoBullet":{"Bomb_CurlingBullet":0.5,"Bomb_DirectHit":0.6,"Bomb_Fizzy":0.6,"Bomb_Suction":0.6,"Bomb_Trap":0.6,"Bomb":0.6,"Chariot_Body":0.0,"InkStormRain":0.0,"InkStorm":0.25,"Jetpack_BombCore":0.5,"Jetpack_Bullet":1.0,"Jetpack_Jet":0.5,"Maneuver_SideStep_BombCore":0.6,"MultiMissile_BombCore":0.5,"MultiMissile_Bullet":0.5,"Pogo":0.5,"RollerSplash_Wide":2.0,"Saber_ChargeShot":4.8,"Saber_ChargeSlash_Penetrate":1.2,"Saber_ChargeSlash":1.2,"Saber_Shot":4.8,"Saber_Slash":2.4,"ShelterCanopy_Compact":5.0,"ShelterCanopy_Wide":5.0,"ShelterCanopy":5.0,"ShelterShot_Compact":2.4,"ShelterShot_Wide":2.4,"ShelterShot":2.4,"Sprinkler":0.5,"SuperHook":0.6,"SuperLanding":0.6,"TripleTornado":2.0,"UltraStamp_Throw_BombCore":0.545,"UltraStamp_Throw":0.545}};
+const ACTOR_ROW = {"WeaponBlasterLightLong":"Blaster","WeaponBlasterLightShort":"Blaster_BlasterLightShort","WeaponBlasterLight":"Blaster","WeaponBlasterLong":"Blaster_KillOneShot","WeaponBlasterMiddle":"Blaster_KillOneShot","WeaponBlasterPrecision":"Blaster_KillOneShot","WeaponBlasterShort":"Blaster_BlasterShort","WeaponBrushHeavy":"BrushSplash_Heavy","WeaponBrushMini":"BrushSplash","WeaponBrushNormal":"BrushSplash","WeaponChargerKeeper":"ChargerFull","WeaponChargerLight":"ChargerFull_Light","WeaponChargerLongScope":"ChargerFull_Long","WeaponChargerLong":"ChargerFull_Long","WeaponChargerNormalScope":"ChargerFull","WeaponChargerNormal":"ChargerFull","WeaponChargerPencil":"ChargerFull_Light","WeaponChargerQuick":"ChargerFull","WeaponManeuverDual":"Maneuver","WeaponManeuverGallon":"Maneuver","WeaponManeuverLong":"Maneuver","WeaponManeuverNormal":"Maneuver","WeaponManeuverShort":"Maneuver_Short","WeaponManeuverStepper":"Maneuver","WeaponRollerCompact":"RollerSplash_Compact","WeaponRollerHeavy":"RollerSplash_Heavy","WeaponRollerHunter":"RollerSplash_Hunter","WeaponRollerNormal":"RollerSplash","WeaponRollerWide":"RollerSplash_Wide","WeaponSaberHeavy":"Saber_Slash","WeaponSaberLite":"Saber_Slash","WeaponSaberNormal":"Saber_Slash","WeaponShelterCompact":"ShelterShot_Compact","WeaponShelterFocus":"ShelterShot","WeaponShelterNormal":"ShelterShot","WeaponShelterWide":"ShelterShot_Wide","WeaponShooterBlaze":"Shooter_Blaze","WeaponShooterExpert":"Shooter_Expert","WeaponShooterFirst":"Shooter_First","WeaponShooterFlash":"Shooter","WeaponShooterGravity":"Shooter_Gravity","WeaponShooterHeavy":"Shooter_Heavy","WeaponShooterLong":"Shooter_Long","WeaponShooterNormal":"Shooter","WeaponShooterPrecision":"Shooter_Precision","WeaponShooterQuickLong":"Shooter","WeaponShooterQuickMiddle":"Shooter","WeaponShooterShort":"Shooter_Short","WeaponShooterTripleMiddle":"Shooter_TripleMiddle","WeaponShooterTripleQuick":"Shooter_TripleQuick","WeaponSlosherBathtub":"Slosher_Bathtub","WeaponSlosherDiffusion":"Slosher","WeaponSlosherDouble":"Slosher","WeaponSlosherLauncher":"Slosher","WeaponSlosherStrong":"Slosher","WeaponSlosherWashtub":"Slosher_Washtub","WeaponSpinnerDownpour":"Spinner","WeaponSpinnerHyperShort":"Spinner","WeaponSpinnerHyper":"Spinner","WeaponSpinnerQuick":"Spinner","WeaponSpinnerSerein":"Spinner","WeaponSpinnerStandard":"Spinner","WeaponStringerExplosion":"Stringer","WeaponStringerNormal":"Stringer","WeaponStringerShort":"Stringer_Short"};
+
+        const SUB_ROW = { splash: 'Bomb_DirectHit', quick: 'Bomb_DirectHit', robot: 'Bomb_DirectHit', suction: 'Bomb_Suction', fizzy: 'Bomb_Fizzy', torpedo: 'Bomb_TorpedoBullet', trap: 'Bomb_Trap', sprinkler: 'Sprinkler', shield: 'Shield', curling: 'Default', mist: 'Default', sensor: 'Default', angle: 'Default', beakon: 'Default' };
+        const SP_ROW = { ultra: 'UltraShot', jet: 'Jetpack_Bullet', multi: 'MultiMissile_Bullet', booyah: 'NiceBall', tornado: 'TripleTornado', rain: 'InkStorm', shark: 'Skewer_Body', kraken: 'Castle', stamp: 'UltraStamp_Throw', slam: 'SuperLanding', zip: 'SuperHook', vac: 'BlowerExhale_BombCore', wail: 'MicroLaser', wave: 'ShockSonar_Wave', crab: 'Chariot_Cannon' };
+        function shieldRate(sh, by, src) { return RATE(by, src, sh.follow ? 'BulletUmbrellaCanopy' + (sh.owner && sh.owner.spec && sh.owner.spec.cano || 'Normal') : 'Wsb_Shield'); }
+        function RATE(by, src, col) {
+            if (!by || !by.spec) return 1;
+            const row = src === 'main' ? by.spec.drow : src === 'sub' ? SUB_ROW[by.spec.sub] : SP_ROW[src];
+            const t = DR[col];
+            return t && row && t[row] !== undefined ? t[row] : 1;
+        }
+        function scaleEx(ex, k) { return Object.assign({}, ex, { tiers: ex.tiers && ex.tiers.map(([d, v]) => [d * k, v]), R: ex.R * k, rN: ex.rN * k, paint: ex.paint * k, pr: ex.pr * k }); }
         const SUB_IRS = { splash: 60, suction: 60, quick: 60, curling: 70, fizzy: 85, robot: 85, torpedo: 88, trap: 0, mist: 80, sensor: 75, angle: 50, sprinkler: 60, beakon: 0, shield: 85 };
         (function buildAllWeapons() {
             const SPEED_OLD = {"wakaba":"Fast","bold":"Fast","nzap":"Fast","shooter":"Normal","prime":"Normal","gal52":"Normal","gal96":"Normal","bottle":"Normal","jet":"Normal","nova":"Fast","blaster":"Normal","long":"Normal","crash":"Fast","rapid":"Normal","roller":"Normal","carbon":"Fast","dynamo":"Slow","wide":"Normal","pablo":"Fast","hokusai":"Normal","squiffer":"Normal","charger":"Normal","takeshi":"Fast","liter":"Slow","soy":"Normal","slosher":"Normal","hissen":"Fast","screw":"Normal","over":"Normal","spinner":"Normal","splatling":"Normal","hydra":"Slow","nautilus":"Normal","dualies":"Normal","kelvin":"Normal","tetra":"Normal","brella":"Normal","tristring":"Normal","wiper":"Fast","jim":"Normal"};
@@ -1399,6 +1414,7 @@
                 const id = isBase ? bid : rid.toLowerCase();
                 const W = isBase ? base : Object.assign({}, base);
                 W.name = jp; W.sub = sub; W.sp = sp; W.spPts = pts; W.fam = bid;
+                W.drow = ACTOR_ROW[fam]; W.cano = /Compact/.test(fam) ? 'Compact' : /Wide/.test(fam) ? 'Wide' : 'Normal';
                 { const q = IRS[fam]; W.irs = q ? q.m : 20; if (q && q.r !== undefined) { W.irsR = q.r; W.irsV = q.v; W.irsW = q.w; } }
                 if (INKSAVE[bid]) { W.msm = INKSAVE[bid][0]; W.msh = INKSAVE[bid][1]; }
                 if (!W.desc || !isBase) W.desc = (isBase ? '' : `【${base.name}と同じ性能】`) + (base.desc || `${base.type}。公式パラメータ準拠。`);
@@ -1456,6 +1472,8 @@
         const SAV_KEEP = [0.5, 0.5893, 0.6461, 0.6932, 0.7074, 0.7467, 0.7816, 0.813, 0.8227, 0.9033, 1];            // スペシャル減少量ダウン: やられたあとに残るゲージの割合
         const ROLL_KEEP = [0.85, 0.8645, 0.8782, 0.8913, 0.8955, 0.9075, 0.9188, 0.9294, 0.9328, 0.9621, 1];       // アクション強化: イカロール直後の速さの維持率
         const SURGE_F = [45, 35, 30, 26, 25, 22, 20, 18, 17, 12, 5];                                                // アクション強化: イカノボリのチャージ(フレーム)
+        const SUB_SAVE = [[0.8, 0.9], [0.7, 0.85], [0.65, 0.825], [0.6, 0.8], [0.711111, 0.855555]];
+        const SUB_SAVE_LV = { quick: 4, fizzy: 1, robot: 1, trap: 3, mist: 1, sensor: 1, angle: 0, sprinkler: 3, beakon: 3 };    // 記載なしのサブは Lv2
         function apTab(ap, ys) { for (let i = 1; i < AP_X.length; i++) if (ap <= AP_X[i]) return lerp(ys[i - 1], ys[i], (ap - AP_X[i - 1]) / (AP_X[i] - AP_X[i - 1])); return ys[ys.length - 1]; }
         function gearLerp3(low, mid, high, r) { return mid === undefined || mid === null ? lerp(low, high, r) : r < 0.5 ? lerp(low, mid, r * 2) : lerp(mid, high, (r - 0.5) * 2); }
 
@@ -2076,10 +2094,10 @@
                 if (h) paintHit(h, Math.max(0.6, p.paint * (1 - h.distance / (reach * 1.3))), team, owner);
             }
             for (const sh of shields) {
-                if (sh.team !== team && sh.hp > 0 && sh.pos.distanceTo(pos) < p.R + 1.5) sh.hp -= p.dN * 0.6 * objMul(owner, 'shield');
+                if (sh.team !== team && sh.hp > 0 && sh.pos.distanceTo(pos) < p.R + 1.5) sh.hp -= p.dN * 0.6 * objMul(owner, 'shield') * shieldRate(sh, owner, p.sub ? 'sub' : p.src);
             }
             for (const dm of domes) {
-                if (dm.team !== team && dm.hp > 0 && dm.pos.distanceTo(pos) < dm.R + p.R * 0.5) dm.hp -= (p.dome || p.dN * 0.5) * objMul(owner, 'dome');       // ナイスダマはグレートバリアを1発でこわせる(Ver.9.2.0でダメージ+33%)
+                if (dm.team !== team && dm.hp > 0 && dm.pos.distanceTo(pos) < dm.R + p.R * 0.5) dm.hp -= (p.dome || p.dN * 0.5) * objMul(owner, 'dome') * RATE(owner, p.sub ? 'sub' : p.src, 'GreatBarrier_Barrier');       // ナイスダマはグレートバリアを1発でこわせる(Ver.9.2.0でダメージ+33%)
             }
         }
 
@@ -2142,7 +2160,7 @@
                         }
                     }
                     if (blockedBy) {
-                        blockedBy.hp -= (b.dmgFn ? b.dmgFn(b) : (b.dmg || (b.explode ? b.explode.dN * 0.6 : 20))) * objMul(b.owner, 'shield');
+                        blockedBy.hp -= (b.dmgFn ? b.dmgFn(b) : (b.dmg || (b.explode ? b.explode.dN * 0.6 : 20))) * objMul(b.owner, 'shield') * shieldRate(blockedBy, b.owner, 'main');
                         burst(prev.clone().addScaledVector(seg, hitT), blockedBy.team, 4, 3, 0.05);
                         done = true;
                     }
@@ -2152,7 +2170,7 @@
                             if (!bm.shootable || bm.team === b.team || b.noHit) continue;
                             const t = clamp(bm.pos.clone().sub(prev).dot(seg), 0, len);
                             if (prev.clone().addScaledVector(seg, t).distanceTo(bm.pos) < 0.45 && t < hitT) {
-                                bm.hp -= (b.dmgFn ? b.dmgFn(b) : (b.dmg || 20)) * objMul(b.owner, bm.type === 'torpedo' ? 'torpedo' : 'sprinkler');
+                                bm.hp -= (b.dmgFn ? b.dmgFn(b) : (b.dmg || 20)) * objMul(b.owner, bm.type === 'torpedo' ? 'torpedo' : 'sprinkler') * RATE(b.owner, 'main', bm.type === 'torpedo' ? 'Bomb_TorpedoBullet' : 'Wsb_Sprinkler');
                                 done = true;
                                 break;
                             }
@@ -2410,10 +2428,10 @@
                         } else {
                             const t = b.age - b.stickT;
                             if (t > 0.8) {
-                                const e = nearestEnemy(b, 3.0);
+                                const e = nearestEnemy(b, 3.0 * (1 + 0.333 * b.owner.gearSpuR));      // 探知範囲 サブ性能アップで最大 +33%（0.60→0.80）
                                 if (e) {
                                     for (const a2 of actors) if (a2.alive && a2.team !== b.team && a2.pos.distanceTo(b.pos) < 8.0) { a2.markT = (5 + 4.99 * b.owner.gearSpuR) * a2.gearSubRes[2]; a2.markTeam = b.team; }
-                                    explode(b.pos.clone(), b.team, b.owner, TRAP_EX); remove = true;
+                                    explode(b.pos.clone(), b.team, b.owner, scaleEx(TRAP_EX, 1 + 0.375 * b.owner.gearSpuR)); remove = true;      // 爆風範囲 最大 +37.5%
                                 }
                             }
                             if (t > 60) remove = true;
@@ -2640,7 +2658,7 @@
                 for (const a of actors) {
                     if (!a.alive || a.team === w.team || w.hit.has(a)) continue;
                     const d = Math.hypot(a.pos.x - w.pos.x, a.pos.z - w.pos.z);
-                    if (Math.abs(d - w.r) < 0.9 && Math.abs(a.pos.y - w.pos.y) < 2.5) { w.hit.add(a); damage(a, 40, w.owner); a.markT = 5; a.markTeam = w.team; }
+                    if (Math.abs(d - w.r) < 0.9 && Math.abs(a.pos.y - w.pos.y) < 2.5) { w.hit.add(a); damage(a, 40, w.owner, 'wave'); a.markT = 5; a.markTeam = w.team; }
                 }
                 if (w.r > 7) { scene.remove(w.m); w.m.geometry.dispose(); w.m.material.dispose(); waves.splice(i, 1); }
             }
@@ -2739,7 +2757,7 @@
                     for (const a of actors) {
                         // アメフラシ(スプラ3): 範囲内の味方は体力が回復する（ヒト状態で通常の約3.3倍）
                         if (a.alive && a.team === c.team && Math.hypot(a.pos.x - c.pos.x, a.pos.z - c.pos.z) < c.R && a.pos.y < c.pos.y + 4 && a.hp < 100) a.hp = Math.min(100, a.hp + 12.5 * 3.3 * 0.25);
-                        if (a.alive && a.team !== c.team && Math.hypot(a.pos.x - c.pos.x, a.pos.z - c.pos.z) < c.R && a.pos.y < c.pos.y + 4) damage(a, 4, c.owner);
+                        if (a.alive && a.team !== c.team && Math.hypot(a.pos.x - c.pos.x, a.pos.z - c.pos.z) < c.R && a.pos.y < c.pos.y + 4) damage(a, 4, c.owner, 'rain');
                     }
                 }
                 c.m.position.y = c.pos.y + 5.5 + Math.sin(performance.now() * 0.003) * 0.15;
@@ -3104,7 +3122,8 @@
                 const r = (id) => GEAR_T.r[a(id)];
                 const S = this.spec;
                 this.gearMainMult = S ? gearLerp3(1, S.msm, S.msh !== undefined ? S.msh : 0.55, r('inkMain')) : 1;
-                this.gearSubMult = GEAR2.subsave[a('inkSub')];           // 公式表(Inkipedia)
+                // サブのインク効率: サブごとに効きかたの段階(SubInkSaveLv)がある。公式 ConsumeRt_Sub_Lv0〜4 = [57AP, 中間, 0AP]
+                { const L = SUB_SAVE[SUB_SAVE_LV[S && S.sub] !== undefined ? SUB_SAVE_LV[S.sub] : 2]; this.gearSubMult = gearLerp3(1, L[1], L[0], r('inkSub')); }
                 this.gearRun = GEAR_T.run[a('run')];
                 const cls = S && S.stype === 'Fast' ? 0 : S && S.stype === 'Slow' ? 2 : 1;
                 this.gearSwim = GEAR_T.swim[cls][a('swim')] / 100 * (this.ex.ninja ? 0.9 : 1);   // イカニンジャ: イカダッシュ速度 -10%
@@ -3180,7 +3199,7 @@
                 this.t += dt;
                 this.comebackT = Math.max(0, this.comebackT - dt);
                 if (this.flowT > 0) this.flowT -= dt;
-                { const dp = this.points - this._lp; this._lp = this.points; if (dp > 0 && this.flowT <= 0) this.flowPts += dp * 0.002; }
+                { const dp = this.points - this._lp; this._lp = this.points; if (this.flowT <= 0) { if (dp > 0) { this.flowPts += dp * 0.4; this.flowGainT = this.t; } if (this.flowPts > 0) this.flowPts = Math.max(0, this.flowPts - (this.t - (this.flowGainT || 0) > 5 ? 3 : 0.5) * dt); } }
                 this.dropRollT = Math.max(0, this.dropRollT - dt);
                 const gk = this.gearBonusKey();
                 if (gk !== this._gk) { this._gk = gk; this.applyGearEff(); }
@@ -3312,7 +3331,7 @@
                     if (S.kind === 'stringer' && S.st && this.charge > 0) spd = S.st.mv * 60;
                     if (S.kind === 'splatling' && (this.spraying || this.charge > 0)) spd = 4.8 * S.move;
                     if (this.windT > 0) spd = S.rl ? S.rl[this.swingKind].mv : spd * 0.4;
-                    if (enemyInk) spd = Math.min(spd, lerp(2.4, 4.6, this.gearIntRes));      // 相手インク影響軽減: 敵インクの上でも速く動ける
+                    if (enemyInk) spd = Math.min(spd, inp.fire ? gearLerp3(0.72, 1.98, 2.52, this.gearIntRes) : gearLerp3(1.44, 3.34, 4.608, this.gearIntRes));      // 公式 OpInk_MoveVel(_Shot): 敵インクの上では遅い。相手インク影響軽減で速く動ける
                 }
                 spd *= this.mistSlow;
                 if (this.energyT > 0) spd *= 1.2;
@@ -3371,7 +3390,7 @@
                                 this.onGround = false;
                             }
                         } else if (inp.jump && !(S.kind === 'dualies' && inp.fire)) {
-                            v.y = enemyInk ? 6 : 11;
+                            v.y = enemyInk ? 11 * gearLerp3(0.08, 0.098, 0.11, this.gearIntRes) / 0.11 : 11;      // 公式 OpInk_JumpVel
                             this.onGround = false;
                         }
                     }
@@ -3584,7 +3603,7 @@
                 for (const e of actors) {
                     if (!e.alive || e.team === this.team) continue;
                     const rel = V3(e.pos.x - this.pos.x, 0, e.pos.z - this.pos.z);
-                    if (rel.length() < 1.9 && rel.dot(fwd) > -0.3 && this.stampCd <= 0) { damage(e, 125, this); this.stampCd = 0.45; burst(V3(e.pos.x, e.pos.y + 0.6, e.pos.z), e.team, 8, 4); }
+                    if (rel.length() < 1.9 && rel.dot(fwd) > -0.3 && this.stampCd <= 0) { damage(e, 125, this, 'stamp'); this.stampCd = 0.45; burst(V3(e.pos.x, e.pos.y + 0.6, e.pos.z), e.team, 8, 4); }
                 }
                 if (subEdge) {
                     const m = this.muzzle();
@@ -3615,7 +3634,7 @@
                 this.footPaint(2.4);
                 for (const e of actors) {
                     if (!e.alive || e.team === this.team) continue;
-                    if (Math.hypot(e.pos.x - this.pos.x, e.pos.z - this.pos.z) < 2.4 && (e.krakenHit || 0) < this.t) { damage(e, 150, this); e.krakenHit = this.t + 0.5; }
+                    if (Math.hypot(e.pos.x - this.pos.x, e.pos.z - this.pos.z) < 2.4 && (e.krakenHit || 0) < this.t) { damage(e, 150, this, 'kraken'); e.krakenHit = this.t + 0.5; }
                 }
                 if (fireEdge && (this.spinCd || 0) <= 0) {
                     this.spinCd = 1; this.spinT = 0.55;
@@ -4564,12 +4583,13 @@
             return BOOYAH_MUL[k] === undefined ? 1 : BOOYAH_MUL[k];
         }
         // イカフロー状態(Ver.11.0.0): 倒すほど、塗るほど、たまる。100たまった状態で倒すと入り、約30秒続く。状態中に倒すと30秒に戻る・足元が塗られる
-        // 公式の数値は「100ポイントで入る」「状態の相手を倒すと+10」「30秒」だけ。ほかのたまり方は目安（速く連続で倒すと+60、ふつうは+30、塗り1000ポイントで+2）
+        // 数値(Inkipedia): 合計100ポイントで次に倒したとき入る。倒す+23（5秒以内の連続は+43）／状態の相手を倒すと+10／塗り10ポイントごとに+0.8。ポイントは時間でも減る(減る速さは不明)
+        // 目安: アシスト+11、減る速さは毎秒0.5（最後に増えて5秒たつと毎秒3）
         function flowOnKill(by, victim) {
-            const quick = by.t - by.lastKillT < 8; by.lastKillT = by.t;
+            const quick = by.t - by.lastKillT < 5; by.lastKillT = by.t; by.flowGainT = by.t;
             if (by.flowT > 0) by.flowT = 30;
             else {
-                by.flowPts += (quick ? 60 : 30) + (victim.flowT > 0 ? 10 : 0);
+                by.flowPts += (quick ? 43 : 23) + (victim.flowT > 0 ? 10 : 0);
                 if (by.flowPts >= 100) { by.flowPts = 0; by.flowT = 30; if (by.isPlayer) say('イカフロー状態！'); }
             }
             if (by.flowT > 0) { paintFloor(by.pos.x, by.pos.z, 3.5, by.team, by); burst(V3(by.pos.x, by.pos.y + 0.4, by.pos.z), by.team, 16, 5, 0.08); }
@@ -4580,7 +4600,7 @@
             // グレートバリア
             for (const d of domes) {
                 if (d.team === a.team && d.hp > 0 && Math.hypot(a.pos.x - d.pos.x, a.pos.z - d.pos.z) < d.R) {
-                    d.hp -= dmg * 0.64 * objMul(by, 'dome');                  // 公式: バリアが受けるダメージは64%
+                    d.hp -= dmg * 0.64 * objMul(by, 'dome') * RATE(by, src, 'GreatBarrier_Barrier');                  // 公式: バリアが受けるダメージは64%
                     return;
                 }
             }
@@ -4592,7 +4612,7 @@
             let pass = 0;
             if (a.armor > 0) {
                 if (!a.spType && dmg > 100) { pass = dmg - 100; dmg = 100; }       // スポーンアーマー: 100を超えた分は貫通
-                a.armor -= dmg * (a.spType === 'crab' ? objMul(by, 'crab') * (src === 'tornado' ? 3 : src === 'booyah' ? 2 : 1) : a.spType === 'booyah' ? objMul(by, 'booyah') * booyahArmorMul(by, src) : 1);
+                a.armor -= dmg * (a.spType === 'crab' ? objMul(by, 'crab') * RATE(by, src, 'Chariot') : a.spType === 'booyah' ? objMul(by, 'booyah') * RATE(by, src, 'NiceBall_Armor') : 1);
                 if (a.armor <= 0) { a.armor = 0; a.armorT = 0; burst(V3(a.pos.x, a.pos.y + 0.6, a.pos.z), a.team, 14, 5, 0.08); }
                 if (by && by.isPlayer) {
                     const c = $('cross');
@@ -4642,7 +4662,7 @@
                 if (by && by !== a) {
                     by.kills++; by.qrArmed = false; flowOnKill(by, a);
                     // アシスト: 自分がダメージを与えた相手を味方が倒すと、イカフロー状態が延長される／たまる
-                    if (a.hitBy) for (const [h, ht] of a.hitBy) if (h !== by && h.team === by.team && h.alive && a.t - ht < 10) { if (h.flowT > 0) { h.flowT = 30; paintFloor(h.pos.x, h.pos.z, 3.5, h.team, h); } else h.flowPts += 20; }
+                    if (a.hitBy) for (const [h, ht] of a.hitBy) if (h !== by && h.team === by.team && h.alive && a.t - ht < 10) { if (h.flowT > 0) { h.flowT = 30; paintFloor(h.pos.x, h.pos.z, 3.5, h.team, h); } else { h.flowPts += 11; h.flowGainT = h.t; } }
                     if (by.ex && by.ex.opening && state === 'playing' && MATCH_TIME - timeLeft < 30 + by.openExt) by.openExt += 15;   // スタートダッシュ: 倒すと15秒のびる
                 }
                 a.rig.root.visible = false;
@@ -5127,7 +5147,7 @@
             if (a('qr')) lines.push(`連続でやられたときの復活 約${f(player.gearQr, 1)}秒（基本8.5秒）`);
             if (a('spu')) lines.push(`サブの投げる速さ ×${f(player.gearSpu[0], 2)}（タンサン・トルネード ×${f(player.gearSpu[2], 2)}）`);
             if (a('subres')) lines.push(`サブから受けるダメージ ${f(player.gearSubRes[0] * 100)}%・マーキング時間 ${f(player.gearSubRes[2] * 100)}%`);
-            if (a('intres')) lines.push(`敵インクのダメージ 最大${f(lerp(40, 20, player.gearIntRes), 0)}・毎秒${f(lerp(18, 9, player.gearIntRes), 1)}／敵インク上の歩き ${f(lerp(2.4, 4.6, player.gearIntRes), 1)}`);
+            if (a('intres')) lines.push(`敵インクのダメージ 最大${f(lerp(40, 20, player.gearIntRes), 0)}・毎秒${f(lerp(18, 9, player.gearIntRes), 1)}／敵インク上の歩き ${f(gearLerp3(1.44, 3.34, 4.608, player.gearIntRes), 1)}`);
             if (a('inten')) lines.push(`ジャンプ撃ちのブレ増加を ${f(player.gearInten * 100)}% おさえる`);
             const EXTXT = { opening: '試合開始から30秒、ヒト・イカ速度 +30AP（倒すたび15秒のびる）', lastditch: '残り30秒で、インク効率(メイン・サブ)とインク回復 +18AP', tenacity: '味方が少ないとき、自然にスペシャルがたまる（1人差 3.26／2人差 5.44／3人差 7.59 ポイント/秒）', comeback: '倒されて復活後20秒、インク効率(メイン・サブ)・インク回復・ヒト/イカ速度・スペシャル増加 +10AP', ninja: 'もぐって泳いでも波紋が出ない（イカダッシュ速度 -10%）', haunt: '復活後、倒した相手の位置が見える。その相手を倒すと復活ペナルティ', thermal: 'メインの直撃を当てた相手が16秒間、壁越しに見える', respun: '倒した相手と自分の復活時間・ゲージ減少が増える', stealth: 'スーパージャンプの着地点が遠くの相手に見えない（ためる+0.75秒・移動+0.083秒）', shred: 'バリア・ウォール・スプリンクラーなどへのダメージ増（壁1.5倍・スプリンクラー/ビーコン10倍・カニ1.3倍…）', droproll: 'スーパージャンプ着地時にスティックを倒すと転がり、約3秒速度アップ' };
             for (const id of Object.keys(EXTXT)) if (ap[id]) lines.push(`【${GEAR_ABS.find((x) => x.id === id).name}】${EXTXT[id]}`);
