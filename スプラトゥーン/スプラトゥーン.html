@@ -921,7 +921,7 @@
         const TEAM_RGB = [[255, 122, 26], [25, 224, 176]];
         const MATCH_TIME = 180;                // スプラトゥーン3のナワバリバトルは3分
         const KILLCAM_T = 4.5;                 // やられ演出（キラーカメラ）
-        const RESPAWN_T = 6.5;                 // やられてから復活まで
+        const RESPAWN_T = 7.5;                 // 敵にやられてから、スポーン上で動けるまで(公式 7.5秒。水没6.0・落下4.5)。そのあと射出されて約1秒で地上
         const ARMOR_T = 5;                     // インクアーマーの持続時間（秒）
         const ARMOR_HP = 120;                  // アーマーが肩代わりできるダメージ
         const GRAVITY = 32;
@@ -1003,9 +1003,9 @@
             if (a.isPlayer) say('ナイス！');
         }
         // チャージが少ないほど爆発が小さい(半径: 満タンで12.6)
-        function booyahEx(c) { const k = lerp(0.5, 1, c === undefined ? 1 : c); return { R: BOOYAH_EX.R * k, rN: BOOYAH_EX.rN * k, dN: BOOYAH_EX.dN, dF: BOOYAH_EX.dF, paint: BOOYAH_EX.paint * k, pr: BOOYAH_EX.pr * k }; }
+        function booyahEx(c) { const k = lerp(0.5, 1, c === undefined ? 1 : c); return { src: 'booyah', dome: BOOYAH_EX.dome, R: BOOYAH_EX.R * k, rN: BOOYAH_EX.rN * k, dN: BOOYAH_EX.dN, dF: BOOYAH_EX.dF, paint: BOOYAH_EX.paint * k, pr: BOOYAH_EX.pr * k }; }
         const BOOYAH_ARMOR = 470;                  // 公式: ArmorHP 4700 ÷ 10
-        const BOOYAH_EX = { R: 12.6, rN: 7, dN: 200, dF: 100, paint: 13.5, pr: 13.5 };   // 爆風半径12.6・塗り13.5は公式、ダメージは目安
+        const BOOYAH_EX = { R: 12.6, rN: 7, dN: 200, dF: 100, paint: 13.5, pr: 13.5, src: 'booyah', dome: 1600 };   // 爆風半径12.6・塗り13.5は公式、ダメージは目安
         // ボムの爆風
         const SPLASH_EX = EXT([[3.6, 180], [7.0, 30]], 5.0, 5.5);
         const QUICK_EX = EXT([[2.8, 35], [4.0, 25]], 4.0, 4.5);
@@ -2068,7 +2068,7 @@
                 let dmg;
                 if (p.tiers) { dmg = p.tiers[p.tiers.length - 1][1]; for (const [td, tv] of p.tiers) if (d <= td) { dmg = tv; break; } }
                 else dmg = d <= p.rN ? p.dN : lerp(p.dN, p.dF, (d - p.rN) / (p.R - p.rN));
-                damage(a, dmg, owner, p.sub ? 'sub' : undefined);
+                damage(a, dmg, owner, p.sub ? 'sub' : p.src);
             }
             const reach = p.pr || p.R * 0.9;
             for (const dir of EXDIRS) {
@@ -2079,7 +2079,7 @@
                 if (sh.team !== team && sh.hp > 0 && sh.pos.distanceTo(pos) < p.R + 1.5) sh.hp -= p.dN * 0.6 * objMul(owner, 'shield');
             }
             for (const dm of domes) {
-                if (dm.team !== team && dm.hp > 0 && dm.pos.distanceTo(pos) < dm.R + p.R * 0.5) dm.hp -= p.dN * 0.5 * objMul(owner, 'dome');
+                if (dm.team !== team && dm.hp > 0 && dm.pos.distanceTo(pos) < dm.R + p.R * 0.5) dm.hp -= (p.dome || p.dN * 0.5) * objMul(owner, 'dome');       // ナイスダマはグレートバリアを1発でこわせる(Ver.9.2.0でダメージ+33%)
             }
         }
 
@@ -2279,7 +2279,7 @@
                 // 自分の前方の地面に壁をたてる
                 const { fwd } = a.vectors();
                 const pos = V3(a.pos.x, a.pos.y, a.pos.z).addScaledVector(fwd, 2.4);
-                placeShield(a, pos, a.yaw, { hp: gearLerp3(800, 1150, 1500, a.gearSpuR), t: 8 });          // 公式: MaxHP 8000/11500/15000 ÷10
+                placeShield(a, pos, a.yaw, { hp: gearLerp3(800, 1150, 1500, a.gearSpuR), t: 400 / 60 });          // 公式: MaxHP 8000/11500/15000 ÷10
                 return;
             }
             if (type === 'angle') {
@@ -2602,10 +2602,10 @@
                             const c = w ? w.point : b.pos;
                             const m = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 0.5, 20),
                                 new THREE.MeshBasicMaterial({ color: 0x8f98a8, transparent: true, opacity: 0.8 }));
-                            m.scale.set(1.6, 1, 1.6);
+                            m.scale.set(3.5, 1, 3.5);
                             m.position.set(c.x, c.y + 5.5, c.z);
                             scene.add(m);
-                            clouds.push({ pos: V3(c.x, c.y, c.z), team: b.team, owner: b.owner, t: 8 * b.owner.gearSpp('rain'), R: 5.5, m, paintT: 0, dmgT: 0 });
+                            clouds.push({ pos: V3(c.x, c.y, c.z), team: b.team, owner: b.owner, t: 8 * b.owner.gearSpp('rain'), R: 10, m, paintT: 0, dmgT: 0 });
                             remove = true;
                         }
                         break;
@@ -2729,7 +2729,7 @@
                 c.t -= dt; c.paintT -= dt; c.dmgT -= dt;
                 if (c.paintT <= 0) {
                     c.paintT = 0.05;
-                    const ang = rand(0, Math.PI * 2), rr = Math.sqrt(Math.random()) * c.R;
+                    const ang = rand(0, Math.PI * 2), rr = Math.sqrt(Math.random()) * c.R * 0.7;
                     const h = cast(V3(c.pos.x + Math.cos(ang) * rr, c.pos.y + 7, c.pos.z + Math.sin(ang) * rr), DOWN, 14);
                     if (h) { paintHit(h, 1.0, c.team, c.owner); }
                     if (Math.random() < 0.3) burst(V3(c.pos.x + Math.cos(ang) * rr, c.pos.y + 5, c.pos.z + Math.sin(ang) * rr), c.team, 1, 2, 0.05);
@@ -2737,6 +2737,8 @@
                 if (c.dmgT <= 0) {
                     c.dmgT = 0.25;
                     for (const a of actors) {
+                        // アメフラシ(スプラ3): 範囲内の味方は体力が回復する（ヒト状態で通常の約3.3倍）
+                        if (a.alive && a.team === c.team && Math.hypot(a.pos.x - c.pos.x, a.pos.z - c.pos.z) < c.R && a.pos.y < c.pos.y + 4 && a.hp < 100) a.hp = Math.min(100, a.hp + 12.5 * 3.3 * 0.25);
                         if (a.alive && a.team !== c.team && Math.hypot(a.pos.x - c.pos.x, a.pos.z - c.pos.z) < c.R && a.pos.y < c.pos.y + 4) damage(a, 4, c.owner);
                     }
                 }
@@ -3114,7 +3116,7 @@
                 this.gearQsj = [GEAR_T.qsj[0][a('qsj')] + (this.ex.stealth ? 0.75 : 0), GEAR_T.qsj[1][a('qsj')] + (this.ex.stealth ? 5 / 60 : 0)];
                 this.gearSppR = GEAR_T.r[a('spp')];
                 this.gearSpp = (sp) => lerp(1, SPP_RATIO[sp] || 1, this.gearSppR);
-                this.gearQr = GEAR2.qr[a('qr')];
+                this.gearQr = GEAR2.qr[a('qr')]; this.apQr = a('qr'); this.apSav = a('sav');
                 this.gearSpu = GEAR2.spu[a('spu')];
                 this.gearSpuR = r('spu');
                 this.gearSubRes = GEAR2.subres[a('subres')];
@@ -3148,7 +3150,7 @@
             startDrop() {
                 this.waitDrop = false;
                 this.dropping = true;
-                this.pos.y = 26;
+                this.pos.y = 16;
                 this.vel.set(0, -14, 0);
                 this.invuln = 99;
                 this.onGround = false;
@@ -4584,7 +4586,7 @@
             }
             if (a.guardT > 0) dmg *= 0.4;
             if (a.armor > 0) {
-                a.armor -= dmg * (a.spType === 'crab' ? objMul(by, 'crab') * (src === 'tornado' ? 3 : 1) : a.spType === 'booyah' ? objMul(by, 'booyah') * booyahArmorMul(by, src) : 1);
+                a.armor -= dmg * (a.spType === 'crab' ? objMul(by, 'crab') * (src === 'tornado' ? 3 : src === 'booyah' ? 2 : 1) : a.spType === 'booyah' ? objMul(by, 'booyah') * booyahArmorMul(by, src) : 1);
                 if (a.armor <= 0) { a.armor = 0; a.armorT = 0; burst(V3(a.pos.x, a.pos.y + 0.6, a.pos.z), a.team, 14, 5, 0.08); }
                 if (by && by.isPlayer) {
                     const c = $('cross');
@@ -4611,11 +4613,13 @@
                 a.alive = false;
                 const byEnemy = !!(by && by !== a && by.team !== a.team);
                 const punish = byEnemy && ((by.ex && by.ex.respun) || (by.ex && by.ex.haunt && a.tracked === by));   // 復活ペナルティアップ / リベンジで追っていた相手
-                let rt = RESPAWN_T * (a.energyT > 0 ? 0.55 : 1);
-                if (byEnemy && a.qrArmed) rt -= (8.508 - a.gearQr) * (punish ? 0.15 : 1);   // 復活時間短縮: 連続でやられていて、その間に倒していないとき
-                if (punish) rt += 0.75;
-                if (a.ex && a.ex.respun && byEnemy) rt += 1.167;
-                a.respawnT = a.home ? 2 : Math.max(2.2, rt);
+                // 復活時間短縮(公式): 短縮フレーム = ceil(7.92×AP − 0.0648×AP²)。連続でやられていて、その間に倒していないとき。エナジースタンド中は57AP相当。
+                // 復活ペナルティアップの相手に倒されると、復活時間短縮は85%打ち消し(残り ceil(AP×0.15))、スペシャル減少量ダウンは30%打ち消し。復活が +45F、自分が使っていれば +68F（両方 +113F）
+                const qrAP = a.energyT > 0 ? 57 : (byEnemy && a.qrArmed ? (punish ? Math.ceil(a.apQr * 0.15) : a.apQr) : 0);
+                let rt = RESPAWN_T - Math.ceil(7.92 * qrAP - 0.0648 * qrAP * qrAP) / 60;
+                if (punish) rt += 45 / 60;
+                if (a.ex && a.ex.respun && byEnemy) rt += 68 / 60;
+                a.respawnT = a.home ? 2 : rt;
                 a.deadT = 0;
                 a.killer = by || null;
                 a.deaths++;
@@ -4624,7 +4628,8 @@
                 if (byEnemy) a.qrArmed = true;
                 a.tracked = null;
                 // スペシャルゲージの減少: 今あるゲージの○%(基本50%)。復活ペナルティアップで増える(+15% / 自分がつけていると+22.5% / 両方で+37.5%)
-                const loss = Math.min(1, a.gearSav + (byEnemy ? (punish ? 0.15 : 0) + (a.ex && a.ex.respun ? 0.225 : 0) : 0));
+                const keepAP = punish ? Math.ceil(a.apSav * 0.7) : a.apSav;
+                const loss = Math.min(1, 1 - apTab(keepAP, SAV_KEEP) + (byEnemy ? (punish ? 0.15 : 0) + (a.ex && a.ex.respun ? 0.225 : 0) : 0));
                 a.gauge = a.gauge * (1 - loss);
                 a.charge = 0; a.spraying = false; a.spType = null; a.rolling = false; a.canopy = false; a.locks = []; a.rig.root.scale.setScalar(CS); a.sharkDir = null;
                 if (by && by !== a) {
