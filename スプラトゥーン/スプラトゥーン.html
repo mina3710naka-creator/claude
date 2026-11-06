@@ -1451,6 +1451,12 @@
             for (const id of GEAR_EX_IDS) if (ap[id]) ap[id] = 1;
             return ap;
         }
+        // AP→値の表(間は直線でつなぐ)。出典: leanny.github.io/splat3 の ability データ（game8・gamepediaが引用）
+        const AP_X = [0, 3, 6, 9, 10, 13, 16, 19, 20, 30, 57];
+        const SAV_KEEP = [0.5, 0.5893, 0.6461, 0.6932, 0.7074, 0.7467, 0.7816, 0.813, 0.8227, 0.9033, 1];            // スペシャル減少量ダウン: やられたあとに残るゲージの割合
+        const ROLL_KEEP = [0.85, 0.8645, 0.8782, 0.8913, 0.8955, 0.9075, 0.9188, 0.9294, 0.9328, 0.9621, 1];       // アクション強化: イカロール直後の速さの維持率
+        const SURGE_F = [45, 35, 30, 26, 25, 22, 20, 18, 17, 12, 5];                                                // アクション強化: イカノボリのチャージ(フレーム)
+        function apTab(ap, ys) { for (let i = 1; i < AP_X.length; i++) if (ap <= AP_X[i]) return lerp(ys[i - 1], ys[i], (ap - AP_X[i - 1]) / (AP_X[i] - AP_X[i - 1])); return ys[ys.length - 1]; }
         function gearLerp3(low, mid, high, r) { return mid === undefined || mid === null ? lerp(low, high, r) : r < 0.5 ? lerp(low, mid, r * 2) : lerp(mid, high, (r - 0.5) * 2); }
 
         // ------------------------------------------------------------
@@ -2286,7 +2292,7 @@
                     if (!e.alive || e.team === a.team) continue;
                     const c = V3(e.pos.x, e.pos.y + 0.55, e.pos.z);
                     const t = clamp(c.clone().sub(m).dot(dir), 0, dist);
-                    if (m.clone().addScaledVector(dir, t).distanceTo(c) < 0.8) { damage(e, 40, a, 'sub'); e.markT = Math.max(e.markT, 5 * e.gearSubRes[2]); e.markTeam = a.team; }
+                    if (m.clone().addScaledVector(dir, t).distanceTo(c) < 0.8) { damage(e, 40, a, 'sub'); e.markT = Math.max(e.markT, (5 + 4.59 * a.gearSpuR) * e.gearSubRes[2]); e.markTeam = a.team; }
                 }
                 if (hit) later(0.8, () => explode(end.clone().addScaledVector(worldNormal(hit), 0.1), a.team, a, ANGLE_EX));
                 return;
@@ -2406,7 +2412,7 @@
                             if (t > 0.8) {
                                 const e = nearestEnemy(b, 3.0);
                                 if (e) {
-                                    for (const a2 of actors) if (a2.alive && a2.team !== b.team && a2.pos.distanceTo(b.pos) < 8.0) { a2.markT = 5 * a2.gearSubRes[2]; a2.markTeam = b.team; }
+                                    for (const a2 of actors) if (a2.alive && a2.team !== b.team && a2.pos.distanceTo(b.pos) < 8.0) { a2.markT = (5 + 4.99 * b.owner.gearSpuR) * a2.gearSubRes[2]; a2.markTeam = b.team; }
                                     explode(b.pos.clone(), b.team, b.owner, TRAP_EX); remove = true;
                                 }
                             }
@@ -2567,7 +2573,7 @@
                         const w = bombStep(b, dt, 30);
                         if (w || b.age > 2.5) {
                             for (const a of actors) {
-                                if (a.team !== b.team && a.alive && a.pos.distanceTo(b.pos) < 6) { a.markT = 8 * a.gearSubRes[2]; a.markTeam = b.team; }
+                                if (a.team !== b.team && a.alive && a.pos.distanceTo(b.pos) < 6) { a.markT = (8 + 7.95 * b.owner.gearSpuR) * a.gearSubRes[2]; a.markTeam = b.team; }
                             }
                             burst(b.pos.clone(), b.team, 14, 4, 0.06);
                             remove = true;
@@ -2575,15 +2581,19 @@
                         break;
                     }
                     case 'booyah': {
-                        const w = bombStep(b, dt, 22);
-                        if (w) { explode(w.point.clone().addScaledVector(worldNormal(w), 0.2), b.team, b.owner, booyahEx(b.bch)); remove = true; break; }
-                        for (const a of actors) {
-                            if (!a.alive || a.team === b.team) continue;
-                            if (Math.hypot(a.pos.x - b.pos.x, a.pos.z - b.pos.z) < 1.2 && b.pos.y > a.pos.y - 0.3 && b.pos.y < a.pos.y + a.h + 0.3) {
-                                explode(b.pos.clone(), b.team, b.owner, booyahEx(b.bch)); remove = true; break;
+                        // 着地してから約40フレーム(公式)たつと広がって爆発する。着地だけではダメージなし
+                        if (b.landed === null) {
+                            const w = bombStep(b, dt, 22);
+                            if (w) { b.landed = b.age; b.vel.set(0, 0, 0); b.pos.addScaledVector(worldNormal(w), 0.2); }
+                            else {
+                                for (const a of actors) {
+                                    if (!a.alive || a.team === b.team) continue;
+                                    if (Math.hypot(a.pos.x - b.pos.x, a.pos.z - b.pos.z) < 1.2 && b.pos.y > a.pos.y - 0.3 && b.pos.y < a.pos.y + a.h + 0.3) { b.landed = b.age; b.vel.set(0, 0, 0); break; }
+                                }
                             }
-                        }
-                        if (!remove && b.age > 5) { explode(b.pos.clone(), b.team, b.owner, booyahEx(b.bch)); remove = true; }
+                            if (b.landed === null && b.age > 5) b.landed = b.age;
+                        } else if (b.age - b.landed > 40 / 60) { explode(b.pos.clone(), b.team, b.owner, booyahEx(b.bch)); remove = true; }
+                        b.m.position.copy(b.pos);
                         break;
                     }
                     case 'rain': {
@@ -3100,7 +3110,7 @@
                 this.gearStandRate = 10 / (GEAR_T.rec[1][a('inkRec')] / 333.333);
                 this.gearSpc = GEAR_T.spc[a('spc')] / 100;
                 // スペシャル減少量ダウン(スプラ3): やられると今のゲージの半分が残る(0AP)。3AP 58.93% / 10AP 70.74% / 30AP 90.33% / 57AP 100% が残る
-                { const ap = a('sav'), P = [[0, 0.5], [3, 0.5893], [10, 0.7074], [30, 0.9033], [57, 1]]; let k = 1; for (let i = 1; i < P.length; i++) if (ap <= P[i][0]) { k = lerp(P[i - 1][1], P[i][1], (ap - P[i - 1][0]) / (P[i][0] - P[i - 1][0])); break; } this.gearSav = 1 - k; }
+                this.gearSav = 1 - apTab(a('sav'), SAV_KEEP);
                 this.gearQsj = [GEAR_T.qsj[0][a('qsj')] + (this.ex.stealth ? 0.75 : 0), GEAR_T.qsj[1][a('qsj')] + (this.ex.stealth ? 5 / 60 : 0)];
                 this.gearSppR = GEAR_T.r[a('spp')];
                 this.gearSpp = (sp) => lerp(1, SPP_RATIO[sp] || 1, this.gearSppR);
@@ -3110,6 +3120,10 @@
                 this.gearSubRes = GEAR2.subres[a('subres')];
                 this.gearIntRes = r('intres');
                 this.gearInten = GEAR2.inten[a('inten')][S && S.kind === 'blaster' ? 1 : 0];
+                this.gearRoll = apTab(a('inten'), ROLL_KEEP);
+                this.gearSurgeT = apTab(a('inten'), SURGE_F) / 60;
+                // サブ性能アップはジャンプビーコンへのスーパージャンプにだけ、スーパージャンプ時間短縮として効く
+                this.gearQsjB = [GEAR_T.qsj[0][Math.min(57, a('qsj') + a('spu'))] + (this.ex.stealth ? 0.75 : 0), GEAR_T.qsj[1][Math.min(57, a('qsj') + a('spu'))] + (this.ex.stealth ? 5 / 60 : 0)];
             }
             get h() { return this.squid ? H_SQUID : H_STAND; }
             get cap() { return (this.spec && this.spec.inkMax) || 100; }
@@ -3148,11 +3162,12 @@
                 paintFloor(this.pos.x, this.pos.z, 1.5, this.team, this);
             }
 
-            startSuperJump(target) {
+            startSuperJump(target, beacon) {
+                const qsj = beacon ? this.gearQsjB : this.gearQsj;
                 // ステルスジャンプ(Ver.11.0.0): 60ユニットより遠くへ飛ぶと、飛行時間が距離に応じて最大1秒（100ユニット以上）のびる
                 const sjDist = this.pos.distanceTo(target);
                 const sjExtra = this.ex.stealth ? clamp((sjDist - 60) / 40, 0, 1) : 0;
-                this.sj = { t: 0, from: this.pos.clone(), to: target.clone(), prep: this.gearQsj[0], dur: this.gearQsj[1] + sjExtra, mark: makeJumpMark(this.team) };
+                this.sj = { t: 0, from: this.pos.clone(), to: target.clone(), prep: qsj[0], dur: qsj[1] + sjExtra, mark: makeJumpMark(this.team) };
                 this.sj.mark.position.set(target.x, target.y + 0.08, target.z);
                 this.vel.set(0, 0, 0);
                 this.invuln = Math.max(this.invuln, 10);
@@ -3218,14 +3233,15 @@
                 }
 
                 if (sjEdge && !this.spType) {
-                    const allies = actors.filter((a) => a !== this && a.team === this.team && a.alive && !a.sj);
-                    let to = spawnPoints[this.team];
-                    if (allies.length) {
-                        this.sjIdx = (this.sjIdx + 1) % allies.length;
-                        to = allies[this.sjIdx].pos;
-                        if (this.isPlayer) say(`${allies[this.sjIdx].name} へスーパージャンプ！`);
+                    const targets = actors.filter((a) => a !== this && a.team === this.team && a.alive && !a.sj).map((a) => ({ pos: a.pos, name: a.name }));
+                    for (const bk of bombs) if (bk.type === 'beakon' && bk.team === this.team && bk.stuck) targets.push({ pos: bk.pos, name: 'ジャンプビーコン', beacon: true });
+                    let to = spawnPoints[this.team], beacon = false;
+                    if (targets.length) {
+                        this.sjIdx = (this.sjIdx + 1) % targets.length;
+                        to = targets[this.sjIdx].pos; beacon = !!targets[this.sjIdx].beacon;
+                        if (this.isPlayer) say(`${targets[this.sjIdx].name} へスーパージャンプ！`);
                     }
-                    this.startSuperJump(to);
+                    this.startSuperJump(to, beacon);
                     return;
                 }
 
@@ -3267,7 +3283,7 @@
                 let detach = false;
                 if (this.squid && inp.jump) this.surgeHold += dt;
                 else {
-                    if (climbing && this.surgeHold >= 0.5) {
+                    if (climbing && this.surgeHold >= this.gearSurgeT) {
                         if (inp.mz < -0.3) detach = true;
                         else { this.surgeT = 0.6; burst(V3(p.x, p.y + 0.3, p.z), this.team, 12, 4, 0.08); }
                     }
@@ -3347,7 +3363,7 @@
                                 const hv0 = Math.hypot(v0x, v0z);
                                 const inDir = mlen > 0.1 ? moveDir.clone().normalize() : null;
                                 if (inDir && hv0 > 2.5 && (inDir.x * v0x + inDir.z * v0z) / hv0 < -0.3) {
-                                    v.y = 8; v.x = inDir.x * 10; v.z = inDir.z * 10;
+                                    v.y = 8; v.x = inDir.x * hv0 * this.gearRoll; v.z = inDir.z * hv0 * this.gearRoll;      // 公式: イカロール直後は元の速さの85%（アクション強化で100%まで）
                                     this.spinT = 0.55; this.guardT = 0.45;   // 直後は少しダメージを防ぐ
                                 } else v.y = 11;
                                 this.onGround = false;
@@ -4500,7 +4516,7 @@
                 r.swimPivot.visible = this.squid;
                 if (this.sj) r.swim.rotation.x = this.sj.t > this.sj.prep ? -1.0 : 0;
                 else r.swim.rotation.x = this.climbing ? -1.2 : 0;
-                r.blobMat.emissive.setHex(this.surgeHold >= 0.5 || this.guardT > 0 ? 0xffffaa : this.flowT > 0 ? 0x335577 : 0x000000);
+                r.blobMat.emissive.setHex(this.surgeHold >= this.gearSurgeT || this.guardT > 0 ? 0xffffaa : this.flowT > 0 ? 0x335577 : 0x000000);
                 this.updateHpBar();
                 r.swimPivot.rotation.x = this.spinT > 0 ? (1 - this.spinT / 0.55) * Math.PI * 2 : 0;
             }
@@ -4579,6 +4595,7 @@
             }
             a.hp -= dmg;
             a.lastHurt = a.t; a.lastHurtShow = a.t;
+            if (by && by !== a && by.team !== a.team) { (a.hitBy = a.hitBy || new Map()).set(by, a.t); }
             // サーマルインク: メインの直撃を当てた相手を16秒間、壁越しに見えるようにする
             if (src === 'main' && by && by.ex && by.ex.thermal && by.team !== a.team) { a.markT = Math.max(a.markT, 16); a.markTeam = by.team; }
             if (a.isPlayer) {
@@ -4603,6 +4620,7 @@
                 a.killer = by || null;
                 a.deaths++;
                 a.lastDeathByEnemy = byEnemy;
+                a.hitBy = null;
                 if (byEnemy) a.qrArmed = true;
                 a.tracked = null;
                 // スペシャルゲージの減少: 今あるゲージの○%(基本50%)。復活ペナルティアップで増える(+15% / 自分がつけていると+22.5% / 両方で+37.5%)
@@ -4611,6 +4629,8 @@
                 a.charge = 0; a.spraying = false; a.spType = null; a.rolling = false; a.canopy = false; a.locks = []; a.rig.root.scale.setScalar(CS); a.sharkDir = null;
                 if (by && by !== a) {
                     by.kills++; by.qrArmed = false; flowOnKill(by, a);
+                    // アシスト: 自分がダメージを与えた相手を味方が倒すと、イカフロー状態が延長される／たまる
+                    if (a.hitBy) for (const [h, ht] of a.hitBy) if (h !== by && h.team === by.team && h.alive && a.t - ht < 10) { if (h.flowT > 0) { h.flowT = 30; paintFloor(h.pos.x, h.pos.z, 3.5, h.team, h); } else h.flowPts += 20; }
                     if (by.ex && by.ex.opening && state === 'playing' && MATCH_TIME - timeLeft < 30 + by.openExt) by.openExt += 15;   // スタートダッシュ: 倒すと15秒のびる
                 }
                 a.rig.root.visible = false;
