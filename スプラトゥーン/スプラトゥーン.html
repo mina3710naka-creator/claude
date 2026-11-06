@@ -924,7 +924,8 @@
         const RESPAWN_T = 7.5;                 // 敵にやられてから、スポーン上で動けるまで(公式 7.5秒。水没6.0・落下4.5)。そのあと射出されて約1秒で地上
         const ARMOR_T = 3;                     // イカスポーンのアーマー: 180F(3秒)
         const ARMOR_HP = 30;                   // 耐久30。100を超える一撃は、超えた分が貫通する(ウルトラショット220は倒せる)
-        const GRAVITY = 32;
+        // ジャンプ: 初速 0.11/フレーム(=6.6/秒・公式 OpInk_JumpVel の High)、滞空56フレーム(0.933秒)が計測値 → 重力 = 2×6.6÷0.9333 ≒ 14.14。イカロールの滞空は42フレーム
+        const JUMP_V = 6.6, GRAVITY = 2 * JUMP_V / (56 / 60), ROLL_V = GRAVITY * 0.35;
         // 公式: ヒトのあたり判定はカプセル（はば0.7・高さ1.65）。見た目も同じ比率に拡大(CS)
         const CS = 1.5;
         const R = 0.35;
@@ -1001,6 +1002,29 @@
                 o.niceN++;
             }
             if (a.isPlayer) say('ナイス！');
+        }
+        // ナイスダマの爆風(公式の目安): 着弾から30フレーム後に始まり90フレーム続く。半径はだんだん広がって最大12.6(チャージが少ないと小さい)、中にいる相手に毎フレーム3.3ダメージ(Inkipedia・Ver.10時点)
+        function startBooyahBlast(pos, team, owner, bch) {
+            const k = lerp(0.5, 1, bch === undefined ? 1 : bch), Rend = 12.6 * k;
+            const m = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), new THREE.MeshBasicMaterial({ color: TEAM_HEX[team], transparent: true, opacity: 0.4, depthWrite: false }));
+            m.position.copy(pos); m.scale.setScalar(0.1);
+            scene.add(m);
+            burst(pos, team, 30, 8, 0.12);
+            for (const dm of domes) if (dm.team !== team && dm.hp > 0 && dm.pos.distanceTo(pos) < dm.R + Rend * 0.5) dm.hp -= 1600 * objMul(owner, 'dome');      // グレートバリアは1発でこわれる
+            for (let f = 1; f <= 90; f++) later(f / 60, () => {
+                const r = Rend * f / 90;
+                m.scale.setScalar(Math.max(0.1, r)); m.material.opacity = 0.4 * (1 - f / 110);
+                for (const a of actors) {
+                    if (!a.alive || a.team === team) continue;
+                    const c = hitCenter(a);
+                    const d = Math.max(0, c.distanceTo(pos) - 0.2);
+                    if (d > r) continue;
+                    if (d > 0.3 && cast(pos, c.clone().sub(pos).normalize(), d - 0.1)) continue;
+                    damage(a, 3.3, owner, 'booyah');
+                }
+                if (f % 6 === 0) paintFloor(pos.x, pos.z, r * 13.5 / 12.6, team, owner);
+                if (f === 90) { scene.remove(m); m.geometry.dispose(); m.material.dispose(); }
+            });
         }
         // チャージが少ないほど爆発が小さい(半径: 満タンで12.6)
         function booyahEx(c) { const k = lerp(0.5, 1, c === undefined ? 1 : c); return { src: 'booyah', dome: BOOYAH_EX.dome, R: BOOYAH_EX.R * k, rN: BOOYAH_EX.rN * k, dN: BOOYAH_EX.dN, dF: BOOYAH_EX.dF, paint: BOOYAH_EX.paint * k, pr: BOOYAH_EX.pr * k }; }
@@ -1836,7 +1860,8 @@ const ACTOR_ROW = {"WeaponBlasterLightLong":"Blaster","WeaponBlasterLightShort":
                 for (const [cx, cz, w, d, top, y0 = 0] of stage.boxes) boxes.push([-cx, -cz, w, d, top, y0]);
                 for (const [cx, cz, w, d, dir, h0, h1] of stage.slopes || []) sls.push([-cx, -cz, w, d, flip[dir], h0, h1]);
             }
-            for (const b of boxes) addBox(...b);
+            // ジャンプの高さ(約1.5)で乗れない中途半端な高さの箱は1.5にそろえる
+            for (const b of boxes) { if (!(b[5] > 0) && b[4] > 1.5 && b[4] <= 2.0) b[4] = 1.5; addBox(...b); }
             for (const sp of sls) addSlope(...sp);
             const fences = (stage.fences || []).slice(), grates = (stage.grates || []).slice();
             if (stage.rot180) {
@@ -2003,7 +2028,7 @@ const ACTOR_ROW = {"WeaponBlasterLightLong":"Blaster","WeaponBlasterLightShort":
             m.scale.setScalar(o.size);
             m.position.copy(o.pos);
             scene.add(m);
-            bullets.push(Object.assign({ m, age: 0, straight: 0, gravity: GRAVITY * 0.9, life: 1.3, trailD: 0 }, o));
+            bullets.push(Object.assign({ m, age: 0, straight: 0, gravity: 28.8, life: 1.3, trailD: 0 }, o));
         }
 
         function splash(hit, r, team, by) {
@@ -2610,7 +2635,7 @@ const ACTOR_ROW = {"WeaponBlasterLightLong":"Blaster","WeaponBlasterLightShort":
                                 }
                             }
                             if (b.landed === null && b.age > 5) b.landed = b.age;
-                        } else if (b.age - b.landed > 40 / 60) { explode(b.pos.clone(), b.team, b.owner, booyahEx(b.bch)); remove = true; }
+                        } else if (b.age - b.landed > 30 / 60) { startBooyahBlast(b.pos.clone(), b.team, b.owner, b.bch); remove = true; }
                         b.m.position.copy(b.pos);
                         break;
                     }
@@ -3312,7 +3337,7 @@ const ACTOR_ROW = {"WeaponBlasterLightLong":"Blaster","WeaponBlasterLightShort":
                 }
                 if (detach) {
                     climbing = false; this.wasClimbing = false;
-                    v.x = this.wallN.x * 6; v.z = this.wallN.z * 6; v.y = 7;
+                    v.x = this.wallN.x * 6; v.z = this.wallN.z * 6; v.y = 4.7;
                 }
                 this.surgeT = Math.max(0, this.surgeT - dt);
                 this.guardT = Math.max(0, this.guardT - dt);
@@ -3367,7 +3392,7 @@ const ACTOR_ROW = {"WeaponBlasterLightLong":"Blaster","WeaponBlasterLightShort":
                     v.z = -this.wallN.z * 2 + right.z * inp.mx * 2;
                 } else {
                     if (this.wasClimbing && this.squid && mlen > 0.2 && !this.onGround && v.y > 0) {
-                        v.y = this.surgeT > 0 ? 12 : 9;
+                        v.y = this.surgeT > 0 ? 8 : 6;
                         v.x = -this.wallN.x * 4.5; v.z = -this.wallN.z * 4.5;
                     }
                     if (this.spType === 'slam') {
@@ -3384,13 +3409,13 @@ const ACTOR_ROW = {"WeaponBlasterLightLong":"Blaster","WeaponBlasterLightShort":
                                 const hv0 = Math.hypot(v0x, v0z);
                                 const inDir = mlen > 0.1 ? moveDir.clone().normalize() : null;
                                 if (inDir && hv0 > 2.5 && (inDir.x * v0x + inDir.z * v0z) / hv0 < -0.3) {
-                                    v.y = 8; v.x = inDir.x * hv0 * this.gearRoll; v.z = inDir.z * hv0 * this.gearRoll;      // 公式: イカロール直後は元の速さの85%（アクション強化で100%まで）
-                                    this.spinT = 0.55; this.guardT = 0.45;   // 直後は少しダメージを防ぐ
-                                } else v.y = 11;
+                                    v.y = ROLL_V; v.x = inDir.x * hv0 * this.gearRoll; v.z = inDir.z * hv0 * this.gearRoll;      // 公式: イカロール直後は元の速さの85%（アクション強化で100%まで）
+                                    this.spinT = 0.55; this.guardT = 18 / 60;   // 公式: 床でのイカロールの無敵(アーマー)は18フレーム
+                                } else v.y = JUMP_V;
                                 this.onGround = false;
                             }
                         } else if (inp.jump && !(S.kind === 'dualies' && inp.fire)) {
-                            v.y = enemyInk ? 11 * gearLerp3(0.08, 0.098, 0.11, this.gearIntRes) / 0.11 : 11;      // 公式 OpInk_JumpVel
+                            v.y = enemyInk ? 60 * gearLerp3(0.08, 0.098, 0.11, this.gearIntRes) : JUMP_V;      // 公式 OpInk_JumpVel
                             this.onGround = false;
                         }
                     }
@@ -3423,7 +3448,7 @@ const ACTOR_ROW = {"WeaponBlasterLightLong":"Blaster","WeaponBlasterLightShort":
                     this.inkDmg += d; this.hp -= d; this.lastHurt = this.t; this.inkOffT = 0;
                 } else this.inkOffT += dt;
                 if (this.t - this.lastHurt > 1.0 && this.hp < 100) {
-                    const heal = Math.min(100 - this.hp, (this.squid && own ? 100 : 12.5) * dt);
+                    const heal = Math.min(100 - this.hp, (this.squid && own ? 100 * 60 / 72 : 12.5) * dt);      // 公式: インクにもぐると100ぶんの回復に72フレーム
                     this.hp += heal; this.inkDmg = Math.max(0, this.inkDmg - heal);
                 }
                 if (this.inkOffT > 1.5 && this.hp >= 100) this.inkDmg = 0;
