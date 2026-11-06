@@ -930,7 +930,7 @@
         const R = 0.35;
         const H_STAND = 1.65;
         const H_SQUID = 0.9;
-        const SQUID_HIT_R = 0.675;
+        const SQUID_HIT_R = 0.61;      // Ver.11.0.0 で「イカ状態の当たり判定を少し小さく」（大きさの数値は非公開のため約1割小さく）
         const WALL_H = 4.5;
         const IS_TOUCH = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
         if (IS_TOUCH) document.body.classList.add('touch');
@@ -2996,7 +2996,7 @@
             }
             resetStats() {
                 this.points = 0; this.kills = 0; this.deaths = 0; this.spUses = 0; this.gauge = 0;
-                this.ex = this.ex || {}; this.openExt = 0; this.comebackT = 0; this.dropRollT = 0; this.qrArmed = false; this.lastDeathByEnemy = false; this.tracked = null; this.inkDmg = 0; this.inkOffT = 0; this.dashT = 0;
+                this.ex = this.ex || {}; this.openExt = 0; this.comebackT = 0; this.dropRollT = 0; this.qrArmed = false; this.lastDeathByEnemy = false; this.tracked = null; this.inkDmg = 0; this.inkOffT = 0; this.dashT = 0; this.flowPts = 0; this.flowT = 0; this.lastKillT = -99; this._lp = 0; this.lastHurtShow = -99; this.flowPts = 0; this.flowT = 0; this.lastKillT = -99; this.flowPaint = 0;
             }
             resetState() {
                 this.hp = 100; this.ink = this.spec ? this.cap : 100; this.alive = true; this.respawnT = 0; this.deadT = 0; this.invuln = 1.2;
@@ -3082,6 +3082,7 @@
                 }
                 if (this.comebackT > 0) add(['inkMain', 'inkSub', 'inkRec', 'run', 'swim', 'spc'], 10);
                 if (this.dropRollT > 0) add(['run', 'swim', 'intres'], 30);
+                if (this.flowT > 0) add(['run', 'swim', 'intres', 'inten'], 30);       // イカフロー状態(Ver.11.0.0): ヒト速度・イカ速度・相手インク影響軽減・アクション強化
                 return b;
             }
             gearBonusKey() { const b = this.gearBonus(); return Object.keys(b).map((k) => k + b[k]).join(','); }
@@ -3098,7 +3099,8 @@
                 this.gearSwimRate = 100 / 3 / (GEAR_T.rec[0][a('inkRec')] / 100);
                 this.gearStandRate = 10 / (GEAR_T.rec[1][a('inkRec')] / 333.333);
                 this.gearSpc = GEAR_T.spc[a('spc')] / 100;
-                this.gearSav = GEAR_T.sav[1][a('sav')];
+                // スペシャル減少量ダウン(スプラ3): やられると今のゲージの半分が残る(0AP)。3AP 58.93% / 10AP 70.74% / 30AP 90.33% / 57AP 100% が残る
+                { const ap = a('sav'), P = [[0, 0.5], [3, 0.5893], [10, 0.7074], [30, 0.9033], [57, 1]]; let k = 1; for (let i = 1; i < P.length; i++) if (ap <= P[i][0]) { k = lerp(P[i - 1][1], P[i][1], (ap - P[i - 1][0]) / (P[i][0] - P[i - 1][0])); break; } this.gearSav = 1 - k; }
                 this.gearQsj = [GEAR_T.qsj[0][a('qsj')] + (this.ex.stealth ? 0.75 : 0), GEAR_T.qsj[1][a('qsj')] + (this.ex.stealth ? 5 / 60 : 0)];
                 this.gearSppR = GEAR_T.r[a('spp')];
                 this.gearSpp = (sp) => lerp(1, SPP_RATIO[sp] || 1, this.gearSppR);
@@ -3147,7 +3149,10 @@
             }
 
             startSuperJump(target) {
-                this.sj = { t: 0, from: this.pos.clone(), to: target.clone(), prep: this.gearQsj[0], dur: this.gearQsj[1], mark: makeJumpMark(this.team) };
+                // ステルスジャンプ(Ver.11.0.0): 60ユニットより遠くへ飛ぶと、飛行時間が距離に応じて最大1秒（100ユニット以上）のびる
+                const sjDist = this.pos.distanceTo(target);
+                const sjExtra = this.ex.stealth ? clamp((sjDist - 60) / 40, 0, 1) : 0;
+                this.sj = { t: 0, from: this.pos.clone(), to: target.clone(), prep: this.gearQsj[0], dur: this.gearQsj[1] + sjExtra, mark: makeJumpMark(this.team) };
                 this.sj.mark.position.set(target.x, target.y + 0.08, target.z);
                 this.vel.set(0, 0, 0);
                 this.invuln = Math.max(this.invuln, 10);
@@ -3157,6 +3162,8 @@
             step(dt, inp) {
                 this.t += dt;
                 this.comebackT = Math.max(0, this.comebackT - dt);
+                if (this.flowT > 0) this.flowT -= dt;
+                { const dp = this.points - this._lp; this._lp = this.points; if (dp > 0 && this.flowT <= 0) this.flowPts += dp * 0.002; }
                 this.dropRollT = Math.max(0, this.dropRollT - dt);
                 const gk = this.gearBonusKey();
                 if (gk !== this._gk) { this._gk = gk; this.applyGearEff(); }
@@ -4392,7 +4399,9 @@
                 sj.t += dt;
                 this.squid = true;
                 // 着地点の目印。ステルスジャンプ中は、遠くにいる相手チームには見えない
-                sj.mark.visible = sj.mark.userData.team === player.team || !this.ex.stealth || player.pos.distanceTo(sj.to) < 20;
+                // 着地点の目印: ステルスジャンプだと相手チームには、距離にそって透明になり、約6ユニット(試し撃ち場1.5本)以上はなれると見えない
+                sj.mark.visible = true;
+                sj.mark.material.opacity = 0.8 * (sj.mark.userData.team === player.team || !this.ex.stealth ? 1 : clamp(1 - player.pos.distanceTo(sj.to) / 6, 0, 1));
                 sj.mark.rotation.z += dt * 2;
                 if (sj.t >= sj.prep) {
                     const k = clamp((sj.t - sj.prep) / sj.dur, 0, 1);
@@ -4418,6 +4427,30 @@
                 }
             }
 
+            // 残り体力の表示(Ver.11.0.0): ダメージを受けて約3秒、頭の上に出る。地形のかげ・インクにもぐっているときは見えない(サーマルインクなどで見える相手は別)
+            updateHpBar() {
+                const show = !this.isPlayer && this.alive && state === 'playing' && !this.sj && this.t - this.lastHurtShow < 3 && !(this.squid && this.groundTeam === this.team);
+                if (!show) { if (this.hpBar) this.hpBar.visible = false; return; }
+                if (!this.hpBar) {
+                    const g = new THREE.Group();
+                    const bg = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 0.13), new THREE.MeshBasicMaterial({ color: 0x111111, transparent: true, opacity: 0.8 }));
+                    const fill = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 0.09), new THREE.MeshBasicMaterial({ color: TEAM_HEX[this.team] }));
+                    fill.position.z = 0.002;
+                    g.add(bg, fill);
+                    scene.add(g);
+                    this.hpBar = g; this.hpFill = fill;
+                }
+                const head = V3(this.pos.x, this.pos.y + this.h + 0.45, this.pos.z);
+                const d = head.distanceTo(camera.position);
+                let vis = this.markT > 0 && this.markTeam === player.team;
+                if (!vis) vis = !cast(camera.position, head.clone().sub(camera.position).normalize(), Math.max(0.1, d - 0.5));
+                this.hpBar.visible = vis;
+                this.hpBar.position.copy(head);
+                this.hpBar.quaternion.copy(camera.quaternion);
+                this.hpBar.scale.setScalar(clamp(d * 0.1, 0.8, 2.6));
+                const k = clamp(this.hp / 100, 0.001, 1);
+                this.hpFill.scale.x = k; this.hpFill.position.x = -0.5 * (1 - k);
+            }
             animate(dt, own) {
                 const r = this.rig;
                 r.root.position.copy(this.pos);
@@ -4467,7 +4500,8 @@
                 r.swimPivot.visible = this.squid;
                 if (this.sj) r.swim.rotation.x = this.sj.t > this.sj.prep ? -1.0 : 0;
                 else r.swim.rotation.x = this.climbing ? -1.2 : 0;
-                r.blobMat.emissive.setHex(this.surgeHold >= 0.5 || this.guardT > 0 ? 0xffffaa : 0x000000);
+                r.blobMat.emissive.setHex(this.surgeHold >= 0.5 || this.guardT > 0 ? 0xffffaa : this.flowT > 0 ? 0x335577 : 0x000000);
+                this.updateHpBar();
                 r.swimPivot.rotation.x = this.spinT > 0 ? (1 - this.spinT / 0.55) * Math.PI * 2 : 0;
             }
         }
@@ -4511,6 +4545,17 @@
             const k = by && by.spec ? by.spec.kind : null;
             return BOOYAH_MUL[k] === undefined ? 1 : BOOYAH_MUL[k];
         }
+        // イカフロー状態(Ver.11.0.0): 倒すほど、塗るほど、たまる。100たまった状態で倒すと入り、約30秒続く。状態中に倒すと30秒に戻る・足元が塗られる
+        // 公式の数値は「100ポイントで入る」「状態の相手を倒すと+10」「30秒」だけ。ほかのたまり方は目安（速く連続で倒すと+60、ふつうは+30、塗り1000ポイントで+2）
+        function flowOnKill(by, victim) {
+            const quick = by.t - by.lastKillT < 8; by.lastKillT = by.t;
+            if (by.flowT > 0) by.flowT = 30;
+            else {
+                by.flowPts += (quick ? 60 : 30) + (victim.flowT > 0 ? 10 : 0);
+                if (by.flowPts >= 100) { by.flowPts = 0; by.flowT = 30; if (by.isPlayer) say('イカフロー状態！'); }
+            }
+            if (by.flowT > 0) { paintFloor(by.pos.x, by.pos.z, 3.5, by.team, by); burst(V3(by.pos.x, by.pos.y + 0.4, by.pos.z), by.team, 16, 5, 0.08); }
+        }
         function damage(a, dmg, by, src) {
             if (!a.alive || a.invuln > 0 || dmg <= 0) return;
             if (src === 'sub') dmg *= a.gearSubRes[0];
@@ -4533,7 +4578,7 @@
                 return;
             }
             a.hp -= dmg;
-            a.lastHurt = a.t;
+            a.lastHurt = a.t; a.lastHurtShow = a.t;
             // サーマルインク: メインの直撃を当てた相手を16秒間、壁越しに見えるようにする
             if (src === 'main' && by && by.ex && by.ex.thermal && by.team !== a.team) { a.markT = Math.max(a.markT, 16); a.markTeam = by.team; }
             if (a.isPlayer) {
@@ -4560,12 +4605,12 @@
                 a.lastDeathByEnemy = byEnemy;
                 if (byEnemy) a.qrArmed = true;
                 a.tracked = null;
-                // スペシャルゲージの減少: 基本60%クラス。復活ペナルティアップで増える(+15% / 自分がつけていると+22.5% / 両方で+37.5%)
+                // スペシャルゲージの減少: 今あるゲージの○%(基本50%)。復活ペナルティアップで増える(+15% / 自分がつけていると+22.5% / 両方で+37.5%)
                 const loss = Math.min(1, a.gearSav + (byEnemy ? (punish ? 0.15 : 0) + (a.ex && a.ex.respun ? 0.225 : 0) : 0));
-                a.gauge = Math.max(0, a.gauge - loss * a.spec.spPts);
+                a.gauge = a.gauge * (1 - loss);
                 a.charge = 0; a.spraying = false; a.spType = null; a.rolling = false; a.canopy = false; a.locks = []; a.rig.root.scale.setScalar(CS); a.sharkDir = null;
                 if (by && by !== a) {
-                    by.kills++; by.qrArmed = false;
+                    by.kills++; by.qrArmed = false; flowOnKill(by, a);
                     if (by.ex && by.ex.opening && state === 'playing' && MATCH_TIME - timeLeft < 30 + by.openExt) by.openExt += 15;   // スタートダッシュ: 倒すと15秒のびる
                 }
                 a.rig.root.visible = false;
@@ -5044,7 +5089,7 @@
             if (a('run')) lines.push(`ヒト移動速度 ${f(player.gearRun * 100)}%`);
             if (a('swim')) lines.push(`イカダッシュ速度 ${f(player.gearSwim * 100)}%`);
             if (a('spc')) lines.push(`スペシャル増加量 ${f(player.gearSpc * 100)}%`);
-            if (a('sav')) lines.push(`やられたときのスペシャル減少 ${f(player.gearSav * 100)}%（基本60%）`);
+            if (a('sav')) lines.push(`やられたときのスペシャル減少 今のゲージの${f(player.gearSav * 100)}%（基本50%）`);
             if (a('spp')) lines.push(`スペシャル性能 ×${f(player.gearSpp(S.sp), 2)}（${SPECIALS[S.sp].name}の持続など）`);
             if (a('qsj') || ap.stealth) lines.push(`スーパージャンプ ためる${f(player.gearQsj[0], 2)}秒＋移動${f(player.gearQsj[1], 2)}秒`);
             if (a('qr')) lines.push(`連続でやられたときの復活 約${f(player.gearQr, 1)}秒（基本8.5秒）`);
