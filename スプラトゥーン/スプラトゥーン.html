@@ -922,8 +922,8 @@
         const MATCH_TIME = 180;                // スプラトゥーン3のナワバリバトルは3分
         const KILLCAM_T = 4.5;                 // やられ演出（キラーカメラ）
         const RESPAWN_T = 7.5;                 // 敵にやられてから、スポーン上で動けるまで(公式 7.5秒。水没6.0・落下4.5)。そのあと射出されて約1秒で地上
-        const ARMOR_T = 5;                     // インクアーマーの持続時間（秒）
-        const ARMOR_HP = 120;                  // アーマーが肩代わりできるダメージ
+        const ARMOR_T = 3;                     // イカスポーンのアーマー: 180F(3秒)
+        const ARMOR_HP = 30;                   // 耐久30。100を超える一撃は、超えた分が貫通する(ウルトラショット220は倒せる)
         const GRAVITY = 32;
         // 公式: ヒトのあたり判定はカプセル（はば0.7・高さ1.65）。見た目も同じ比率に拡大(CS)
         const CS = 1.5;
@@ -4584,8 +4584,14 @@
                     return;
                 }
             }
-            if (a.guardT > 0) dmg *= 0.4;
+            // イカロール・イカノボリのアーマー(検証): 30未満は防ぐ／30〜119は防いでアーマーが割れる／120〜180は軽減(100ぶん防ぐ)／200以上は防がない
+            if (a.guardT > 0 && !(a.armor > 0)) {
+                if (dmg < 120) { if (dmg >= 30) a.guardT = 0; return; }
+                if (dmg < 200) dmg -= 100;
+            }
+            let pass = 0;
             if (a.armor > 0) {
+                if (!a.spType && dmg > 100) { pass = dmg - 100; dmg = 100; }       // スポーンアーマー: 100を超えた分は貫通
                 a.armor -= dmg * (a.spType === 'crab' ? objMul(by, 'crab') * (src === 'tornado' ? 3 : src === 'booyah' ? 2 : 1) : a.spType === 'booyah' ? objMul(by, 'booyah') * booyahArmorMul(by, src) : 1);
                 if (a.armor <= 0) { a.armor = 0; a.armorT = 0; burst(V3(a.pos.x, a.pos.y + 0.6, a.pos.z), a.team, 14, 5, 0.08); }
                 if (by && by.isPlayer) {
@@ -4593,7 +4599,8 @@
                     c.classList.add('hit');
                     setTimeout(() => c.classList.remove('hit'), 90);
                 }
-                return;
+                if (!(pass > 0)) return;
+                dmg = pass;
             }
             a.hp -= dmg;
             a.lastHurt = a.t; a.lastHurtShow = a.t;
@@ -4986,7 +4993,7 @@
             $('respawn').style.display = 'none';
             $('killmsg').style.display = 'none';
             yaw = faceYaw(player.team); pitch = 0.15;
-            say('上空から射出！ 着地するとインクアーマー（5秒）');
+            say('上空から射出！ 着地するとインクアーマー（3秒・耐久30）');
         }
 
         // --- 結果発表 ---
