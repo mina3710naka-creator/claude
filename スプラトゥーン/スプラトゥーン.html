@@ -545,6 +545,7 @@
             overflow: hidden;
         }
 
+        #vignette { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, rgba(0,0,0,0) 58%, rgba(10,20,40,0.30) 100%); }
         #armorbar {
             left: 50%;
             bottom: 40px;
@@ -747,6 +748,7 @@
         まとをねらって、ブキ・サブ・スペシャル・イカロールを試そう<br>
         <span id="lobbyKeys">Tab / Esc: メニュー（ブキ・ステージ・バトル開始）</span>
     </div>
+    <div id="vignette"></div>
     <canvas class="hud" id="minimap" width="150" height="150"></canvas>
     <div class="hud" id="feed"></div>
     <div class="hud" id="cross"></div>
@@ -830,6 +832,9 @@
             <span id="gyroMon" style="font-family:monospace;font-size:0.78rem;opacity:0.9">ジャイロ入力: ---</span><br>
             <label>感度 <input type="range" id="gyroSens" min="0.3" max="8" step="0.1" value="2.5"> <span id="gyroSensV">1.0</span></label>
             <label><input type="checkbox" id="gyroGrav" checked>左右は重力基準（おすすめ・縦横が混ざりにくい）</label>
+            <label>縦の感度の比 <input type="range" id="gyroYRatio" min="0.4" max="1.6" step="0.05" value="1"> <span id="gyroYRatioV">1.00</span></label>
+            <label><input type="checkbox" id="gyroSmooth" checked>ブレ補正（ゆっくり動かすときだけなめらかに。速い動きは遅れません）</label>
+            <button class="btn sub" id="gyroPhone" style="margin:4px 6px;display:none">スマホのジャイロを使う</button>
             <label><input type="checkbox" id="gyroInvX">左右反転</label>
             <label><input type="checkbox" id="gyroInvY">上下反転</label>
             <label>左右の軸 <select id="gyroYawAx">
@@ -1641,6 +1646,56 @@ const ACTOR_ROW = {"WeaponBlasterLightLong":"Blaster","WeaponBlasterLightShort":
         outside.position.y = -0.05;
         scene.add(outside);
 
+        // ---- 空(グラデーション・太陽・流れる雲)と、遠くの街なみのシルエット ----
+        const skyU = { top: { value: new THREE.Color(0x3d86d8) }, horizon: { value: new THREE.Color(0x9ad0f5) }, sunDir: { value: new THREE.Vector3(22, 45, 14).normalize() }, time: { value: 0 } };
+        const skyMesh = new THREE.Mesh(new THREE.SphereGeometry(250, 32, 16), new THREE.ShaderMaterial({
+            side: THREE.BackSide, depthWrite: false, fog: false, uniforms: skyU,
+            vertexShader: 'varying vec3 vDir; void main(){ vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+            fragmentShader: `
+                varying vec3 vDir; uniform vec3 top, horizon, sunDir; uniform float time;
+                float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+                float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
+                    return mix(mix(hash(i), hash(i+vec2(1,0)), f.x), mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), f.x), f.y); }
+                float fbm(vec2 p){ float a = 0.5, s = 0.0; for (int i = 0; i < 5; i++) { s += a * noise(p); p *= 2.03; a *= 0.5; } return s; }
+                void main(){
+                    vec3 d = normalize(vDir);
+                    float h = clamp(d.y, 0.0, 1.0);
+                    vec3 col = mix(horizon, top, pow(h, 0.5));
+                    float sd = max(dot(d, normalize(sunDir)), 0.0);
+                    col += vec3(1.0, 0.95, 0.8) * (pow(sd, 400.0) * 1.6 + pow(sd, 14.0) * 0.18);
+                    vec2 uv = d.xz / (d.y + 0.18) * 1.1 + vec2(time * 0.012, time * 0.004);
+                    float c = smoothstep(0.52, 0.8, fbm(uv));
+                    c *= smoothstep(0.0, 0.22, d.y);
+                    vec3 cloud = mix(vec3(1.0), horizon * 0.9 + 0.1, 0.25 + 0.3 * (1.0 - h));
+                    col = mix(col, cloud, c * 0.8);
+                    if (d.y < 0.0) col = mix(horizon, horizon * 0.7, clamp(-d.y * 3.0, 0.0, 1.0));
+                    gl_FragColor = vec4(col, 1.0);
+                }`,
+        }));
+        skyMesh.renderOrder = -10; skyMesh.frustumCulled = false;
+        scene.add(skyMesh);
+        const skylineMat = new THREE.MeshBasicMaterial({ color: 0x6a8aa8 });
+        const skyline = new THREE.Group();
+        { let sd = 7; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+          for (let i = 0; i < 64; i++) {
+              const a = (i / 64) * Math.PI * 2 + rnd() * 0.05, rad = 108 + rnd() * 22, w = 6 + rnd() * 12, h = 8 + Math.pow(rnd(), 1.6) * 34;
+              const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, 5 + rnd() * 8), skylineMat);
+              m.position.set(Math.cos(a) * rad, h / 2 - 3, Math.sin(a) * rad); m.rotation.y = -a;
+              skyline.add(m);
+          } }
+        scene.add(skyline);
+        function applySkyColors(hex) {
+            const hz = new THREE.Color(hex);
+            skyU.horizon.value.copy(hz);
+            skyU.top.value.set(hz.r * 0.35 + 0.10, hz.g * 0.45 + 0.22, hz.b * 0.55 + 0.42);
+            skylineMat.color.copy(hz).lerp(skyU.top.value, 0.45).multiplyScalar(0.78);
+            outside.material.color.copy(hz).multiplyScalar(0.34);
+        }
+        function updateSky() {
+            skyMesh.position.copy(camera.position);
+            skyU.time.value = performance.now() / 1000;
+        }
+
         addEventListener('resize', () => {
             renderer.setSize(innerWidth, innerHeight, false);
             camera.aspect = innerWidth / innerHeight;
@@ -1715,6 +1770,11 @@ const ACTOR_ROW = {"WeaponBlasterLightLong":"Blaster","WeaponBlasterLightShort":
         // top: 上面の高さ / y0: 下面の高さ（空中の足場は y0 > 0） / perim: ステージの外壁（上面を塗り面積に数えない）
         function addBox(cx, cz, w, d, top, y0 = 0, perim = false) {
             solids.push({ x0: cx - w / 2, x1: cx + w / 2, y0, y1: top, z0: cz - d / 2, z1: cz + d / 2 });
+            { // 箱のふちに細い線を入れて、形をはっきり見せる
+                const eg = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(w, top - y0, d)), new THREE.LineBasicMaterial({ color: 0x1c2026, transparent: true, opacity: 0.5 }));
+                eg.position.set(cx, (top + y0) / 2, cz);
+                scene.add(eg); stageDecor.push(eg);
+            }
             const ppu = 28;
             const h = top - y0, cy = y0 + h / 2;
             addSurface('wall', w, h, ppu, cx, cy, cz + d / 2, 0, 0);
@@ -1851,6 +1911,7 @@ const ACTOR_ROW = {"WeaponBlasterLightLong":"Blaster","WeaponBlasterLightShort":
             }
             scene.background.set(stage.sky);
             scene.fog.color.set(stage.sky);
+            applySkyColors(stage.sky);
             const e = Math.max(HX, HZ) + 10;
             Object.assign(sun.shadow.camera, { left: -e, right: e, top: e, bottom: -e });
             sun.shadow.camera.updateProjectionMatrix();
@@ -1998,6 +2059,7 @@ const ACTOR_ROW = {"WeaponBlasterLightLong":"Blaster","WeaponBlasterLightShort":
         // パーティクル・弾・爆発・ボム・バリア
         // ------------------------------------------------------------
         const dropGeo = new THREE.SphereGeometry(1, 8, 6);
+        const _bl = new THREE.Vector3();
         const dropMats = TEAM_HEX.map((c) => new THREE.MeshBasicMaterial({ color: c }));
         const particles = [];
         const bullets = [];
@@ -2253,6 +2315,12 @@ const ACTOR_ROW = {"WeaponBlasterLightLong":"Blaster","WeaponBlasterLightShort":
                     bullets.splice(i, 1);
                 } else {
                     b.m.position.copy(b.pos);
+                    // 弾を進む向きに細長く（はやいほど長い）
+                    if (b.vel && b.size < 0.35) {
+                        const sp = b.vel.length();
+                        b.m.scale.set(b.size, b.size, b.size * (1 + Math.min(2.4, sp * 0.014)));
+                        _bl.copy(b.pos).add(b.vel); b.m.lookAt(_bl);
+                    }
                 }
             }
             for (let i = particles.length - 1; i >= 0; i--) {
@@ -3200,6 +3268,18 @@ const ACTOR_ROW = {"WeaponBlasterLightLong":"Blaster","WeaponBlasterLightShort":
                 return d.normalize();
             }
 
+            // 着地: 少しつぶれて、まわりにインクのしぶきと輪が広がる
+            onLand(speed) {
+                this.squashT = 0.22; this.squashK = clamp(speed / 9, 0.25, 1);
+                const n = Math.round(3 + speed * 0.7);
+                burst(V3(this.pos.x, this.pos.y + 0.1, this.pos.z), this.team, n, 2 + speed * 0.25, 0.06);
+                if (speed > 4.5 && !this.squid) {
+                    const m = new THREE.Mesh(new THREE.RingGeometry(0.7, 1.0, 24), new THREE.MeshBasicMaterial({ color: TEAM_HEX[this.team], transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false }));
+                    m.rotation.x = -Math.PI / 2; m.position.set(this.pos.x, this.pos.y + 0.05, this.pos.z);
+                    scene.add(m); fxs.push({ m, t: 0, dur: 0.35, s: 1.0 + speed * 0.12 });
+                }
+            }
+
             // スポーン地点の上空から射出されて降ってくる（着地でインクアーマー）
             startDrop() {
                 this.waitDrop = false;
@@ -3420,23 +3500,34 @@ const ACTOR_ROW = {"WeaponBlasterLightLong":"Blaster","WeaponBlasterLightShort":
                                 if (inDir && hv0 > 2.5 && (inDir.x * v0x + inDir.z * v0z) / hv0 < -0.3) {
                                     v.y = ROLL_V; v.x = inDir.x * hv0 * this.gearRoll; v.z = inDir.z * hv0 * this.gearRoll;      // 公式: イカロール直後は元の速さの85%（アクション強化で100%まで）
                                     this.spinT = 0.55; this.guardT = 18 / 60;   // 公式: 床でのイカロールの無敵(アーマー)は18フレーム
-                                } else v.y = JUMP_V;
+                                } else { v.y = JUMP_V; this.jumping = true; this.jumpHold = 0; }
                                 this.onGround = false;
                             }
                         } else if (inp.jump && !(S.kind === 'dualies' && inp.fire)) {
                             v.y = enemyInk ? 60 * gearLerp3(0.08, 0.098, 0.11, this.gearIntRes) : JUMP_V;      // 公式 OpInk_JumpVel
+                            this.jumping = true; this.jumpHold = 0; this.jumpJustLeft = true;
                             this.onGround = false;
                         }
                     }
                 }
                 this.wasClimbing = climbing;
                 this.climbing = climbing;
+                // ジャンプボタンを押している長さで高さが変わる: 短く押して離すと低く、約0.18秒以上おすと最大の高さ
+                if (this.jumping) {
+                    if (inp.jump && v.y > 0) this.jumpHold += dt;
+                    else {
+                        if (v.y > 0 && this.jumpHold < 0.18) v.y *= lerp(0.45, 1, this.jumpHold / 0.18);
+                        this.jumping = false;
+                    }
+                }
 
                 // 物理（軸ごとに衝突解決）
+                const wasG = this.onGround, vyIn = v.y;
                 p.x += v.x * dt; this.collide(0);
                 p.z += v.z * dt; this.collide(2);
                 p.y += v.y * dt; this.onGround = false; this.onGrate = false; this.collide(1);
                 if (p.y <= 0) { p.y = 0; if (v.y < 0) v.y = 0; this.onGround = true; }
+                if (this.onGround && !wasG && vyIn < -2.5 && !this.dropping) this.onLand(-vyIn);
                 p.x = clamp(p.x, -HX + R, HX - R);
                 p.z = clamp(p.z, -HZ + R, HZ - R);
 
@@ -4530,6 +4621,15 @@ const ACTOR_ROW = {"WeaponBlasterLightLong":"Blaster","WeaponBlasterLightShort":
                 this.walk += dt * Math.min(sp, 8) * 2.2;
                 const dodging = this.dodgeT > 0;
                 const sliding = dodging && this.spec.slide;
+                {   // のびちぢみ: 上がっているあいだは縦に、着地の直後は押しつぶされる
+                    let sq = 0;
+                    if (this.squashT > 0) { this.squashT = Math.max(0, this.squashT - dt); sq = -Math.sin((1 - this.squashT / 0.22) * Math.PI) * 0.2 * this.squashK; }
+                    const air = this.onGround ? 0 : clamp(this.vel.y * 0.022, -0.12, 0.15);
+                    const sy = 1 + air + sq, sxz = 1 - (air + sq) * 0.5;
+                    r.stand.scale.set(sxz, sy, sxz); r.swimPivot.scale.set(sxz, sy, sxz);
+                    // もぐって泳ぐあいだ、うしろにインクのしぶきが飛ぶ（自分のみ）
+                    if (this.isPlayer && this.squid && this.onGround && Math.hypot(this.vel.x, this.vel.z) > 4 && Math.random() < dt * 24) burst(V3(this.pos.x, this.pos.y + 0.1, this.pos.z), this.team, 1, 1.6, 0.05);
+                }
                 r.stand.visible = !this.squid;
                 r.swim.visible = this.squid;
                 const hidden = this.squid && own && !this.isPlayer && !this.sj;
@@ -5374,22 +5474,25 @@ const ACTOR_ROW = {"WeaponBlasterLightLong":"Blaster","WeaponBlasterLightShort":
 
         // --- ジャイロ（WebHID: Joy-Con / Proコントローラーの IMU を直接読む） ---
         const GYRO_SCALE = (Math.PI / 180) / 14.247;          // Joy-Con/Proコンのジャイロ: 約14.247 LSB/(deg/s) → rad/s
-        const gyro = { dev: null, acc: [0, 0], off: [0, 0, 0], calib: null, wiz: null, reports: 0, rate: [0, 0, 0], g: null, pacc: null, still: 0, up: [0, 0, 1], sens: 2.5, invX: false, invY: false, yawAx: 2, pitchAx: 0, useGrav: true };
+        const gyro = { dev: null, acc: [0, 0], off: [0, 0, 0], calib: null, wiz: null, reports: 0, rate: [0, 0, 0], g: null, pacc: null, still: 0, up: [0, 0, 1], sens: 2.5, invX: false, invY: false, yawAx: 2, pitchAx: 0, useGrav: true, yRatio: 1, smooth: true, tick: -1, nomTicks: 3, fy: 0, fp: 0, noise: 0.01, mot: null };
         try {
             const saved = JSON.parse(localStorage.getItem('catink.gyro') || 'null');
-            if (saved) Object.assign(gyro, { sens: saved.sens ?? 2.5, invX: !!saved.invX, invY: !!saved.invY, yawAx: saved.yawAx ?? 2, pitchAx: saved.pitchAx ?? 0, useGrav: saved.useGrav !== false });
+            if (saved) Object.assign(gyro, { sens: saved.sens ?? 2.5, invX: !!saved.invX, invY: !!saved.invY, yawAx: saved.yawAx ?? 2, pitchAx: saved.pitchAx ?? 0, useGrav: saved.useGrav !== false, yRatio: saved.yRatio ?? 1, smooth: saved.smooth !== false });
         } catch (e) { /* 保存データなし */ }
         function saveGyro() {
-            try { localStorage.setItem('catink.gyro', JSON.stringify({ sens: gyro.sens, invX: gyro.invX, invY: gyro.invY, yawAx: gyro.yawAx, pitchAx: gyro.pitchAx, useGrav: gyro.useGrav })); } catch (e) { /* 保存不可 */ }
+            try { localStorage.setItem('catink.gyro', JSON.stringify({ sens: gyro.sens, invX: gyro.invX, invY: gyro.invY, yawAx: gyro.yawAx, pitchAx: gyro.pitchAx, useGrav: gyro.useGrav, yRatio: gyro.yRatio, smooth: gyro.smooth })); } catch (e) { /* 保存不可 */ }
         }
         function setGyroStatus(t) { $('gyroStatus').textContent = t; }
         function syncGyroUi() {
             $('gyroSens').value = gyro.sens; $('gyroSensV').textContent = Number(gyro.sens).toFixed(1);
+            $('gyroYRatio').value = gyro.yRatio; $('gyroYRatioV').textContent = Number(gyro.yRatio).toFixed(2); $('gyroSmooth').checked = gyro.smooth;
             $('gyroInvX').checked = gyro.invX; $('gyroInvY').checked = gyro.invY; $('gyroGrav').checked = gyro.useGrav;
             $('gyroYawAx').value = gyro.yawAx; $('gyroPitchAx').value = gyro.pitchAx;
         }
         syncGyroUi();
         $('gyroSens').addEventListener('input', (e) => { gyro.sens = +e.target.value; $('gyroSensV').textContent = gyro.sens.toFixed(1); saveGyro(); });
+        $('gyroYRatio').addEventListener('input', (e) => { gyro.yRatio = +e.target.value; $('gyroYRatioV').textContent = gyro.yRatio.toFixed(2); saveGyro(); });
+        $('gyroSmooth').addEventListener('change', (e) => { gyro.smooth = e.target.checked; saveGyro(); });
         $('gyroGrav').addEventListener('change', (e) => { gyro.useGrav = e.target.checked; saveGyro(); });
         $('gyroInvX').addEventListener('change', (e) => { gyro.invX = e.target.checked; saveGyro(); });
         $('gyroInvY').addEventListener('change', (e) => { gyro.invY = e.target.checked; saveGyro(); });
@@ -5447,6 +5550,17 @@ const ACTOR_ROW = {"WeaponBlasterLightLong":"Blaster","WeaponBlasterLightShort":
             if (dv.byteLength < 36) return;
             gyro.reports++;
             const soft = (v, dz) => (Math.abs(v) <= dz ? 0 : v - Math.sign(v) * dz);
+            // 1サンプルの時間: レポートの時刻カウンタで、取りこぼし(Bluetoothの欠落)があっても回した量がずれないようにする
+            let dtS = 0.005;
+            { const tick = dv.getUint8(0);      // WebHIDのdataはレポートID抜きなので、時刻カウンタは先頭
+              if (gyro.tick >= 0) {
+                  const dtk = (tick - gyro.tick + 256) & 255;
+                  if (dtk >= 1 && dtk <= 40) {
+                      if (dtk <= gyro.nomTicks * 1.5) gyro.nomTicks += (dtk - gyro.nomTicks) * 0.05;     // ふだんの間隔を学習
+                      dtS = 0.005 * clamp(dtk / gyro.nomTicks, 1, 6);
+                  }
+              }
+              gyro.tick = tick; }
             for (let k = 0; k < 3; k++) {
                 const ab = 12 + 12 * k;                              // 加速度 6byte のあとにジャイロ 6byte
                 if (ab + 12 > dv.byteLength) break;
@@ -5480,16 +5594,20 @@ const ACTOR_ROW = {"WeaponBlasterLightLong":"Blaster","WeaponBlasterLightShort":
                 }
                 const rate = raw.map((r, i) => (r - gyro.off[i]) * GYRO_SCALE);
                 gyro.rate = rate;
-                // 静止の検出（角速度が小さく、加速度も変わらない）→ ゼロ点を素早く補正して、視点が流れるのを防ぐ
+                // 静止の検出（角速度が小さく、加速度も変わらない）。ゼロ点(バイアス)をゆっくり追いかけ、視点が流れるのを防ぐ。
+                // 静止中のゆらぎの大きさ(noise)も学習して、小さなゆれだけを消す（ゆっくり狙う動きは消さない）
                 const dAcc = gyro.pacc ? Math.hypot(acc[0] - gyro.pacc[0], acc[1] - gyro.pacc[1], acc[2] - gyro.pacc[2]) : 999;
                 gyro.pacc = acc;
                 const rmax = Math.max(Math.abs(rate[0]), Math.abs(rate[1]), Math.abs(rate[2]));
-                if (rmax < 0.08 && dAcc < 120) gyro.still++; else gyro.still = 0;
-                const stillNow = gyro.still > 24;      // 約0.12秒つづけて静止
-                if (stillNow) for (let i = 0; i < 3; i++) gyro.off[i] += (raw[i] - gyro.off[i]) * 0.06;
+                if (rmax < 0.03 && dAcc < 90) gyro.still++; else gyro.still = 0;
+                const stillNow = gyro.still > 30;      // 約0.15秒つづけて静止
+                if (stillNow) {
+                    for (let i = 0; i < 3; i++) gyro.off[i] += (raw[i] - gyro.off[i]) * 0.02;
+                    gyro.noise += (rmax - gyro.noise) * 0.01;
+                }
                 if (gyro.wiz) { wizardSample(rate); continue; }
+                const dz = clamp(gyro.noise * 1.2, 0.006, 0.02);
                 const yawRate = gyro.useGrav ? rate[0] * gyro.up[0] + rate[1] * gyro.up[1] + rate[2] * gyro.up[2] : rate[gyro.yawAx];
-                const yr = stillNow ? 0 : soft(yawRate, 0.02) * (gyro.invX ? -1 : 1);
                 // 上下: 重力と直角な向きの回転だけを使う（左右の回転が上下に混ざらない）
                 let pitchRate = rate[gyro.pitchAx];
                 if (gyro.useGrav) {
@@ -5499,16 +5617,65 @@ const ACTOR_ROW = {"WeaponBlasterLightLong":"Blaster","WeaponBlasterLightShort":
                     const pl = Math.hypot(...pv);
                     if (pl > 0.25) pitchRate = (rate[0] * pv[0] + rate[1] * pv[1] + rate[2] * pv[2]) / pl;
                 }
-                const pr = stillNow ? 0 : soft(pitchRate, 0.02) * (gyro.invY ? -1 : 1);
-                gyro.acc[0] += yr * 0.005 * gyro.sens;                // 1サンプル = 5ms
-                gyro.acc[1] += pr * 0.005 * gyro.sens;
+                let yr = (stillNow ? 0 : soft(yawRate, dz)) * (gyro.invX ? -1 : 1);
+                let pr = (stillNow ? 0 : soft(pitchRate, dz)) * (gyro.invY ? -1 : 1);
+                // ブレ補正（One Euro Filter 風）: 遅いときは強く、速いときはほとんどかけない
+                if (gyro.smooth) {
+                    const k = (v) => clamp(Math.abs(v) / 0.35, 0.22, 1);
+                    gyro.fy += (yr - gyro.fy) * k(yr); gyro.fp += (pr - gyro.fp) * k(pr);
+                    yr = gyro.fy; pr = gyro.fp;
+                }
+                gyro.acc[0] += yr * dtS * gyro.sens;
+                gyro.acc[1] += pr * dtS * gyro.sens * gyro.yRatio;
             }
+        }
+        // スマホ・タブレット本体のジャイロ（DeviceMotion）でも視点を動かせる
+        function onDeviceMotion(e) {
+            const rr = e.rotationRate, ag = e.accelerationIncludingGravity;
+            if (!rr || !ag || rr.alpha == null || ag.x == null) return;
+            const m = gyro.mot; if (!m) return;
+            let dt = e.interval > 1 ? e.interval / 1000 : e.interval > 0 ? e.interval : 1 / 60;
+            dt = clamp(dt, 0.004, 0.05);
+            const w = [(rr.beta || 0), (rr.gamma || 0), (rr.alpha || 0)].map((v) => v * Math.PI / 180);   // x, y, z まわり
+            const sgn = /iP(hone|ad|od)/.test(navigator.userAgent) ? -1 : 1;                                // iOSは加速度の向きが逆
+            const a = [ag.x * sgn, ag.y * sgn, ag.z * sgn], al = Math.hypot(...a) || 1;
+            m.up = m.up ? m.up.map((v, i) => v * 0.9 + a[i] / al * 0.1) : a.map((v) => v / al);
+            const ul = Math.hypot(...m.up) || 1, up = m.up.map((v) => v / ul);
+            const ang = ((((screen.orientation ? screen.orientation.angle : window.orientation) || 0) % 360) + 360) % 360;
+            const land = ang === 90 || ang === 270;
+            const ax = land ? 1 : 0, sg = ang === 0 ? -1 : ang === 90 ? 1 : ang === 180 ? 1 : -1;        // 画面の左右にあたる端末の軸と向き
+            const yawRate = w[0] * up[0] + w[1] * up[1] + w[2] * up[2];
+            const ep = [0, 0, 0]; ep[ax] = 1;
+            const d = up[ax], pv = ep.map((v, i) => v - up[i] * d), pl = Math.hypot(...pv) || 1;
+            const pitchRate = sg * (w[0] * pv[0] + w[1] * pv[1] + w[2] * pv[2]) / pl;
+            const soft = (v, z) => (Math.abs(v) <= z ? 0 : v - Math.sign(v) * z);
+            let yr = soft(yawRate, 0.01) * (gyro.invX ? -1 : 1), pr = soft(pitchRate, 0.01) * (gyro.invY ? -1 : 1);
+            if (gyro.smooth) { const k = (v) => clamp(Math.abs(v) / 0.35, 0.25, 1); gyro.fy += (yr - gyro.fy) * k(yr); gyro.fp += (pr - gyro.fp) * k(pr); yr = gyro.fy; pr = gyro.fp; }
+            gyro.acc[0] += yr * dt * gyro.sens * 0.6;
+            gyro.acc[1] += pr * dt * gyro.sens * 0.6 * gyro.yRatio;
+            m.n = (m.n || 0) + 1;
+        }
+        function setupPhoneGyro() {
+            const start = () => {
+                if (gyro.mot) return;
+                gyro.mot = { up: null, n: 0 };
+                addEventListener('devicemotion', onDeviceMotion);
+                setGyroStatus('スマホのジャイロ: 有効（上下・左右が逆なら「反転」を切りかえてください）');
+                setTimeout(() => { if (gyro.mot && gyro.mot.n === 0) setGyroStatus('スマホのジャイロのデータが届きません（ブラウザの設定で「モーションセンサー」を許可してください）'); }, 2500);
+            };
+            if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
+                DeviceMotionEvent.requestPermission().then((r) => (r === 'granted' ? start() : setGyroStatus('モーションセンサーが許可されませんでした'))).catch(() => setGyroStatus('モーションセンサーを使えませんでした'));
+            } else start();
+        }
+        if (typeof DeviceMotionEvent !== 'undefined' && (navigator.maxTouchPoints > 0 || /Android|iP(hone|ad)/.test(navigator.userAgent))) {
+            $('gyroPhone').style.display = '';
+            $('gyroPhone').addEventListener('click', setupPhoneGyro);
         }
         // デバイスを開いて、ジャイロ（IMU）を有効にする
         async function setupGyroDevice(d) {
             if (!d.opened) await d.open();
             gyro.dev = d;
-            gyro.reports = 0; gyro.g = null; gyro.pacc = null; gyro.still = 0;
+            gyro.reports = 0; gyro.g = null; gyro.pacc = null; gyro.still = 0; gyro.tick = -1; gyro.fy = gyro.fp = 0;
             let pn = 0;
             const send = (sub, args) => d.sendReport(0x01, new Uint8Array([(pn++) & 0x0f, 0x00, 0x01, 0x40, 0x40, 0x00, 0x01, 0x40, 0x40, sub, ...args]));
             const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -5818,7 +5985,7 @@ const ACTOR_ROW = {"WeaponBlasterLightLong":"Blaster","WeaponBlasterLightShort":
             if (!(keys.KeyG || pad.lstick)) gyroZeroHeld = false;
             if (paused || state === 'title' || (state === 'lobby' && menuOpen)) {
                 if (state === 'title') { updateCamera(dt); }
-                renderer.render(scene, camera);
+                updateSky(); renderer.render(scene, camera);
                 gyro.acc[0] = gyro.acc[1] = 0;
                 return;
             }
@@ -5888,7 +6055,7 @@ const ACTOR_ROW = {"WeaponBlasterLightLong":"Blaster","WeaponBlasterLightShort":
             miniTimer -= dt;
             if (miniTimer <= 0) { miniTimer = 0.2; drawMinimap(); }
             updateHud();
-            renderer.render(scene, camera);
+            updateSky(); renderer.render(scene, camera);
         }
 
         // ------------------------------------------------------------
