@@ -1060,7 +1060,7 @@
         const TAN = (deg) => Math.tan((deg * Math.PI) / 180);
         const WEAPONS = {
             wakaba: {
-                name: 'わかばシューター', type: 'シューター', kind: 'auto', model: 'shooter', ms: 0.85, hv: 1.0, sv: 1.05, inkMax: 110,
+                name: 'わかばシューター', type: 'シューター', kind: 'auto', model: 'shooter', ms: 0.85, hv: 1.0, sv: 1.05,
                 dmg: 28, interval: 5 / 60, ink: 0.43, speed: 136, straight: 3 / 60, sg: TAN(11.66), sa: TAN(14.58), r: 1.2, size: 0.1, move: 0.95,
                 v2: 117.1,
                 dmgMin: 14,
@@ -1348,7 +1348,7 @@
             tetra: {
                 name: 'クアッドホッパー', type: 'マニューバー', kind: 'dualies', model: 'dualies',
                 dmg: 28, interval: 6 / 60, ink: 0.8, speed: 158.2, straight: 3 / 60, sg: TAN(7.4), sa: TAN(12.8), r: 1.2, size: 0.1, move: 0.9,
-                rollCost: 8, rollSpd: 9, rollT: 0.5, recT: 0.2, slide: true,
+                rollCost: 3, rollSpd: 9, rollT: 0.5, recT: 0.2, slide: true,      // スライド1回 3%（公式 SideStepParam.InkConsume 0.03）
                 v2: 157.9,
                 dmgMin: 14,
                 fallS: 12.09,
@@ -3250,7 +3250,7 @@ const ACTOR_ROW = {"WeaponBlasterLightLong":"Blaster","WeaponBlasterLightShort":
                 this.gearQsjB = [GEAR_T.qsj[0][Math.min(57, Math.round(a('qsj') + spuToQsj(a('spu'))))] + (this.ex.stealth ? 0.75 : 0), GEAR_T.qsj[1][Math.min(57, Math.round(a('qsj') + spuToQsj(a('spu'))))] + (this.ex.stealth ? 5 / 60 : 0)];
             }
             get h() { return this.squid ? H_SQUID : H_STAND; }
-            get cap() { return (this.spec && this.spec.inkMax) || 100; }
+            get cap() { return this.spType === 'zip' ? 150 : 100; }      // インクタンクの大きさはどのブキも同じ(公式データにブキごとの差はない)。※spec.inkMaxはチャージャーのフルチャージ消費量などで、タンクの大きさではない
             get spReady() { return this.gauge >= this.spec.spPts && !this.spType; }
 
             vectors() {
@@ -3646,7 +3646,7 @@ const ACTOR_ROW = {"WeaponBlasterLightLong":"Blaster","WeaponBlasterLightShort":
                     }
                     case 'stamp': setT(7.5); this.stampCd = 0; this.stampPaintT = 0; break;
                     case 'triple': setT(6); this.markers = []; break;
-                    case 'zip': setT(9); this.zipPhase = 'aim'; this.zipOrigin = this.pos.clone(); break;
+                    case 'zip': setT(9); this.zipPhase = 'aim'; this.zipOrigin = this.pos.clone(); this._ink = 150; break;      // 公式: インクタンクが150%になり、時間とともに減る
                     case 'vac': setT(6); this.vacN = 0; break;
                 }
             }
@@ -3657,6 +3657,7 @@ const ACTOR_ROW = {"WeaponBlasterLightLong":"Blaster","WeaponBlasterLightShort":
                     this.pos.copy(this.jetOrigin);
                     this.vel.set(0, 0, 0);
                 }
+                if (this.spType === 'zip') this._ink = Math.min(this._ink, 100);
                 if (this.spType === 'zip' && this.zipOrigin) {
                     burst(V3(this.pos.x, this.pos.y + 0.5, this.pos.z), this.team, 14, 5, 0.08);
                     this.pos.copy(this.zipOrigin);
@@ -3792,6 +3793,9 @@ const ACTOR_ROW = {"WeaponBlasterLightLong":"Blaster","WeaponBlasterLightShort":
             // ショクワンダー: ボタンで狙った場所へ高速移動。時間切れでもとの場所にもどる
             zipUpdate(dt, inp, fireEdge) {
                 this.spT -= dt;
+                // ショクワンダー(公式): 毎秒 15%→12%（スペシャル性能アップ）、触腕1回 4%→1.5%。インクが空になると終わる
+                this._ink -= gearLerp3(0.15, 0.1305, 0.12, this.gearSppR) * 100 * dt;
+                if (this._ink <= 0) { this._ink = 0; this.endSpecial(); return; }
                 this.invuln = Math.max(this.invuln, 60);
                 if (this.zipPhase === 'aim' && fireEdge) {
                     const m = this.muzzle();
@@ -3801,6 +3805,7 @@ const ACTOR_ROW = {"WeaponBlasterLightLong":"Blaster","WeaponBlasterLightShort":
                         const n = worldNormal(hit);
                         this.zipTo = hit.point.clone().addScaledVector(n, 0.6);
                         this.zipTo.y = Math.max(0, this.zipTo.y - (n.y > 0.5 ? 0 : 0.5));
+                        this._ink -= gearLerp3(4, 2.5, 1.5, this.gearSppR);
                         this.zipFrom = this.pos.clone(); this.zipT = 0; this.zipPhase = 'go';
                         addBeam(m, hit.point, this.team, 0.06);
                     }
