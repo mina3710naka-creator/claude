@@ -545,6 +545,14 @@
             overflow: hidden;
         }
 
+        body.scoped #cross { display: none !important; }
+        #scope { position: fixed; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(circle at 50% 50%, rgba(0,0,0,0) 0, rgba(0,0,0,0) calc(45vh - 2px), #000 calc(45vh + 1px)); --tc: #7bff3a; }
+        #scope .lens { position: absolute; left: 50%; top: 50%; width: 90vh; height: 90vh; margin: -45vh 0 0 -45vh; border-radius: 50%; box-shadow: inset 0 0 6vh rgba(0,0,0,0.55), inset 0 0 0 2px rgba(255,255,255,0.12); }
+        #scope .ret { position: absolute; left: 50%; top: 50%; width: 58px; height: 58px; margin: -29px 0 0 -29px; border: 3px solid var(--tc); border-radius: 50%; box-shadow: 0 0 8px var(--tc), inset 0 0 8px var(--tc); }
+        #scope .ret::before, #scope .ret::after { content: ''; position: absolute; background: var(--tc); box-shadow: 0 0 6px var(--tc); }
+        #scope .ret::before { left: 50%; top: -22px; bottom: -22px; width: 3px; margin-left: -1.5px; -webkit-mask: linear-gradient(#000 0 16px, transparent 16px calc(100% - 16px), #000 calc(100% - 16px)); mask: linear-gradient(#000 0 16px, transparent 16px calc(100% - 16px), #000 calc(100% - 16px)); }
+        #scope .ret::after { top: 50%; left: -22px; right: -22px; height: 3px; margin-top: -1.5px; -webkit-mask: linear-gradient(90deg, #000 0 16px, transparent 16px calc(100% - 16px), #000 calc(100% - 16px)); mask: linear-gradient(90deg, #000 0 16px, transparent 16px calc(100% - 16px), #000 calc(100% - 16px)); }
+        #scope .dot { position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: var(--tc); box-shadow: 0 0 6px var(--tc); }
         #vignette { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, rgba(0,0,0,0) 58%, rgba(10,20,40,0.30) 100%); }
         #armorbar {
             left: 50%;
@@ -749,6 +757,7 @@
         <span id="lobbyKeys">Tab / Esc: メニュー（ブキ・ステージ・バトル開始）</span>
     </div>
     <div id="vignette"></div>
+    <div id="scope"><div class="lens"></div><div class="ret"></div><div class="dot"></div></div>
     <canvas class="hud" id="minimap" width="150" height="150"></canvas>
     <div class="hud" id="feed"></div>
     <div class="hud" id="cross"></div>
@@ -834,6 +843,7 @@
             <label><input type="checkbox" id="gyroGrav" checked>左右は重力基準（おすすめ・縦横が混ざりにくい）</label>
             <label>縦の感度の比 <input type="range" id="gyroYRatio" min="0.4" max="1.6" step="0.05" value="1"> <span id="gyroYRatioV">1.00</span></label>
             <label><input type="checkbox" id="gyroSmooth" checked>ブレ補正（ゆっくり動かすときだけなめらかに。速い動きは遅れません）</label>
+            <button class="btn sub" id="gyro360" style="margin:4px 6px">1回転で感度をそろえる（360°補正）</button>
             <button class="btn sub" id="gyroPhone" style="margin:4px 6px;display:none">スマホのジャイロを使う</button>
             <label><input type="checkbox" id="gyroInvX">左右反転</label>
             <label><input type="checkbox" id="gyroInvY">上下反転</label>
@@ -1436,6 +1446,9 @@ const ACTOR_ROW = {"WeaponBlasterLightLong":"Blaster","WeaponBlasterLightShort":
             return Object.assign({}, ex, { tiers: ex.tiers && ex.tiers.map(([d, v]) => [d * a, v]), R: ex.R * a, rN: ex.rN * a, paint: ex.paint * b, pr: (ex.pr || ex.paint * 1.15) * b });
         }
         function scaleEx(ex, k) { return Object.assign({}, ex, { tiers: ex.tiers && ex.tiers.map(([d, v]) => [d * k, v]), R: ex.R * k, rN: ex.rN * k, paint: ex.paint * k, pr: ex.pr * k }); }
+        // スピナーの公式パラメータ: F1/F2=チャージのフレーム(1段目・2段目の追加ぶん) M1/M2=撃ちつづけるフレーム(1段目・2段目) rep=連射間隔 ink=1段ごとのインク(割合)
+        // empty=インク切れのときチャージが何倍おそいか s1/s2=弾の初速(1段目のはじめ・あと) d1/d2=ダメージ(1段目・フルチャージ) mv/mvc=撃つ/ためる移動速さ
+const SPN = {"WeaponSpinnerStandard":{"F1":48.0,"F2":72.0,"M1":80.0,"M2":160.0,"rep":4.0,"ink":0.225,"empty":1,"mv":0.07,"mvc":0.062,"s1":1.05,"s2":2.1,"d1":30.0,"d2":30.0,"dmin":15.0,"jc":0.08,"ovM":1.175,"ovH":1.35},"WeaponSpinnerHyper":{"F1":120.0,"F2":150.0,"M1":130.0,"M2":260.0,"rep":4.0,"ink":0.35,"empty":3.0,"mv":0.06,"mvc":0.044,"s1":1.05,"s2":2.4,"d1":32.0,"d2":40.0,"dmin":16.0,"jc":0.06,"ovM":1.175,"ovH":1.35},"WeaponSpinnerQuick":{"F1":18.0,"F2":27.0,"M1":42.0,"M2":84.0,"rep":4.0,"ink":0.15,"empty":6.0,"mv":0.086,"mvc":0.072,"s1":1.05,"s2":1.5,"d1":32.0,"d2":32.0,"dmin":16.0,"jc":0.1,"ovM":1.2,"ovH":1.4},"WeaponSpinnerSerein":{"F1":38.0,"F2":76.0,"M1":60.0,"M2":120.0,"rep":4.0,"ink":0.15,"empty":5.0,"mv":0.07,"mvc":0.04,"s1":4.4333,"s2":4.4333,"d1":32.0,"d2":32.0,"dmin":16.0,"kp":10.0,"ovM":1.15,"ovH":1.3},"WeaponSpinnerDownpour":{"F1":1.0,"F2":100.0,"M1":1.0,"M2":200.0,"rep":3.0,"ink":0.25,"empty":6.0,"mv":0.086,"mvc":0.086,"s1":1.1,"s2":1.1,"d1":28.0,"d2":28.0,"dmin":14.0,"jc":0.1,"ovM":1.125,"ovH":1.25},"WeaponSpinnerHyperShort":{"F1":60.0,"F2":120.0,"M1":120.0,"M2":240.0,"rep":4.0,"repF":3.0,"M2F":180.0,"ink":0.2,"empty":3.0,"mv":0.086,"mvc":0.072,"s1":1.05,"s2":1.8,"d1":26.0,"d2":26.0,"dmin":13.0,"jc":0.1,"ovM":1.2,"ovH":1.4}};
         const SUB_IRS = { splash: 60, suction: 60, quick: 60, curling: 70, fizzy: 85, robot: 85, torpedo: 88, trap: 0, mist: 80, sensor: 75, angle: 50, sprinkler: 60, beakon: 0, shield: 85 };
         (function buildAllWeapons() {
             const SPEED_OLD = {"wakaba":"Fast","bold":"Fast","nzap":"Fast","shooter":"Normal","prime":"Normal","gal52":"Normal","gal96":"Normal","bottle":"Normal","jet":"Normal","nova":"Fast","blaster":"Normal","long":"Normal","crash":"Fast","rapid":"Normal","roller":"Normal","carbon":"Fast","dynamo":"Slow","wide":"Normal","pablo":"Fast","hokusai":"Normal","squiffer":"Normal","charger":"Normal","takeshi":"Fast","liter":"Slow","soy":"Normal","slosher":"Normal","hissen":"Fast","screw":"Normal","over":"Normal","spinner":"Normal","splatling":"Normal","hydra":"Slow","nautilus":"Normal","dualies":"Normal","kelvin":"Normal","tetra":"Normal","brella":"Normal","tristring":"Normal","wiper":"Fast","jim":"Normal"};
@@ -1448,6 +1461,7 @@ const ACTOR_ROW = {"WeaponBlasterLightLong":"Blaster","WeaponBlasterLightShort":
                 const id = isBase ? bid : rid.toLowerCase();
                 const W = isBase ? base : Object.assign({}, base);
                 W.name = jp; W.sub = sub; W.sp = sp; W.spPts = pts; W.fam = bid;
+                if (SPN[fam]) W.spn = SPN[fam];
                 W.drow = ACTOR_ROW[fam]; W.cano = /Compact/.test(fam) ? 'Compact' : /Wide/.test(fam) ? 'Wide' : 'Normal';
                 { const q = IRS[fam]; W.irs = q ? q.m : 20; if (q && q.r !== undefined) { W.irsR = q.r; W.irsV = q.v; W.irsW = q.w; } }
                 if (INKSAVE[bid]) { W.msm = INKSAVE[bid][0]; W.msh = INKSAVE[bid][1]; }
@@ -1684,12 +1698,21 @@ const ACTOR_ROW = {"WeaponBlasterLightLong":"Blaster","WeaponBlasterLightShort":
               skyline.add(m);
           } }
         scene.add(skyline);
+        const pmrem = new THREE.PMREMGenerator(renderer);
+        let envRT = null;
+        function updateEnv() {
+            const es = new THREE.Scene(); es.add(new THREE.Mesh(skyMesh.geometry, skyMesh.material));
+            const rt = pmrem.fromScene(es, 0, 0.1, 400);
+            if (envRT) envRT.dispose();
+            envRT = rt; scene.environment = rt.texture; scene.environmentIntensity = 0.32;
+        }
         function applySkyColors(hex) {
             const hz = new THREE.Color(hex);
             skyU.horizon.value.copy(hz);
             skyU.top.value.set(hz.r * 0.35 + 0.10, hz.g * 0.45 + 0.22, hz.b * 0.55 + 0.42);
             skylineMat.color.copy(hz).lerp(skyU.top.value, 0.45).multiplyScalar(0.78);
             outside.material.color.copy(hz).multiplyScalar(0.34);
+            updateEnv();
         }
         function updateSky() {
             skyMesh.position.copy(camera.position);
@@ -1749,7 +1772,7 @@ const ACTOR_ROW = {"WeaponBlasterLightLong":"Blaster","WeaponBlasterLightShort":
             tex.anisotropy = 4;
             const mesh = new THREE.Mesh(
                 new THREE.PlaneGeometry(w, h),
-                new THREE.MeshStandardMaterial({ map: tex, roughness: 0.5, metalness: 0.05 })
+                new THREE.MeshStandardMaterial({ map: tex, roughness: 0.34, metalness: 0.0, envMapIntensity: 1 })
             );
             mesh.position.set(px, py, pz);
             mesh.rotation.set(rx, ry, 0);
@@ -3100,6 +3123,10 @@ const ACTOR_ROW = {"WeaponBlasterLightLong":"Blaster","WeaponBlasterLightShort":
             markMesh.renderOrder = 999;
             markMesh.visible = false;
             root.add(markMesh);
+            // 輪郭線(うら返しの黒いカゲ)で、アニメのような見た目にする
+            { const om = new THREE.MeshBasicMaterial({ color: 0x14161c, side: THREE.BackSide });
+              const list = []; root.traverse((o) => { if (o.isMesh && o !== markMesh && o.material && !o.material.transparent && /Sphere|Cylinder|Box|Capsule|Cone/.test(o.geometry.type)) list.push(o); });
+              for (const o of list) { const ol = new THREE.Mesh(o.geometry, om); ol.scale.setScalar(1.07); o.add(ol); } }
 
             return { root, stand, swim, swimPivot, legs, tail, head, tankFill, hand, armPivot, blobMat, col, armorMesh, markMesh };
         }
@@ -3137,7 +3164,7 @@ const ACTOR_ROW = {"WeaponBlasterLightLong":"Blaster","WeaponBlasterLightShort":
                 this.inkMode = 'main'; this.blastPre = 0; this.triLeft = 0; this.triT = 0; this.rolling = false; this.rollT = 0; this.rollTime = 0; this.swingKind = 'v'; this.rollHitT = 0; this.lastHurt = -99;
                 this.climbing = false; this.wasClimbing = false; this.wallN = V3(); this.groundTeam = -1;
                 this.t = 0; this.walk = 0; this.noInk = false;
-                this.charge = 0; this.spraying = false; this.fullSpray = false; this.sprayLeft = 0;
+                this.charge = 0; this.spraying = false; this.fullSpray = false; this.sprayLeft = 0; this.cf = 0; this.kept = false; this.sprayDur = 1; this.sprayCf = 0;
                 this.spType = null; this.spT = 0; this.slamT = 0;
                 this.subCool = 0; this.dodgeT = 0; this.recoverT = 0; this.accT = 0; this.rollCd = 0; this.dodgeDir = V3(); this.dashDir = V3(); this.dashSpd = 0; this.dashT = 0;
                 this.windT = 0; this.side = 0; this.lastFire = -9;
@@ -3236,7 +3263,7 @@ const ACTOR_ROW = {"WeaponBlasterLightLong":"Blaster","WeaponBlasterLightShort":
                 // スペシャル減少量ダウン(スプラ3): やられると今のゲージの半分が残る(0AP)。3AP 58.93% / 10AP 70.74% / 30AP 90.33% / 57AP 100% が残る
                 this.gearSav = 1 - apTab(a('sav'), SAV_KEEP);
                 this.gearQsj = [GEAR_T.qsj[0][a('qsj')] + (this.ex.stealth ? 0.75 : 0), GEAR_T.qsj[1][a('qsj')] + (this.ex.stealth ? 5 / 60 : 0)];
-                this.gearSppR = GEAR_T.r[a('spp')];
+                this.gearSppR = GEAR_T.r[a('spp')]; this.gearRunR = r('run');
                 this.gearSpp = (sp) => lerp(1, SPP_RATIO[sp] || 1, this.gearSppR);
                 this.gearQr = GEAR2.qr[a('qr')]; this.apQr = a('qr'); this.apSav = a('sav');
                 this.gearSpu = GEAR2.spu[a('spu')];
@@ -3250,6 +3277,10 @@ const ACTOR_ROW = {"WeaponBlasterLightLong":"Blaster","WeaponBlasterLightShort":
                 this.gearQsjB = [GEAR_T.qsj[0][Math.min(57, Math.round(a('qsj') + spuToQsj(a('spu'))))] + (this.ex.stealth ? 0.75 : 0), GEAR_T.qsj[1][Math.min(57, Math.round(a('qsj') + spuToQsj(a('spu'))))] + (this.ex.stealth ? 5 / 60 : 0)];
             }
             get h() { return this.squid ? H_SQUID : H_STAND; }
+            // 発射のまちじかん(クールダウン): 1フレームぶんの端数をつぎにくり越して、公式の連射間隔どおりにする
+            // （単純に代入すると、60fpsでは毎回1フレームぶん遅くなる）
+            get cool() { return this._cool; }
+            set cool(v) { if (v > 0) { const c = this._cool; if (c < 0 && c > -0.034) v += c; v -= 1e-5; } this._cool = v; }
             get cap() { return this.spType === 'zip' ? 150 : 100; }      // インクタンクの大きさはどのブキも同じ(公式データにブキごとの差はない)。※spec.inkMaxはチャージャーのフルチャージ消費量などで、タンクの大きさではない
             get spReady() { return this.gauge >= this.spec.spPts && !this.spType; }
 
@@ -3386,7 +3417,13 @@ const ACTOR_ROW = {"WeaponBlasterLightLong":"Blaster","WeaponBlasterLightShort":
 
                 const busy = EXCLUSIVE_SP.includes(this.spType);
                 this.squid = !!inp.swim && !busy && this.spType !== 'slam' && this.dodgeT <= 0 && !this.dropping && !this.onGrate;
-                if (this.squid) { this.rolling = false; this.hold = 0; this.charge = 0; this.spraying = false; this.canopy = false; }
+                if (this.squid) {
+                    this.rolling = false; this.canopy = false;
+                    // チャージキープ: チャージャー・スピナーは、ためている途中でイカになってもチャージが残る（ボタンを離すと消える）
+                    const keepOK = inp.fire && ((S.kind === 'splatling' && this.cf > 0 && !this.spraying) || (S.kind === 'charger' && this.hold > 0));
+                    if (keepOK) this.kept = true;
+                    else { this.hold = 0; this.charge = 0; this.spraying = false; this.cf = 0; this.kept = false; }
+                }
 
                 const moveDir = V3().addScaledVector(fwd, inp.mz).addScaledVector(right, inp.mx);
                 let mlen = moveDir.length();
@@ -3444,7 +3481,7 @@ const ACTOR_ROW = {"WeaponBlasterLightLong":"Blaster","WeaponBlasterLightShort":
                     else if (inp.fire && S.kind !== 'roller' && S.kind !== 'charger') spd = Math.min(RUN_SPEED * hv * this.gearRun, 4.8 * S.move * Math.min(1.3, this.gearRun));
                     if (S.kind === 'charger' && this.charge > 0) spd = lerp(Math.min(RUN_SPEED * hv, 4.8 * S.move * 1.4), 4.8 * S.move, this.charge);
                     if (S.kind === 'stringer' && S.st && this.charge > 0) spd = S.st.mv * 60;
-                    if (S.kind === 'splatling' && (this.spraying || this.charge > 0)) spd = 4.8 * S.move;
+                    if (S.kind === 'splatling' && S.spn && (this.spraying || this.cf > 0)) spd = (this.spraying ? S.spn.mv : S.spn.mvc) * 60 * gearLerp3(1, S.spn.ovM || 1.125, S.spn.ovH || 1.25, this.gearRunR);       // 公式 MoveSpeed / MoveSpeed_Charge
                     if (this.windT > 0) spd = S.rl ? S.rl[this.swingKind].mv : spd * 0.4;
                     if (enemyInk) spd = Math.min(spd, inp.fire ? gearLerp3(0.72, 1.98, 2.52, this.gearIntRes) : gearLerp3(1.44, 3.34, 4.608, this.gearIntRes));      // 公式 OpInk_MoveVel(_Shot): 敵インクの上では遅い。相手インク影響軽減で速く動ける
                 }
@@ -3504,7 +3541,7 @@ const ACTOR_ROW = {"WeaponBlasterLightLong":"Blaster","WeaponBlasterLightShort":
                                 this.onGround = false;
                             }
                         } else if (inp.jump && !(S.kind === 'dualies' && inp.fire)) {
-                            v.y = enemyInk ? 60 * gearLerp3(0.08, 0.098, 0.11, this.gearIntRes) : JUMP_V;      // 公式 OpInk_JumpVel
+                            v.y = enemyInk ? 60 * gearLerp3(0.08, 0.098, 0.11, this.gearIntRes) : (S.kind === 'splatling' && S.spn && S.spn.jc && this.cf > 0 ? 60 * S.spn.jc : JUMP_V);      // 公式 OpInk_JumpVel / スピナーのため中 JumpGnd_Charge
                             this.jumping = true; this.jumpHold = 0; this.jumpJustLeft = true;
                             this.onGround = false;
                         }
@@ -4367,14 +4404,20 @@ const ACTOR_ROW = {"WeaponBlasterLightLong":"Blaster","WeaponBlasterLightShort":
             useCharger(dt, inp) {
                 const S = this.spec;
                 if (inp.fire) {
+                    this.hold = Math.max(this.hold, 0.0001);
                     this.charge = Math.min(1, this.charge + dt / S.chargeT);
                 } else if (this.charge > 0) {
+                    const kept = this.kept; this.kept = false;
                     if (this.charge >= S.minC && this.cool <= 0) {
                         const cost = lerp(S.inkMin, S.inkMax, this.charge);
-                        if (this.ink >= cost) { this.ink -= cost; this.fireCharger(inp, this.charge); }
-                        else this.noInk = true;
+                        if (this.ink >= cost) {
+                            this.ink -= cost;
+                            // キープしたチャージを撃つときは、構えなおしで少し(約23フレーム)おくれる
+                            if (kept) { const c0 = this.charge, inp0 = Object.assign({}, inp); this.cool = 23 / 60; later(23 / 60, () => { if (this.alive) this.fireCharger(inp0, c0); }); }
+                            else this.fireCharger(inp, this.charge);
+                        } else this.noInk = true;
                     }
-                    this.charge = 0;
+                    this.charge = 0; this.hold = 0;
                 }
             }
 
@@ -4425,29 +4468,54 @@ const ACTOR_ROW = {"WeaponBlasterLightLong":"Blaster","WeaponBlasterLightShort":
             }
 
             useSplatling(dt, inp) {
-                const S = this.spec;
+                const S = this.spec, P = S.spn;
+                if (!P) return;
+                const tot = P.F1 + P.F2, variable = P.F1 <= 1;
+                // --- ため(インクはためるあいだに1段ごと P.ink を使う。インクが切れるとチャージが P.empty 倍おそくなる) ---
                 if (!this.spraying) {
                     if (inp.fire) {
-                        this.charge = Math.min(1, this.charge + dt / S.chargeT);
-                        if (this.charge >= 1) { this.spraying = true; this.fullSpray = true; this.sprayLeft = S.sprayT; }
-                    } else if (this.charge >= 0.3) {
-                        this.spraying = true; this.fullSpray = false; this.sprayLeft = S.sprayT * this.charge;
-                    } else this.charge = 0;
+                        const dry = this.ink <= 0.05, rate = dry ? 1 / P.empty : 1;
+                        const df = Math.min(tot - this.cf, 60 * dt * rate);
+                        if (df > 0) {
+                            if (!dry && !variable) this.ink = Math.max(0, this.ink - (this.cf < P.F1 ? P.ink / P.F1 : P.ink / P.F2) * 100 * df);
+                            this.cf += df;
+                        }
+                        this.charge = this.cf / tot; this.lastFire = this.t;
+                        // クーゲルシュライバー: ためるあいだ、ボタンをおしているだけで長射程の連射ができる
+                        if (variable && this.cf < tot && this.cool <= 0) {
+                            const cost = P.ink * 100 / (P.F2 / (P.vrep || 5));
+                            if (this.ink >= cost) {
+                                this.ink -= cost; this.cool = (P.vrep || 5) / 60;
+                                this.fireSplatlingShot(inp, { speed: 2.21915 * 60, dmg: P.vd || P.d1 });
+                            } else this.noInk = true;
+                        }
+                    } else if (this.cf >= 4 && !(variable && this.cf < tot)) {
+                        const full = this.cf >= tot - 0.5;
+                        const M2 = full && P.M2F ? P.M2F : P.M2;
+                        const frames = this.cf < P.F1 ? P.M1 * this.cf / P.F1 : P.M1 + (M2 - P.M1) * (this.cf - P.F1) / P.F2;
+                        this.sprayDur = Math.max(0.05, frames / 60); this.sprayLeft = this.sprayDur; this.sprayCf = this.cf; this.fullSpray = full;
+                        this.cf = 0; this.spraying = true; this.cool = 0;
+                    } else { this.cf = 0; this.charge = 0; }
                 }
+                // --- うちつづける ---
                 if (this.spraying) {
                     this.sprayLeft -= dt;
-                    this.charge = Math.max(0, this.sprayLeft / S.sprayT);
-                    if (this.sprayLeft <= 0 || (this.fullSpray && !inp.fire)) {
-                        this.spraying = false; this.charge = 0; this.cool = 0.2;
-                        return;
-                    }
+                    this.charge = Math.max(0, this.sprayLeft / (P.M2 / 60));
+                    if (this.sprayLeft <= 0) { this.spraying = false; this.charge = 0; this.cool = 4 / 60; return; }
                     if (this.cool <= 0) {
-                        if (this.ink >= S.ink) {
-                            this.ink -= S.ink; this.cool = S.interval; this.lastFire = this.t;
-                            this.fireShot(inp, 0);
-                        } else { this.noInk = true; this.spraying = false; this.charge = 0; }
+                        // 弾の速さ: 1段目の前半はおそく、後半と2段目は速い（SpawnSpeed → SpawnSpeedFirstLastAndSecond）
+                        const k = this.sprayCf >= P.F1 ? 1 : 1 - this.sprayLeft / this.sprayDur;
+                        const mul = lerp(P.s1 / P.s2, 1, k);
+                        this.cool = ((this.fullSpray && P.repF) ? P.repF : P.rep) / 60;
+                        this.fireSplatlingShot(inp, { speed: S.speed * mul, mul, dmg: this.sprayCf >= P.F1 + P.F2 - 0.5 ? P.d2 : P.d1 });
                     }
                 }
+            }
+            fireSplatlingShot(inp, o) {
+                const S = this.spec, saved = this.spec, mul = o.mul || 1;
+                this.spec = Object.assign({}, S, { speed: o.speed, v2: S.v2 * mul, dmg: o.dmg, fullDmg: undefined, fallS: S.fallS * mul, fallE: S.fallE * mul, dmgMin: S.spn.dmin });
+                this.lastFire = this.t;
+                try { this.fireShot(inp, 0); } finally { this.spec = saved; }
             }
 
             // 転がしている速さ（公式: 通常→ダッシュ）
@@ -4638,7 +4706,7 @@ const ACTOR_ROW = {"WeaponBlasterLightLong":"Blaster","WeaponBlasterLightShort":
                 r.stand.visible = !this.squid;
                 r.swim.visible = this.squid;
                 const hidden = this.squid && own && !this.isPlayer && !this.sj;
-                r.root.visible = this.alive && !hidden;
+                r.root.visible = this.alive && !hidden && !this.scoped;
                 // もぐって速く泳ぐと波紋が出て、相手から見える（イカニンジャならなし）
                 this.rippling = hidden && sp > 3.5 && !this.ex.ninja;
                 if (this.rippling) {
@@ -4861,7 +4929,7 @@ const ACTOR_ROW = {"WeaponBlasterLightLong":"Blaster","WeaponBlasterLightShort":
                     return dist < 3.2 ? (a.t % (S.chargeT + 0.55)) < S.chargeT + 0.06 : (a.t % 0.32) < 0.06;
                 }
                 if (S.kind === 'splatling') {
-                    if (engaged) return diff < 0.25 && (a.t % 4) < 2.9;
+                    if (engaged) { const T = S.spn ? (S.spn.F1 + S.spn.F2) / 60 : 2; return diff < 0.25 && (a.t % (T + 1.6)) < T + 0.1; }
                     return (a.t % 6) < 1.2 && a.ink > 40;
                 }
                 if (S.kind === 'blaster' || S.kind === 'slosher') {
@@ -5479,13 +5547,13 @@ const ACTOR_ROW = {"WeaponBlasterLightLong":"Blaster","WeaponBlasterLightShort":
 
         // --- ジャイロ（WebHID: Joy-Con / Proコントローラーの IMU を直接読む） ---
         const GYRO_SCALE = (Math.PI / 180) / 14.247;          // Joy-Con/Proコンのジャイロ: 約14.247 LSB/(deg/s) → rad/s
-        const gyro = { dev: null, acc: [0, 0], off: [0, 0, 0], calib: null, wiz: null, reports: 0, rate: [0, 0, 0], g: null, pacc: null, still: 0, up: [0, 0, 1], sens: 2.5, invX: false, invY: false, yawAx: 2, pitchAx: 0, useGrav: true, yRatio: 1, smooth: true, tick: -1, nomTicks: 3, fy: 0, fp: 0, noise: 0.01, mot: null };
+        const gyro = { dev: null, acc: [0, 0], off: [0, 0, 0], calib: null, wiz: null, reports: 0, rate: [0, 0, 0], g: null, pacc: null, still: 0, up: [0, 0, 1], sens: 2.5, invX: false, invY: false, yawAx: 2, pitchAx: 0, useGrav: true, yRatio: 1, smooth: true, tick: -1, nomTicks: 3, fy: 0, fp: 0, noise: 0.01, mot: null, scaleK: 1, c360: null };
         try {
             const saved = JSON.parse(localStorage.getItem('catink.gyro') || 'null');
-            if (saved) Object.assign(gyro, { sens: saved.sens ?? 2.5, invX: !!saved.invX, invY: !!saved.invY, yawAx: saved.yawAx ?? 2, pitchAx: saved.pitchAx ?? 0, useGrav: saved.useGrav !== false, yRatio: saved.yRatio ?? 1, smooth: saved.smooth !== false });
+            if (saved) Object.assign(gyro, { sens: saved.sens ?? 2.5, invX: !!saved.invX, invY: !!saved.invY, yawAx: saved.yawAx ?? 2, pitchAx: saved.pitchAx ?? 0, useGrav: saved.useGrav !== false, yRatio: saved.yRatio ?? 1, smooth: saved.smooth !== false, scaleK: saved.scaleK ?? 1 });
         } catch (e) { /* 保存データなし */ }
         function saveGyro() {
-            try { localStorage.setItem('catink.gyro', JSON.stringify({ sens: gyro.sens, invX: gyro.invX, invY: gyro.invY, yawAx: gyro.yawAx, pitchAx: gyro.pitchAx, useGrav: gyro.useGrav, yRatio: gyro.yRatio, smooth: gyro.smooth })); } catch (e) { /* 保存不可 */ }
+            try { localStorage.setItem('catink.gyro', JSON.stringify({ sens: gyro.sens, invX: gyro.invX, invY: gyro.invY, yawAx: gyro.yawAx, pitchAx: gyro.pitchAx, useGrav: gyro.useGrav, yRatio: gyro.yRatio, smooth: gyro.smooth, scaleK: gyro.scaleK })); } catch (e) { /* 保存不可 */ }
         }
         function setGyroStatus(t) { $('gyroStatus').textContent = t; }
         function syncGyroUi() {
@@ -5497,6 +5565,14 @@ const ACTOR_ROW = {"WeaponBlasterLightLong":"Blaster","WeaponBlasterLightShort":
         syncGyroUi();
         $('gyroSens').addEventListener('input', (e) => { gyro.sens = +e.target.value; $('gyroSensV').textContent = gyro.sens.toFixed(1); saveGyro(); });
         $('gyroYRatio').addEventListener('input', (e) => { gyro.yRatio = +e.target.value; $('gyroYRatioV').textContent = gyro.yRatio.toFixed(2); saveGyro(); });
+        $('gyro360').addEventListener('click', () => {
+            if (!gyro.dev) { setGyroStatus('先にジャイロを接続してください'); return; }
+            if (!gyro.c360) { gyro.c360 = { sum: 0 }; setGyroStatus('いまから、コントローラーを水平にゆっくり1回転（360°）させて、もう一度このボタンをおしてください'); return; }
+            const a = Math.abs(gyro.c360.sum); gyro.c360 = null;
+            if (a < 3.5 || a > 12) { setGyroStatus('回転が足りない（または多すぎる）ようです。もう一度やりなおしてください'); return; }
+            gyro.scaleK = clamp(gyro.scaleK * (2 * Math.PI) / a, 0.7, 1.4); saveGyro();
+            setGyroStatus(`補正しました（係数 ${gyro.scaleK.toFixed(3)}）`);
+        });
         $('gyroSmooth').addEventListener('change', (e) => { gyro.smooth = e.target.checked; saveGyro(); });
         $('gyroGrav').addEventListener('change', (e) => { gyro.useGrav = e.target.checked; saveGyro(); });
         $('gyroInvX').addEventListener('change', (e) => { gyro.invX = e.target.checked; saveGyro(); });
@@ -5575,7 +5651,9 @@ const ACTOR_ROW = {"WeaponBlasterLightLong":"Blaster","WeaponBlasterLightShort":
                 const al = Math.hypot(acc[0], acc[1], acc[2]) / 4096;
                 if (al > 0.6 && al < 1.4) {
                     const n = acc.map((v) => v / 4096 / al);
-                    gyro.g = gyro.g ? gyro.g.map((v, i) => v * 0.97 + n[i] * 0.03) : n;
+                    // 重力の向き: 加速度が1Gに近い（＝いま動かしていない）ときほど強く、回している最中は弱く取り入れる
+                    const wgt = 0.03 * Math.exp(-Math.pow(al - 1, 2) / 0.012) * (Math.hypot(gyro.rate[0], gyro.rate[1], gyro.rate[2]) > 1.5 ? 0.25 : 1);
+                    gyro.g = gyro.g ? gyro.g.map((v, i) => v * (1 - wgt) + n[i] * wgt) : n;
                     const gl = Math.hypot(...gyro.g) || 1;
                     gyro.up = gyro.g.map((v) => v / gl);
                 }
@@ -5597,7 +5675,7 @@ const ACTOR_ROW = {"WeaponBlasterLightLong":"Blaster","WeaponBlasterLightShort":
                     }
                     continue;
                 }
-                const rate = raw.map((r, i) => (r - gyro.off[i]) * GYRO_SCALE);
+                const rate = raw.map((r, i) => (r - gyro.off[i]) * GYRO_SCALE * gyro.scaleK);
                 gyro.rate = rate;
                 // 静止の検出（角速度が小さく、加速度も変わらない）。ゼロ点(バイアス)をゆっくり追いかけ、視点が流れるのを防ぐ。
                 // 静止中のゆらぎの大きさ(noise)も学習して、小さなゆれだけを消す（ゆっくり狙う動きは消さない）
@@ -5622,6 +5700,7 @@ const ACTOR_ROW = {"WeaponBlasterLightLong":"Blaster","WeaponBlasterLightShort":
                     const pl = Math.hypot(...pv);
                     if (pl > 0.25) pitchRate = (rate[0] * pv[0] + rate[1] * pv[1] + rate[2] * pv[2]) / pl;
                 }
+                if (gyro.c360) gyro.c360.sum += yawRate * dtS;       // 1回転(360°)補正のために、まわした角度をたす
                 let yr = (stillNow ? 0 : soft(yawRate, dz)) * (gyro.invX ? -1 : 1);
                 let pr = (stillNow ? 0 : soft(pitchRate, dz)) * (gyro.invY ? -1 : 1);
                 // ブレ補正（One Euro Filter 風）: 遅いときは強く、速いときはほとんどかけない
@@ -5810,6 +5889,17 @@ const ACTOR_ROW = {"WeaponBlasterLightLong":"Blaster","WeaponBlasterLightShort":
             camera.position.copy(camPos);
             // チャージャーのチャージ中はズーム
             if (player.spec.kind === 'charger' && player.charge > 0) fov = lerp(BASE_FOV, player.spec.scope ? 24 : 42, player.charge);
+            {   // スコープ付きチャージャー: ためているあいだ、まるいレンズ(まわりは黒)と、チームの色の照準になる
+                const sc = $('scope'), on = state === 'playing' && player.alive && player.spec.kind === 'charger' && player.spec.scope && player.charge > 0;
+                const op = on ? Math.min(1, player.charge * 8) : 0;
+                player.scoped = on;
+                if (on) {   // スコープをのぞくあいだは、自分の目の位置からの視点にして、自分のモデルは隠す
+                    const f = V3(0, 0, -1).applyQuaternion(camera.quaternion);
+                    camera.position.set(player.pos.x, player.pos.y + (player.squid ? 0.5 : 1.45), player.pos.z).addScaledVector(f, 0.3);
+                }
+                if (sc._op !== op) { sc._op = op; sc.style.opacity = op; document.body.classList.toggle('scoped', op > 0.3); }
+                if (on && sc._team !== player.team) { sc._team = player.team; sc.style.setProperty('--tc', '#' + TEAM_HEX[player.team].toString(16).padStart(6, '0')); }
+            }
             if (Math.abs(camera.fov - fov) > 0.05) { camera.fov = lerp(camera.fov, fov, Math.min(1, dt * 12)); camera.updateProjectionMatrix(); }
         }
 
