@@ -7,8 +7,8 @@
     <title>ねこインク</title>
     <style>
         :root {
-            --a: #ff7a1a;
-            --b: #19e0b0;
+            --a: #ff6a0a;
+            --b: #3b24f0;
         }
 
         * {
@@ -931,9 +931,9 @@
         // ------------------------------------------------------------
         // 定数
         // ------------------------------------------------------------
-        const TEAM_HEX = [0xff7a1a, 0x19e0b0];
-        const TEAM_CSS = ['#ff7a1a', '#19e0b0'];
-        const TEAM_RGB = [[255, 122, 26], [25, 224, 176]];
+        const TEAM_HEX = [0xff6a0a, 0x3b24f0];
+        const TEAM_CSS = ['#ff6a0a', '#3b24f0'];
+        const TEAM_RGB = [[255, 106, 10], [59, 36, 240]];
         const MATCH_TIME = 180;                // スプラトゥーン3のナワバリバトルは3分
         const KILLCAM_T = 4.5;                 // やられ演出（キラーカメラ）
         const RESPAWN_T = 7.5;                 // 敵にやられてから、スポーン上で動けるまで(公式 7.5秒。水没6.0・落下4.5)。そのあと射出されて約1秒で地上
@@ -1642,8 +1642,8 @@ const SPN = {"WeaponSpinnerStandard":{"F1":48.0,"F2":72.0,"M1":80.0,"M2":160.0,"
         const camera = new THREE.PerspectiveCamera(BASE_FOV, innerWidth / innerHeight, 0.1, 300);
         camera.rotation.order = 'YXZ';
 
-        scene.add(new THREE.HemisphereLight(0xdff0ff, 0x4a4a5a, 0.78));
-        const sun = new THREE.DirectionalLight(0xfff4e0, 2.2);
+        scene.add(new THREE.HemisphereLight(0xdff0ff, 0x4a4a5a, 0.6));
+        const sun = new THREE.DirectionalLight(0xfff4e0, 1.75);
         sun.position.set(22, 45, 14);
         sun.castShadow = true;
         sun.shadow.mapSize.set(2048, 2048);
@@ -1652,9 +1652,15 @@ const SPN = {"WeaponSpinnerStandard":{"F1":48.0,"F2":72.0,"M1":80.0,"M2":160.0,"
         sun.shadow.normalBias = 0.03;
         scene.add(sun);
 
+        const seaNoise = (() => {   // 海のさざなみ(バンプ)
+            const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d');
+            x.fillStyle = '#808080'; x.fillRect(0, 0, 256, 256);
+            for (let i = 0; i < 260; i++) { const px = Math.random() * 256, py = Math.random() * 256, r = 6 + Math.random() * 22, g = x.createRadialGradient(px, py, 0, px, py, r); const l = Math.random() < 0.5 ? 255 : 0; g.addColorStop(0, `rgba(${l},${l},${l},0.28)`); g.addColorStop(1, 'rgba(128,128,128,0)'); x.fillStyle = g; x.fillRect(px - r, py - r, r * 2, r * 2); }
+            const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(40, 40); return t;
+        })();
         const outside = new THREE.Mesh(
             new THREE.PlaneGeometry(600, 600),
-            new THREE.MeshLambertMaterial({ color: 0x3a3f48 })
+            new THREE.MeshPhysicalMaterial({ color: 0x2a6fb5, roughness: 0.18, metalness: 0.0, clearcoat: 1, clearcoatRoughness: 0.08, bumpMap: seaNoise, bumpScale: 1.2, envMapIntensity: 5 })
         );
         outside.rotation.x = -Math.PI / 2;
         outside.position.y = -0.05;
@@ -1688,7 +1694,13 @@ const SPN = {"WeaponSpinnerStandard":{"F1":48.0,"F2":72.0,"M1":80.0,"M2":160.0,"
         }));
         skyMesh.renderOrder = -10; skyMesh.frustumCulled = false;
         scene.add(skyMesh);
-        const skylineMat = new THREE.MeshBasicMaterial({ color: 0x6a8aa8 });
+        const skylineTex = (() => {
+            const c = document.createElement('canvas'); c.width = 64; c.height = 128; const x = c.getContext('2d');
+            x.fillStyle = '#ffffff'; x.fillRect(0, 0, 64, 128);
+            for (let j = 0; j < 16; j++) for (let i = 0; i < 6; i++) { x.fillStyle = Math.random() < 0.85 ? 'rgba(40,70,110,0.35)' : 'rgba(255,255,255,0.9)'; x.fillRect(4 + i * 10, 5 + j * 7.6, 7, 4.5); }
+            const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+        })();
+        const skylineMat = new THREE.MeshBasicMaterial({ color: 0x6a8aa8, map: skylineTex });
         const skyline = new THREE.Group();
         { let sd = 7; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
           for (let i = 0; i < 64; i++) {
@@ -1711,12 +1723,13 @@ const SPN = {"WeaponSpinnerStandard":{"F1":48.0,"F2":72.0,"M1":80.0,"M2":160.0,"
             skyU.horizon.value.copy(hz);
             skyU.top.value.set(0.17 + hz.r * 0.12, 0.42 + hz.g * 0.10, 0.84);
             skylineMat.color.copy(hz).lerp(skyU.top.value, 0.45).multiplyScalar(0.78);
-            outside.material.color.copy(hz).multiplyScalar(0.34);
+            outside.material.color.set(0x1f66b0).lerp(hz, 0.25).multiplyScalar(0.8);
             updateEnv();
         }
         function updateSky() {
             skyMesh.position.copy(camera.position);
             skyU.time.value = performance.now() / 1000;
+            seaNoise.offset.set(skyU.time.value * 0.004, skyU.time.value * 0.0025);
         }
 
         addEventListener('resize', () => {
@@ -1743,20 +1756,37 @@ const SPN = {"WeaponSpinnerStandard":{"F1":48.0,"F2":72.0,"M1":80.0,"M2":160.0,"
 
         function drawBase(s) {
             const { ctx, cw, ch, ppu, kind } = s;
-            ctx.fillStyle = kind === 'floor' ? stage.floor : stage.wall;
-            ctx.fillRect(0, 0, cw, ch);
-            ctx.strokeStyle = 'rgba(255,255,255,0.09)';
-            ctx.lineWidth = 1;
+            const base = kind === 'floor' ? stage.floor : stage.wall;
+            ctx.fillStyle = base; ctx.fillRect(0, 0, cw, ch);
+            // ゆるやかなまだら（コンクリートのむら）
+            for (let i = 0; i < Math.max(6, cw * ch / 9000); i++) {
+                const x = Math.random() * cw, y = Math.random() * ch, r = (0.6 + Math.random() * 1.8) * ppu;
+                const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+                const dark = Math.random() < 0.5;
+                g.addColorStop(0, dark ? 'rgba(0,0,0,0.07)' : 'rgba(255,255,255,0.05)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+                ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2);
+            }
+            // パネルのつぎめ（影の線＋ハイライトの線）
             const step = ppu * 2;
             ctx.beginPath();
             for (let x = 0; x <= cw; x += step) { ctx.moveTo(x + 0.5, 0); ctx.lineTo(x + 0.5, ch); }
             for (let y = 0; y <= ch; y += step) { ctx.moveTo(0, y + 0.5); ctx.lineTo(cw, y + 0.5); }
-            ctx.stroke();
-            if (kind === 'floor') {
-                ctx.fillStyle = 'rgba(0,0,0,0.05)';
-                for (let i = 0; i < 1400; i++) {
-                    ctx.fillRect(Math.random() * cw, Math.random() * ch, 2, 2);
-                }
+            ctx.strokeStyle = 'rgba(0,0,0,0.20)'; ctx.lineWidth = 1.5; ctx.stroke();
+            ctx.strokeStyle = 'rgba(255,255,255,0.08)'; ctx.lineWidth = 1; ctx.translate(1, 1); ctx.stroke(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+            // 細かいつぶつぶ
+            const n = Math.round(cw * ch / 350);
+            for (let i = 0; i < n; i++) { ctx.fillStyle = Math.random() < 0.5 ? 'rgba(0,0,0,0.06)' : 'rgba(255,255,255,0.045)'; ctx.fillRect(Math.random() * cw, Math.random() * ch, 1.5, 1.5); }
+            if (kind === 'wall' || kind === 'under') {   // 下ほど暗く（まわりこむ影）、上のふちは少し明るく
+                const g = ctx.createLinearGradient(0, 0, 0, ch);
+                g.addColorStop(0, 'rgba(255,255,255,0.07)'); g.addColorStop(0.12, 'rgba(255,255,255,0)'); g.addColorStop(0.7, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,0.22)');
+                ctx.fillStyle = g; ctx.fillRect(0, 0, cw, ch);
+            }
+            if (kind === 'top') {   // 箱の上面: ふちに黄色と黒の注意しま
+                const bw = Math.min(0.22 * ppu, cw / 4, ch / 4), sw = bw * 1.1;
+                ctx.save(); ctx.beginPath(); ctx.rect(0, 0, cw, ch); ctx.rect(bw, bw, cw - 2 * bw, ch - 2 * bw); ctx.clip('evenodd');
+                ctx.fillStyle = '#e8c21a'; ctx.fillRect(0, 0, cw, ch); ctx.fillStyle = '#1b1c20';
+                for (let k = -ch; k < cw + ch; k += sw * 2) { ctx.beginPath(); ctx.moveTo(k, 0); ctx.lineTo(k + sw, 0); ctx.lineTo(k + sw - ch, ch); ctx.lineTo(k - ch, ch); ctx.closePath(); ctx.fill(); }
+                ctx.restore();
             }
             s.tex.needsUpdate = true;
         }
@@ -1772,7 +1802,7 @@ const SPN = {"WeaponSpinnerStandard":{"F1":48.0,"F2":72.0,"M1":80.0,"M2":160.0,"
             tex.anisotropy = 4;
             const mesh = new THREE.Mesh(
                 new THREE.PlaneGeometry(w, h),
-                new THREE.MeshPhysicalMaterial({ map: tex, roughness: 0.42, metalness: 0.0, clearcoat: 0.4, clearcoatRoughness: 0.1, bumpMap: tex, bumpScale: 2.2, envMapIntensity: 1.5 })
+                new THREE.MeshPhysicalMaterial({ map: tex, roughness: 0.42, metalness: 0.0, clearcoat: 0.15, clearcoatRoughness: 0.12, bumpMap: tex, bumpScale: 2.2, envMapIntensity: 0.8 })
             );
             mesh.position.set(px, py, pz);
             mesh.rotation.set(rx, ry, 0);
