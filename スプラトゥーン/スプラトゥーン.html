@@ -1754,8 +1754,97 @@ const SPN = {"WeaponSpinnerStandard":{"F1":48.0,"F2":72.0,"M1":80.0,"M2":160.0,"
         let spawnAlongX = false;           // スタートが左右の端にあるステージ
         const faceYaw = (team) => { const sp = spawnPoints[team]; return Math.atan2(sp.x, sp.z); };
 
+        // ---- 素材のしゅるい（コンクリート・鉄・木・プラスチック・コンテナ・アスファルト・タイル）----
+        // r=あらさ m=金属っぽさ cc=つや(クリアコート) bump=でこぼこの強さ
+        const MATP = {
+            concrete: { r: 0.62, m: 0.0, cc: 0.12, bump: 2.0 }, steel: { r: 0.34, m: 0.7, cc: 0.0, bump: 1.6 }, wood: { r: 0.7, m: 0.0, cc: 0.0, bump: 3.2 },
+            plastic: { r: 0.22, m: 0.0, cc: 0.85, bump: 0.6 }, container: { r: 0.45, m: 0.45, cc: 0.0, bump: 2.4 }, asphalt: { r: 0.88, m: 0.0, cc: 0.0, bump: 2.6 }, tile: { r: 0.26, m: 0.0, cc: 0.55, bump: 1.4 },
+        };
+        const PLASTIC_COLS = ['#f0c43a', '#e9eef2', '#3fb76f', '#9aa7b4', '#f2f2ea'], CONTAINER_COLS = ['#c9482b', '#3f8f5a', '#d9a52b', '#6f7f8f', '#a8512f'];
+        let curMat = null, stageMats = { floor: 'concrete', perim: 'concrete', mats: ['concrete'] };
+        const STAGE_MATS = {
+            boulevard: { floor: 'asphalt', perim: 'concrete', mats: ['container', 'concrete', 'plastic', 'steel', 'concrete'] },
+            factory: { floor: 'steel', perim: 'steel', mats: ['steel', 'container', 'steel', 'concrete', 'plastic'] },
+            canyon: { floor: 'concrete', perim: 'concrete', mats: ['concrete', 'wood', 'concrete', 'plastic', 'wood'] },
+            harbor: { floor: 'wood', perim: 'container', mats: ['container', 'wood', 'steel', 'container', 'wood'] },
+            rooftop: { floor: 'tile', perim: 'concrete', mats: ['plastic', 'concrete', 'wood', 'steel', 'plastic'] },
+            lobby: { floor: 'tile', perim: 'plastic', mats: ['plastic', 'wood', 'concrete'] },
+        };
+        function shade(hex, k) { const c = new THREE.Color(hex); c.multiplyScalar(k); return '#' + c.getHexString(); }
+        function noiseDots(ctx, cw, ch, n, a1, a2, sz) { for (let i = 0; i < n; i++) { ctx.fillStyle = Math.random() < 0.5 ? `rgba(0,0,0,${a1})` : `rgba(255,255,255,${a2})`; ctx.fillRect(Math.random() * cw, Math.random() * ch, sz, sz); } }
+        function drawMat(ctx, mat, cw, ch, ppu, kind, tint) {
+            const R = Math.random;
+            if (mat === 'wood') {
+                // 板（たて板/よこ板）: 1枚ごとに色がちがい、木目と節がある。板のすきまは暗い
+                const horiz = kind !== 'wall', pw = 0.26 * ppu, len = horiz ? cw : ch, span = horiz ? ch : cw;
+                for (let p = 0; p * pw < span; p++) {
+                    const k = 0.82 + R() * 0.3, col = shade('#a9733f', k);
+                    const x0 = horiz ? 0 : p * pw, y0 = horiz ? p * pw : 0, w = horiz ? len : pw, h = horiz ? pw : len;
+                    ctx.fillStyle = col; ctx.fillRect(x0, y0, w, h);
+                    for (let g = 0; g < 7; g++) { // 木目
+                        const o = R() * pw; ctx.strokeStyle = `rgba(${R() < 0.5 ? '60,30,10' : '255,225,170'},${0.10 + R() * 0.12})`; ctx.lineWidth = 0.7 + R();
+                        ctx.beginPath(); if (horiz) { ctx.moveTo(0, y0 + o); ctx.bezierCurveTo(len * 0.3, y0 + o + (R() - 0.5) * 3, len * 0.6, y0 + o + (R() - 0.5) * 3, len, y0 + o); } else { ctx.moveTo(x0 + o, 0); ctx.bezierCurveTo(x0 + o + (R() - 0.5) * 3, len * 0.3, x0 + o + (R() - 0.5) * 3, len * 0.6, x0 + o, len); } ctx.stroke();
+                    }
+                    if (R() < 0.35) { const kx = horiz ? R() * len : x0 + pw / 2, ky = horiz ? y0 + pw / 2 : R() * len, kr = pw * 0.18; ctx.fillStyle = 'rgba(70,35,12,0.55)'; ctx.beginPath(); ctx.ellipse(kx, ky, horiz ? kr * 1.6 : kr, horiz ? kr : kr * 1.6, 0, 0, 7); ctx.fill(); }
+                    ctx.fillStyle = 'rgba(25,12,4,0.65)'; if (horiz) ctx.fillRect(0, y0, len, 1.5); else ctx.fillRect(x0, 0, 1.5, len);   // すきま
+                    ctx.fillStyle = 'rgba(255,255,255,0.10)'; if (horiz) ctx.fillRect(0, y0 + 1.5, len, 1); else ctx.fillRect(x0 + 1.5, 0, 1, len);
+                    const cuts = Math.floor(len / (ppu * (2 + R() * 2))); ctx.fillStyle = 'rgba(25,12,4,0.55)';     // 板のつなぎ目
+                    for (let c = 1; c <= cuts; c++) { const pos = (c + R() * 0.3) * len / (cuts + 1); if (horiz) ctx.fillRect(pos, y0, 1.5, pw); else ctx.fillRect(x0, pos, pw, 1.5); }
+                }
+            } else if (mat === 'steel') {
+                ctx.fillStyle = tint || '#6e7c8b'; ctx.fillRect(0, 0, cw, ch);
+                for (let i = 0; i < ch * 1.2; i++) { ctx.fillStyle = `rgba(${R() < 0.5 ? '255,255,255' : '0,0,0'},${0.03 + R() * 0.05})`; ctx.fillRect(0, R() * ch, cw, 1); }    // ヘアラインのすじ
+                const step = ppu * 1.5;                                                                                           // 鉄板のつぎめとリベット
+                for (let x = 0; x < cw; x += step) for (let y = 0; y < ch; y += step) {
+                    ctx.strokeStyle = 'rgba(0,0,0,0.45)'; ctx.lineWidth = 1.6; ctx.strokeRect(x + 0.5, y + 0.5, step, step);
+                    ctx.strokeStyle = 'rgba(255,255,255,0.18)'; ctx.lineWidth = 1; ctx.strokeRect(x + 2, y + 2, step - 3, step - 3);
+                    for (const [dx, dy] of [[5, 5], [step - 6, 5], [5, step - 6], [step - 6, step - 6]]) { ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.arc(x + dx + 0.8, y + dy + 0.8, 2.1, 0, 7); ctx.fill(); ctx.fillStyle = 'rgba(235,240,246,0.7)'; ctx.beginPath(); ctx.arc(x + dx, y + dy, 1.7, 0, 7); ctx.fill(); }
+                }
+                for (let i = 0; i < Math.max(2, cw * ch / 40000); i++) { const x = R() * cw, y = R() * ch, g = ctx.createLinearGradient(x, y, x, y + ppu * 1.2); g.addColorStop(0, 'rgba(120,64,28,0.28)'); g.addColorStop(1, 'rgba(120,64,28,0)'); ctx.fillStyle = g; ctx.fillRect(x, y, 5 + R() * 8, ppu * 1.2); }  // さびのすじ
+            } else if (mat === 'plastic') {
+                const col = tint || PLASTIC_COLS[(R() * PLASTIC_COLS.length) | 0];
+                ctx.fillStyle = col; ctx.fillRect(0, 0, cw, ch);
+                const g = ctx.createLinearGradient(0, 0, cw, ch); g.addColorStop(0, 'rgba(255,255,255,0.18)'); g.addColorStop(0.5, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(0,0,0,0.12)'); ctx.fillStyle = g; ctx.fillRect(0, 0, cw, ch);
+                const step = ppu * 2; ctx.strokeStyle = 'rgba(0,0,0,0.22)'; ctx.lineWidth = 1.5; for (let x = step; x < cw; x += step) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, ch); ctx.stroke(); } for (let y = step; y < ch; y += step) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(cw, y); ctx.stroke(); }
+                ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 3; ctx.strokeRect(2, 2, cw - 4, ch - 4);
+            } else if (mat === 'container') {
+                const col = tint || CONTAINER_COLS[(R() * CONTAINER_COLS.length) | 0];
+                ctx.fillStyle = col; ctx.fillRect(0, 0, cw, ch);
+                const rib = ppu * 0.14;                                                                                           // 波板（たて）
+                for (let x = 0; x < cw; x += rib * 2) { const g = ctx.createLinearGradient(x, 0, x + rib * 2, 0); g.addColorStop(0, 'rgba(255,255,255,0.20)'); g.addColorStop(0.5, 'rgba(0,0,0,0.18)'); g.addColorStop(1, 'rgba(255,255,255,0.20)'); ctx.fillStyle = g; ctx.fillRect(x, 0, rib * 2, ch); }
+                ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(0, 0, cw, 3); ctx.fillRect(0, ch - 3, cw, 3); ctx.fillStyle = 'rgba(255,255,255,0.18)'; ctx.fillRect(0, 3, cw, 2);
+                for (let i = 0; i < Math.max(3, cw * ch / 30000); i++) { const x = R() * cw, y = R() * ch * 0.8, g = ctx.createLinearGradient(x, y, x, y + ppu); g.addColorStop(0, 'rgba(90,40,15,0.30)'); g.addColorStop(1, 'rgba(90,40,15,0)'); ctx.fillStyle = g; ctx.fillRect(x, y, 4 + R() * 9, ppu); }
+                noiseDots(ctx, cw, ch, cw * ch / 600, 0.07, 0.04, 1.5);
+            } else if (mat === 'asphalt') {
+                ctx.fillStyle = '#3b3e44'; ctx.fillRect(0, 0, cw, ch);
+                for (let i = 0; i < 90; i++) { const x = R() * cw, y = R() * ch, r = (0.8 + R() * 2.4) * ppu, g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, R() < 0.5 ? 'rgba(0,0,0,0.10)' : 'rgba(255,255,255,0.05)'); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2); }
+                noiseDots(ctx, cw, ch, cw * ch / 90, 0.20, 0.16, 1.6);
+                ctx.strokeStyle = 'rgba(0,0,0,0.5)'; ctx.lineWidth = 1; for (let i = 0; i < 6; i++) { ctx.beginPath(); let x = R() * cw, y = R() * ch; ctx.moveTo(x, y); for (let k = 0; k < 6; k++) { x += (R() - 0.5) * ppu * 1.5; y += (R() - 0.2) * ppu * 1.2; ctx.lineTo(x, y); } ctx.stroke(); }   // ひび
+                ctx.fillStyle = 'rgba(235,235,225,0.55)'; for (let y = ppu * 4; y < ch; y += ppu * 8) ctx.fillRect(cw / 2 - 2, y, 4, ppu * 3);                                                         // 白線
+            } else if (mat === 'tile') {
+                const step = ppu * 1.0;
+                for (let x = 0; x < cw; x += step) for (let y = 0; y < ch; y += step) { const k = 0.9 + R() * 0.16; ctx.fillStyle = shade('#cfd7dd', k); ctx.fillRect(x, y, step, step); const g = ctx.createLinearGradient(x, y, x + step, y + step); g.addColorStop(0, 'rgba(255,255,255,0.16)'); g.addColorStop(1, 'rgba(0,0,0,0.06)'); ctx.fillStyle = g; ctx.fillRect(x, y, step, step); }
+                ctx.strokeStyle = 'rgba(40,48,56,0.55)'; ctx.lineWidth = 2; ctx.beginPath(); for (let x = 0; x <= cw; x += step) { ctx.moveTo(x, 0); ctx.lineTo(x, ch); } for (let y = 0; y <= ch; y += step) { ctx.moveTo(0, y); ctx.lineTo(cw, y); } ctx.stroke();
+                noiseDots(ctx, cw, ch, cw * ch / 500, 0.05, 0.04, 1.5);
+            }
+        }
+
         function drawBase(s) {
             const { ctx, cw, ch, ppu, kind } = s;
+            const mat = s.mat || 'concrete';
+            if (mat !== 'concrete') {
+                drawMat(ctx, mat, cw, ch, ppu, kind, s.tint);
+                if (kind === 'wall' || kind === 'under') { const g = ctx.createLinearGradient(0, 0, 0, ch); g.addColorStop(0, 'rgba(255,255,255,0.06)'); g.addColorStop(0.15, 'rgba(255,255,255,0)'); g.addColorStop(0.7, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,0.22)'); ctx.fillStyle = g; ctx.fillRect(0, 0, cw, ch); }
+                if (kind === 'top' && mat !== 'wood' && mat !== 'tile') {
+                    const bw = Math.min(0.22 * ppu, cw / 4, ch / 4), sw = bw * 1.1;
+                    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, cw, ch); ctx.rect(bw, bw, cw - 2 * bw, ch - 2 * bw); ctx.clip('evenodd');
+                    ctx.fillStyle = '#e8c21a'; ctx.fillRect(0, 0, cw, ch); ctx.fillStyle = '#1b1c20';
+                    for (let k = -ch; k < cw + ch; k += sw * 2) { ctx.beginPath(); ctx.moveTo(k, 0); ctx.lineTo(k + sw, 0); ctx.lineTo(k + sw - ch, ch); ctx.lineTo(k - ch, ch); ctx.closePath(); ctx.fill(); }
+                    ctx.restore();
+                }
+                s.tex.needsUpdate = true;
+                return;
+            }
             const base = kind === 'floor' ? stage.floor : stage.wall;
             ctx.fillStyle = base; ctx.fillRect(0, 0, cw, ch);
             // ゆるやかなまだら（コンクリートのむら）
@@ -1800,9 +1889,10 @@ const SPN = {"WeaponSpinnerStandard":{"F1":48.0,"F2":72.0,"M1":80.0,"M2":160.0,"
             const tex = new THREE.CanvasTexture(cv);
             tex.colorSpace = THREE.SRGBColorSpace;
             tex.anisotropy = 4;
+            const mat = kind === 'floor' ? stageMats.floor : (curMat || 'concrete'), mp = MATP[mat] || MATP.concrete;
             const mesh = new THREE.Mesh(
                 new THREE.PlaneGeometry(w, h),
-                new THREE.MeshPhysicalMaterial({ map: tex, roughness: 0.42, metalness: 0.0, clearcoat: 0.15, clearcoatRoughness: 0.12, bumpMap: tex, bumpScale: 2.2, envMapIntensity: 0.8 })
+                new THREE.MeshPhysicalMaterial({ map: tex, roughness: mp.r, metalness: mp.m, clearcoat: mp.cc, clearcoatRoughness: 0.12, bumpMap: tex, bumpScale: mp.bump, envMapIntensity: 0.8 })
             );
             mesh.position.set(px, py, pz);
             mesh.rotation.set(rx, ry, 0);
@@ -1811,7 +1901,7 @@ const SPN = {"WeaponSpinnerStandard":{"F1":48.0,"F2":72.0,"M1":80.0,"M2":160.0,"
             mesh.matrixAutoUpdate = false;
             mesh.updateMatrix();
             mesh.updateMatrixWorld(true);
-            const s = { mesh, cv, ctx, tex, w, h, cw, ch, ppu: cw / w, kind };
+            const s = { mesh, cv, ctx, tex, w, h, cw, ch, ppu: cw / w, kind, mat };
             mesh.userData.surface = s;
             scene.add(mesh);
             surfaces.push(s);
@@ -1823,7 +1913,7 @@ const SPN = {"WeaponSpinnerStandard":{"F1":48.0,"F2":72.0,"M1":80.0,"M2":160.0,"
         // top: 上面の高さ / y0: 下面の高さ（空中の足場は y0 > 0） / perim: ステージの外壁（上面を塗り面積に数えない）
         function addBox(cx, cz, w, d, top, y0 = 0, perim = false) {
             solids.push({ x0: cx - w / 2, x1: cx + w / 2, y0, y1: top, z0: cz - d / 2, z1: cz + d / 2 });
-
+            { const hsh = Math.abs(Math.sin(cx * 12.9898 + cz * 78.233 + top * 37.719) * 43758.5453) % 1; curMat = perim ? stageMats.perim : stageMats.mats[Math.floor(hsh * stageMats.mats.length)]; }
             const ppu = 28;
             const h = top - y0, cy = y0 + h / 2;
             addSurface('wall', w, h, ppu, cx, cy, cz + d / 2, 0, 0);
@@ -1832,6 +1922,7 @@ const SPN = {"WeaponSpinnerStandard":{"F1":48.0,"F2":72.0,"M1":80.0,"M2":160.0,"
             addSurface('wall', d, h, ppu, cx - w / 2, cy, cz, 0, -Math.PI / 2);
             addSurface(perim ? 'wall' : 'top', w, d, ppu, cx, top, cz, -Math.PI / 2, 0);
             if (y0 > 0) addSurface('under', w, d, ppu, cx, y0, cz, Math.PI / 2, 0);
+            curMat = null;
         }
 
         // 4点で作る面（坂道の斜面・側面用）。uv は各頂点に指定。法線は outRef から遠ざかる向きにそろえる
@@ -1851,13 +1942,14 @@ const SPN = {"WeaponSpinnerStandard":{"F1":48.0,"F2":72.0,"M1":80.0,"M2":160.0,"
             const cen = P.reduce((a, v) => a.add(v), V3()).multiplyScalar(0.25);
             geo.setIndex(n.dot(cen.sub(outRef)) >= 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]);
             geo.computeVertexNormals();
-            const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.5, metalness: 0.05 }));
+            const qmat = curMat || 'steel', qp = MATP[qmat] || MATP.steel;
+            const mesh = new THREE.Mesh(geo, new THREE.MeshPhysicalMaterial({ map: tex, roughness: qp.r, metalness: qp.m, clearcoat: qp.cc, bumpMap: tex, bumpScale: qp.bump, envMapIntensity: 0.8 }));
             mesh.receiveShadow = true;
             mesh.castShadow = true;
             mesh.matrixAutoUpdate = false;
             mesh.updateMatrix();
             mesh.updateMatrixWorld(true);
-            const sf = { mesh, cv, ctx, tex, w, h, cw, ch, ppu: cw / w, kind };
+            const sf = { mesh, cv, ctx, tex, w, h, cw, ch, ppu: cw / w, kind, mat: qmat };
             mesh.userData.surface = sf;
             scene.add(mesh);
             surfaces.push(sf);
@@ -1902,36 +1994,61 @@ const SPN = {"WeaponSpinnerStandard":{"F1":48.0,"F2":72.0,"M1":80.0,"M2":160.0,"
         }
 
         // 金網: 塗れない・弾やインクが通る。フェンスはヒトだけ止め、イカならすり抜けられる。金網の床の上はヒトのまま。
-        let gridTex = null;
-        function gridMesh(w, h, d, x, y, z) {
-            if (!gridTex) {
-                const c = document.createElement('canvas');
-                c.width = c.height = 64;
-                const g = c.getContext('2d');
-                g.strokeStyle = '#d5dae3'; g.lineWidth = 4;
-                for (let i = 0; i <= 64; i += 16) {
-                    g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 64); g.stroke();
-                    g.beginPath(); g.moveTo(0, i); g.lineTo(64, i); g.stroke();
-                }
-                gridTex = new THREE.CanvasTexture(c);
-                gridTex.wrapS = gridTex.wrapT = THREE.RepeatWrapping;
-            }
-            const t = gridTex.clone();
-            t.needsUpdate = true;
-            t.repeat.set(Math.max(w, d) / 0.8, Math.max(h, Math.min(w, d)) / 0.8);
-            const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d),
-                new THREE.MeshBasicMaterial({ map: t, transparent: true, alphaTest: 0.3, side: THREE.DoubleSide }));
+        let fenceTex = null, grateTex = null;
+        function mkFenceTex() {   // 金網（ひし形の針金）: 針金に影とハイライトをつけて、立体的に見せる
+            const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+            const wire = (ox, oy, col, lw) => { g.strokeStyle = col; g.lineWidth = lw; g.lineJoin = 'round'; for (let y = -128; y <= 256; y += 64) {
+                g.beginPath(); g.moveTo(ox - 32, oy + y); for (let i = 0; i <= 8; i++) g.lineTo(ox - 32 + i * 32, oy + y + (i % 2 ? 32 : 0) + (i % 2 ? 0 : 0) + (i % 2 ? 0 : 0)); g.stroke(); } };
+            const diamond = (ox, oy, col, lw) => { g.strokeStyle = col; g.lineWidth = lw; g.beginPath();
+                for (let k = -4; k <= 8; k++) { g.moveTo(ox + k * 32, oy); g.lineTo(ox + k * 32 + 128, oy + 128); g.moveTo(ox + k * 32 + 128, oy); g.lineTo(ox + k * 32, oy + 128); } g.stroke(); };
+            diamond(2.2, 2.2, 'rgba(0,0,0,0.55)', 4.6);       // うしろの影
+            diamond(0, 0, '#8c97a3', 4.2);                      // 針金の本体
+            diamond(-0.7, -0.7, '#dfe6ee', 2.0);                // つや
+            diamond(-1.1, -1.1, '#ffffff', 0.8);                // ハイライト
+            g.fillStyle = '#aab4bf'; for (let i = 0; i <= 4; i++) for (let j = 0; j <= 4; j++) { g.beginPath(); g.arc(i * 32 + (j % 2 ? 0 : 0), j * 32, 2.6, 0, 7); g.fill(); }   // 針金のかさなり（結び目）
+            const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+        }
+        function mkGrateTex() {   // 鉄の格子(グレーチング): 平らな棒と、横ばりのすきま
+            const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+            const bar = (x, y, w, h) => { g.fillStyle = 'rgba(0,0,0,0.5)'; g.fillRect(x + 2, y + 2, w, h); g.fillStyle = '#7c8794'; g.fillRect(x, y, w, h); g.fillStyle = '#c9d2dc'; g.fillRect(x, y, w, Math.max(1.5, h * 0.22)); g.fillStyle = 'rgba(0,0,0,0.18)'; g.fillRect(x, y + h * 0.78, w, h * 0.22); };
+            for (let i = 0; i < 128; i += 21.33) bar(i, 0, 6, 128);                            // たての棒
+            for (let j = 0; j < 128; j += 64) bar(0, j, 128, 4.5);                              // 横ばり(ほそい)
+            g.fillStyle = '#99a4b0'; for (let i = 0; i < 128; i += 21.33) for (let j = 0; j < 128; j += 64) { g.beginPath(); g.arc(i + 3, j + 2.2, 2.2, 0, 7); g.fill(); }
+            const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+        }
+        function gridMesh(w, h, d, x, y, z, type) {
+            const isFence = type === 'fence';
+            if (!fenceTex) { fenceTex = mkFenceTex(); grateTex = mkGrateTex(); }
+            const t = (isFence ? fenceTex : grateTex).clone(); t.needsUpdate = true;
+            const along = Math.max(w, d), tall = isFence ? h : Math.min(w, d);
+            t.repeat.set(along / (isFence ? 0.8 : 1.0), (isFence ? h : (along === w ? d : w)) / (isFence ? 0.8 : 1.0));
+            const mat = new THREE.MeshStandardMaterial({ map: t, transparent: true, alphaTest: 0.35, side: THREE.DoubleSide, metalness: isFence ? 0.75 : 0.6, roughness: isFence ? 0.32 : 0.45, envMapIntensity: 1.6 });
+            const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
             m.position.set(x, y, z);
-            scene.add(m);
-            stageDecor.push(m);
+            scene.add(m); stageDecor.push(m);
+            // ふち取りの金属フレーム（金網ならうえの横棒と支柱、床の格子ならまわりのわく）
+            const steel = new THREE.MeshStandardMaterial({ color: 0x8e99a6, metalness: 0.8, roughness: 0.32 });
+            const add = (geo, px, py, pz, rx = 0, rz = 0) => { const b = new THREE.Mesh(geo, steel); b.position.set(px, py, pz); b.rotation.set(rx, 0, rz); b.castShadow = true; scene.add(b); stageDecor.push(b); };
+            if (isFence) {
+                const alongX = w >= d, L = alongX ? w : d;
+                add(new THREE.CylinderGeometry(0.045, 0.045, L, 8), x, y + h / 2, z, alongX ? 0 : Math.PI / 2, alongX ? Math.PI / 2 : 0);     // うえの横棒
+                add(new THREE.CylinderGeometry(0.035, 0.035, L, 8), x, y - h / 2 + 0.04, z, alongX ? 0 : Math.PI / 2, alongX ? Math.PI / 2 : 0); // 下の横棒
+                const n = Math.max(2, Math.round(L / 2.5) + 1);
+                for (let i = 0; i < n; i++) { const o = -L / 2 + (L * i) / (n - 1); add(new THREE.CylinderGeometry(0.06, 0.06, h + 0.12, 8), alongX ? x + o : x, y, alongX ? z : z + o); }   // 支柱
+            } else {
+                const th = h;
+                const bw = 0.07;
+                add(new THREE.BoxGeometry(w, th * 1.15, bw), x, y, z - d / 2 + bw / 2); add(new THREE.BoxGeometry(w, th * 1.15, bw), x, y, z + d / 2 - bw / 2);
+                add(new THREE.BoxGeometry(bw, th * 1.15, d), x - w / 2 + bw / 2, y, z); add(new THREE.BoxGeometry(bw, th * 1.15, d), x + w / 2 - bw / 2, y, z);
+            }
         }
         function addFence(cx, cz, w, d, h) {
             solids.push({ x0: cx - w / 2, x1: cx + w / 2, y0: 0, y1: h, z0: cz - d / 2, z1: cz + d / 2, fence: true });
-            gridMesh(w, h, d, cx, h / 2, cz);
+            gridMesh(w, h, d, cx, h / 2, cz, 'fence');
         }
         function addGrate(cx, cz, w, d, top, y0) {
             solids.push({ x0: cx - w / 2, x1: cx + w / 2, y0, y1: top, z0: cz - d / 2, z1: cz + d / 2, grate: true });
-            gridMesh(w, top - y0, d, cx, (top + y0) / 2, cz);
+            gridMesh(w, top - y0, d, cx, (top + y0) / 2, cz, 'grate');
         }
 
         function clearStage() {
@@ -1948,6 +2065,7 @@ const SPN = {"WeaponSpinnerStandard":{"F1":48.0,"F2":72.0,"M1":80.0,"M2":160.0,"
             clearStage();
             clearEffects();
             stage = STAGES[id];
+            stageMats = STAGE_MATS[id] || { floor: 'concrete', perim: 'concrete', mats: ['concrete'] };
             HX = stage.hx; HZ = stage.hz;
             if (stage.spawns) {
                 spawnPoints[0].set(stage.spawns[0][0], 0, stage.spawns[0][1]);
@@ -1979,7 +2097,9 @@ const SPN = {"WeaponSpinnerStandard":{"F1":48.0,"F2":72.0,"M1":80.0,"M2":160.0,"
             }
             // ジャンプの高さ(約1.5)で乗れない中途半端な高さの箱は1.5にそろえる
             for (const b of boxes) { if (!(b[5] > 0) && b[4] > 1.5 && b[4] <= 2.0) b[4] = 1.5; addBox(...b); }
+            curMat = 'steel';
             for (const sp of sls) addSlope(...sp);
+            curMat = null;
             const fences = (stage.fences || []).slice(), grates = (stage.grates || []).slice();
             if (stage.rot180) {
                 for (const [cx, cz, w, d, h] of stage.fences || []) fences.push([-cx, -cz, w, d, h]);
