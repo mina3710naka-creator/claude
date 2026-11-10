@@ -1642,8 +1642,8 @@ const SPN = {"WeaponSpinnerStandard":{"F1":48.0,"F2":72.0,"M1":80.0,"M2":160.0,"
         const camera = new THREE.PerspectiveCamera(BASE_FOV, innerWidth / innerHeight, 0.1, 300);
         camera.rotation.order = 'YXZ';
 
-        scene.add(new THREE.HemisphereLight(0xdff0ff, 0x555566, 1.0));
-        const sun = new THREE.DirectionalLight(0xffffff, 1.9);
+        scene.add(new THREE.HemisphereLight(0xdff0ff, 0x4a4a5a, 0.78));
+        const sun = new THREE.DirectionalLight(0xfff4e0, 2.2);
         sun.position.set(22, 45, 14);
         sun.castShadow = true;
         sun.shadow.mapSize.set(2048, 2048);
@@ -1704,12 +1704,12 @@ const SPN = {"WeaponSpinnerStandard":{"F1":48.0,"F2":72.0,"M1":80.0,"M2":160.0,"
             const es = new THREE.Scene(); es.add(new THREE.Mesh(skyMesh.geometry, skyMesh.material));
             const rt = pmrem.fromScene(es, 0, 0.1, 400);
             if (envRT) envRT.dispose();
-            envRT = rt; scene.environment = rt.texture; scene.environmentIntensity = 0.32;
+            envRT = rt; scene.environment = rt.texture; scene.environmentIntensity = 0.16;
         }
         function applySkyColors(hex) {
-            const hz = new THREE.Color(hex);
+            const hz = new THREE.Color(hex).lerp(new THREE.Color(0xa6d6f6), 0.62);      // 実際のゲームのように、明るい青空を基本にする（ステージの色は少しだけ残す）
             skyU.horizon.value.copy(hz);
-            skyU.top.value.set(hz.r * 0.35 + 0.10, hz.g * 0.45 + 0.22, hz.b * 0.55 + 0.42);
+            skyU.top.value.set(0.17 + hz.r * 0.12, 0.42 + hz.g * 0.10, 0.84);
             skylineMat.color.copy(hz).lerp(skyU.top.value, 0.45).multiplyScalar(0.78);
             outside.material.color.copy(hz).multiplyScalar(0.34);
             updateEnv();
@@ -1772,7 +1772,7 @@ const SPN = {"WeaponSpinnerStandard":{"F1":48.0,"F2":72.0,"M1":80.0,"M2":160.0,"
             tex.anisotropy = 4;
             const mesh = new THREE.Mesh(
                 new THREE.PlaneGeometry(w, h),
-                new THREE.MeshStandardMaterial({ map: tex, roughness: 0.34, metalness: 0.0, envMapIntensity: 1 })
+                new THREE.MeshPhysicalMaterial({ map: tex, roughness: 0.42, metalness: 0.0, clearcoat: 0.4, clearcoatRoughness: 0.1, bumpMap: tex, bumpScale: 2.2, envMapIntensity: 1.5 })
             );
             mesh.position.set(px, py, pz);
             mesh.rotation.set(rx, ry, 0);
@@ -1793,11 +1793,7 @@ const SPN = {"WeaponSpinnerStandard":{"F1":48.0,"F2":72.0,"M1":80.0,"M2":160.0,"
         // top: 上面の高さ / y0: 下面の高さ（空中の足場は y0 > 0） / perim: ステージの外壁（上面を塗り面積に数えない）
         function addBox(cx, cz, w, d, top, y0 = 0, perim = false) {
             solids.push({ x0: cx - w / 2, x1: cx + w / 2, y0, y1: top, z0: cz - d / 2, z1: cz + d / 2 });
-            { // 箱のふちに細い線を入れて、形をはっきり見せる
-                const eg = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(w, top - y0, d)), new THREE.LineBasicMaterial({ color: 0x1c2026, transparent: true, opacity: 0.5 }));
-                eg.position.set(cx, (top + y0) / 2, cz);
-                scene.add(eg); stageDecor.push(eg);
-            }
+
             const ppu = 28;
             const h = top - y0, cy = y0 + h / 2;
             addSurface('wall', w, h, ppu, cx, cy, cz + d / 2, 0, 0);
@@ -3123,10 +3119,7 @@ const SPN = {"WeaponSpinnerStandard":{"F1":48.0,"F2":72.0,"M1":80.0,"M2":160.0,"
             markMesh.renderOrder = 999;
             markMesh.visible = false;
             root.add(markMesh);
-            // 輪郭線(うら返しの黒いカゲ)で、アニメのような見た目にする
-            { const om = new THREE.MeshBasicMaterial({ color: 0x14161c, side: THREE.BackSide });
-              const list = []; root.traverse((o) => { if (o.isMesh && o !== markMesh && o.material && !o.material.transparent && /Sphere|Cylinder|Box|Capsule|Cone/.test(o.geometry.type)) list.push(o); });
-              for (const o of list) { const ol = new THREE.Mesh(o.geometry, om); ol.scale.setScalar(1.07); o.add(ol); } }
+
 
             return { root, stand, swim, swimPivot, legs, tail, head, tankFill, hand, armPivot, blobMat, col, armorMesh, markMesh };
         }
