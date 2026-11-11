@@ -2357,7 +2357,7 @@ const SPN = {"WeaponSpinnerStandard":{"F1":48.0,"F2":72.0,"M1":80.0,"M2":160.0,"
             }
             s.ctx.fillStyle = TEAM_CSS[team];
             blob(s.ctx, u * s.cw, (1 - v) * s.ch, rWorld * s.ppu);
-            if (rWorld * s.ppu > 4) {       // 厚み: 中心をうすく明るく、ふちを少しだけ暗く（バンプが盛り上がりに見える）
+            if (rWorld * s.ppu > 4 && isFinite(u + v)) {       // 厚み: 中心をうすく明るく、ふちを少しだけ暗く（バンプが盛り上がりに見える）
                 const cx = u * s.cw, cy = (1 - v) * s.ch, rr = rWorld * s.ppu, g = s.ctx.createRadialGradient(cx, cy, rr * 0.05, cx, cy, rr * 1.05);
                 g.addColorStop(0, 'rgba(255,255,255,0.10)'); g.addColorStop(0.6, 'rgba(255,255,255,0.03)'); g.addColorStop(0.9, 'rgba(0,0,0,0.0)'); g.addColorStop(1, 'rgba(0,0,0,0.10)');
                 s.ctx.fillStyle = g; s.ctx.beginPath(); s.ctx.arc(cx, cy, rr * 1.05, 0, Math.PI * 2); s.ctx.fill();
