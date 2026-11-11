@@ -553,6 +553,13 @@
         #scope .ret::before { left: 50%; top: -22px; bottom: -22px; width: 3px; margin-left: -1.5px; -webkit-mask: linear-gradient(#000 0 16px, transparent 16px calc(100% - 16px), #000 calc(100% - 16px)); mask: linear-gradient(#000 0 16px, transparent 16px calc(100% - 16px), #000 calc(100% - 16px)); }
         #scope .ret::after { top: 50%; left: -22px; right: -22px; height: 3px; margin-top: -1.5px; -webkit-mask: linear-gradient(90deg, #000 0 16px, transparent 16px calc(100% - 16px), #000 calc(100% - 16px)); mask: linear-gradient(90deg, #000 0 16px, transparent 16px calc(100% - 16px), #000 calc(100% - 16px)); }
         #scope .dot { position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: var(--tc); box-shadow: 0 0 6px var(--tc); }
+        #ruleHud { position: fixed; left: 50%; top: 44px; transform: translateX(-50%); width: 380px; display: none; pointer-events: none; text-align: center; color: #fff; font-weight: bold; text-shadow: 0 1px 3px #000; }
+        #ruleHud .row { display: flex; align-items: center; gap: 8px; }
+        #ruleHud .bar { flex: 1; height: 14px; background: rgba(0,0,0,0.5); border-radius: 7px; overflow: hidden; border: 2px solid rgba(255,255,255,0.8); }
+        #ruleHud .bar i { display: block; height: 100%; width: 100%; transition: width 0.15s; }
+        #ruleHud .n { width: 42px; font-size: 1.15rem; }
+        #ruleHud .mid { font-size: 0.85rem; margin-top: 2px; }
+        #ruleHud .hold { outline: 3px solid #ffe14a; }
         #vignette { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, rgba(0,0,0,0) 58%, rgba(10,20,40,0.30) 100%); }
         #armorbar {
             left: 50%;
@@ -751,6 +758,10 @@
     <div class="hud" id="topbar">
         <div id="timer">3:00</div>
     </div>
+    <div id="ruleHud">
+        <div class="row"><span class="n" id="rcA">100</span><div class="bar" id="rbA"><i id="rfA" style="background:var(--a);margin-left:auto"></i></div><div class="bar" id="rbB"><i id="rfB" style="background:var(--b)"></i></div><span class="n" id="rcB">100</span></div>
+        <div class="mid" id="rMid"></div>
+    </div>
     <div class="hud" id="lobbyHud">
         <b>ロビー（れんしゅう）</b><br>
         まとをねらって、ブキ・サブ・スペシャル・イカロールを試そう<br>
@@ -825,6 +836,9 @@
             <p class="small">バトルで使うステージ</p>
             <div class="wgrid stages" id="stageGrid"></div>
             <div class="desc" id="sdesc"></div>
+            <p class="small" style="margin-top:10px">ルール</p>
+            <div class="wgrid" id="ruleGrid"></div>
+            <div class="desc" id="rdesc"></div>
         </div>
         <div class="panel" id="panel-a" style="display:none">
             <p class="small">ギアパワー（アタマ・フク・クツ: メイン1つ=10AP＋サブ3つ=3APずつ。1つの効果は最大57APまで）</p>
@@ -941,6 +955,7 @@
         const TEAM_CSS = ['#ff6a0a', '#3b24f0'];
         const TEAM_RGB = [[255, 106, 10], [59, 36, 240]];
         const MATCH_TIME = 180;                // スプラトゥーン3のナワバリバトルは3分
+        let matchTotal = MATCH_TIME;           // いまの試合の長さ（ガチマッチは5分）
         const KILLCAM_T = 4.5;                 // やられ演出（キラーカメラ）
         const RESPAWN_T = 7.5;                 // 敵にやられてから、スポーン上で動けるまで(公式 7.5秒。水没6.0・落下4.5)。そのあと射出されて約1秒で地上
         const ARMOR_T = 3;                     // イカスポーンのアーマー: 180F(3秒)
@@ -2209,6 +2224,7 @@ const SPN = {"WeaponSpinnerStandard":{"F1":48.0,"F2":72.0,"M1":80.0,"M2":160.0,"
         }
 
         function loadStage(id) {
+            if (typeof ruleCleanup === 'function') ruleCleanup();
             clearStage();
             clearEffects();
             stage = STAGES[id];
@@ -2574,6 +2590,16 @@ const SPN = {"WeaponSpinnerStandard":{"F1":48.0,"F2":72.0,"M1":80.0,"M2":160.0,"
                         blockedBy.hp -= (b.dmgFn ? b.dmgFn(b) : (b.dmg || (b.explode ? b.explode.dN * 0.6 : 20))) * objMul(b.owner, 'shield') * shieldRate(blockedBy, b.owner, 'main');
                         burst(prev.clone().addScaledVector(seg, hitT), blockedBy.team, 4, 3, 0.05);
                         done = true;
+                    }
+                    // ホコのバリア
+                    if (!done && !b.noHit && RL.rm && RL.rm.barrier > 0 && !RL.rm.carrier) {
+                        const rm = RL.rm, t = clamp(rm.pos.clone().sub(prev).dot(seg), 0, len);
+                        if (prev.clone().addScaledVector(seg, t).distanceTo(V3(rm.pos.x, 1.3, rm.pos.z)) < 1.9 && t < hitT) {
+                            rm.barrier -= (b.dmgFn ? b.dmgFn(b) : (b.dmg || (b.explode ? b.explode.dN * 0.6 : 20))) * 0.5;
+                            rm.hurtT = 0.2; burst(prev.clone().addScaledVector(seg, t), b.team, 4, 3, 0.05);
+                            if (rm.barrier <= 0) { sfx('boom', rm.pos, 1.2); burst(V3(rm.pos.x, 1.3, rm.pos.z), 2, 30, 8, 0.1); say('ホコのバリアがこわれた！'); }
+                            done = true;
+                        }
                     }
                     // 敵のスプリンクラーをこわせる
                     if (!done) {
@@ -3527,7 +3553,7 @@ const SPN = {"WeaponSpinnerStandard":{"F1":48.0,"F2":72.0,"M1":80.0,"M2":160.0,"
                 const b = {};
                 const add = (ids, v) => { for (const i of ids) b[i] = (b[i] || 0) + v; };
                 if (state === 'playing') {
-                    if (this.ex.opening && MATCH_TIME - timeLeft < 30 + this.openExt) add(['run', 'swim'], 30);
+                    if (this.ex.opening && matchTotal - timeLeft < 30 + this.openExt) add(['run', 'swim'], 30);
                     if (this.ex.lastditch && timeLeft <= 30) add(['inkMain', 'inkSub', 'inkRec'], 18);
                 }
                 if (this.comebackT > 0) add(['inkMain', 'inkSub', 'inkRec', 'run', 'swim', 'spc'], 10);
@@ -3772,7 +3798,7 @@ const SPN = {"WeaponSpinnerStandard":{"F1":48.0,"F2":72.0,"M1":80.0,"M2":160.0,"
 
                 // 速度
                 const hv = S.hv || 1, sv = S.sv || 1;
-                let spd = RUN_SPEED * hv * this.gearRun;
+                let spd = RUN_SPEED * hv * this.gearRun * (this.hasRM ? 0.75 : 1);
                 if (this.squid) spd = own ? SWIM_SPEED * this.gearSwim : (enemyInk ? 2.2 : 6.2 * sv);
                 else {
                     if (this.rolling) spd = S.rl ? this.rollSpeed() : S.rollSpd;
@@ -5174,7 +5200,7 @@ const SPN = {"WeaponSpinnerStandard":{"F1":48.0,"F2":72.0,"M1":80.0,"M2":160.0,"
                     by.kills++; by.qrArmed = false; flowOnKill(by, a);
                     // アシスト: 自分がダメージを与えた相手を味方が倒すと、イカフロー状態が延長される／たまる
                     if (a.hitBy) for (const [h, ht] of a.hitBy) if (h !== by && h.team === by.team && h.alive && a.t - ht < 10) { if (h.flowT > 0) { h.flowT = 30; paintFloor(h.pos.x, h.pos.z, 3.5, h.team, h); } else { h.flowPts += 11; h.flowGainT = h.t; } }
-                    if (by.ex && by.ex.opening && state === 'playing' && MATCH_TIME - timeLeft < 30 + by.openExt) by.openExt += 15;   // スタートダッシュ: 倒すと15秒のびる
+                    if (by.ex && by.ex.opening && state === 'playing' && matchTotal - timeLeft < 30 + by.openExt) by.openExt += 15;   // スタートダッシュ: 倒すと15秒のびる
                 }
                 a.rig.root.visible = false;
                 burst(V3(a.pos.x, a.pos.y + 0.5, a.pos.z), a.team, 30, 6, 0.1);
@@ -5472,6 +5498,378 @@ const SPN = {"WeaponSpinnerStandard":{"F1":48.0,"F2":72.0,"M1":80.0,"M2":160.0,"
         }
 
         // --- 試合 ---
+
+        // ------------------------------------------------------------
+        // ルール（ナワバリバトル / ガチエリア / ガチヤグラ / ガチホコバトル / ガチアサリ）
+        // 数値の出典: カウントが0になったら勝ち。延長戦・自動のスペシャル増加は公式の仕様（macarongamemo）。ヤグラはゴールまで約40秒
+        // ------------------------------------------------------------
+        const RULES = {
+            turf: { name: 'ナワバリバトル', time: 180, desc: '3分間に、インクでぬった面積の広さをきそう。' },
+            area: { name: 'ガチエリア', time: 300, desc: '中央のエリアをぬって確保する。確保しているあいだカウントが減り、0にしたら勝ち。取りかえされたらぬりかえそう。' },
+            tower: { name: 'ガチヤグラ', time: 300, desc: 'ヤグラに乗ると、相手のゴールへ進む。ゴールまで行けば勝ち。（ヤグラが通れる道があるステージのみ）' },
+            rain: { name: 'ガチホコバトル', time: 300, desc: 'まずホコのバリアをこわす。ホコを持つと、ホコショットが撃てる。相手のゴールまで運べば勝ち。' },
+            clam: { name: 'ガチアサリ', time: 300, desc: 'アサリを集めて、Rキーで相手のゴール（カゴ）に投げ入れる。10個で「ガチアサリ」（10点ぶん）になる。' },
+        };
+        let ruleId = 'turf';
+        try { const r = localStorage.getItem('neko_rule'); if (RULES[r]) ruleId = r; } catch (e) { /* なし */ }
+        const RL = { id: 'turf', cnt: [100, 100], best: [0, 0], ko: false, winner: -1, ot: false, otT: 0, lostT: 0, behind: -1, objs: [], zone: null, tw: null, rm: null, clam: null, lane: null };
+        function isFree(x, z, h) {
+            return !solids.some((b) => !b.tower && !b.fence && !b.grate && b.y0 < 1.6 && x + h > b.x0 && x - h < b.x1 && z + h > b.z0 && z - h < b.z1)
+                && !slopes.some((sl) => x + h > sl.x0 && x - h < sl.x1 && z + h > sl.z0 && z - h < sl.z1);
+        }
+        function freeSpot(x0, z0, h = 1.2) {
+            if (isFree(x0, z0, h)) return V3(x0, 0, z0);
+            for (let r = 1; r < 34; r += 1) for (let k = 0; k < 18; k++) {
+                const a = (k / 18) * Math.PI * 2, x = x0 + Math.cos(a) * r, z = z0 + Math.sin(a) * r;
+                if (Math.abs(x) < HX - 2.5 && Math.abs(z) < HZ - 2.5 && isFree(x, z, h)) return V3(x, 0, z);
+            }
+            return V3(x0, 0, z0);
+        }
+        function ruleGoal(team) {   // team が運びこむ先（相手のスポーン側）
+            const sp = spawnPoints[1 - team];
+            return spawnAlongX ? V3(sp.x + (sp.x > 0 ? -7 : 7), 0, sp.z) : V3(sp.x, 0, sp.z + (sp.z > 0 ? -7 : 7));
+        }
+        function findTowerLane() {
+            for (let xo = 2.5; xo <= HX - 3; xo += 0.5) {
+                let L = 0;
+                for (let z = 0; z <= HZ - 6; z += 0.5) { if (!isFree(xo, z, 1.9) || !isFree(xo, -z, 1.9)) break; L = z; }
+                if (L >= 12) return { x: xo, L: Math.min(L, HZ - 10) };
+            }
+            return null;
+        }
+        function ruleMesh(m) { scene.add(m); RL.objs.push(m); return m; }
+        function ruleCleanup() {
+            for (const m of RL.objs) { scene.remove(m); m.traverse && m.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); }
+            RL.objs.length = 0;
+            for (let i = solids.length - 1; i >= 0; i--) if (solids[i].tower) solids.splice(i, 1);
+            RL.zone = RL.tw = RL.rm = RL.clam = null;
+            for (const a of actors) { a.hasRM = false; a.clams = 0; }
+        }
+        function ringMesh(r, color, y = 0.07, opacity = 0.7) {
+            const m = new THREE.Mesh(new THREE.RingGeometry(r * 0.9, r, 40), new THREE.MeshBasicMaterial({ color, transparent: true, opacity, side: THREE.DoubleSide, depthWrite: false }));
+            m.rotation.x = -Math.PI / 2; m.position.y = y; return m;
+        }
+        function ruleSetup() {
+            ruleCleanup();
+            RL.id = ruleId; RL.cnt = [100, 100]; RL.best = [0, 0]; RL.ko = false; RL.winner = -1; RL.ot = false; RL.otT = 0; RL.lostT = 0; RL.behind = -1;
+            if (RL.id === 'tower') { RL.lane = findTowerLane(); if (!RL.lane) { RL.id = 'area'; say('このステージはヤグラが通れないので、ガチエリアになります'); } }
+            matchTotal = RULES[RL.id].time;
+            if (RL.id === 'area') {
+                const c = freeSpot(0, 0, 0.6);
+                const g = new THREE.Group();
+                const disc = new THREE.Mesh(new THREE.CircleGeometry(4.8, 40), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.22, depthWrite: false }));
+                disc.rotation.x = -Math.PI / 2; disc.position.y = 0.06; g.add(disc);
+                const ring = ringMesh(4.8, 0xffffff, 0.08, 0.9); g.add(ring);
+                const col = new THREE.Mesh(new THREE.CylinderGeometry(4.8, 4.8, 3.2, 40, 1, true), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.12, side: THREE.DoubleSide, depthWrite: false }));
+                col.position.y = 1.6; g.add(col);
+                g.position.set(c.x, c.y, c.z); ruleMesh(g);
+                RL.zone = { x: c.x, z: c.z, r: 4.8, owner: -1, sampT: 0, cov: [0, 0], valid: 1, g, disc, ring, col, pulse: 0 };
+            } else if (RL.id === 'tower') {
+                const L = RL.lane, g = new THREE.Group();
+                const base = new THREE.Mesh(new THREE.BoxGeometry(3.4, 1.2, 3.4), new THREE.MeshStandardMaterial({ color: 0x3b4048, roughness: 0.5, metalness: 0.5 }));
+                base.position.y = 0.6; base.castShadow = base.receiveShadow = true; g.add(base);
+                const top = new THREE.Mesh(new THREE.BoxGeometry(3.5, 0.12, 3.5), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.35, roughness: 0.4 }));
+                top.position.y = 1.26; g.add(top);
+                const posts = new THREE.MeshStandardMaterial({ color: 0xc8ccd2, metalness: 0.7, roughness: 0.3 });
+                for (const [px, pz] of [[-1.5, -1.5], [1.5, -1.5], [-1.5, 1.5], [1.5, 1.5]]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 2.4, 8), posts); p.position.set(px, 2.4, pz); g.add(p); }
+                const roof = new THREE.Mesh(new THREE.ConeGeometry(2.5, 1.0, 4), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.3, roughness: 0.4 })); roof.position.y = 4.1; roof.rotation.y = Math.PI / 4; g.add(roof);
+                g.position.set(L.x, 0, 0); ruleMesh(g);
+                const sol = { x0: L.x - 1.7, x1: L.x + 1.7, y0: 0, y1: 1.2, z0: -1.7, z1: 1.7, tower: true }; solids.push(sol);
+                for (const sgn of [-1, 1]) { const r = ringMesh(2.2, TEAM_HEX[sgn < 0 ? 0 : 1], 0.07, 0.8); r.position.set(L.x, 0.07, sgn * L.L); ruleMesh(r); }   // ゴール
+                RL.tw = { x: L.x, L: L.L, u: 0, v: 0, idle: 0, sol, g, top, roof, ctrl: -1, riders: [0, 0], best: [0, 0] };
+            }
+        }
+        function ruleHolderTeam() {
+            if (RL.id === 'area') return RL.zone ? RL.zone.owner : -1;
+            if (RL.id === 'tower') return RL.tw ? RL.tw.ctrl : -1;
+            if (RL.id === 'rain') return RL.rm && RL.rm.carrier ? RL.rm.carrier.team : -1;
+            return -1;
+        }
+        function ruleEnd(winner, ko) {
+            if (state !== 'playing') return;
+            RL.winner = winner; RL.ko = !!ko;
+            endMatch();
+        }
+        function ruleProgress(t) { return clamp(1 - RL.cnt[t] / 100, 0, 1); }
+        function ruleTimeUp() {
+            if (RL.id === 'turf') return false;
+            const lead = RL.cnt[0] < RL.cnt[1] ? 0 : RL.cnt[1] < RL.cnt[0] ? 1 : -1;
+            if (lead < 0) { return false; }
+            const behind = 1 - lead;
+            if (ruleHolderTeam() === behind) { RL.ot = true; RL.otT = 0; RL.lostT = 0; RL.behind = behind; say('延長戦！'); sfx('warn'); return true; }
+            return false;
+        }
+        function ruleWinnerByCount() { return RL.cnt[0] < RL.cnt[1] ? 0 : RL.cnt[1] < RL.cnt[0] ? 1 : -1; }
+        function ruleSampleZone(z) {
+            const c = [0, 0]; let valid = 0;
+            for (let i = 0; i < 44; i++) {
+                const ang = i * 2.39996, rad = z.r * Math.sqrt((i + 0.5) / 44), x = z.x + Math.cos(ang) * rad, zz = z.z + Math.sin(ang) * rad;
+                const hit = cast(V3(x, 9, zz), DOWN, 14);
+                if (!hit || !hit.object.userData.surface) continue;
+                const k = hit.object.userData.surface.kind;
+                if (k === 'wall' || k === 'under') continue;
+                valid++;
+                const t = inkAtHit(hit);
+                if (t >= 0) c[t]++;
+            }
+            z.cov = c; z.valid = Math.max(1, valid);
+        }
+        function ruleUpdate(dt) {
+            if (state !== 'playing' || RL.id === 'turf') return;
+            const id = RL.id;
+            if (id === 'area' && RL.zone) {
+                const z = RL.zone;
+                z.sampT -= dt;
+                if (z.sampT <= 0) {
+                    z.sampT = 0.4; ruleSampleZone(z);
+                    for (const t of [0, 1]) if (z.owner !== t && z.cov[t] >= 0.74 * z.valid && z.cov[t] > z.cov[1 - t] * 2.5) {
+                        z.owner = t; sfx('ping'); say(`${t === player.team ? 'あなたのチーム' : 'あいてチーム'}がエリアを確保！`);
+                    }
+                }
+                if (z.owner >= 0) {
+                    RL.cnt[z.owner] = Math.max(0, RL.cnt[z.owner] - dt * 1.0);
+                    RL.best[z.owner] = 100 - RL.cnt[z.owner];
+                }
+                z.pulse += dt;
+                const colr = z.owner < 0 ? 0xffffff : TEAM_HEX[z.owner];
+                z.disc.material.color.setHex(colr); z.ring.material.color.setHex(colr); z.col.material.color.setHex(colr);
+                z.disc.material.opacity = 0.18 + 0.08 * Math.sin(z.pulse * 3) + (z.owner >= 0 ? 0.1 : 0);
+            } else if (id === 'tower' && RL.tw) {
+                const tw = RL.tw, tz = tw.u * tw.L;
+                const riders = [0, 0], list = [];
+                for (const a of actors) {
+                    if (!a.alive || a.sj || a.dropping) continue;
+                    if (Math.abs(a.pos.x - tw.x) < 1.75 && Math.abs(a.pos.z - tz) < 1.75 && a.pos.y > 0.9 && a.pos.y < 1.7 && a.onGround) { riders[a.team]++; list.push(a); }
+                }
+                tw.riders = riders;
+                tw.ctrl = riders[0] > 0 && riders[1] === 0 ? 0 : riders[1] > 0 && riders[0] === 0 ? 1 : -1;
+                const sp = 1 / 40;      // ゴールまで約40秒（カンモン込みの公式の実測）
+                let target = 0;
+                if (tw.ctrl >= 0) { target = tw.ctrl === 0 ? -sp : sp; tw.idle = 0; } else if (riders[0] + riders[1] > 0) { target = 0; tw.idle = 0; } else {
+                    tw.idle += dt;
+                    if (tw.idle > 5) target = Math.abs(tw.u) > 0.004 ? -Math.sign(tw.u) * sp * 0.8 : 0;     // だれも乗らず5秒で、もとの位置へ
+                }
+                tw.v += (target - tw.v) * Math.min(1, dt * (target === 0 ? 8 : 3));
+                const du = tw.v * dt;
+                tw.u = clamp(tw.u + du, -1, 1);
+                const dz = tw.u * tw.L - tz;
+                tw.sol.z0 += dz; tw.sol.z1 += dz;
+                tw.g.position.z = tw.u * tw.L;
+                for (const a of list) { a.pos.z += dz; }
+                for (const t of [0, 1]) {
+                    const p = t === 0 ? Math.max(0, -tw.u) : Math.max(0, tw.u);
+                    tw.best[t] = Math.max(tw.best[t], p);
+                }
+                for (const t of [0, 1]) RL.cnt[t] = 100 * (1 - tw.best[t]);
+                const cc = tw.ctrl < 0 ? 0xffffff : TEAM_HEX[tw.ctrl];
+                tw.top.material.color.setHex(cc); tw.top.material.emissive.setHex(cc); tw.roof.material.color.setHex(cc); tw.roof.material.emissive.setHex(cc);
+            } else if (id === 'rain') ruleUpdateRain(dt);
+            else if (id === 'clam') ruleUpdateClam(dt);
+            // 勝敗
+            for (const t of [0, 1]) if (RL.cnt[t] <= 0.001) { ruleEnd(t, true); return; }
+            // 延長戦
+            if (RL.ot) {
+                RL.otT += dt;
+                const b = RL.behind;
+                if (RL.cnt[b] < RL.cnt[1 - b]) { ruleEnd(b, false); return; }
+                if (ruleHolderTeam() !== b) { RL.lostT += dt; if (RL.lostT > (id === 'area' ? 10 : 2.5)) { ruleEnd(ruleWinnerByCount(), false); return; } } else RL.lostT = 0;
+                if (RL.otT > 300) { ruleEnd(ruleWinnerByCount(), false); return; }
+            }
+            ruleSp(dt);
+        }
+        // 自動のスペシャル増加（公式）: エリア=相手確保4.5/s・劣勢で中立1.5/s、ヤグラ=自分が乗っている4.5/s・劣勢で中立2.25/s、ホコ=相手が持つ3/s・劣勢で中立3/s、アサリ=自分だけが持つ3/s・劣勢のとき3/s
+        function ruleSp(dt) {
+            for (const t of [0, 1]) {
+                const under = RL.cnt[t] > RL.cnt[1 - t], h = ruleHolderTeam();
+                let rate = 0;
+                if (RL.id === 'area') rate = h === 1 - t ? 4.5 : h === -1 && under ? 1.5 : 0;
+                else if (RL.id === 'tower') rate = h === t ? 4.5 : h === -1 && under ? 2.25 : 0;
+                else if (RL.id === 'rain') rate = h === 1 - t ? 3 : h === -1 && under ? 3 : 0;
+                else if (RL.id === 'clam') { const mine = actors.some((a) => a.team === t && a.clams > 0), theirs = actors.some((a) => a.team !== t && a.clams > 0); rate = (mine && !theirs) || under ? 3 : 0; }
+                if (rate <= 0) continue;
+                for (const a of actors) if (a.team === t && a.alive && !a.spType && !a.home && a.gauge < a.spec.spPts) a.gauge = Math.min(a.spec.spPts, a.gauge + rate * dt);
+            }
+        }
+        function ruleUpdateRain(dt) {
+            if (!RL.rm) {
+                const c = freeSpot(0, 0, 0.8), g = new THREE.Group();
+                const body = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.34, 1.3, 14), new THREE.MeshStandardMaterial({ color: 0xdadde4, metalness: 0.7, roughness: 0.25 }));
+                body.position.y = 0.95; body.castShadow = true; g.add(body);
+                const head = new THREE.Mesh(new THREE.SphereGeometry(0.46, 16, 12), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.5, metalness: 0.3, roughness: 0.3 }));
+                head.position.y = 1.9; g.add(head);
+                const barrier = new THREE.Mesh(new THREE.SphereGeometry(1.7, 20, 14), new THREE.MeshBasicMaterial({ color: 0xffd23f, transparent: true, opacity: 0.28, depthWrite: false }));
+                barrier.position.y = 1.3; g.add(barrier);
+                g.position.set(c.x, 0, c.z); ruleMesh(g);
+                for (const t of [0, 1]) { const gp = ruleGoal(t); const r = ringMesh(2.4, TEAM_HEX[t], 0.07, 0.85); r.position.set(gp.x, 0.07, gp.z); ruleMesh(r); }
+                RL.rm = { pos: c.clone(), g, head, barrier: 100, barrierMesh: barrier, hurtT: 0, carrier: null, best: [0, 0], idle: 0, home: c.clone(), start: [ruleGoal(0).distanceTo(c), ruleGoal(1).distanceTo(c)], shotT: 0 };
+            }
+            const rm = RL.rm;
+            rm.hurtT = Math.max(0, rm.hurtT - dt);
+            rm.barrierMesh.visible = rm.barrier > 0 && !rm.carrier;
+            rm.barrierMesh.material.opacity = 0.2 + (rm.hurtT > 0 ? 0.35 : 0) + 0.06 * Math.sin(RL.rm.idle * 6);
+            if (rm.barrier <= 0 && !rm.carrier) {
+                for (const a of actors) {
+                    if (!a.alive || a.sj || a.spType === 'booyah') continue;
+                    if (Math.hypot(a.pos.x - rm.pos.x, a.pos.z - rm.pos.z) < 1.5 && Math.abs(a.pos.y - rm.pos.y) < 2) {
+                        rm.carrier = a; a.hasRM = true; sfx('ping'); say(`${a.team === player.team ? 'あなたのチーム' : 'あいてチーム'}がホコを持った！`); break;
+                    }
+                }
+            }
+            if (rm.carrier) {
+                const c = rm.carrier; rm.idle = 0;
+                if (!c.alive) { c.hasRM = false; rm.carrier = null; rm.pos.set(c.pos.x, 0, c.pos.z); const fs = freeSpot(rm.pos.x, rm.pos.z, 0.8); rm.pos.copy(fs); }
+                else {
+                    rm.pos.set(c.pos.x, c.pos.y, c.pos.z);
+                    const t = c.team, gd = ruleGoal(t).distanceTo(V3(c.pos.x, 0, c.pos.z));
+                    rm.best[t] = Math.max(rm.best[t], clamp(1 - gd / rm.start[t], 0, 1));
+                    RL.cnt[t] = 100 * (1 - rm.best[t]);
+                    if (gd < 2.4) { RL.cnt[t] = 0; }
+                }
+            } else {
+                rm.idle += dt;
+                if (rm.barrier > 0 && rm.idle > 0) { /* 取られていない間はバリアがそのまま */ }
+                if (rm.barrier <= 0 && rm.idle > 25) { rm.pos.copy(rm.home); rm.barrier = 100; rm.idle = 0; }       // 25秒だれも持たないとリセット
+            }
+            rm.g.position.set(rm.pos.x, rm.carrier ? rm.pos.y + 1.4 : rm.pos.y, rm.pos.z);
+            rm.g.visible = !rm.carrier || true;
+            rm.head.rotation.y += dt * 2;
+            if (rm.carrier) { rm.g.scale.setScalar(0.6); rm.shotT -= dt; } else rm.g.scale.setScalar(1);
+        }
+        function ruleUpdateClam(dt) {
+            if (!RL.clam) {
+                const cl = { list: [], goals: [], spawnT: 0, best: [0, 0], pts: [0, 0] };
+                const mat = new THREE.MeshStandardMaterial({ color: 0xfff2d6, roughness: 0.5, emissive: 0xffcf6a, emissiveIntensity: 0.25 });
+                cl.geo = new THREE.SphereGeometry(0.28, 12, 8); cl.mat = mat;
+                for (const t of [0, 1]) {
+                    const gp = ruleGoal(t);     // t が目指すカゴ（相手側）
+                    const g = new THREE.Group();
+                    const ring = ringMesh(2.0, TEAM_HEX[t], 0.07, 0.9); g.add(ring);
+                    const bk = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.1, 1.5, 16, 1, true), new THREE.MeshStandardMaterial({ color: TEAM_HEX[t], metalness: 0.4, roughness: 0.4, side: THREE.DoubleSide, transparent: true, opacity: 0.7 }));
+                    bk.position.y = 0.75; g.add(bk);
+                    g.position.set(gp.x, 0, gp.z); ruleMesh(g);
+                    cl.goals.push({ team: t, pos: gp, hp: 100, g, bk, open: false, brk: 0 });
+                }
+                RL.clam = cl;
+                for (let i = 0; i < 10; i++) clamSpawn(cl);
+            }
+            const cl = RL.clam;
+            cl.spawnT -= dt;
+            if (cl.spawnT <= 0 && cl.list.filter((c) => !c.held).length < 14) { cl.spawnT = 2.5; clamSpawn(cl); }
+            for (const c of cl.list) {
+                if (c.fly) {
+                    c.fly.t += dt; const f = c.fly, k = clamp(f.t / 0.7, 0, 1);
+                    c.m.position.lerpVectors(f.from, f.to, k); c.m.position.y += Math.sin(k * Math.PI) * 4.5;
+                    if (k >= 1) { c.dead = true; clamScore(cl, f); }
+                } else if (!c.held) {
+                    for (const a of actors) {
+                        if (!a.alive || a.sj || a.clams >= 10) continue;
+                        if (Math.hypot(a.pos.x - c.m.position.x, a.pos.z - c.m.position.z) < 1.4 && a.pos.y < 2) { c.dead = true; a.clams++; if (a.isPlayer) sfx('ping'); break; }
+                    }
+                }
+            }
+            for (let i = cl.list.length - 1; i >= 0; i--) if (cl.list[i].dead) { scene.remove(cl.list[i].m); cl.list.splice(i, 1); }
+            for (const a of actors) if (!a.alive && a.clams > 0) {      // やられるとアサリを落とす（半分はなくなる）
+                const n = Math.ceil(a.clams / 2);
+                for (let k = 0; k < n; k++) clamSpawn(cl, a.pos.x + rand(-1.5, 1.5), a.pos.z + rand(-1.5, 1.5));
+                a.clams = 0;
+            }
+            for (const gl of cl.goals) {       // カゴ（バリア）: 投げ入れで割れ、ゴール前を通ると入る
+                gl.brk = Math.max(0, gl.brk - dt);
+                gl.open = gl.hp <= 0;
+                gl.bk.material.opacity = gl.open ? 0.15 : 0.7;
+                if (gl.open) { gl.reopen = (gl.reopen || 0) + dt; if (gl.reopen > 8) { gl.hp = 100; gl.reopen = 0; } }
+                const t = gl.team;
+                cl.best[t] = Math.max(cl.best[t], cl.pts[t]);
+                RL.cnt[t] = Math.max(0, 100 - cl.pts[t]);
+            }
+        }
+        function clamSpawn(cl, x, z) {
+            const p = x === undefined ? freeSpot(rand(-HX + 6, HX - 6) * 0.8, rand(-HZ + 8, HZ - 8) * 0.6, 0.5) : freeSpot(x, z, 0.5);
+            const m = new THREE.Mesh(cl.geo, cl.mat); m.position.set(p.x, 0.3, p.z); scene.add(m); cl.list.push({ m });
+        }
+        function clamScore(cl, f) {
+            const gl = cl.goals[f.team];
+            const n = f.n;                       // ガチアサリは10個ぶんで10点
+            if (gl.hp > 0) { gl.hp -= n * 10; if (gl.hp > 0) { return; } sfx('boom', gl.pos, 1); say('カゴのバリアがこわれた！'); gl.reopen = 0; return; }
+            cl.pts[f.team] += n; sfx('ping'); say(`${n}点！`);
+        }
+        function clamThrow(a) {         // Rキー: 持っているアサリを相手のカゴに投げる
+            if (!RL.clam || a.clams <= 0 || !a.alive) return;
+            const cl = RL.clam, gl = cl.goals[a.team], n = a.clams; a.clams = 0;
+            const m = new THREE.Mesh(cl.geo, cl.mat); m.scale.setScalar(n >= 10 ? 2.4 : 1.2); m.position.set(a.pos.x, a.pos.y + 1, a.pos.z); scene.add(m);
+            const to = gl.pos.clone(); to.y = 1.0;
+            if (to.distanceTo(m.position) > 26) { a.clams = n; scene.remove(m); return; }     // 遠すぎる
+            cl.list.push({ m, held: true, fly: { t: 0, from: m.position.clone(), to, team: a.team, n } });
+            sfx('throw', a.pos, 0.8);
+        }
+        addEventListener('keydown', (e) => { if (e.code === 'KeyR' && RL.id === 'clam' && state === 'playing') clamThrow(player); });
+        // ホコを持つとブキの代わりにホコショットが撃てる（長押しでチャージ→発射）
+        {
+            const stepO = Actor.prototype.step;
+            Actor.prototype.step = function (dt, inp) {
+                if (this.hasRM && this.alive) {
+                    this.rmCool = Math.max(0, (this.rmCool || 0) - dt);
+                    const fire = inp.fire; inp = Object.assign({}, inp, { fire: false });
+                    if (fire) this.rmCh = Math.min(1, (this.rmCh || 0) + dt / 1.4);
+                    else if (this.rmCh > 0.05 && this.rmCool <= 0) {
+                        const m = V3(this.pos.x, this.pos.y + 1.3, this.pos.z), d = this.aimDir(inp, m), c = this.rmCh;
+                        spawnBullet({ pos: m, vel: d.multiplyScalar(30 + 22 * c), team: this.team, owner: this, size: 0.55, straight: 0.2, gravity: 9, life: 1.6,
+                            explode: { R: 2.2 + 3.2 * c, rN: 1.2 + 1.2 * c, dN: 40 + 160 * c, dF: 40, paint: 3 + 3 * c, pr: 4 },
+                            trail: true, trailR: 1.2, trailStep: 0.8 });
+                        sfx('boom', this.pos, 0.6); this.rmCool = 0.5; this.rmCh = 0;
+                    } else this.rmCh = 0;
+                } else this.rmCh = 0;
+                return stepO.call(this, dt, inp);
+            };
+            const updO = Bot.prototype.update;
+            Bot.prototype.update = function (dt) {
+                if (RL.id !== 'turf' && state === 'playing' && this.a.alive) {
+                    this.objT = (this.objT || 0) - dt;
+                    const a = this.a;
+                    if (this.objT <= 0) {
+                        this.objT = 0.5 + Math.random() * 0.4;
+                        let tg = null;
+                        if (RL.id === 'area' && RL.zone) tg = V3(RL.zone.x + rand(-2.5, 2.5), 0, RL.zone.z + rand(-2.5, 2.5));
+                        else if (RL.id === 'tower' && RL.tw) tg = V3(RL.tw.x, 0, RL.tw.u * RL.tw.L);
+                        else if (RL.id === 'rain' && RL.rm) {
+                            const rm = RL.rm;
+                            if (rm.carrier && rm.carrier.team === a.team) tg = rm.carrier === a ? ruleGoal(a.team) : V3(rm.pos.x, 0, rm.pos.z);
+                            else tg = V3(rm.pos.x, 0, rm.pos.z);
+                        } else if (RL.id === 'clam' && RL.clam) {
+                            const cl = RL.clam, gl = cl.goals[a.team];
+                            if (a.clams >= 6 || (a.clams > 0 && cl.list.length === 0)) { tg = V3(gl.pos.x, 0, gl.pos.z); if (a.pos.distanceTo(gl.pos) < 15) clamThrow(a); }
+                            else { let bd = 1e9; for (const c of cl.list) if (!c.fly) { const d = a.pos.distanceTo(c.m.position); if (d < bd) { bd = d; tg = V3(c.m.position.x, 0, c.m.position.z); } } }
+                        }
+                        if (tg) this.target.copy(tg);
+                    }
+                    if (a.hasRM) { this.target.copy(ruleGoal(a.team)); }
+                }
+                return updO.call(this, dt);
+            };
+        }
+        function matchTick(dt) {
+            if (state !== 'playing') return;
+            if (RL.id !== 'turf') ruleUpdate(dt);
+            if (state !== 'playing') return;
+            if (!RL.ot) timeLeft -= dt;
+            if (timeLeft <= 0 && !RL.ot) { timeLeft = 0; if (!ruleTimeUp()) { if (RL.id !== 'turf') RL.winner = ruleWinnerByCount(); endMatch(); } }
+        }
+        function ruleHudUpdate() {
+            const on = RL.id !== 'turf' && (state === 'playing' || state === 'countdown' || state === 'finish');
+            $('ruleHud').style.display = on ? 'block' : 'none';
+            if (!on) return;
+            $('rcA').textContent = Math.ceil(RL.cnt[0]); $('rcB').textContent = Math.ceil(RL.cnt[1]);
+            $('rfA').style.width = clamp(RL.cnt[0], 0, 100) + '%'; $('rfB').style.width = clamp(RL.cnt[1], 0, 100) + '%';
+            const h = ruleHolderTeam();
+            $('rbA').classList.toggle('hold', h === 0); $('rbB').classList.toggle('hold', h === 1);
+            let t = RULES[RL.id].name;
+            if (RL.ot) t += '　延長戦！';
+            else if (RL.id === 'tower' && RL.tw) t += `　乗っている人: ${RL.tw.riders[0]} - ${RL.tw.riders[1]}`;
+            else if (RL.id === 'rain' && RL.rm) t += RL.rm.carrier ? `　ホコ: ${RL.rm.carrier.team === 0 ? 'A' : 'B'}チームが持っている` : `　ホコのバリア ${Math.max(0, Math.ceil(RL.rm.barrier))}%`;
+            else if (RL.id === 'clam') t += `　所持アサリ ${player.clams || 0}（Rで投げる）`;
+            $('rMid').textContent = t;
+        }
+
         function resetMatch() {
             for (const s of surfaces) drawBase(s);
             clearEffects();
@@ -5503,7 +5901,8 @@ const SPN = {"WeaponSpinnerStandard":{"F1":48.0,"F2":72.0,"M1":80.0,"M2":160.0,"
             });
             bots.forEach((b) => { b.yaw = b.a.yaw; b.pickTarget(); });
             yaw = faceYaw(player.team); pitch = 0.15;
-            timeLeft = MATCH_TIME;
+            ruleSetup();
+            timeLeft = matchTotal;
             $('feed').innerHTML = '';
             $('respawn').style.display = 'none';
             $('killmsg').style.display = 'none';
@@ -5553,6 +5952,7 @@ const SPN = {"WeaponSpinnerStandard":{"F1":48.0,"F2":72.0,"M1":80.0,"M2":160.0,"
             mouse.l = mouse.r = false;
             if (document.pointerLockElement) document.exitPointerLock();
             measureTerritory();
+            if (RL.id !== 'turf') { pct[0] = 100 - RL.cnt[0]; pct[1] = 100 - RL.cnt[1]; }
             $('respawn').style.display = 'none';
             $('killmsg').style.display = 'none';
             $('gameset').style.display = 'flex';
@@ -5566,7 +5966,7 @@ const SPN = {"WeaponSpinnerStandard":{"F1":48.0,"F2":72.0,"M1":80.0,"M2":160.0,"
             $('gameset').style.display = 'none';
             state = 'results';
             const a = pct[0], b = pct[1];
-            const win = a > b ? 0 : b > a ? 1 : -1;
+            const win = RL.id !== 'turf' ? RL.winner : (a > b ? 0 : b > a ? 1 : -1);
             sfx(win === 0 ? 'fanfare' : win === 1 ? 'lose' : 'ping');
             $('resA').style.width = '0%'; $('resB').style.width = '0%';
             $('rA').textContent = '0.0%'; $('rB').textContent = '0.0%';
@@ -5598,7 +5998,7 @@ const SPN = {"WeaponSpinnerStandard":{"F1":48.0,"F2":72.0,"M1":80.0,"M2":160.0,"
                 $('rB').textContent = (b * e).toFixed(1) + '%';
                 if (k < 1) requestAnimationFrame(tick);
                 else {
-                    banner.textContent = win === 0 ? 'WIN!' : win === 1 ? 'LOSE…' : 'DRAW';
+                    banner.textContent = win === 0 ? (RL.ko ? 'KNOCKOUT!' : 'WIN!') : win === 1 ? (RL.ko ? 'KNOCKOUT…' : 'LOSE…') : 'DRAW';
                     banner.style.color = win === 0 ? TEAM_CSS[0] : win === 1 ? TEAM_CSS[1] : '#fff';
                     banner.classList.add('show');
                     setTimeout(() => { $('resTable').classList.add('show'); $('againBtn').style.display = 'inline-block'; }, 900);
@@ -5648,6 +6048,20 @@ const SPN = {"WeaponSpinnerStandard":{"F1":48.0,"F2":72.0,"M1":80.0,"M2":160.0,"
                 el.addEventListener('click', () => selectStage(id));
                 sg.appendChild(el);
             }
+        }
+        function selectRule(id) {
+            ruleId = id; try { localStorage.setItem('neko_rule', id); } catch (e) { /* なし */ }
+            for (const el of $('ruleGrid').children) el.classList.toggle('sel', el.dataset.id === id);
+            $('rdesc').textContent = `【${RULES[id].name}】${RULES[id].desc}${id === 'turf' ? '' : '（5分・カウント100を0にした方が勝ち）'}`;
+        }
+        {
+            const rg = $('ruleGrid'); rg.innerHTML = '';
+            for (const id of Object.keys(RULES)) {
+                const el = document.createElement('div'); el.className = 'wcard stg'; el.dataset.id = id;
+                el.innerHTML = `<b>${RULES[id].name}</b>${RULES[id].time / 60}分`;
+                el.addEventListener('click', () => selectRule(id)); rg.appendChild(el);
+            }
+            selectRule(ruleId);
         }
         const TAB_ORDER = ['w', 's', 'a', 'g'];
         let menuTab = 'w';
@@ -6336,7 +6750,8 @@ const SPN = {"WeaponSpinnerStandard":{"F1":48.0,"F2":72.0,"M1":80.0,"M2":160.0,"
             $('lobbyHud').style.display = lobby && !menuOpen ? 'block' : 'none';
             if (!IS_TOUCH) $('lobbyKeys').textContent = usingPad() ? '＋ボタン: メニュー（ブキ・ステージ・バトル開始）' : 'Tab / Esc: メニュー（ブキ・ステージ・バトル開始）';
             const m = Math.max(0, Math.ceil(timeLeft));
-            $('timer').textContent = `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`;
+            $('timer').textContent = RL.ot ? '延長戦' : `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`;
+            ruleHudUpdate();
             $('hpfill').style.width = Math.max(0, player.hp) + '%';
             $('hpfill').style.background = player.hp > 50 ? '#7dff6a' : player.hp > 25 ? '#ffd23a' : '#ff4a4a';
             const ab = $('armorbar');
@@ -6475,10 +6890,7 @@ const SPN = {"WeaponSpinnerStandard":{"F1":48.0,"F2":72.0,"M1":80.0,"M2":160.0,"
                 updateBullets(dt * 0.3);
             }
 
-            if (state === 'playing') {
-                timeLeft -= dt;
-                if (timeLeft <= 0) { timeLeft = 0; endMatch(); }
-            }
+            if (state === 'playing') matchTick(dt);
             miniTimer -= dt;
             if (miniTimer <= 0) { miniTimer = 0.2; drawMinimap(); }
             updateHud();
@@ -6504,6 +6916,7 @@ const SPN = {"WeaponSpinnerStandard":{"F1":48.0,"F2":72.0,"M1":80.0,"M2":160.0,"
 
         // テスト用フック
         window.__splat = {
+            RL, selectRule, ruleSetup, get state() { return state; }, get timeLeft() { return timeLeft; }, set timeLeft(v) { timeLeft = v; },
             player, bots, dummies, actors, surfaces, pct, keys, mouse, WEAPONS, WEAPON_IDS, STAGES, bullets, bombs, domes, pad, gyro, onHidReport, startGyroWizard, startGyroCalibration, scene, allActors,
             setView(y, p) { yaw = y; pitch = p; },
             get state() { return state; },
@@ -6515,7 +6928,7 @@ const SPN = {"WeaponSpinnerStandard":{"F1":48.0,"F2":72.0,"M1":80.0,"M2":160.0,"
                 for (const b of bots) b.update(dt);
                 player.step(dt, Object.assign({ mx: 0, mz: 0, yaw, jump: false, fire: false, swim: false, aim: V3() }, inp || {}));
                 updateBullets(dt); updateBombs(dt);
-                if (state === 'playing') { timeLeft -= dt; }
+                matchTick(dt);
             },
             AUD, SFX, MUS, sfx, musicMood, startMatch, endMatch, damage, paintFloor, explode, booyahEx, GEAR_ABS, selectWeapon, selectStage, cycleWeapon, enterLobby, openMenu, closeMenu, loadStage,
             set timeLeft(v) { timeLeft = v; },
