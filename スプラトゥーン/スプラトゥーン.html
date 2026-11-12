@@ -5625,7 +5625,7 @@ const SPN = {"WeaponSpinnerStandard":{"F1":48.0,"F2":72.0,"M1":80.0,"M2":160.0,"
         }
         function decorClear() {
             for (const o of decor.objs) { scene.remove(o); o.traverse((m) => { if (m.geometry) m.geometry.dispose(); if (m.material) { if (m.material.map) m.material.map.dispose(); m.material.dispose(); } }); }
-            decor.objs.length = 0; decor.mov.length = 0; decor.signs.length = 0; decor.proc.length = 0; decor.token++;
+            decor.objs.length = 0; decor.mov.length = 0; decor.signs.length = 0; decor.proc.length = 0; decor.token++; decor.flags = decor.bobs = decor.beacons = decor.smoke = decor.monu = null;
         }
         function decorBuild() {
             decorClear();
@@ -5676,6 +5676,7 @@ const SPN = {"WeaponSpinnerStandard":{"F1":48.0,"F2":72.0,"M1":80.0,"M2":160.0,"
             const flock = new THREE.Group();
             for (let i = 0; i < 9; i++) { const b = new THREE.Mesh(new THREE.ConeGeometry(0.35, 1.1, 3), M(0xffffff)); b.rotation.set(0, 0, -Math.PI / 2); b.scale.set(1, 1, 0.25); b.position.set(-i * 2.6, Math.sin(i * 1.7) * 2.2, Math.cos(i * 2.3) * 4); flock.add(b); }
             flock.position.set(-200, 34, Z * 0.4); add(flock); decor.mov.push({ o: flock, v: 9, x0: -230, x1: 230, dir: 1, flap: true });
+            decorStage(decor.id, add);
             decorModels(decor.token, span);
         }
         // CC0モデルで、街なみ・電車・道路と車・ロビーの家と木を足す
@@ -5745,8 +5746,123 @@ const SPN = {"WeaponSpinnerStandard":{"F1":48.0,"F2":72.0,"M1":80.0,"M2":160.0,"
             }
         }
         let _dt = 0;
+
+        // ------------------------------------------------------------
+        // 自作の背景の飾り（ステージごと）: 旗・街灯・コンテナ・クレーン・煙突・岩・タンク・インクのオブジェ。ゲームには影響しない
+        // ------------------------------------------------------------
+        function ribTex(c1, c2) {
+            const c = document.createElement('canvas'); c.width = 256; c.height = 128; const x = c.getContext('2d');
+            x.fillStyle = c1; x.fillRect(0, 0, 256, 128);
+            for (let i = 0; i < 16; i++) { x.fillStyle = c2; x.fillRect(i * 16 + 2, 4, 5, 120); x.fillStyle = 'rgba(255,255,255,0.12)'; x.fillRect(i * 16 + 7, 4, 2, 120); }
+            x.fillStyle = 'rgba(0,0,0,0.25)'; x.fillRect(0, 0, 256, 5); x.fillRect(0, 123, 256, 5);
+            const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+        }
+        function decorStage(id, add) {
+            const M = (c, r = 0.6, m = 0.2, e = 0) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m, emissive: e ? c : 0x000000, emissiveIntensity: e });
+            const T0 = TEAM_HEX[0], T1 = TEAM_HEX[1];
+            const flags = []; let seed = 7;
+            const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+            // 旗のつなわたし: 左右の外側に、チームカラーの三角旗
+            for (const sx of [-1, 1]) {
+                const x = sx * (HX + 7);
+                for (const px of [-HZ + 4, HZ - 4]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.2, 9, 8), M(0x5a5f69, 0.8, 0.4)); p.position.set(x, 4.5, px); add(p); }
+                for (let i = 0; i < 14; i++) {
+                    const u = i / 13, z = -HZ + 4 + u * (HZ * 2 - 8), y = 8.6 - Math.sin(u * Math.PI) * 1.6;
+                    const f = new THREE.Mesh(new THREE.ConeGeometry(0.55, 1.3, 3), M(i % 2 ? T0 : T1, 0.7, 0, 0.15)); f.position.set(x, y - 0.5, z); f.rotation.set(0, 0, Math.PI); f.scale.set(0.35, 1, 1); add(f); flags.push({ f, ph: i * 0.6 });
+                }
+            }
+            decor.flags = flags;
+            const place = (m, x, z, ry = 0) => { m.position.x = x; m.position.z = z; m.rotation.y = ry; add(m); return m; };
+            if (id === 'boulevard' || id === 'lobby') {
+                // 街灯と信号機
+                for (const sx of [-1, 1]) for (let i = 0; i < 5; i++) {
+                    const g = new THREE.Group(), z = -HZ + 8 + i * ((HZ * 2 - 16) / 4);
+                    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.15, 7, 8), M(0x3d424b, 0.7, 0.5)); pole.position.y = 3.5; g.add(pole);
+                    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 2.2), M(0x3d424b, 0.7, 0.5)); arm.position.set(0, 7, -sx * 1.0); g.add(arm);
+                    const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.35, 10, 8), M(0xfff3b0, 0.3, 0, 1.2)); lamp.position.set(0, 6.9, -sx * 2.1); g.add(lamp);
+                    place(g, sx * (HX + 3.5), z);
+                }
+            }
+            if (id === 'harbor' || id === 'factory') {
+                // コンテナの山
+                const cols = [['#c0392b', '#962d22'], ['#2e86c1', '#21618c'], ['#d4ac0d', '#9a7d0a'], ['#27ae60', '#1e8449'], ['#7d3c98', '#5b2c6f'], ['#e67e22', '#af601a']];
+                for (const sx of [-1, 1]) for (let i = 0; i < 4; i++) {
+                    const z = -HZ + 8 + i * ((HZ * 2 - 16) / 3), h = 1 + ((rnd() * 3) | 0);
+                    for (let k = 0; k < h; k++) {
+                        const c = cols[(rnd() * cols.length) | 0], mat = new THREE.MeshStandardMaterial({ map: ribTex(c[0], c[1]), roughness: 0.7, metalness: 0.3 });
+                        const b = new THREE.Mesh(new THREE.BoxGeometry(6, 2.6, 2.5), mat); b.position.y = 1.3 + k * 2.6; b.castShadow = true;
+                        const g = new THREE.Group(); g.add(b); place(g, sx * (HX + 12 + (i % 2) * 3.5), z + rnd() * 2, (rnd() - 0.5) * 0.12 + Math.PI / 2);
+                    }
+                }
+            }
+            if (id === 'harbor') {
+                // ガントリークレーン
+                for (const sx of [-1, 1]) {
+                    const g = new THREE.Group(), steel = M(0xd8452c, 0.6, 0.4);
+                    for (const lx of [-3, 3]) for (const lz of [-6, 6]) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.6, 22, 0.6), steel); l.position.set(lx, 11, lz); g.add(l); }
+                    const top = new THREE.Mesh(new THREE.BoxGeometry(8, 1.2, 16), steel); top.position.y = 22; g.add(top);
+                    const boom = new THREE.Mesh(new THREE.BoxGeometry(1.0, 1.0, 34), steel); boom.position.set(0, 23.6, 6); g.add(boom);
+                    const cab = new THREE.Mesh(new THREE.BoxGeometry(2.2, 2.2, 3), M(0xf2f2f2, 0.5, 0.2)); cab.position.set(0, 21, -2); g.add(cab);
+                    place(g, sx * (HX + 34), 0, Math.PI / 2 * sx);
+                }
+                // ブイ
+                for (let i = 0; i < 6; i++) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.9, 10, 8), M(i % 2 ? 0xe74c3c : 0xf5f5f5, 0.5)); b.position.set((rnd() - 0.5) * (HX * 2 + 40), 0.2, (rnd() < 0.5 ? -1 : 1) * (HZ + 30 + rnd() * 20)); add(b); decor.bobs = decor.bobs || []; decor.bobs.push(b); }
+            }
+            if (id === 'factory') {
+                // 煙突と煙
+                decor.smoke = [];
+                for (const sx of [-1, 1]) {
+                    const g = new THREE.Group();
+                    const ch = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 2.3, 26, 14), M(0x9a5a3a, 0.8, 0.1)); ch.position.y = 13; g.add(ch);
+                    for (let i = 0; i < 3; i++) { const st = new THREE.Mesh(new THREE.CylinderGeometry(1.72 - i * 0.04, 1.8, 1.2, 14), M(i % 2 ? 0xffffff : 0xd8452c, 0.7)); st.position.y = 23 - i * 2.4; g.add(st); }
+                    place(g, sx * (HX + 24), -HZ * 0.4 * sx);
+                    for (let i = 0; i < 7; i++) { const sm = new THREE.Mesh(new THREE.SphereGeometry(1.6, 10, 8), new THREE.MeshBasicMaterial({ color: 0xe8e6e0, transparent: true, opacity: 0.5, depthWrite: false })); sm.userData = { x: sx * (HX + 24), z: -HZ * 0.4 * sx, ph: i / 7 }; add(sm); decor.smoke.push(sm); }
+                }
+                // 配管
+                for (const sx of [-1, 1]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, HZ * 2, 12), M(0x8b949e, 0.4, 0.7)); p.rotation.x = Math.PI / 2; p.position.set(sx * (HX + 5), 1.4, 0); add(p); }
+            }
+            if (id === 'canyon') {
+                // 岩のはしら
+                for (let i = 0; i < 12; i++) {
+                    const sx = i % 2 ? 1 : -1, g = new THREE.Mesh(new THREE.CylinderGeometry(2 + rnd() * 2, 4 + rnd() * 3, 10 + rnd() * 18, 7, 3), M(0xb5623a + ((rnd() * 0x101010) | 0), 0.95, 0));
+                    g.position.set(sx * (HX + 9 + rnd() * 18), g.geometry.parameters.height / 2 - 1, -HZ - 10 + rnd() * (HZ * 2 + 20)); g.rotation.y = rnd() * 3; add(g);
+                    const cap = new THREE.Mesh(new THREE.CylinderGeometry(g.geometry.parameters.radiusTop * 1.25, g.geometry.parameters.radiusTop, 1.6, 7), M(0xd99a5b, 0.95, 0)); cap.position.set(g.position.x, g.position.y + g.geometry.parameters.height / 2 + 0.8, g.position.z); add(cap);
+                }
+            }
+            if (id === 'rooftop') {
+                // 給水タンク・アンテナ（赤い点滅灯）・室外機
+                decor.beacons = [];
+                for (const sx of [-1, 1]) {
+                    const g = new THREE.Group();
+                    const tank = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 2.4, 4, 14), M(0xc9d2da, 0.5, 0.5)); tank.position.y = 5; g.add(tank);
+                    const roof = new THREE.Mesh(new THREE.ConeGeometry(2.6, 1.2, 14), M(0x7a8a99, 0.6, 0.4)); roof.position.y = 7.6; g.add(roof);
+                    for (const lx of [-1.6, 1.6]) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.3, 3, 0.3), M(0x59626b, 0.8, 0.5)); l.position.set(lx, 1.5, 0); g.add(l); }
+                    place(g, sx * (HX + 9), HZ * 0.45 * sx);
+                    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.22, 20, 6), M(0x6d737c, 0.7, 0.5)); mast.position.set(sx * (HX + 14), 10, -HZ * 0.5 * sx); add(mast);
+                    const bc = new THREE.Mesh(new THREE.SphereGeometry(0.4, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff2020 })); bc.position.set(mast.position.x, 20.2, mast.position.z); add(bc); decor.beacons.push(bc);
+                    for (let i = 0; i < 3; i++) { const ac = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.6, 1.8), M(0xdfe3e8, 0.6, 0.3)); ac.position.set(sx * (HX + 8 + i * 3.4), 0.8, -HZ * 0.1 + i * 2); add(ac); const fan = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 0.05, 14), M(0x30343b)); fan.position.set(ac.position.x, 1.62, ac.position.z); add(fan); }
+                }
+            }
+            if (id === 'lobby') {
+                // インクのしぶきのオブジェ（大きなモニュメント）: 球のあつまり。ゆっくり回る
+                const g = new THREE.Group(), m0 = M(T0, 0.25, 0.1, 0.12), m1 = M(T1, 0.25, 0.1, 0.12);
+                const core = new THREE.Mesh(new THREE.SphereGeometry(3.2, 20, 14), m0); core.position.y = 6; g.add(core);
+                for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, r = 4 + rnd() * 2, sp = new THREE.Mesh(new THREE.SphereGeometry(0.5 + rnd() * 0.9, 12, 8), i % 2 ? m1 : m0); sp.position.set(Math.cos(a) * r, 6 + (rnd() - 0.5) * 6, Math.sin(a) * r); g.add(sp); }
+                for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2, sp = new THREE.Mesh(new THREE.ConeGeometry(0.7, 3.4, 8), m1); sp.position.set(Math.cos(a) * 3.1, 6 + Math.sin(a * 2) * 1.3, Math.sin(a) * 3.1); sp.lookAt(sp.position.clone().multiplyScalar(2)); sp.rotateX(Math.PI / 2); g.add(sp); }
+                const base = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 4.8, 1.2, 24), M(0xdde2e8, 0.5, 0.3)); base.position.y = 0.6; g.add(base);
+                place(g, HX + 14, 0); decor.monu = g;
+            }
+        }
+        function decorStageUpdate(dt) {
+            const t = _dt;
+            if (decor.flags) for (const f of decor.flags) f.f.rotation.z = Math.PI + Math.sin(t * 3 + f.ph) * 0.18;
+            if (decor.bobs) decor.bobs.forEach((b, i) => { b.position.y = 0.2 + Math.sin(t * 1.4 + i) * 0.25; });
+            if (decor.beacons) for (const b of decor.beacons) b.visible = Math.sin(t * 3) > 0;
+            if (decor.smoke) for (const sm of decor.smoke) { const u = (t * 0.12 + sm.userData.ph) % 1; sm.position.set(sm.userData.x + u * 10, 27 + u * 16, sm.userData.z); sm.scale.setScalar(0.5 + u * 2.2); sm.material.opacity = 0.5 * (1 - u); }
+            if (decor.monu) decor.monu.rotation.y += dt * 0.25;
+        }
         function decorUpdate(dt) {
-            _dt += dt;
+            _dt += dt; decorStageUpdate(dt);
             for (const m of decor.mov) {
                 const o = m.o; o.position.x += m.v * m.dir * dt;
                 if (m.dir > 0 && o.position.x > m.x1) o.position.x = m.x0;
