@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>データパックメーカー</title>
+<style>
+  :root { --bg:#1e2a1e; --card:#2b3a2b; --line:#4a604a; --acc:#6bc46b; --txt:#eef5ee; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,sans-serif; background:var(--bg); color:var(--txt); line-height:1.5; }
+  main { max-width:860px; margin:0 auto; padding:16px; }
+  h1 { font-size:1.4rem; } h2 { font-size:1.05rem; margin:0 0 8px; color:var(--acc); }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px; margin-bottom:14px; }
+  label { display:block; font-size:.85rem; margin:8px 0 2px; opacity:.85; }
+  input,textarea,select { width:100%; padding:7px; border-radius:6px; border:1px solid var(--line); background:#172017; color:var(--txt); font:inherit; }
+  textarea { min-height:70px; }
+  .row { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:10px; }
+  .chip { display:inline-flex; align-items:center; gap:6px; padding:5px 10px; margin:3px; border:1px solid var(--line); border-radius:999px; cursor:pointer; user-select:none; }
+  .chip.on { background:var(--acc); color:#10200f; border-color:var(--acc); font-weight:600; }
+  .chip input { display:none; }
+  .sub { border-left:3px solid var(--acc); padding:4px 10px; margin:8px 0; background:#223022; border-radius:0 6px 6px 0; }
+  .sub b { font-size:.9rem; }
+  button { padding:8px 16px; border-radius:8px; border:0; background:var(--acc); color:#10200f; font-weight:700; cursor:pointer; font:inherit; font-weight:700; }
+  button.ghost { background:transparent; border:1px solid var(--line); color:var(--txt); }
+  .preview { font-size:.95rem; padding:8px 10px; background:#172017; border-radius:6px; margin-top:8px; }
+  #err { color:#ff9a9a; margin:8px 0; white-space:pre-wrap; }
+  small { opacity:.7; }
+</style>
+</head>
+<body>
+<main>
+  <h1>⛏ データパックメーカー <small>(Java版 26.3 向け・試作)</small></h1>
+
+  <div class="card">
+    <h2>パック情報</h2>
+    <div class="row">
+      <div><label>パック名</label><input id="name" value="マイデータパック"></div>
+      <div><label>ID(英小文字・数字・_)</label><input id="id" value="mypack"></div>
+      <div><label>data pack version</label><input id="fmt" type="number"></div>
+    </div>
+  </div>
+
+  <div id="rules"></div>
+  <button class="ghost" id="addRule">＋ ルールを追加</button>
+  <p id="err"></p>
+  <button id="make">📦 データパックを作成(zipダウンロード)</button>
+  <p><small>使い方: zipを <code>.minecraft/saves/ワールド名/datapacks</code> に入れる(zipのまま)→ワールドで <code>/reload</code>。
+  「掘る」「ジャンプ」「死ぬ」は統計(scoreboard)で検知するため、効果はプレイヤーの位置で起こります。</small></p>
+</main>
+<script src="generator.js"></script>
+<script>
+const { TRIGGERS, EFFECTS, DEFAULT_PACK_FORMAT, generate, zip } = DPGen;
+const $ = (s, r = document) => r.querySelector(s);
+const el = (tag, attrs = {}, ...kids) => { const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) k === 'class' ? e.className = v : e[k] = v;
+  kids.forEach(c => e.append(c)); return e; };
+
+$('#fmt').value = DEFAULT_PACK_FORMAT;
+const rules = []; // {triggers:[{type,params}], effects:[{type,params,chance}]}
+
+function addRule() { rules.push({ triggers: [{ type: 'block_break', params: { blocks: 'stone' } }],
+  effects: [{ type: 'drop_random_item', chance: 100, params: defaults(EFFECTS.drop_random_item) }] }); render(); }
+const defaults = (def) => Object.fromEntries(def.fields.map(f => [f.key, f.def]));
+
+function fieldsUI(def, params, onChange) {
+  const box = el('div', { class: 'row' });
+  def.fields.forEach(f => {
+    const inp = el(f.type === 'textarea' ? 'textarea' : 'input', { value: params[f.key] ?? f.def });
+    if (f.type === 'number') inp.type = 'number'; else if (f.type !== 'textarea') inp.type = 'text';
+    inp.oninput = () => { params[f.key] = inp.value; onChange(); };
+    box.append(el('div', {}, el('label', { textContent: f.label }), inp));
+  });
+  return box;
+}
+
+function picker(kind, defs, list, rule) {
+  const wrap = el('div');
+  const chips = el('div'); const details = el('div');
+  const paint = () => {
+    chips.replaceChildren(); details.replaceChildren();
+    for (const [type, def] of Object.entries(defs)) {
+      const item = list.find(x => x.type === type);
+      const chip = el('label', { class: 'chip' + (item ? ' on' : '') }, def.label);
+      chip.onclick = (ev) => { ev.preventDefault();
+        if (item) list.splice(list.indexOf(item), 1);
+        else list.push(kind === 'effect' ? { type, chance: 100, params: defaults(def) } : { type, params: defaults(def) });
+        paint(); updatePreview(); };
+      chips.append(chip);
+    }
+    list.forEach(item => {
+      const def = defs[item.type];
+      const sub = el('div', { class: 'sub' }, el('b', { textContent: def.label }));
+      if (kind === 'effect') {
+        const ch = el('input', { type: 'number', min: 1, max: 100, value: item.chance });
+        ch.oninput = () => { item.chance = ch.value; updatePreview(); };
+        sub.append(el('label', { textContent: '発動確率(%)' }), ch);
+      }
+      if (def.fields.length) sub.append(fieldsUI(def, item.params, updatePreview));
+      details.append(sub);
+    });
+  };
+  paint(); wrap.append(chips, details); return wrap;
+}
+
+function describe(rule) {
+  const t = rule.triggers.map(x => TRIGGERS[x.type].label).join(' または ') || '(トリガー未選択)';
+  const e = rule.effects.map(x => EFFECTS[x.type].label + (Number(x.chance) < 100 ? `(${x.chance}%)` : '')).join('、') || '(効果未選択)';
+  return `「${t}」と、${e}`;
+}
+function updatePreview() { document.querySelectorAll('[data-prev]').forEach(p => p.textContent = describe(rules[p.dataset.prev])); }
+
+function render() {
+  const root = $('#rules'); root.replaceChildren();
+  rules.forEach((rule, i) => {
+    const card = el('div', { class: 'card' }, el('h2', { textContent: `ルール ${i + 1}` }));
+    card.append(el('label', { textContent: '① トリガー(きっかけ・複数選択可)' }), picker('trigger', TRIGGERS, rule.triggers, rule));
+    card.append(el('label', { textContent: '② 起こること(複数選択可)' }), picker('effect', EFFECTS, rule.effects, rule));
+    const prev = el('div', { class: 'preview' }); prev.dataset.prev = i; card.append(prev);
+    const del = el('button', { class: 'ghost', textContent: 'このルールを削除' });
+    del.style.marginTop = '10px'; del.onclick = () => { rules.splice(i, 1); render(); };
+    card.append(del); root.append(card);
+  });
+  updatePreview();
+}
+
+$('#addRule').onclick = addRule;
+$('#make').onclick = () => {
+  $('#err').textContent = '';
+  try {
+    const cfg = { id: $('#id').value, name: $('#name').value, description: $('#name').value, packFormat: $('#fmt').value, rules };
+    if (!rules.length) throw new Error('ルールを1つ以上追加してください');
+    const blob = new Blob([zip(generate(cfg))], { type: 'application/zip' });
+    const a = el('a', { href: URL.createObjectURL(blob), download: cfg.id + '.zip' });
+    document.body.append(a); a.click(); a.remove();
+  } catch (e) { $('#err').textContent = '⚠ ' + e.message; }
+};
+addRule();
+</script>
+</body>
+</html>
