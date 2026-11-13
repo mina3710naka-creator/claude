@@ -24,6 +24,21 @@
     open_chest:   { label: 'チェストを開ける', fields: [] },
     crafting:     { label: '作業台を使う',   fields: [] },
     noteblock:    { label: '音符ブロックを鳴らす', fields: [] },
+    fall:         { label: '高い所から落ちる', fields: [] },
+    right_click_block: { label: 'ブロックにアイテムを使う(右クリック)', fields: [] },
+    right_click_mob: { label: 'モブを右クリックする', fields: [{ key: 'mob', label: 'モブID(カンマ区切り・空欄=何でも)', type: 'text', def: '' }] },
+    fill_bucket:  { label: 'バケツに水・溶岩・牛乳を入れる', fields: [] },
+    brew_potion:  { label: 'ポーションを醸造する', fields: [] },
+    cure_villager: { label: 'ゾンビ村人を治す', fields: [] },
+    summon_golem: { label: 'ゴーレム・ウィザーを作る', fields: [{ key: 'mob', label: 'モブID(カンマ区切り・空欄=何でも)', type: 'text', def: '' }] },
+    target_hit:   { label: 'ターゲットブロックに当てる', fields: [] },
+    talk_villager: { label: '村人と話す', fields: [] },
+    furnace:      { label: 'かまどを使う', fields: [] },
+    anvil:        { label: '金床を使う', fields: [] },
+    ender_chest:  { label: 'エンダーチェストを開ける', fields: [] },
+    bell:         { label: '鐘を鳴らす', fields: [] },
+    fish_caught:  { label: '魚を釣り上げる', fields: [] },
+    raid_win:     { label: '襲撃に勝つ', fields: [] },
   };
 
   // 進捗(advancement)で検知するもの
@@ -34,12 +49,20 @@
     breed: 'minecraft:bred_animals', tame: 'minecraft:tame_animal', trade: 'minecraft:villager_trade',
     enchant: 'minecraft:enchanted_item', totem: 'minecraft:used_totem', dimension: 'minecraft:changed_dimension',
     shoot_crossbow: 'minecraft:shot_crossbow',
+    fall: 'minecraft:fall_from_height', right_click_block: 'minecraft:item_used_on_block',
+    right_click_mob: 'minecraft:player_interacted_with_entity', fill_bucket: 'minecraft:filled_bucket',
+    brew_potion: 'minecraft:brewed_potion', cure_villager: 'minecraft:cured_zombie_villager',
+    summon_golem: 'minecraft:summoned_entity', target_hit: 'minecraft:target_hit',
   };
   // 統計(scoreboard)で検知するもの
   const STAT = {
     jump: 'minecraft.custom:minecraft.jump', death: 'minecraft.custom:minecraft.deaths',
     drop_item: 'minecraft.custom:minecraft.drop', open_chest: 'minecraft.custom:minecraft.open_chest',
     crafting: 'minecraft.custom:minecraft.interact_with_crafting_table', noteblock: 'minecraft.custom:minecraft.play_noteblock',
+    talk_villager: 'minecraft.custom:minecraft.talked_to_villager', furnace: 'minecraft.custom:minecraft.interact_with_furnace',
+    anvil: 'minecraft.custom:minecraft.interact_with_anvil', ender_chest: 'minecraft.custom:minecraft.open_enderchest',
+    bell: 'minecraft.custom:minecraft.bell_ring', fish_caught: 'minecraft.custom:minecraft.fish_caught',
+    raid_win: 'minecraft.custom:minecraft.raid_win',
   };
 
   const EFFECTS = {
@@ -77,6 +100,22 @@
     give_xp:     { label: '経験値をもらう', fields: [{ key: 'amount', label: '量', type: 'number', def: 10 }] },
     heal:        { label: '体力が回復', fields: [] },
     feed:        { label: '満腹になる', fields: [] },
+    fire_here:   { label: '足元が燃える', fields: [] },
+    water:       { label: '足元に水が湧く', fields: [] },
+    lava:        { label: '足元に溶岩が湧く', fields: [] },
+    setblock_here: { label: 'その場にブロックが出る', fields: [{ key: 'block', label: 'ブロックID', type: 'text', def: 'cobweb' }] },
+    floor_fill:  { label: '足元一帯をブロックに変える', fields: [
+      { key: 'block', label: 'ブロックID', type: 'text', def: 'gold_block' }, { key: 'radius', label: '半径(1〜8)', type: 'number', def: 2 }] },
+    gamemode:    { label: 'ゲームモードを変える', fields: [{ key: 'mode', label: 'モード', type: 'select', options: ['survival', 'adventure', 'creative', 'spectator'], def: 'creative' }] },
+    equip:       { label: '装備・アイテムをつける', fields: [
+      { key: 'slot', label: '場所', type: 'select', options: ['head', 'chest', 'legs', 'feet', 'mainhand', 'offhand'], def: 'head' },
+      { key: 'item', label: 'アイテムID', type: 'text', def: 'diamond_helmet' }] },
+    give_level:  { label: 'レベルが上がる', fields: [{ key: 'amount', label: 'レベル数', type: 'number', def: 1 }] },
+    tp_up:       { label: '真上にテレポート', fields: [{ key: 'height', label: '高さ(ブロック)', type: 'number', def: 20 }] },
+    dash:        { label: '前にダッシュ(瞬間移動)', fields: [{ key: 'distance', label: '距離(ブロック)', type: 'number', def: 8 }] },
+    broadcast:   { label: '全員にメッセージ', fields: [{ key: 'text', label: '文章', type: 'text', def: 'すごいことが起きた!' }] },
+    actionbar:   { label: '画面の下に短く表示', fields: [{ key: 'text', label: '文章', type: 'text', def: 'やったね!' }] },
+    kill_self:   { label: '即死する', fields: [] },
   };
 
   // 「何でも掘る」用の、掘れる主なブロック
@@ -180,6 +219,21 @@
           case 'sound': cmd = `playsound ${rid(p.sound, '音ID')} master @s ~ ~ ~ 1 1`; break;
           case 'particle': cmd = `particle ${rid(p.particle, 'パーティクルID')} ~ ~1 ~ 0.5 0.5 0.5 0 20`; break;
           case 'give_xp': cmd = `xp add @s ${num(p.amount, 1, 100000, 10)} points`; break;
+          case 'fire_here': cmd = 'setblock ~ ~ ~ minecraft:fire'; break;
+          case 'water': cmd = 'setblock ~ ~ ~ minecraft:water'; break;
+          case 'lava': cmd = 'setblock ~ ~ ~ minecraft:lava'; break;
+          case 'setblock_here': cmd = `setblock ~ ~ ~ ${rid(p.block, 'ブロックID')}`; break;
+          case 'floor_fill': { const r = num(p.radius, 1, 8, 2); cmd = `fill ~-${r} ~-1 ~-${r} ~${r} ~-1 ~${r} ${rid(p.block, 'ブロックID')}`; break; }
+          case 'gamemode': cmd = `gamemode ${pick(p.mode, ['survival', 'adventure', 'creative', 'spectator'], 'creative')} @s`; break;
+          case 'equip': { const slot = pick(p.slot, ['head', 'chest', 'legs', 'feet', 'mainhand', 'offhand'], 'head');
+            const sl = { head: 'armor.head', chest: 'armor.chest', legs: 'armor.legs', feet: 'armor.feet', mainhand: 'weapon.mainhand', offhand: 'weapon.offhand' }[slot];
+            cmd = `item replace entity @s ${sl} with ${rid(p.item, 'アイテムID')}`; break; }
+          case 'give_level': cmd = `xp add @s ${num(p.amount, 1, 1000, 1)} levels`; break;
+          case 'tp_up': cmd = `tp @s ~ ~${num(p.height, 1, 300, 20)} ~`; break;
+          case 'dash': cmd = `tp @s ^ ^ ^${num(p.distance, 1, 100, 8)}`; break;
+          case 'broadcast': cmd = `tellraw @a ${JSON.stringify({ text: String(p.text || '').replace(/[\r\n]+/g, ' ') })}`; break;
+          case 'actionbar': cmd = `title @s actionbar ${JSON.stringify({ text: String(p.text || '').replace(/[\r\n]+/g, ' ') })}`; break;
+          case 'kill_self': cmd = 'kill @s'; break;
           case 'heal': cmd = 'effect give @s minecraft:instant_health 1 4'; break;
           case 'feed': cmd = 'effect give @s minecraft:saturation 1 10'; break;
           default: throw new Error(`未知の効果: ${e.type}`);
@@ -217,7 +271,7 @@
           tick.push(`scoreboard players set @a[scores={${obj}=1..}] ${obj} 0`);
         } else if (t.type === 'place_block') {
           adv(ids('block', 'ブロックID').map(id => ({ location: [{ condition: 'minecraft:block_state_property', block: id }] })));
-        } else if (t.type === 'kill_mob' || t.type === 'attack_mob') adv(mobConds());
+        } else if (['kill_mob', 'attack_mob', 'right_click_mob', 'summon_golem'].includes(t.type)) adv(mobConds());
         else if (t.type === 'eat_item') adv(ids('item', 'アイテムID').map(id => ({ item: { items: id } })));
         else if (ADV[t.type]) adv([]);
         else throw new Error(`未知のトリガー: ${t.type}`);

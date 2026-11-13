@@ -18,3 +18,20 @@ for (const c of cases) { const r = NL.parse(c); console.log('\n>', c);
   r.rules.forEach(x => console.log('  T:', x.triggers.map(t => t.type + JSON.stringify(t.params)).join(' | '), '\n  E:', x.effects.map(e => `${e.type}@${e.chance}${JSON.stringify(e.params).replace(/"items":"[^"]*",?/, '')}`).join(' | ')));
   r.notes.forEach(n => console.log('  !', n));
   if (r.rules.length) G.generate({ id: 'x', rules: r.rules }); }
+console.log('\n===== 追加要素 =====');
+const more = [
+ '高いところから落ちたらダイヤの剣を装備して、体力増強を60秒',
+ '村人を右クリックしたら「こんにちは」とみんなに表示',
+ 'ゴーレムを作ったら真上に30ブロックテレポートする',
+ '魚を釣り上げたら足元に水が湧く',
+ '金床を使うと足元一帯が金ブロックになって、3レベルアップ',
+ '鐘を鳴らしたら前に10ブロックダッシュして、クリエイティブモードになる',
+ 'エンダーチェストを開けたら即死する',
+ 'かまどを使ったら画面の下に「あつい!」と表示、足元が燃える',
+ 'ターゲットブロックに当てたらファンファーレの音が鳴る',
+ '村人と話したらハチミツをもらえる',
+];
+for (const c of more) { const r = NL.parse(c); console.log('\n>', c);
+  r.rules.forEach(x => console.log('  T:', x.triggers.map(t => t.type + JSON.stringify(t.params)).join(' | '), '\n  E:', x.effects.map(e => `${e.type}${JSON.stringify(e.params).replace(/"items":"[^"]*",?/, '')}`).join(' | ')));
+  r.notes.forEach(n => console.log('  !', n));
+  if (r.rules.length) G.generate({ id: 'x', rules: r.rules }); }

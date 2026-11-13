@@ -87,6 +87,31 @@
     ['羽', 'feather'], ['革', 'leather'], ['スライムボール', 'slime_ball'], ['ブレイズロッド', 'blaze_rod'], ['ネザースター', 'nether_star'],
     ['エリトラ', 'elytra'], ['トーテム', 'totem_of_undying'], ['金床', 'anvil'], ['花火', 'firework_rocket'],
     ['水バケツ', 'water_bucket'], ['溶岩バケツ', 'lava_bucket'], ['黒曜石', 'obsidian'], ['丸石', 'cobblestone'], ['原木', 'oak_log'], ['板材', 'oak_planks'],
+    // --- 追加分 ---
+    ['ダイヤモンドのヘルメット|ダイヤのヘルメット', 'diamond_helmet'], ['ダイヤモンドのチェストプレート|ダイヤのチェストプレート', 'diamond_chestplate'],
+    ['ダイヤモンドのレギンス|ダイヤのレギンス', 'diamond_leggings'], ['ダイヤモンドのブーツ|ダイヤのブーツ', 'diamond_boots'],
+    ['鉄のヘルメット', 'iron_helmet'], ['鉄のチェストプレート', 'iron_chestplate'], ['鉄のレギンス', 'iron_leggings'], ['鉄のブーツ', 'iron_boots'],
+    ['ネザライトの剣', 'netherite_sword'], ['ネザライトのつるはし', 'netherite_pickaxe'], ['ネザライトの斧', 'netherite_axe'],
+    ['ネザライトのヘルメット', 'netherite_helmet'], ['ネザライトのチェストプレート', 'netherite_chestplate'],
+    ['ネザライトのレギンス', 'netherite_leggings'], ['ネザライトのブーツ', 'netherite_boots'],
+    ['金の剣', 'golden_sword'], ['石の剣', 'stone_sword'], ['木の剣', 'wooden_sword'], ['石のつるはし', 'stone_pickaxe'],
+    ['木のつるはし', 'wooden_pickaxe'], ['金のつるはし', 'golden_pickaxe'], ['ダイヤの斧|ダイヤモンドの斧', 'diamond_axe'],
+    ['ダイヤのシャベル|ダイヤモンドのシャベル', 'diamond_shovel'], ['ダイヤのクワ|ダイヤモンドのクワ', 'diamond_hoe'],
+    ['釣り竿', 'fishing_rod'], ['クロスボウ', 'crossbow'], ['トライデント|三叉の槍', 'trident'], ['メイス', 'mace'],
+    ['火打石と打ち金', 'flint_and_steel'], ['火打石', 'flint'], ['はさみ', 'shears'], ['地図', 'map'], ['コンパス', 'compass'],
+    ['時計', 'clock'], ['望遠鏡', 'spyglass'], ['鞍', 'saddle'], ['名札', 'name_tag'], ['リード', 'lead'],
+    ['エンチャントの本', 'enchanted_book'], ['本', 'book'], ['紙', 'paper'], ['砂糖', 'sugar'], ['卵', 'egg'],
+    ['牛乳バケツ', 'milk_bucket'], ['バケツ', 'bucket'], ['ボウル', 'bowl'], ['種', 'wheat_seeds'], ['骨粉', 'bone_meal'],
+    ['焼き鳥', 'cooked_chicken'], ['焼き魚', 'cooked_cod'], ['焼き鮭', 'cooked_salmon'], ['生肉', 'beef'], ['腐った肉', 'rotten_flesh'],
+    ['クモの目', 'spider_eye'], ['ガストの涙', 'ghast_tear'], ['ブレイズパウダー', 'blaze_powder'], ['マグマクリーム', 'magma_cream'],
+    ['ネザーウォート', 'nether_wart'], ['エンダーアイ', 'ender_eye'], ['シュルカーの殻', 'shulker_shell'], ['ファントムの皮膜', 'phantom_membrane'],
+    ['ウサギの足', 'rabbit_foot'], ['プリズマリンの欠片', 'prismarine_shard'], ['ネザークォーツ|クォーツ', 'quartz'],
+    ['金塊', 'gold_nugget'], ['鉄塊', 'iron_nugget'], ['ガラス瓶', 'glass_bottle'], ['スプラッシュポーション', 'splash_potion'], ['ポーション', 'potion'],
+    ['ドラゴンブレス', 'dragon_breath'], ['ハチミツ|蜂蜜', 'honey_bottle'], ['ビートルート', 'beetroot'], ['ベイクドポテト', 'baked_potato'],
+    ['パンプキンパイ', 'pumpkin_pie'], ['金のスイカ', 'glistering_melon_slice'], ['干しケルプ', 'dried_kelp'], ['スイートベリー', 'sweet_berries'],
+    ['グロウベリー', 'glow_berries'], ['音楽ディスク|レコード', 'music_disc_13'], ['馬鎧', 'diamond_horse_armor'], ['ボート', 'oak_boat'],
+    ['トロッコ', 'minecart'], ['ベッド', 'white_bed'], ['額縁', 'item_frame'], ['絵画', 'painting'], ['植木鉢', 'flower_pot'],
+    ['チェスト', 'chest'], ['作業台', 'crafting_table'], ['かまど', 'furnace'], ['ホッパー', 'hopper'], ['ピストン', 'piston'],
   ];
 
   // ポーション効果
@@ -99,18 +124,18 @@
     ['耐火|火炎耐性', 'fire_resistance'], ['水中呼吸', 'water_breathing'], ['透明化|透明', 'invisibility'],
     ['盲目', 'blindness'], ['暗闇', 'darkness'], ['暗視', 'night_vision'], ['空腹', 'hunger'], ['弱体化', 'weakness'],
     ['毒', 'poison'], ['衰弱', 'wither'], ['衝撃吸収|吸収', 'absorption'], ['発光', 'glowing'], ['浮遊', 'levitation'],
-    ['幸運', 'luck'], ['不運', 'unluck'], ['低速落下|ゆっくり落ち', 'slow_falling'],
+    ['体力増強|ハート増加', 'health_boost'], ['コンジットパワー', 'conduit_power'], ['イルカの好意', 'dolphins_grace'], ['幸運', 'luck'], ['不運', 'unluck'], ['低速落下|ゆっくり落ち', 'slow_falling'],
   ];
 
   const PARTICLES = [
     ['ハート', 'heart'], ['炎|火花', 'flame'], ['煙', 'smoke'], ['キラキラ|星', 'happy_villager'],
-    ['魔法|エンチャント', 'enchant'], ['泡', 'bubble'], ['雪', 'snowflake'], ['音符', 'note'], ['怒り', 'angry_villager'],
+    ['魔法|エンチャント', 'enchant'], ['ドラゴン', 'dragon_breath'], ['雷|電気', 'electric_spark'], ['桜', 'cherry_leaves'], ['雲', 'cloud'], ['ポータル', 'portal'], ['トーテム', 'totem_of_undying'], ['水滴|しずく', 'dripping_water'], ['爆発', 'explosion'], ['泡', 'bubble'], ['雪', 'snowflake'], ['音符', 'note'], ['怒り', 'angry_villager'],
   ];
 
   const SOUNDS = [
     ['レベルアップ', 'entity.player.levelup'], ['爆発', 'entity.generic.explode'], ['ベル|鐘', 'block.bell.use'],
     ['雷', 'entity.lightning_bolt.thunder'], ['経験値', 'entity.experience_orb.pickup'], ['ドラゴン', 'entity.ender_dragon.growl'],
-    ['ゾンビ|うめき', 'entity.zombie.ambient'], ['ニワトリ', 'entity.chicken.ambient'], ['ネコ|猫', 'entity.cat.ambient'],
+    ['ピコーン|ヒット', 'entity.arrow.hit_player'], ['ウィザー', 'entity.wither.spawn'], ['ガラス', 'block.glass.break'], ['チャリーン|お金', 'entity.experience_orb.pickup'], ['ファンファーレ|クリア', 'ui.toast.challenge_complete'], ['ドラム|太鼓', 'block.note_block.basedrum'], ['ピアノ|ポーン', 'block.note_block.harp'], ['ブタ|豚', 'entity.pig.ambient'], ['ウシ|牛', 'entity.cow.ambient'], ['オオカミ', 'entity.wolf.howl'], ['クリーパー', 'entity.creeper.primed'], ['ゾンビ|うめき', 'entity.zombie.ambient'], ['ニワトリ', 'entity.chicken.ambient'], ['ネコ|猫', 'entity.cat.ambient'],
   ];
 
   // 呼び名の長い順に並べた検索用テーブルへ変換
