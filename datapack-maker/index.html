@@ -25,11 +25,13 @@
   .preview { font-size:.95rem; padding:8px 10px; background:#172017; border-radius:6px; margin-top:8px; }
   #err { color:#ff9a9a; margin:8px 0; white-space:pre-wrap; }
   small { opacity:.7; }
+  .opts { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin-top:6px; }
+  .pre { margin:3px; }
 </style>
 </head>
 <body>
 <main>
-  <h1>⛏ データパックメーカー <small>(Java版 26.3 向け・試作)</small></h1>
+  <h1>⛏ データパックメーカー <small>(Java版 26.3 向け)</small></h1>
 
   <div class="card">
     <h2>パック情報</h2>
@@ -38,6 +40,12 @@
       <div><label>ID(英小文字・数字・_)</label><input id="id" value="mypack"></div>
       <div><label>data pack version</label><input id="fmt" type="number"></div>
     </div>
+  </div>
+
+  <div class="card">
+    <h2>🎬 ネタのプリセット(クリックで読み込み)</h2>
+    <div id="presets"></div>
+    <small>読み込むと下のルールが置き換わります。そのあと自由に編集できます。</small>
   </div>
 
   <div class="card">
@@ -55,6 +63,19 @@
     解釈できない部分は上に表示します。</small>
   </div>
 
+  <div class="card">
+    <h2>🎲 ランダマイザー(ブロック・モブのドロップ差し替え)</h2>
+    <div class="row">
+      <div><label>ブロックを壊したとき</label><select id="rzBlocks"><option value="off">そのまま(差し替えない)</option><option value="random">毎回ランダムなアイテム</option><option value="fixed">固定ランダム(同じブロックは同じアイテム)</option></select></div>
+      <div><label>モブを倒したとき</label><select id="rzMobs"><option value="off">そのまま(差し替えない)</option><option value="random">毎回ランダムなアイテム</option><option value="fixed">固定ランダム(同じモブは同じアイテム)</option></select></div>
+      <div><label>シード(固定ランダムの種。同じ文字なら同じ結果)</label><input id="rzSeed" placeholder="例: みんなの種"></div>
+      <div><label>個数</label><input id="rzCount" type="number" value="1"></div>
+    </div>
+    <label>出るアイテム一覧(1行に「ID 重み」・空欄=何でも)</label>
+    <textarea id="rzItems" placeholder="空欄なら主な349種から選ばれます"></textarea>
+    <small>辞書にある約200種のブロックと約100種のモブが対象です(全ブロックではありません)。壊したブロック本来のドロップは出なくなります。</small>
+  </div>
+
   <div id="rules"></div>
   <button class="ghost" id="addRule">＋ ルールを追加</button>
   <p id="err"></p>
@@ -65,19 +86,20 @@
 <script src="generator.js"></script>
 <script src="dictionary.js"></script>
 <script src="nl.js"></script>
+<script src="presets.js"></script>
 <script>
-const { TRIGGERS, EFFECTS, DEFAULT_PACK_FORMAT, generate, zip } = DPGen;
+const { TRIGGERS, EFFECTS, CONDITIONS, TARGETS, NO_TARGET, DEFAULT_PACK_FORMAT, generate, normalizeRule, zip } = DPGen;
 const $ = (s, r = document) => r.querySelector(s);
 const el = (tag, attrs = {}, ...kids) => { const e = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs)) k === 'class' ? e.className = v : e[k] = v;
   kids.forEach(c => e.append(c)); return e; };
 
 $('#fmt').value = DEFAULT_PACK_FORMAT;
-const rules = []; // {triggers:[{type,params}], effects:[{type,params,chance}]}
-
-function addRule() { rules.push({ triggers: [{ type: 'block_break', params: { blocks: '' } }],
-  effects: [{ type: 'drop_random_item', chance: 100, params: defaults(EFFECTS.drop_random_item) }] }); render(); }
+let rules = []; // normalizeRule 済みの形
+const newRule = () => normalizeRule({ triggers: [{ type: 'block_break', params: { blocks: '' } }],
+  effects: [{ type: 'drop_random_item', params: {} }] });
 const defaults = (def) => Object.fromEntries(def.fields.map(f => [f.key, f.def]));
+function addRule() { rules.push(newRule()); render(); }
 
 function fieldsUI(def, params, onChange) {
   const box = el('div', { class: 'row' });
@@ -89,11 +111,13 @@ function fieldsUI(def, params, onChange) {
       inp.style.width = 'auto';
       inp.oninput = () => { params[f.key] = inp.checked; onChange(); };
     } else if (f.type === 'select') {
-      inp = el('select'); f.options.forEach(o => inp.append(el('option', { value: o, textContent: o, selected: o === cur })));
+      inp = el('select'); f.options.forEach(o => { const [v, t] = o.split('|');
+        inp.append(el('option', { value: v, textContent: t || v, selected: v === cur })); });
       inp.oninput = () => { params[f.key] = inp.value; onChange(); };
     } else {
       inp = el(f.type === 'textarea' ? 'textarea' : 'input', { value: cur });
       if (f.type !== 'textarea') inp.type = f.type === 'number' ? 'number' : 'text';
+      if (f.type === 'number') inp.step = 'any';
       inp.oninput = () => { params[f.key] = inp.value; onChange(); };
     }
     box.append(el('div', {}, el('label', { textContent: f.label }), inp));
@@ -101,7 +125,7 @@ function fieldsUI(def, params, onChange) {
   return box;
 }
 
-function picker(kind, defs, list, rule) {
+function picker(kind, defs, list) {
   const wrap = el('div');
   const chips = el('div'); const details = el('div');
   const paint = () => {
@@ -111,7 +135,7 @@ function picker(kind, defs, list, rule) {
       const chip = el('label', { class: 'chip' + (item ? ' on' : '') }, def.label);
       chip.onclick = (ev) => { ev.preventDefault();
         if (item) list.splice(list.indexOf(item), 1);
-        else list.push(kind === 'effect' ? { type, chance: 100, params: defaults(def) } : { type, params: defaults(def) });
+        else list.push(kind === 'effect' ? { type, chance: 100, target: 'self', params: defaults(def) } : { type, params: defaults(def) });
         paint(); updatePreview(); };
       chips.append(chip);
     }
@@ -119,9 +143,16 @@ function picker(kind, defs, list, rule) {
       const def = defs[item.type];
       const sub = el('div', { class: 'sub' }, el('b', { textContent: def.label }));
       if (kind === 'effect') {
+        const row = el('div', { class: 'opts' });
         const ch = el('input', { type: 'number', min: 1, max: 100, value: item.chance });
         ch.oninput = () => { item.chance = ch.value; updatePreview(); };
-        sub.append(el('label', { textContent: '発動確率(%)' }), ch);
+        row.append(el('div', {}, el('label', { textContent: '発動確率(%)' }), ch));
+        if (!NO_TARGET.has(item.type)) {
+          const tg = el('select'); Object.entries(TARGETS).forEach(([v, t]) => tg.append(el('option', { value: v, textContent: t, selected: v === item.target })));
+          tg.oninput = () => { item.target = tg.value; updatePreview(); };
+          row.append(el('div', {}, el('label', { textContent: '誰に・何に起こす' }), tg));
+        }
+        sub.append(row);
       }
       if (def.fields.length) sub.append(fieldsUI(def, item.params, updatePreview));
       details.append(sub);
@@ -130,19 +161,36 @@ function picker(kind, defs, list, rule) {
   paint(); wrap.append(chips, details); return wrap;
 }
 
-function describe(rule) {
-  const t = rule.triggers.map(x => TRIGGERS[x.type].label).join(' または ') || '(トリガー未選択)';
-  const e = rule.effects.map(x => EFFECTS[x.type].label + (Number(x.chance) < 100 ? `(${x.chance}%)` : '')).join('、') || '(効果未選択)';
-  return `「${t}」と、${e}`;
+function describe(r) {
+  const t = r.triggers.map(x => TRIGGERS[x.type].label).join(' または ') || '(トリガー未選択)';
+  const c = r.conditions.length ? `(条件: ${r.conditions.map(x => CONDITIONS[x.type].label).join('かつ')})` : '';
+  const ev = Number(r.every) > 1 ? `${r.every}回ごとに` : '';
+  const e = r.effects.map(x => EFFECTS[x.type].label + (Number(x.chance) < 100 ? `(${x.chance}%)` : '')
+    + (!NO_TARGET.has(x.type) && x.target !== 'self' ? `[${TARGETS[x.target].split('(')[0]}]` : '')).join('、') || '(効果未選択)';
+  return `「${t}」${c}${ev ? ' ' + ev : ''}と、${r.mode === 'one' ? 'このうちランダムに1つ: ' : ''}${e}`;
 }
 function updatePreview() { document.querySelectorAll('[data-prev]').forEach(p => p.textContent = describe(rules[p.dataset.prev])); }
+
+function optInput(label, type, get, set, extra = {}) {
+  const inp = el('input', { type, value: get(), ...extra }); inp.oninput = () => { set(inp.value); updatePreview(); };
+  return el('div', {}, el('label', { textContent: label }), inp);
+}
 
 function render() {
   const root = $('#rules'); root.replaceChildren();
   rules.forEach((rule, i) => {
     const card = el('div', { class: 'card' }, el('h2', { textContent: `ルール ${i + 1}` }));
-    card.append(el('label', { textContent: '① トリガー(きっかけ・複数選択可)' }), picker('trigger', TRIGGERS, rule.triggers, rule));
-    card.append(el('label', { textContent: '② 起こること(複数選択可)' }), picker('effect', EFFECTS, rule.effects, rule));
+    card.append(el('label', { textContent: '① トリガー(きっかけ・複数選択可)' }), picker('trigger', TRIGGERS, rule.triggers));
+    card.append(el('label', { textContent: '② 追加条件(選んだものをすべて満たしたときだけ発動・なくてもOK)' }), picker('condition', CONDITIONS, rule.conditions));
+    card.append(el('label', { textContent: '③ 起こること(複数選択可)' }), picker('effect', EFFECTS, rule.effects));
+    const opts = el('div', { class: 'opts' });
+    const mode = el('select'); [['all', '起こることを全部発動'], ['one', 'ランダムに1つだけ発動(ルーレット)']].forEach(([v, t]) => mode.append(el('option', { value: v, textContent: t, selected: v === rule.mode })));
+    mode.oninput = () => { rule.mode = mode.value; updatePreview(); };
+    opts.append(el('div', {}, el('label', { textContent: '発動のしかた' }), mode),
+      optInput('何回に1回発動(1=毎回)', 'number', () => rule.every, v => rule.every = v, { min: 1 }),
+      optInput('クールダウン(秒・0=なし)', 'number', () => rule.cooldown, v => rule.cooldown = v, { min: 0 }),
+      optInput('画面右にカウント表示(名前・空欄=なし)', 'text', () => rule.counter, v => rule.counter = v));
+    card.append(opts);
     const prev = el('div', { class: 'preview' }); prev.dataset.prev = i; card.append(prev);
     const del = el('button', { class: 'ghost', textContent: 'このルールを削除' });
     del.style.marginTop = '10px'; del.onclick = () => { rules.splice(i, 1); render(); };
@@ -151,43 +199,59 @@ function render() {
   updatePreview();
 }
 
-$('#addRule').onclick = addRule;
-$('#make').onclick = () => {
-  $('#err').textContent = '';
-  try {
-    const cfg = { id: $('#id').value, name: $('#name').value, description: $('#name').value, packFormat: $('#fmt').value, rules };
-    if (!rules.length) throw new Error('ルールを1つ以上追加してください');
-    const blob = new Blob([zip(generate(cfg))], { type: 'application/zip' });
-    const a = el('a', { href: URL.createObjectURL(blob), download: cfg.id + '.zip' });
-    document.body.append(a); a.click(); a.remove();
-  } catch (e) { $('#err').textContent = '⚠ ' + e.message; }
-};
+// ランダマイザー
+const rzEls = { blocks: $('#rzBlocks'), mobs: $('#rzMobs'), seed: $('#rzSeed'), count: $('#rzCount'), items: $('#rzItems') };
+const getRz = () => ({ blocks: rzEls.blocks.value, mobs: rzEls.mobs.value, seed: rzEls.seed.value, count: rzEls.count.value, items: rzEls.items.value });
+const setRz = (r = {}) => { rzEls.blocks.value = r.blocks || 'off'; rzEls.mobs.value = r.mobs || 'off'; rzEls.seed.value = r.seed || ''; rzEls.count.value = r.count || 1; rzEls.items.value = r.items || ''; };
+
+// プリセット
+DPPresets.PRESETS.forEach(p => { const b = el('button', { class: 'ghost pre', textContent: p.name, title: p.desc });
+  b.onclick = () => { rules = p.rules.map(normalizeRule); setRz(p.randomizer); render();
+    showNotes([`✅ プリセット「${p.name}」を読み込みました: ${p.desc}`]); window.scrollTo({ top: $('#rules').offsetTop - 20, behavior: 'smooth' }); };
+  $('#presets').append(b); });
+
 const EXAMPLES = [
   'ブロックを掘ったらランダムにアイテムが出る',
   'ダイヤ鉱石を掘ったら50%の確率でダイヤが3個出て、爆発する',
   'ジャンプしたら速度が2倍になる。死んだら元に戻る',
   'ゾンビを倒すと経験値を100もらえて、「やったね!」と表示する',
   'ブロックを置くたびにジャンプ力上昇が重ねがけされる',
-  'りんごを食べたら速度上昇を60秒と暗視を付けて、雷が落ちる',
-  '石か土を掘ったら10分の1の確率でクリーパーが2体出る',
-  '攻撃を受けたら回復して、画面に「いたっ」と大きく表示',
-  '寝たら昼になって晴れる',
-  '釣りをしたらテレポートする',
-  '村人を右クリックしたら「こんにちは」とみんなに表示',
-  '金床を使うと足元一帯が金ブロックになって、3レベルアップ',
-  '鐘を鳴らしたら前に10ブロックダッシュして、クリエイティブモードになる',
-  '高いところから落ちたらダイヤの剣を装備して、体力増強を60秒',
+  '30秒ごとにランダムなプレイヤーの頭上にTNTが降ってくる',
+  'スニークしながら10回掘るたびにガチャが回る',
+  'ゾンビを倒すたびに体がだんだん大きくなる',
+  '体力が半分以下になったら巨大化して攻撃力が10になる',
+  'ネザーで村人を右クリックしたら全員にランダムなアイテムが出る',
+  '夜になったら重力が月面になる',
+  'ダイヤを手に入れたら足元の床が消える',
+  'どんなブロックを壊してもランダムなアイテムが落ちる',
+  'モブを倒したら固定ランダムでアイテムが落ちる',
 ];
 EXAMPLES.forEach(t => { const c = el('span', { class: 'chip', textContent: t }); c.onclick = () => { $('#nl').value = t; }; $('#examples').append(c); });
 
+function showNotes(lines) { const box = $('#nlNotes'); box.style.display = ''; box.style.whiteSpace = 'pre-wrap'; box.textContent = lines.join('\n'); }
 $('#nlMake').onclick = () => {
-  const box = $('#nlNotes'); const { rules: made, notes } = DPNL.parse($('#nl').value);
-  if (made.length) { if ($('#nlReplace').checked) rules.length = 0; rules.push(...made); render(); }
+  const { rules: made, notes, settings } = DPNL.parse($('#nl').value);
   const lines = [];
+  if (made.length || settings) { if ($('#nlReplace').checked) { rules = []; if (settings) setRz({}); } rules.push(...made.map(normalizeRule)); }
+  if (settings) { const cur = getRz(); setRz({ ...cur, ...settings }); }
+  render();
   if (made.length) lines.push(`✅ ${made.length}個のルールを作りました。`);
+  if (settings) lines.push('✅ ランダマイザーの設定を変えました(上のカード)。');
   lines.push(...notes.map(n => '⚠ ' + n));
-  if (!made.length && !notes.length) lines.push('⚠ 文章を入力してください');
-  box.style.display = ''; box.style.whiteSpace = 'pre-wrap'; box.textContent = lines.join('\n');
+  if (!made.length && !settings && !notes.length) lines.push('⚠ 文章を入力してください');
+  showNotes(lines);
+};
+
+$('#addRule').onclick = addRule;
+$('#make').onclick = () => {
+  $('#err').textContent = '';
+  try {
+    const cfg = { id: $('#id').value, name: $('#name').value, description: $('#name').value, packFormat: $('#fmt').value, rules, randomizer: getRz() };
+    if (!rules.length && cfg.randomizer.blocks === 'off' && cfg.randomizer.mobs === 'off') throw new Error('ルールを1つ以上追加するか、ランダマイザーを設定してください');
+    const blob = new Blob([zip(generate(cfg))], { type: 'application/zip' });
+    const a = el('a', { href: URL.createObjectURL(blob), download: cfg.id + '.zip' });
+    document.body.append(a); a.click(); a.remove();
+  } catch (e) { $('#err').textContent = '⚠ ' + e.message; }
 };
 addRule();
 </script>
