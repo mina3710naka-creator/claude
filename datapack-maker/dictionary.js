@@ -19,6 +19,36 @@
     ['サトウキビ', 'sugar_cane'], ['サボテン', 'cactus'], ['竹', 'bamboo'], ['カボチャ', 'pumpkin'], ['スイカ', 'melon'], ['小麦', 'wheat'],
     ['チェスト', 'chest'], ['作業台', 'crafting_table'], ['かまど', 'furnace'], ['本棚', 'bookshelf'], ['TNT', 'tnt'], ['松明|たいまつ', 'torch'],
     ['ダイヤモンドブロック|ダイヤブロック', 'diamond_block'], ['金ブロック', 'gold_block'], ['鉄ブロック', 'iron_block'], ['エメラルドブロック', 'emerald_block'],
+    // --- 追加分 ---
+    ['苔ブロック', 'moss_block'], ['苔むした丸石|苔石', 'mossy_cobblestone'], ['石レンガ', 'stone_bricks'], ['レンガ', 'bricks'],
+    ['砂岩', 'sandstone red_sandstone'], ['方解石', 'calcite'], ['凝灰岩', 'tuff'], ['鍾乳石', 'pointed_dripstone dripstone_block'],
+    ['泥', 'mud'], ['菌糸', 'mycelium'], ['ポドゾル', 'podzol'], ['ソウルサンド', 'soul_sand'], ['ソウルソイル', 'soul_soil'],
+    ['マグマブロック', 'magma_block'], ['玄武岩', 'basalt smooth_basalt'], ['ブラックストーン', 'blackstone'],
+    ['クォーツブロック|石英ブロック', 'quartz_block'], ['ネザークォーツ鉱石', 'nether_quartz_ore'], ['ネザーレンガ', 'nether_bricks'],
+    ['ネザーウォートブロック', 'nether_wart_block'], ['真紅の幹', 'crimson_stem'], ['歪んだ幹', 'warped_stem'], ['シュルームライト', 'shroomlight'],
+    ['プリズマリン|海晶ブロック', 'prismarine'], ['シーランタン', 'sea_lantern'], ['スポンジ|海綿', 'sponge wet_sponge'],
+    ['サンゴブロック|サンゴ', 'tube_coral_block brain_coral_block bubble_coral_block fire_coral_block horn_coral_block'],
+    ['ガラス板', 'glass_pane'], ['テラコッタ', 'terracotta'], ['蜘蛛の巣|クモの巣', 'cobweb'], ['ツタ', 'vine'],
+    ['草', 'short_grass tall_grass'], ['シダ', 'fern'], ['花|タンポポ', 'dandelion'], ['バラ', 'poppy'], ['ヒマワリ', 'sunflower'],
+    ['苗木', 'oak_sapling spruce_sapling birch_sapling jungle_sapling acacia_sapling dark_oak_sapling cherry_sapling'],
+    ['キノコ', 'brown_mushroom red_mushroom'], ['干し草の俵|干し草', 'hay_block'], ['蜂の巣', 'beehive bee_nest'], ['樽', 'barrel'],
+    ['看板', 'oak_sign'], ['ドア|扉', 'oak_door iron_door'], ['柵', 'oak_fence'], ['階段', 'oak_stairs stone_stairs cobblestone_stairs'],
+    ['ハーフブロック|ハーフ', 'oak_slab stone_slab cobblestone_slab'], ['スポナー', 'spawner'], ['エンダーチェスト', 'ender_chest'],
+    ['エンチャントテーブル|エンチャント台', 'enchanting_table'], ['醸造台', 'brewing_stand'], ['金床', 'anvil'], ['砥石', 'grindstone'],
+    ['高炉', 'blast_furnace'], ['燻製器', 'smoker'], ['織機', 'loom'], ['鍛冶台', 'smithing_table'], ['石切台', 'stonecutter'],
+    ['ディスペンサー', 'dispenser'], ['ドロッパー', 'dropper'], ['ホッパー', 'hopper'], ['ピストン', 'piston sticky_piston'],
+    ['レバー', 'lever'], ['ボタン', 'stone_button oak_button'], ['レール', 'rail powered_rail detector_rail activator_rail'],
+    ['ビーコン', 'beacon'], ['音符ブロック|ノートブロック', 'note_block'], ['泣く黒曜石', 'crying_obsidian'], ['粉雪', 'powder_snow'],
+    ['銅ブロック', 'copper_block'], ['石炭ブロック', 'coal_block'], ['レッドストーンブロック', 'redstone_block'], ['ラピスブロック|ラピスラズリブロック', 'lapis_block'],
+    ['ネザライトブロック', 'netherite_block'], ['アメジスト|紫水晶', 'amethyst_block amethyst_cluster'],
+    ['ランタン', 'lantern'], ['鉄格子', 'iron_bars'], ['鎖', 'chain'], ['はしご', 'ladder'], ['ケルプ|昆布', 'kelp'], ['海草', 'seagrass'],
+    ['スイートベリー', 'sweet_berry_bush'], ['ココア', 'cocoa'], ['ビートルート', 'beetroots'], ['ジャガイモ畑', 'potatoes'], ['ニンジン畑', 'carrots'],
+    ['ハスの葉', 'lily_pad'], ['スカルク', 'sculk sculk_catalyst sculk_sensor'], ['クラフター', 'crafter'], ['エンドロッド', 'end_rod'],
+    ['エンドポータルフレーム', 'end_portal_frame'], ['ドラゴンの卵', 'dragon_egg'], ['骨ブロック', 'bone_block'],
+    ['スライムブロック', 'slime_block'], ['ハニーブロック', 'honey_block'],
+    ['オークの原木|樫の原木', 'oak_log'], ['シラカバの原木|白樺の原木', 'birch_log'], ['トウヒの原木', 'spruce_log'],
+    ['ジャングルの原木', 'jungle_log'], ['アカシアの原木', 'acacia_log'], ['ダークオークの原木', 'dark_oak_log'],
+    ['マングローブの原木', 'mangrove_log'], ['サクラの原木|桜の原木|桜の木', 'cherry_log'],
   ];
 
   const MOBS = [
@@ -32,6 +62,15 @@
     ['ネコ|猫', 'cat'], ['ウサギ', 'rabbit'], ['村人', 'villager'], ['アイアンゴーレム', 'iron_golem'], ['雪だるま|スノーゴーレム', 'snow_golem'],
     ['コウモリ', 'bat'], ['イカ', 'squid'], ['キツネ', 'fox'], ['パンダ', 'panda'], ['ミツバチ|ハチ', 'bee'], ['カエル', 'frog'],
     ['ラマ', 'llama'], ['オウム', 'parrot'], ['タートル|カメ', 'turtle'], ['ストライダー', 'strider'],
+    // --- 追加分 ---
+    ['アルマジロ', 'armadillo'], ['アホロートル|ウーパールーパー', 'axolotl'], ['ラクダ', 'camel'], ['ロバ', 'donkey'], ['ラバ', 'mule'],
+    ['スケルトンホース', 'skeleton_horse'], ['ゾンビホース', 'zombie_horse'], ['ヤギ', 'goat'], ['オセロット', 'ocelot'],
+    ['イルカ', 'dolphin'], ['タラ', 'cod'], ['サケ', 'salmon'], ['フグ', 'pufferfish'], ['熱帯魚', 'tropical_fish'], ['発光イカ', 'glow_squid'],
+    ['ムーシュルーム|キノコ牛', 'mooshroom'], ['ホッキョクグマ|シロクマ', 'polar_bear'], ['スニッファー', 'sniffer'], ['オタマジャクシ', 'tadpole'],
+    ['アレイ', 'allay'], ['行商人|商人', 'wandering_trader'], ['トレーダーラマ', 'trader_llama'], ['ピグリンブルート', 'piglin_brute'],
+    ['エルダーガーディアン', 'elder_guardian'], ['ガーディアン', 'guardian'], ['ボグド|ボガード', 'bogged'], ['ブリーズ', 'breeze'],
+    ['クリーキング', 'creaking'], ['エヴォーカー|エボーカー', 'evoker'], ['ウィザースケルトン', 'wither_skeleton'], ['マグマキューブ', 'magma_cube'],
+    ['ゾグリン', 'zoglin'], ['ゴーレム', 'iron_golem snow_golem'],
   ];
 
   const ITEMS = [
