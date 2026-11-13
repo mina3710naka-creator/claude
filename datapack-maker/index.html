@@ -58,16 +58,27 @@ const el = (tag, attrs = {}, ...kids) => { const e = document.createElement(tag)
 $('#fmt').value = DEFAULT_PACK_FORMAT;
 const rules = []; // {triggers:[{type,params}], effects:[{type,params,chance}]}
 
-function addRule() { rules.push({ triggers: [{ type: 'block_break', params: { blocks: 'stone' } }],
+function addRule() { rules.push({ triggers: [{ type: 'block_break', params: { blocks: '' } }],
   effects: [{ type: 'drop_random_item', chance: 100, params: defaults(EFFECTS.drop_random_item) }] }); render(); }
 const defaults = (def) => Object.fromEntries(def.fields.map(f => [f.key, f.def]));
 
 function fieldsUI(def, params, onChange) {
   const box = el('div', { class: 'row' });
   def.fields.forEach(f => {
-    const inp = el(f.type === 'textarea' ? 'textarea' : 'input', { value: params[f.key] ?? f.def });
-    if (f.type === 'number') inp.type = 'number'; else if (f.type !== 'textarea') inp.type = 'text';
-    inp.oninput = () => { params[f.key] = inp.value; onChange(); };
+    const cur = params[f.key] ?? f.def;
+    let inp;
+    if (f.type === 'checkbox') {
+      inp = el('input', { type: 'checkbox', checked: cur === true || cur === 'true' });
+      inp.style.width = 'auto';
+      inp.oninput = () => { params[f.key] = inp.checked; onChange(); };
+    } else if (f.type === 'select') {
+      inp = el('select'); f.options.forEach(o => inp.append(el('option', { value: o, textContent: o, selected: o === cur })));
+      inp.oninput = () => { params[f.key] = inp.value; onChange(); };
+    } else {
+      inp = el(f.type === 'textarea' ? 'textarea' : 'input', { value: cur });
+      if (f.type !== 'textarea') inp.type = f.type === 'number' ? 'number' : 'text';
+      inp.oninput = () => { params[f.key] = inp.value; onChange(); };
+    }
     box.append(el('div', {}, el('label', { textContent: f.label }), inp));
   });
   return box;

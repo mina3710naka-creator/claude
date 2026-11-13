@@ -3,32 +3,97 @@
   const DEFAULT_PACK_FORMAT = 121; // Minecraft Java 26.3 の data pack version(要確認)
 
   const TRIGGERS = {
-    block_break:  { label: 'ブロックを掘る', fields: [{ key: 'blocks', label: 'ブロックID(カンマ区切り)', type: 'text', def: 'stone' }] },
+    block_break:  { label: 'ブロックを掘る', fields: [{ key: 'blocks', label: 'ブロックID(カンマ区切り・空欄=何でも)', type: 'text', def: '' }] },
     place_block:  { label: 'ブロックを置く', fields: [{ key: 'block', label: 'ブロックID(空欄=何でも)', type: 'text', def: '' }] },
     kill_mob:     { label: 'モブを倒す',     fields: [{ key: 'mob', label: 'モブID(空欄=何でも)', type: 'text', def: '' }] },
+    attack_mob:   { label: 'モブを攻撃する', fields: [{ key: 'mob', label: 'モブID(空欄=何でも)', type: 'text', def: '' }] },
     take_damage:  { label: 'ダメージを受ける', fields: [] },
     jump:         { label: 'ジャンプする',   fields: [] },
     death:        { label: '死ぬ',           fields: [] },
+    eat_item:     { label: '食べる・飲む',   fields: [{ key: 'item', label: 'アイテムID(空欄=何でも)', type: 'text', def: '' }] },
+    sleep:        { label: 'ベッドで寝る',   fields: [] },
+    fish:         { label: '釣りで何かが掛かる', fields: [] },
+    breed:        { label: '動物を繁殖させる', fields: [] },
+    tame:         { label: '動物を手なずける', fields: [] },
+    trade:        { label: '村人と取引する', fields: [] },
+    enchant:      { label: 'アイテムをエンチャントする', fields: [] },
+    totem:        { label: 'トーテムを使う', fields: [] },
+    dimension:    { label: 'ディメンションを移動する', fields: [] },
+    shoot_crossbow: { label: 'クロスボウを撃つ', fields: [] },
+    drop_item:    { label: 'アイテムを捨てる', fields: [] },
+    open_chest:   { label: 'チェストを開ける', fields: [] },
+    crafting:     { label: '作業台を使う',   fields: [] },
+    noteblock:    { label: '音符ブロックを鳴らす', fields: [] },
+  };
+
+  // 進捗(advancement)で検知するもの
+  const ADV = {
+    place_block: 'minecraft:placed_block', kill_mob: 'minecraft:player_killed_entity',
+    attack_mob: 'minecraft:player_hurt_entity', take_damage: 'minecraft:entity_hurt_player',
+    eat_item: 'minecraft:consume_item', sleep: 'minecraft:slept_in_bed', fish: 'minecraft:fishing_rod_hooked',
+    breed: 'minecraft:bred_animals', tame: 'minecraft:tame_animal', trade: 'minecraft:villager_trade',
+    enchant: 'minecraft:enchanted_item', totem: 'minecraft:used_totem', dimension: 'minecraft:changed_dimension',
+    shoot_crossbow: 'minecraft:shot_crossbow',
+  };
+  // 統計(scoreboard)で検知するもの
+  const STAT = {
+    jump: 'minecraft.custom:minecraft.jump', death: 'minecraft.custom:minecraft.deaths',
+    drop_item: 'minecraft.custom:minecraft.drop', open_chest: 'minecraft.custom:minecraft.open_chest',
+    crafting: 'minecraft.custom:minecraft.interact_with_crafting_table', noteblock: 'minecraft.custom:minecraft.play_noteblock',
   };
 
   const EFFECTS = {
     drop_random_item: { label: 'ランダムにアイテムが出る', fields: [
       { key: 'items', label: 'アイテム一覧(1行に「ID 重み」)', type: 'textarea', def: 'diamond 1\napple 10\niron_ingot 5' },
       { key: 'count', label: '個数', type: 'number', def: 1 } ] },
+    give_item:   { label: 'アイテムをもらう', fields: [
+      { key: 'item', label: 'アイテムID', type: 'text', def: 'diamond' },
+      { key: 'count', label: '個数', type: 'number', def: 1 } ] },
     explosion:   { label: '爆発する', fields: [] },
     potion:      { label: 'ポーション効果', fields: [
       { key: 'effect', label: '効果ID', type: 'text', def: 'speed' },
       { key: 'seconds', label: '秒数', type: 'number', def: 10 },
-      { key: 'level', label: 'レベル(0=I)', type: 'number', def: 0 } ] },
+      { key: 'level', label: 'レベル(0=I)', type: 'number', def: 0 },
+      { key: 'stack', label: '重ねがけ(発動するたびレベル+1。死ぬとリセット)', type: 'checkbox', def: false } ] },
+    speed2x:     { label: '移動速度2倍', fields: [] },
+    jump2x:      { label: 'ジャンプ2倍(高さ約2倍)', fields: [] },
+    reset_attr:  { label: '速度・ジャンプを元に戻す', fields: [] },
+    clear_effects: { label: '効果をすべて消す', fields: [] },
     spawn_mob:   { label: 'モブが出る', fields: [
       { key: 'mob', label: 'モブID', type: 'text', def: 'zombie' },
       { key: 'count', label: '数', type: 'number', def: 1 } ] },
     lightning:   { label: '雷が落ちる', fields: [] },
+    damage:      { label: 'ダメージを受ける', fields: [{ key: 'amount', label: 'ダメージ量(2=ハート1個)', type: 'number', def: 4 }] },
+    launch:      { label: '空高く打ち上げられる', fields: [] },
     random_teleport: { label: 'ランダムにテレポート', fields: [{ key: 'range', label: '範囲(ブロック)', type: 'number', def: 20 }] },
+    set_spawn:   { label: 'リスポーン地点を設定', fields: [] },
+    setblock_below: { label: '足元をブロックに変える', fields: [{ key: 'block', label: 'ブロックID', type: 'text', def: 'gold_block' }] },
+    time:        { label: '時間を変える', fields: [{ key: 'to', label: '時間', type: 'select', options: ['day', 'noon', 'night', 'midnight'], def: 'day' }] },
+    weather:     { label: '天気を変える', fields: [{ key: 'to', label: '天気', type: 'select', options: ['clear', 'rain', 'thunder'], def: 'rain' }] },
     message:     { label: 'メッセージを表示', fields: [{ key: 'text', label: '文章', type: 'text', def: 'やったね!' }] },
+    title:       { label: '画面の真ん中に大きく表示', fields: [{ key: 'text', label: '文章', type: 'text', def: 'すごい!' }] },
+    sound:       { label: '音を鳴らす', fields: [{ key: 'sound', label: '音ID', type: 'text', def: 'entity.player.levelup' }] },
+    particle:    { label: 'パーティクルを出す', fields: [{ key: 'particle', label: 'パーティクルID', type: 'text', def: 'heart' }] },
     give_xp:     { label: '経験値をもらう', fields: [{ key: 'amount', label: '量', type: 'number', def: 10 }] },
     heal:        { label: '体力が回復', fields: [] },
+    feed:        { label: '満腹になる', fields: [] },
   };
+
+  // 「何でも掘る」用の、掘れる主なブロック
+  const ANY_BLOCKS = ('stone cobblestone granite diorite andesite deepslate cobbled_deepslate tuff calcite dripstone_block ' +
+    'dirt grass_block podzol mycelium coarse_dirt rooted_dirt mud clay gravel sand red_sand sandstone red_sandstone ' +
+    'coal_ore iron_ore copper_ore gold_ore redstone_ore lapis_ore diamond_ore emerald_ore ' +
+    'deepslate_coal_ore deepslate_iron_ore deepslate_copper_ore deepslate_gold_ore deepslate_redstone_ore ' +
+    'deepslate_lapis_ore deepslate_diamond_ore deepslate_emerald_ore nether_gold_ore nether_quartz_ore ancient_debris ' +
+    'netherrack basalt blackstone soul_sand soul_soil magma_block glowstone end_stone obsidian crying_obsidian ' +
+    'oak_log spruce_log birch_log jungle_log acacia_log dark_oak_log mangrove_log cherry_log ' +
+    'oak_planks spruce_planks birch_planks jungle_planks acacia_planks dark_oak_planks mangrove_planks cherry_planks ' +
+    'oak_leaves spruce_leaves birch_leaves jungle_leaves acacia_leaves dark_oak_leaves mangrove_leaves cherry_leaves azalea_leaves ' +
+    'short_grass tall_grass fern vine sugar_cane cactus bamboo pumpkin melon wheat carrots potatoes beetroots ' +
+    'snow snow_block ice packed_ice blue_ice glass white_wool bricks stone_bricks mossy_cobblestone ' +
+    'bookshelf crafting_table furnace chest barrel hay_block cobweb sponge terracotta ' +
+    'iron_block gold_block diamond_block emerald_block copper_block coal_block redstone_block lapis_block ' +
+    'amethyst_block amethyst_cluster moss_block sculk').split(' ').map(s => 'minecraft:' + s);
 
   const ID_RE = /^[a-z0-9_.\-]+(:[a-z0-9_.\-\/]+)?$/;
   function rid(v, what) {
@@ -40,14 +105,17 @@
     v = Math.floor(Number(v)); if (!Number.isFinite(v)) v = def;
     return Math.min(max, Math.max(min, v));
   };
+  const pick = (v, options, def) => options.includes(v) ? v : def;
   const json = (o) => JSON.stringify(o, null, 2);
 
   function generate(cfg) {
     const ns = String(cfg.id || '').trim();
     if (!/^[a-z0-9_]+$/.test(ns)) throw new Error('パックIDは英小文字・数字・_ のみです');
     const files = {};
-    const load = [], tick = [];
+    const load = [], tick = [], stackObjs = [];
     const chances = new Set();
+    const mineMap = {}; const anyMine = [];
+    const rulePath = (i) => `${ns}:rule_${i}`;
 
     files['pack.mcmeta'] = json({ pack: {
       description: cfg.description || cfg.name || ns,
@@ -74,15 +142,46 @@
             if (!entries.length) throw new Error(`ルール${i}: アイテム一覧が空です`);
             files[`data/${ns}/loot_table/r${i}_e${k}.json`] = json({ pools: [{ rolls: 1, entries }] });
             cmd = `loot spawn ~ ~ ~ loot ${ns}:r${i}_e${k}`; break; }
+          case 'give_item': cmd = `give @s ${rid(p.item, 'アイテムID')} ${num(p.count, 1, 6400, 1)}`; break;
           case 'explosion': cmd = 'summon minecraft:tnt ~ ~ ~ {fuse:0}'; break;
-          case 'potion': cmd = `effect give @s ${rid(p.effect, '効果ID')} ${num(p.seconds, 1, 100000, 10)} ${num(p.level, 0, 255, 0)}`; break;
+          case 'potion': {
+            const eff = rid(p.effect, '効果ID'), secs = num(p.seconds, 1, 100000, 10);
+            if (p.stack === true || p.stack === 'true') {
+              const obj = `${ns}_s${i}_${k}`; load.push(`scoreboard objectives add ${obj} dummy`); stackObjs.push(obj);
+              files[`data/${ns}/function/r${i}_e${k}_apply.mcfunction`] = `$effect give @s ${eff} ${secs} $(lvl) true\n`;
+              files[`data/${ns}/function/r${i}_e${k}_stack.mcfunction`] =
+                `scoreboard players add @s ${obj} 0\n` +
+                `execute store result storage ${ns}:tmp lvl int 1 run scoreboard players get @s ${obj}\n` +
+                `function ${ns}:r${i}_e${k}_apply with storage ${ns}:tmp\n` +
+                `scoreboard players add @s ${obj} 1\n` +
+                `execute if score @s ${obj} matches 256.. run scoreboard players set @s ${obj} 255\n`;
+              cmd = `function ${ns}:r${i}_e${k}_stack`;
+            } else cmd = `effect give @s ${eff} ${secs} ${num(p.level, 0, 255, 0)}`;
+            break; }
+          case 'speed2x': cmd = [`attribute @s minecraft:movement_speed modifier remove ${ns}:speed2x`,
+            `attribute @s minecraft:movement_speed modifier add ${ns}:speed2x 1 add_multiplied_base`]; break;
+          case 'jump2x': cmd = [`attribute @s minecraft:jump_strength modifier remove ${ns}:jump2x`,
+            `attribute @s minecraft:jump_strength modifier add ${ns}:jump2x 0.414 add_multiplied_base`]; break;
+          case 'reset_attr': cmd = [`attribute @s minecraft:movement_speed modifier remove ${ns}:speed2x`,
+            `attribute @s minecraft:jump_strength modifier remove ${ns}:jump2x`]; break;
+          case 'clear_effects': cmd = 'effect clear @s'; break;
           case 'spawn_mob': { const mob = rid(p.mob, 'モブID'); const n = num(p.count, 1, 20, 1);
             cmd = Array.from({ length: n }, () => `summon ${mob} ~ ~ ~`); break; }
           case 'lightning': cmd = 'summon minecraft:lightning_bolt ~ ~ ~'; break;
+          case 'damage': cmd = `damage @s ${num(p.amount, 1, 1000, 4)} minecraft:magic`; break;
+          case 'launch': cmd = 'effect give @s minecraft:levitation 2 20 true'; break;
           case 'random_teleport': cmd = `spreadplayers ~ ~ 0 ${num(p.range, 1, 1000, 20)} false @s`; break;
+          case 'set_spawn': cmd = 'spawnpoint @s ~ ~ ~'; break;
+          case 'setblock_below': cmd = `setblock ~ ~-1 ~ ${rid(p.block, 'ブロックID')}`; break;
+          case 'time': cmd = `time set ${pick(p.to, ['day', 'noon', 'night', 'midnight'], 'day')}`; break;
+          case 'weather': cmd = `weather ${pick(p.to, ['clear', 'rain', 'thunder'], 'rain')}`; break;
           case 'message': cmd = `tellraw @s ${JSON.stringify({ text: String(p.text || '').replace(/[\r\n]+/g, ' ') })}`; break;
+          case 'title': cmd = `title @s title ${JSON.stringify({ text: String(p.text || '').replace(/[\r\n]+/g, ' ') })}`; break;
+          case 'sound': cmd = `playsound ${rid(p.sound, '音ID')} master @s ~ ~ ~ 1 1`; break;
+          case 'particle': cmd = `particle ${rid(p.particle, 'パーティクルID')} ~ ~1 ~ 0.5 0.5 0.5 0 20`; break;
           case 'give_xp': cmd = `xp add @s ${num(p.amount, 1, 100000, 10)} points`; break;
           case 'heal': cmd = 'effect give @s minecraft:instant_health 1 4'; break;
+          case 'feed': cmd = 'effect give @s minecraft:saturation 1 10'; break;
           default: throw new Error(`未知の効果: ${e.type}`);
         }
         const ch = num(e.chance, 1, 100, 100);
@@ -95,40 +194,50 @@
       // トリガー
       rule.triggers.forEach((t, ti) => {
         const j = ti + 1; const p = t.params || {};
-        const adv = (trigger, conditions) => {
-          const criterion = { trigger }; if (conditions) criterion.conditions = conditions;
+        const adv = (conditions) => {
+          const criterion = { trigger: ADV[t.type] }; if (conditions) criterion.conditions = conditions;
           files[`data/${ns}/advancement/r${i}_t${j}.json`] = json({
             criteria: { t: criterion }, rewards: { function: `${ns}:adv_${i}_${j}` } });
           files[`data/${ns}/function/adv_${i}_${j}.mcfunction`] =
-            `advancement revoke @s only ${ns}:r${i}_t${j}\nfunction ${ns}:rule_${i}\n`;
+            `advancement revoke @s only ${ns}:r${i}_t${j}\nfunction ${rulePath(i)}\n`;
         };
-        const stat = (criteria, b) => {
-          const obj = `${ns}_r${i}t${j}${b ? 'b' + b : ''}`;
-          load.push(`scoreboard objectives add ${obj} ${criteria}`);
-          tick.push(`execute as @a[scores={${obj}=1..}] at @s run function ${ns}:rule_${i}`);
+        const mob = (key) => String(p[key] || '').trim()
+          ? { entity: [{ condition: 'minecraft:entity_properties', entity: 'this', predicate: { type: rid(p[key], 'モブID') } }] } : null;
+        if (t.type === 'block_break') {
+          const blocks = String(p.blocks || '').split(',').map(s => s.trim()).filter(Boolean);
+          if (!blocks.length) anyMine.push(i);
+          else blocks.forEach(b => { const id = rid(b, 'ブロックID'); (mineMap[id] = mineMap[id] || []).push(i); });
+        } else if (STAT[t.type]) {
+          const obj = `${ns}_r${i}t${j}`;
+          load.push(`scoreboard objectives add ${obj} ${STAT[t.type]}`);
+          tick.push(`execute as @a[scores={${obj}=1..}] at @s run function ${rulePath(i)}`);
           tick.push(`scoreboard players set @a[scores={${obj}=1..}] ${obj} 0`);
-        };
-        switch (t.type) {
-          case 'block_break': {
-            const blocks = String(p.blocks || '').split(',').map(s => s.trim()).filter(Boolean);
-            if (!blocks.length) throw new Error(`ルール${i}: 掘るブロックを指定してください`);
-            blocks.forEach((b, bi) => stat(`minecraft.mined:${rid(b, 'ブロックID').replace(':', '.')}`, bi + 1));
-            break; }
-          case 'place_block':
-            adv('minecraft:placed_block', String(p.block || '').trim()
-              ? { location: [{ condition: 'minecraft:block_state_property', block: rid(p.block, 'ブロックID') }] } : null);
-            break;
-          case 'kill_mob':
-            adv('minecraft:player_killed_entity', String(p.mob || '').trim()
-              ? { entity: [{ condition: 'minecraft:entity_properties', entity: 'this', predicate: { type: rid(p.mob, 'モブID') } }] } : null);
-            break;
-          case 'take_damage': adv('minecraft:entity_hurt_player', null); break;
-          case 'jump': stat('minecraft.custom:minecraft.jump'); break;
-          case 'death': stat('minecraft.custom:minecraft.deaths'); break;
-          default: throw new Error(`未知のトリガー: ${t.type}`);
-        }
+        } else if (t.type === 'place_block') {
+          adv(String(p.block || '').trim()
+            ? { location: [{ condition: 'minecraft:block_state_property', block: rid(p.block, 'ブロックID') }] } : null);
+        } else if (t.type === 'kill_mob' || t.type === 'attack_mob') adv(mob('mob'));
+        else if (t.type === 'eat_item') adv(String(p.item || '').trim() ? { item: { items: rid(p.item, 'アイテムID') } } : null);
+        else if (ADV[t.type]) adv(null);
+        else throw new Error(`未知のトリガー: ${t.type}`);
       });
     });
+
+    // 「掘る」: ブロックごとに統計を1つだけ作り、聞き耳を立てているルールを呼ぶ
+    const mineBlocks = anyMine.length ? [...new Set([...ANY_BLOCKS, ...Object.keys(mineMap)])] : Object.keys(mineMap);
+    mineBlocks.forEach((b, bi) => {
+      const obj = `${ns}_m${bi + 1}`;
+      const listeners = [...new Set([...anyMine, ...(mineMap[b] || [])])];
+      load.push(`scoreboard objectives add ${obj} minecraft.mined:${b.replace(':', '.')}`);
+      listeners.forEach(i => tick.push(`execute as @a[scores={${obj}=1..}] at @s run function ${rulePath(i)}`));
+      tick.push(`scoreboard players set @a[scores={${obj}=1..}] ${obj} 0`);
+    });
+
+    // 重ねがけは死んだらリセット
+    if (stackObjs.length) {
+      load.push(`scoreboard objectives add ${ns}_dead minecraft.custom:minecraft.deaths`);
+      stackObjs.forEach(o => tick.push(`execute as @a[scores={${ns}_dead=1..}] run scoreboard players set @s ${o} 0`));
+      tick.push(`scoreboard players set @a[scores={${ns}_dead=1..}] ${ns}_dead 0`);
+    }
 
     chances.forEach(ch => {
       files[`data/${ns}/predicate/chance_${ch}.json`] = json({ condition: 'minecraft:random_chance', chance: ch / 100 });
