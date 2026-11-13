@@ -40,6 +40,21 @@
     </div>
   </div>
 
+  <div class="card">
+    <h2>✍ 文章でつくる</h2>
+    <label>こんなデータパックが欲しい、を日本語で書いてください(「〜したら、〜する」の形。複数ルールは改行か「。」で区切る)</label>
+    <textarea id="nl" rows="4" placeholder="例: ダイヤ鉱石を掘ったら50%の確率でダイヤが3個出て、爆発する。ジャンプしたら速度が2倍になる。"></textarea>
+    <div style="margin-top:8px">
+      <button id="nlMake">文章からルールを作る</button>
+      <label style="display:inline-flex;gap:6px;align-items:center;margin-left:10px"><input id="nlReplace" type="checkbox" checked style="width:auto">いまのルールを置き換える</label>
+    </div>
+    <div id="nlNotes" class="preview" style="display:none"></div>
+    <label>例(クリックで入力)</label>
+    <div id="examples"></div>
+    <small>※AIではなく、辞書と決まった言い回しで解釈します。解釈結果は下のルールに反映されるので、足りない所は手で直せます。
+    解釈できない部分は上に表示します。</small>
+  </div>
+
   <div id="rules"></div>
   <button class="ghost" id="addRule">＋ ルールを追加</button>
   <p id="err"></p>
@@ -48,6 +63,8 @@
   「掘る」「ジャンプ」「死ぬ」は統計(scoreboard)で検知するため、効果はプレイヤーの位置で起こります。</small></p>
 </main>
 <script src="generator.js"></script>
+<script src="dictionary.js"></script>
+<script src="nl.js"></script>
 <script>
 const { TRIGGERS, EFFECTS, DEFAULT_PACK_FORMAT, generate, zip } = DPGen;
 const $ = (s, r = document) => r.querySelector(s);
@@ -144,6 +161,29 @@ $('#make').onclick = () => {
     const a = el('a', { href: URL.createObjectURL(blob), download: cfg.id + '.zip' });
     document.body.append(a); a.click(); a.remove();
   } catch (e) { $('#err').textContent = '⚠ ' + e.message; }
+};
+const EXAMPLES = [
+  'ブロックを掘ったらランダムにアイテムが出る',
+  'ダイヤ鉱石を掘ったら50%の確率でダイヤが3個出て、爆発する',
+  'ジャンプしたら速度が2倍になる。死んだら元に戻る',
+  'ゾンビを倒すと経験値を100もらえて、「やったね!」と表示する',
+  'ブロックを置くたびにジャンプ力上昇が重ねがけされる',
+  'りんごを食べたら速度上昇を60秒と暗視を付けて、雷が落ちる',
+  '石か土を掘ったら10分の1の確率でクリーパーが2体出る',
+  '攻撃を受けたら回復して、画面に「いたっ」と大きく表示',
+  '寝たら昼になって晴れる',
+  '釣りをしたらテレポートする',
+];
+EXAMPLES.forEach(t => { const c = el('span', { class: 'chip', textContent: t }); c.onclick = () => { $('#nl').value = t; }; $('#examples').append(c); });
+
+$('#nlMake').onclick = () => {
+  const box = $('#nlNotes'); const { rules: made, notes } = DPNL.parse($('#nl').value);
+  if (made.length) { if ($('#nlReplace').checked) rules.length = 0; rules.push(...made); render(); }
+  const lines = [];
+  if (made.length) lines.push(`✅ ${made.length}個のルールを作りました。`);
+  lines.push(...notes.map(n => '⚠ ' + n));
+  if (!made.length && !notes.length) lines.push('⚠ 文章を入力してください');
+  box.style.display = ''; box.style.whiteSpace = 'pre-wrap'; box.textContent = lines.join('\n');
 };
 addRule();
 </script>

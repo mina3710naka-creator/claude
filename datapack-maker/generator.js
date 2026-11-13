@@ -4,13 +4,13 @@
 
   const TRIGGERS = {
     block_break:  { label: 'ブロックを掘る', fields: [{ key: 'blocks', label: 'ブロックID(カンマ区切り・空欄=何でも)', type: 'text', def: '' }] },
-    place_block:  { label: 'ブロックを置く', fields: [{ key: 'block', label: 'ブロックID(空欄=何でも)', type: 'text', def: '' }] },
-    kill_mob:     { label: 'モブを倒す',     fields: [{ key: 'mob', label: 'モブID(空欄=何でも)', type: 'text', def: '' }] },
-    attack_mob:   { label: 'モブを攻撃する', fields: [{ key: 'mob', label: 'モブID(空欄=何でも)', type: 'text', def: '' }] },
+    place_block:  { label: 'ブロックを置く', fields: [{ key: 'block', label: 'ブロックID(カンマ区切り・空欄=何でも)', type: 'text', def: '' }] },
+    kill_mob:     { label: 'モブを倒す',     fields: [{ key: 'mob', label: 'モブID(カンマ区切り・空欄=何でも)', type: 'text', def: '' }] },
+    attack_mob:   { label: 'モブを攻撃する', fields: [{ key: 'mob', label: 'モブID(カンマ区切り・空欄=何でも)', type: 'text', def: '' }] },
     take_damage:  { label: 'ダメージを受ける', fields: [] },
     jump:         { label: 'ジャンプする',   fields: [] },
     death:        { label: '死ぬ',           fields: [] },
-    eat_item:     { label: '食べる・飲む',   fields: [{ key: 'item', label: 'アイテムID(空欄=何でも)', type: 'text', def: '' }] },
+    eat_item:     { label: '食べる・飲む',   fields: [{ key: 'item', label: 'アイテムID(カンマ区切り・空欄=何でも)', type: 'text', def: '' }] },
     sleep:        { label: 'ベッドで寝る',   fields: [] },
     fish:         { label: '釣りで何かが掛かる', fields: [] },
     breed:        { label: '動物を繁殖させる', fields: [] },
@@ -194,15 +194,18 @@
       // トリガー
       rule.triggers.forEach((t, ti) => {
         const j = ti + 1; const p = t.params || {};
-        const adv = (conditions) => {
-          const criterion = { trigger: ADV[t.type] }; if (conditions) criterion.conditions = conditions;
+        const ids = (key, what) => String(p[key] || '').split(',').map(x => x.trim()).filter(Boolean).map(x => rid(x, what));
+        // 条件のリスト(どれか1つに当てはまれば発動)。空なら条件なし
+        const adv = (condList) => {
+          const list = condList.length ? condList : [null]; const criteria = {};
+          list.forEach((c, n) => { criteria['t' + (n + 1)] = c ? { trigger: ADV[t.type], conditions: c } : { trigger: ADV[t.type] }; });
           files[`data/${ns}/advancement/r${i}_t${j}.json`] = json({
-            criteria: { t: criterion }, rewards: { function: `${ns}:adv_${i}_${j}` } });
+            criteria, requirements: [Object.keys(criteria)], rewards: { function: `${ns}:adv_${i}_${j}` } });
           files[`data/${ns}/function/adv_${i}_${j}.mcfunction`] =
             `advancement revoke @s only ${ns}:r${i}_t${j}\nfunction ${rulePath(i)}\n`;
         };
-        const mob = (key) => String(p[key] || '').trim()
-          ? { entity: [{ condition: 'minecraft:entity_properties', entity: 'this', predicate: { type: rid(p[key], 'モブID') } }] } : null;
+        const mobConds = () => ids('mob', 'モブID').map(id =>
+          ({ entity: [{ condition: 'minecraft:entity_properties', entity: 'this', predicate: { type: id } }] }));
         if (t.type === 'block_break') {
           const blocks = String(p.blocks || '').split(',').map(s => s.trim()).filter(Boolean);
           if (!blocks.length) anyMine.push(i);
@@ -213,11 +216,10 @@
           tick.push(`execute as @a[scores={${obj}=1..}] at @s run function ${rulePath(i)}`);
           tick.push(`scoreboard players set @a[scores={${obj}=1..}] ${obj} 0`);
         } else if (t.type === 'place_block') {
-          adv(String(p.block || '').trim()
-            ? { location: [{ condition: 'minecraft:block_state_property', block: rid(p.block, 'ブロックID') }] } : null);
-        } else if (t.type === 'kill_mob' || t.type === 'attack_mob') adv(mob('mob'));
-        else if (t.type === 'eat_item') adv(String(p.item || '').trim() ? { item: { items: rid(p.item, 'アイテムID') } } : null);
-        else if (ADV[t.type]) adv(null);
+          adv(ids('block', 'ブロックID').map(id => ({ location: [{ condition: 'minecraft:block_state_property', block: id }] })));
+        } else if (t.type === 'kill_mob' || t.type === 'attack_mob') adv(mobConds());
+        else if (t.type === 'eat_item') adv(ids('item', 'アイテムID').map(id => ({ item: { items: id } })));
+        else if (ADV[t.type]) adv([]);
         else throw new Error(`未知のトリガー: ${t.type}`);
       });
     });
