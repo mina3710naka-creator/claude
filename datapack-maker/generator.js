@@ -67,7 +67,7 @@
 
   const EFFECTS = {
     drop_random_item: { label: 'ランダムにアイテムが出る', fields: [
-      { key: 'items', label: 'アイテム一覧(1行に「ID 重み」)', type: 'textarea', def: 'diamond 1\napple 10\niron_ingot 5' },
+      { key: 'items', label: 'アイテム一覧(1行に「ID 重み」・空欄=何でも)', type: 'textarea', def: '' },
       { key: 'count', label: '個数', type: 'number', def: 1 } ] },
     give_item:   { label: 'アイテムをもらう', fields: [
       { key: 'item', label: 'アイテムID', type: 'text', def: 'diamond' },
@@ -134,6 +134,9 @@
     'iron_block gold_block diamond_block emerald_block copper_block coal_block redstone_block lapis_block ' +
     'amethyst_block amethyst_cluster moss_block sculk').split(' ').map(s => 'minecraft:' + s);
 
+  // 「何でも」用: ランダムに出るアイテムの候補(全アイテムではなく、入手できる主なもの)
+  const ANY_ITEMS = ('acacia_log acacia_planks acacia_sapling amethyst_shard andesite anvil apple arrow baked_potato bamboo barrel beacon beef beetroot beetroot_seeds beetroot_soup bell birch_log birch_planks birch_sapling blast_furnace blaze_powder blaze_rod blue_ice bone bone_meal book bookshelf bow bread brewing_stand brick bricks brown_mushroom brush bucket cactus cake campfire carrot carrot_on_a_stick cartography_table cauldron chain chainmail_boots chainmail_chestplate chainmail_helmet chainmail_leggings charcoal chest chest_minecart chicken clay clay_ball clock coal coal_block coal_ore coarse_dirt cobbled_deepslate cobblestone cobblestone_slab cobblestone_stairs cobweb cod compass composter cooked_beef cooked_chicken cooked_cod cooked_mutton cooked_porkchop cooked_rabbit cooked_salmon cookie copper_block copper_ingot copper_ore crafting_table crossbow crying_obsidian dandelion dark_oak_log dark_oak_planks dark_oak_sapling daylight_detector deepslate diamond diamond_axe diamond_block diamond_boots diamond_chestplate diamond_helmet diamond_hoe diamond_horse_armor diamond_leggings diamond_ore diamond_pickaxe diamond_shovel diamond_sword diorite dirt dispenser dragon_breath dried_kelp dropper egg elytra emerald emerald_block emerald_ore enchanted_book enchanted_golden_apple enchanting_table end_crystal end_rod end_stone ender_chest ender_eye ender_pearl experience_bottle feather fern firework_rocket firework_star fishing_rod fletching_table flint flint_and_steel flower_pot furnace furnace_minecart ghast_tear glass glass_bottle glistering_melon_slice glow_berries glow_ink_sac glowstone gold_block gold_ingot gold_nugget gold_ore golden_apple golden_axe golden_boots golden_carrot golden_chestplate golden_helmet golden_hoe golden_horse_armor golden_leggings golden_pickaxe golden_shovel golden_sword granite grass_block gravel grindstone gunpowder hay_block heart_of_the_sea honey_block honey_bottle hopper hopper_minecart ice ink_sac iron_axe iron_bars iron_block iron_boots iron_chestplate iron_helmet iron_hoe iron_horse_armor iron_ingot iron_leggings iron_nugget iron_ore iron_pickaxe iron_shovel iron_sword item_frame jukebox jungle_log jungle_planks jungle_sapling kelp ladder lantern lapis_block lapis_lazuli lapis_ore lava_bucket lead leather leather_boots leather_chestplate leather_helmet leather_horse_armor leather_leggings lectern lever lily_pad lodestone loom mace magma_cream map melon melon_seeds melon_slice milk_bucket minecart mushroom_stew music_disc_13 music_disc_cat mutton mycelium name_tag nautilus_shell nether_brick nether_star nether_wart netherite_axe netherite_block netherite_boots netherite_chestplate netherite_helmet netherite_hoe netherite_ingot netherite_leggings netherite_pickaxe netherite_shovel netherite_sword netherrack note_block oak_boat oak_button oak_door oak_fence oak_log oak_planks oak_pressure_plate oak_sapling oak_sign oak_slab oak_stairs observer obsidian packed_ice painting paper phantom_membrane piston podzol poisonous_potato poppy porkchop potato powered_rail prismarine_crystals prismarine_shard pumpkin pumpkin_pie pumpkin_seeds quartz quartz_block rabbit rabbit_foot rabbit_stew rail raw_copper raw_gold raw_iron red_mushroom red_sand red_sandstone redstone redstone_block redstone_lamp redstone_ore redstone_torch respawn_anchor rotten_flesh saddle salmon sand sandstone scaffolding shears shield shulker_shell slime_ball slime_block smithing_table smoker snow_block soul_campfire soul_lantern soul_sand spectral_arrow spider_eye sponge spruce_log spruce_planks spruce_sapling spyglass stick sticky_piston stone stone_axe stone_bricks stone_button stone_hoe stone_pickaxe stone_pressure_plate stone_shovel stone_slab stone_stairs stone_sword stonecutter string sugar sugar_cane suspicious_stew sweet_berries target terracotta tnt torch totem_of_undying trident tripwire_hook turtle_helmet vine water_bucket wheat wheat_seeds white_bed white_wool wind_charge wooden_axe wooden_hoe wooden_pickaxe wooden_shovel wooden_sword writable_book').split(' ').map(s => 'minecraft:' + s);
+
   const ID_RE = /^[a-z0-9_.\-]+(:[a-z0-9_.\-\/]+)?$/;
   function rid(v, what) {
     v = String(v == null ? '' : v).trim().toLowerCase();
@@ -178,7 +181,8 @@
               return { type: 'minecraft:item', name: rid(id, 'アイテムID'), weight: num(w, 1, 10000, 1),
                 functions: [{ function: 'minecraft:set_count', count: num(p.count, 1, 64, 1) }] };
             });
-            if (!entries.length) throw new Error(`ルール${i}: アイテム一覧が空です`);
+            if (!entries.length) ANY_ITEMS.forEach(name => entries.push({ type: 'minecraft:item', name, weight: 1,
+              functions: [{ function: 'minecraft:set_count', count: num(p.count, 1, 64, 1) }] }));
             files[`data/${ns}/loot_table/r${i}_e${k}.json`] = json({ pools: [{ rolls: 1, entries }] });
             cmd = `loot spawn ~ ~ ~ loot ${ns}:r${i}_e${k}`; break; }
           case 'give_item': cmd = `give @s ${rid(p.item, 'アイテムID')} ${num(p.count, 1, 6400, 1)}`; break;

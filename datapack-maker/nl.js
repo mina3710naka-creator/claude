@@ -110,7 +110,7 @@
 
   // ---- 効果 ----
   const DEFAULT_RANDOM_ITEMS = 'diamond 1\nemerald 2\ngold_ingot 5\niron_ingot 5\napple 10\nbread 10\ncoal 15';
-  const DEFAULT_LIST = DEFAULT_RANDOM_ITEMS;
+  const DEFAULT_LIST = ''; // 空 = 何でも
 
   function parseChance(seg) {
     let m;
@@ -242,7 +242,7 @@
     const items = findDict(D.ITEMS, seg, mask);
     const give = /もらえ|もらう|貰|手に入|ゲット|入手|与え|あげ|くれ|獲得|プレゼント|付与/.test(seg);
     const drop = /出|落ち|ドロップ|湧|現れ|降|散ら|生成/.test(seg);
-    const random = /ランダム|どれか|いずれか|何か/.test(seg);
+    const random = /ランダム|どれか|いずれか|何か|何でも|なんでも|適当|どんな/.test(seg);
     const cnt = firstNum(/(\d+)\s*(?:個|本|枚|つ)/) || 1;
     if (items.length && (give || drop)) {
       const ids = uniq(items.map(h => h.ids[0]));
