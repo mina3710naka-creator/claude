@@ -185,7 +185,7 @@
 
   // ===== ゲーム状態 =====
   const TOTAL_CHAMBERS = 30;
-  const CHAMBER_LEN = 26;
+  const CHAMBER_LEN = 38;
   const PLAYER_HEIGHT = 1.7;
   const PLAYER_RADIUS = 0.45;
   const GRAVITY = -26;
@@ -233,6 +233,9 @@
   const lasers = [];         // { mesh, box, period, duty, phase, active }
   const switches = [];       // { mesh, pos, cooldown }
   const checkpoints = [];    // { z, chamber, triggered, mesh }
+  const wormholes = [];      // { posA, posB, meshA, meshB, cooldown }
+  const fragileFloors = [];  // { mesh, box, state, timer }
+  const nextPortals = [];    // { chamber, mesh, pos, active, requiresButton }
   let goalRing = null;
 
   // ===== マテリアル =====
@@ -251,6 +254,10 @@
   const matTeleDrop = new THREE.MeshPhongMaterial({ color: 0xff8822, emissive: 0x662200 });
   const matSwitch = new THREE.MeshPhongMaterial({ color: 0xffee22, emissive: 0x886600 });
   const matGoal = new THREE.MeshPhongMaterial({ color: 0x33ff77, emissive: 0x11aa44 });
+  const matWormA = new THREE.MeshPhongMaterial({ color: 0x00aaff, emissive: 0x0044aa, transparent: true, opacity: 0.8 });
+  const matWormB = new THREE.MeshPhongMaterial({ color: 0xff6600, emissive: 0xaa2200, transparent: true, opacity: 0.8 });
+  const matFragile = new THREE.MeshPhongMaterial({ color: 0xff4488, emissive: 0x440022 });
+  const matNextPortal = new THREE.MeshPhongMaterial({ color: 0xbb44ff, emissive: 0x5500aa, transparent: true, opacity: 0.85 });
 
   // アンカーワイヤー
   const wireGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
@@ -374,81 +381,143 @@
     lasers.push({ mesh, box: new THREE.Box3().setFromObject(mesh), period, duty: 0.5, phase, active: true });
   }
 
-  // ===== 全30チャンバーの生成 =====
-  function buildStage() {
-    // スタート地点の床
-    addBox(12, 1, 10, 0, -0.5, 2, matFloor);
+  function addWormhole(ax, ay, az, bx, by, bz) {
+    const geo = new THREE.TorusGeometry(1.3, 0.22, 12, 32);
+    const meshA = new THREE.Mesh(geo, matWormA);
+    meshA.position.set(ax, ay + 1.5, az);
+    scene.add(meshA);
+    const meshB = new THREE.Mesh(geo, matWormB);
+    meshB.position.set(bx, by + 1.5, bz);
+    scene.add(meshB);
+    wormholes.push({
+      posA: new THREE.Vector3(ax, ay + 1.5, az),
+      posB: new THREE.Vector3(bx, by + 1.5, bz),
+      meshA, meshB, cooldown: 0
+    });
+  }
 
-    let prevY = 0;
+  function addFragileFloor(x, y, z, w = 3.2, d = 3.2) {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, 0.5, d), matFragile.clone());
+    mesh.position.set(x, y - 0.25, z);
+    scene.add(mesh);
+    fragileFloors.push({
+      mesh,
+      box: new THREE.Box3().setFromObject(mesh),
+      state: 'solid', // 'solid' | 'shaking' | 'gone'
+      timer: 0
+    });
+  }
+
+  function addNextPortal(chamber, x, y, z, requiresButton = false) {
+    const geo = new THREE.TorusGeometry(1.8, 0.28, 16, 40);
+    const mesh = new THREE.Mesh(geo, matNextPortal);
+    mesh.position.set(x, y + 2.0, z);
+    mesh.visible = !requiresButton;
+    scene.add(mesh);
+    nextPortals.push({
+      chamber,
+      mesh,
+      pos: new THREE.Vector3(x, y + 2.0, z),
+      active: !requiresButton,
+      requiresButton
+    });
+  }
+
+  // ===== 全30チャンバーの生成（完全分離・高難易度版） =====
+  function buildStage() {
     for (let i = 1; i <= TOTAL_CHAMBERS; i++) {
-      const zStart = -(i - 1) * CHAMBER_LEN - 3;
+      const zStart = -(i - 1) * (CHAMBER_LEN + 14);
       const zMid = zStart - CHAMBER_LEN / 2;
       const zEnd = zStart - CHAMBER_LEN;
-      const y = prevY + ((i % 4 === 0) ? 1.5 : 0);
+      const y = 0;
 
-      // チャンバー間の連続スロープ橋
-      addSlopeBridge(0, prevY, zStart, y, zStart - 4, 6);
+      // 部屋ごとの独立した床（スタート側・ゴール側は固定、中間はアスレチック）
+      addBox(18, 1, 8, 0, y - 0.5, zStart - 4, matFloor);
+      addBox(18, 1, 8, 0, y - 0.5, zEnd + 4, matFloor);
 
-      // チャンバー床（途切れず連続）
-      addBox(14, 1, CHAMBER_LEN - 4, 0, y - 0.5, zMid - 2, matFloor);
+      // 部屋を完全に囲う壁（前後左右）
+      addBox(0.8, 14, CHAMBER_LEN, -9.4, y + 7, zMid, matWall);
+      addBox(0.8, 14, CHAMBER_LEN, 9.4, y + 7, zMid, matWall);
+      addBox(18.8, 14, 0.8, 0, y + 7, zStart, matWall);
+      addBox(18.8, 14, 0.8, 0, y + 7, zEnd, matWall);
 
-      // 左右のガイド壁
-      addBox(0.8, 7, CHAMBER_LEN, -7.4, y + 3.5, zMid, matWall);
-      addBox(0.8, 7, CHAMBER_LEN, 7.4, y + 3.5, zMid, matWall);
+      // チェックポイント記録（テレポート先）
+      checkpoints.push({ z: zStart - 3.5, y: y + 1.8, chamber: i, triggered: i === 1, mesh: null });
 
-      // チェックポイント（各チャンバー入口）
-      const cpMat = new THREE.MeshBasicMaterial({ color: 0x00aaff, transparent: true, opacity: 0.25 });
-      const cpMesh = new THREE.Mesh(new THREE.BoxGeometry(12, 0.15, 0.5), cpMat);
-      cpMesh.position.set(0, y + 0.08, zStart - 4.2);
-      scene.add(cpMesh);
-      checkpoints.push({ z: zStart - 4.2, y: y + 1.8, chamber: i, triggered: i === 1, mesh: cpMesh });
-
-      // チャンバーごとのギミック配置（30部屋バリエーション）
-      const pattern = i % 6;
       if (i === 1) {
-        // チュートリアル：モード切替スイッチ＆アンカー壁
-        addSwitch(-3, y + 1.5, zMid + 4);
-        addBox(3, 3, 2, 0, y + 6.5, zMid - 4, matAnchor, 'anchor');
-        addJumpPad(3.5, y, zMid + 2, 15, -8);
-      } else if (pattern === 2) {
-        // 念力＋感圧ボタンパズル
-        addSwitch(4, y + 1.5, zMid + 6);
-        addTeleBlock(-3.5, y + 1.0, zMid + 4, i > 10);
-        addButtonAndBarrier(3.5, y, zMid - 1, 0, y, zMid - 6, 12, 5);
-      } else if (pattern === 3) {
-        // アンカーグラップリング＋レーザー
-        addBox(3, 3, 2, -4, y + 7, zMid, matAnchor, 'anchor');
-        addBox(3, 3, 2, 4, y + 7, zMid - 6, matAnchor, 'anchor');
-        addLaser(0, y + 1.2, zMid - 2, 12, 2.8, i * 0.5);
-        addLaser(0, y + 2.5, zMid - 5, 12, 2.8, i * 0.5 + 1.4);
-      } else if (pattern === 4) {
-        // シーソー＋念力ブロック
-        addSeesaw(0, y + 1.2, zMid - 1, 10, 4);
-        addTeleBlock(-4, y + 1.0, zMid + 6, i % 2 === 0);
-        addSwitch(4, y + 1.5, zMid + 6);
-      } else if (pattern === 5) {
-        // 可動リフト＋ジャンプパッド
-        addLift(-3, y + 1.5, zMid + 2, 'y', 3.5, 1.6, i);
-        addLift(3, y + 2.5, zMid - 4, 'x', 3.5, 1.4, i + 1);
-        addJumpPad(0, y, zMid + 7, 17, -10);
-      } else {
-        // 複合チャレンジ（アンカー＋ボタン＋レーザー）
-        addSwitch(0, y + 1.5, zMid + 7);
-        addBox(3, 3, 2, 0, y + 7.5, zMid, matAnchor, 'anchor');
-        addTeleBlock(4, y + 1.0, zMid + 4, true);
-        addButtonAndBarrier(-4, y, zMid - 2, 0, y, zMid - 7, 12, 5);
-        addLaser(0, y + 1.4, zMid + 1, 12, 2.4, i * 0.3);
+        player.pos.set(0, y + 1.8, zStart - 3.5);
+        checkpointPos.set(0, y + 1.8, zStart - 3.5);
       }
 
-      prevY = y;
-    }
+      const pattern = i % 6;
+      let needsButton = false;
 
-    // ゴールリング（30チャンバー最奥）
-    const goalZ = -TOTAL_CHAMBERS * CHAMBER_LEN - 4;
-    const goalGeo = new THREE.TorusGeometry(2.6, 0.35, 16, 48);
-    goalRing = new THREE.Mesh(goalGeo, matGoal);
-    goalRing.position.set(0, prevY + 3.0, goalZ);
-    scene.add(goalRing);
+      if (pattern === 1) {
+        // 崩れる足場＋アンカー連続渡り＋レーザー
+        addFragileFloor(-4, y, zStart - 11, 3.0, 3.0);
+        addFragileFloor(0, y + 0.5, zStart - 16, 3.0, 3.0);
+        addFragileFloor(4, y + 1.0, zStart - 21, 3.0, 3.0);
+        addBox(2.5, 2.5, 2, 0, y + 8, zMid - 4, matAnchor, 'anchor');
+        addLaser(0, y + 1.5, zStart - 18, 16, 2.0, i * 0.4);
+        addLaser(0, y + 2.8, zStart - 24, 16, 2.0, i * 0.4 + 1.0);
+      } else if (pattern === 2) {
+        // 念力＋感圧ボタン（押すとワープホール出現）＋ワームホール
+        needsButton = true;
+        addSwitch(6, y + 1.5, zStart - 5);
+        addTeleBlock(-6, y + 1.0, zStart - 5, i > 6);
+        addWormhole(-6, y, zStart - 12, 6, y + 4, zEnd + 10);
+        addBox(5, 0.6, 5, 6, y + 3.5, zEnd + 10, matBridge);
+        addButtonAndBarrier(6, y + 3.8, zEnd + 10, 0, y, zEnd + 8, 16, 6);
+        addFragileFloor(0, y, zMid, 3.2, 3.2);
+        addLaser(0, y + 1.5, zMid + 3, 16, 2.2, 0);
+      } else if (pattern === 3) {
+        // 高難度アンカー＋複数レーザー＋崩れる足場
+        addBox(2.5, 2.5, 2, -5, y + 8, zStart - 13, matAnchor, 'anchor');
+        addBox(2.5, 2.5, 2, 5, y + 9, zStart - 22, matAnchor, 'anchor');
+        addBox(2.5, 2.5, 2, 0, y + 10, zStart - 30, matAnchor, 'anchor');
+        addFragileFloor(0, y, zStart - 17, 3.0, 3.0);
+        addLaser(0, y + 2.5, zStart - 16, 16, 1.8, 0.2);
+        addLaser(0, y + 4.5, zStart - 24, 16, 1.8, 1.1);
+      } else if (pattern === 4) {
+        // シーソー＋念力＋ワームホール
+        needsButton = true;
+        addSwitch(-6, y + 1.5, zStart - 5);
+        addTeleBlock(6, y + 1.0, zStart - 5, true);
+        addSeesaw(0, y + 0.8, zMid + 3, 12, 3.6);
+        addFragileFloor(0, y, zMid - 6, 3.0, 3.0);
+        addButtonAndBarrier(0, y, zEnd + 5, 0, y, zEnd + 8, 16, 6);
+        addWormhole(0, y, zStart - 10, 0, y, zEnd + 12);
+      } else if (pattern === 5) {
+        // 往復リフト＋ジャンプパッド＋崩れる足場
+        addJumpPad(0, y, zStart - 7, 18, -11);
+        addLift(-4, y + 2.5, zMid + 2, 'x', 4.5, 1.8, i);
+        addLift(4, y + 3.5, zMid - 6, 'y', 3.5, 1.9, i + 1);
+        addFragileFloor(0, y + 2.0, zEnd + 11, 3.2, 3.2);
+        addLaser(0, y + 3.5, zMid - 2, 16, 1.9, i * 0.5);
+      } else {
+        // 総合試練（全ギミック複合）
+        needsButton = true;
+        addSwitch(0, y + 1.5, zStart - 6);
+        addTeleBlock(-6, y + 1.0, zStart - 5, true);
+        addBox(2.5, 2.5, 2, 0, y + 9, zMid, matAnchor, 'anchor');
+        addFragileFloor(-4, y, zMid + 4, 2.8, 2.8);
+        addFragileFloor(4, y, zMid - 4, 2.8, 2.8);
+        addWormhole(6, y, zStart - 10, -6, y, zEnd + 10);
+        addButtonAndBarrier(0, y, zEnd + 6, 0, y, zEnd + 8, 16, 6);
+        addLaser(0, y + 1.8, zMid, 16, 1.7, 0);
+        addLaser(0, y + 3.2, zMid - 5, 16, 1.7, 0.85);
+      }
+
+      if (i < TOTAL_CHAMBERS) {
+        addNextPortal(i, 0, y, zEnd + 3, needsButton);
+      } else {
+        // 最終30チャンバーのゴールリング
+        const goalGeo = new THREE.TorusGeometry(2.6, 0.35, 16, 48);
+        goalRing = new THREE.Mesh(goalGeo, matGoal);
+        goalRing.position.set(0, y + 3.0, zEnd + 3);
+        scene.add(goalRing);
+      }
+    }
   }
   buildStage();
 
@@ -839,6 +908,72 @@
       ss.group.rotation.x = ss.angle;
     }
 
+    // 双方向ワームホール
+    for (const wh of wormholes) {
+      wh.meshA.rotation.y += dt * 2.0;
+      wh.meshB.rotation.y -= dt * 2.0;
+      if (wh.cooldown > 0) {
+        wh.cooldown -= dt;
+        continue;
+      }
+      if (player.pos.distanceTo(wh.posA) < 1.7) {
+        player.pos.copy(wh.posB);
+        player.vel.set(0, 0, 0);
+        wh.cooldown = 1.2;
+        showToast('🌀 ワームホール移動！');
+      } else if (player.pos.distanceTo(wh.posB) < 1.7) {
+        player.pos.copy(wh.posA);
+        player.vel.set(0, 0, 0);
+        wh.cooldown = 1.2;
+        showToast('🌀 ワームホール移動！');
+      }
+    }
+
+    // 崩れる足場
+    for (const ff of fragileFloors) {
+      if (ff.state === 'shaking') {
+        ff.timer -= dt;
+        ff.mesh.material.emissive.setHex(Math.floor(t * 20) % 2 === 0 ? 0xff0044 : 0x440022);
+        if (ff.timer <= 0) {
+          ff.state = 'gone';
+          ff.timer = 2.5;
+          ff.mesh.visible = false;
+        }
+      } else if (ff.state === 'gone') {
+        ff.timer -= dt;
+        if (ff.timer <= 0) {
+          ff.state = 'solid';
+          ff.mesh.visible = true;
+          ff.mesh.material.emissive.setHex(0x440022);
+        }
+      }
+    }
+
+    // 次の部屋へのワープホール（ボタン連動＆テレポート）
+    const anyBtnPressed = buttons.some(b => b.pressed && Math.abs(b.mesh.position.z - player.pos.z) < CHAMBER_LEN);
+    for (const np of nextPortals) {
+      if (np.chamber === currentChamber && np.requiresButton && !np.active && anyBtnPressed) {
+        np.active = true;
+        np.mesh.visible = true;
+        showToast('✨ ワープホールが出現した！');
+      }
+      if (np.active) {
+        np.mesh.rotation.z += dt * 1.8;
+        if (player.pos.distanceTo(np.pos) < 2.1) {
+          const nextCp = checkpoints.find(c => c.chamber === np.chamber + 1);
+          if (nextCp) {
+            onActionEnd();
+            currentChamber = nextCp.chamber;
+            checkpointPos.set(0, nextCp.y, nextCp.z);
+            player.pos.copy(checkpointPos);
+            player.vel.set(0, 0, 0);
+            document.getElementById('chamber-info').textContent = `CHAMBER ${currentChamber} / ${TOTAL_CHAMBERS}`;
+            showToast(`CHAMBER ${currentChamber} へワープ！`);
+          }
+        }
+      }
+    }
+
     // ゴールリング回転＆クリア判定
     if (goalRing) {
       goalRing.rotation.z += dt * 1.5;
@@ -990,6 +1125,26 @@
         player.vel.y = 0;
         player.onGround = true;
         player.standingPlatform = lf;
+      }
+    }
+
+    // 崩れる足場との衝突
+    for (const ff of fragileFloors) {
+      if (ff.state === 'gone') continue;
+      const b = ff.box;
+      if (
+        player.pos.x + pHalf.x > b.min.x && player.pos.x - pHalf.x < b.max.x &&
+        player.pos.z + pHalf.z > b.min.z && player.pos.z - pHalf.z < b.max.z &&
+        player.pos.y - pHalf.y <= b.max.y + 0.2 && player.pos.y - pHalf.y >= b.min.y &&
+        player.vel.y <= 0
+      ) {
+        player.pos.y = b.max.y + pHalf.y;
+        player.vel.y = 0;
+        player.onGround = true;
+        if (ff.state === 'solid') {
+          ff.state = 'shaking';
+          ff.timer = 0.75;
+        }
       }
     }
 
