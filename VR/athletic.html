@@ -146,12 +146,11 @@
 <div id="touch-controls">
   <div id="joystick-zone"><div id="joystick-knob"></div></div>
   <div id="touch-actions">
-    <div class="touch-btn" id="btn-jump">JUMP</div>
     <div class="touch-btn" id="btn-action">ACTION</div>
   </div>
 </div>
 
-<div id="help-hint">WASD/矢印: 移動 | Space: ジャンプ | 左クリック/ACTION: 能力 | 1/2: 切替 | V: VR切替</div>
+<div id="help-hint">WASD/矢印: 移動 | 左クリック/ACTION: 能力 | 1/2: 切替 | V: VR切替</div>
 
 <div id="clear-screen">
   <h1>STAGE CLEAR!</h1>
@@ -562,10 +561,6 @@
   btnAction.addEventListener('touchstart', e => { e.preventDefault(); btnAction.classList.add('pressed'); onActionStart(); });
   btnAction.addEventListener('touchend', e => { e.preventDefault(); btnAction.classList.remove('pressed'); onActionEnd(); });
 
-  const btnJump = document.getElementById('btn-jump');
-  btnJump.addEventListener('touchstart', e => { e.preventDefault(); btnJump.classList.add('pressed'); tryJump(); });
-  btnJump.addEventListener('touchend', e => { e.preventDefault(); btnJump.classList.remove('pressed'); });
-
   // UIボタン
   document.getElementById('btn-mode').addEventListener('click', () => {
     setMode(abilityMode === 'anchor' ? 'tele' : 'anchor');
@@ -606,6 +601,9 @@
     if (vrMode) {
       document.getElementById('crosshair').style.left = '25%';
       document.getElementById('crosshair-r').style.left = '75%';
+      if (document.pointerLockElement !== renderer.domElement && renderer.domElement.requestPointerLock) {
+        renderer.domElement.requestPointerLock();
+      }
     } else {
       document.getElementById('crosshair').style.left = '50%';
     }
@@ -617,13 +615,6 @@
     player.pos.copy(checkpointPos);
     player.vel.set(0, 0, 0);
     showToast(`チャンバー ${currentChamber} にリスポーン`);
-  }
-
-  function tryJump() {
-    if (player.onGround) {
-      player.vel.y = JUMP_SPEED;
-      player.onGround = false;
-    }
   }
 
   // ===== 能力アクション =====
@@ -639,6 +630,14 @@
     const eye = player.pos.clone().add(new THREE.Vector3(0, PLAYER_HEIGHT * 0.4, 0));
     const dir = getLookDir();
     raycaster.set(eye, dir);
+
+    // 黄色い八面体スイッチへの左クリック判定
+    raycaster.far = 18;
+    const swHits = raycaster.intersectObjects(switches.map(s => s.mesh), false);
+    if (swHits.length > 0) {
+      setMode(abilityMode === 'anchor' ? 'tele' : 'anchor');
+      return;
+    }
 
     if (abilityMode === 'anchor') {
       raycaster.far = 30;
@@ -730,14 +729,9 @@
   }
 
   function updateWorld(dt, t) {
-    // 黄色い八面体スイッチ回転＆接触判定
+    // 黄色い八面体スイッチ回転
     for (const sw of switches) {
       sw.mesh.rotation.y += dt * 2.2;
-      if (sw.cooldown > 0) sw.cooldown -= dt;
-      if (sw.cooldown <= 0 && player.pos.distanceTo(sw.pos) < 1.6) {
-        sw.cooldown = 1.5;
-        setMode(abilityMode === 'anchor' ? 'tele' : 'anchor');
-      }
     }
 
     // 可動リフト
@@ -868,7 +862,12 @@
     moveF -= joyVec.y;
     moveR += joyVec.x;
 
-    if (keys['Space']) tryJump();
+    // 念力ブロック操作中はプレイヤー移動をロックし、前後移動で奥行きを調整
+    if (teleState.heldBlock) {
+      teleState.holdDist = THREE.MathUtils.clamp(teleState.holdDist + moveF * 10 * dt, 2.0, 18.0);
+      moveF = 0;
+      moveR = 0;
+    }
 
     const forward = new THREE.Vector3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
     const right = new THREE.Vector3(Math.cos(player.yaw), 0, -Math.sin(player.yaw));
@@ -910,6 +909,42 @@
     for (const col of colliders) {
       if (!col.active) continue;
       const b = col.box;
+      if (
+        player.pos.x + pHalf.x > b.min.x && player.pos.x - pHalf.x < b.max.x &&
+        player.pos.z + pHalf.z > b.min.z && player.pos.z - pHalf.z < b.max.z &&
+        player.pos.y + pHalf.y > b.min.y && player.pos.y - pHalf.y < b.max.y
+      ) {
+        const overlapYTop = b.max.y - (player.pos.y - pHalf.y);
+        const overlapYBot = (player.pos.y + pHalf.y) - b.min.y;
+        const overlapX1 = (player.pos.x + pHalf.x) - b.min.x;
+        const overlapX2 = b.max.x - (player.pos.x - pHalf.x);
+        const overlapZ1 = (player.pos.z + pHalf.z) - b.min.z;
+        const overlapZ2 = b.max.z - (player.pos.z - pHalf.z);
+        const minOverlap = Math.min(overlapYTop, overlapYBot, overlapX1, overlapX2, overlapZ1, overlapZ2);
+
+        if (minOverlap === overlapYTop && player.vel.y <= 0) {
+          player.pos.y = b.max.y + pHalf.y;
+          player.vel.y = 0;
+          player.onGround = true;
+        } else if (minOverlap === overlapYBot && player.vel.y > 0) {
+          player.pos.y = b.min.y - pHalf.y;
+          player.vel.y = 0;
+        } else if (minOverlap === overlapX1) {
+          player.pos.x = b.min.x - pHalf.x;
+        } else if (minOverlap === overlapX2) {
+          player.pos.x = b.max.x + pHalf.x;
+        } else if (minOverlap === overlapZ1) {
+          player.pos.z = b.min.z - pHalf.z;
+        } else if (minOverlap === overlapZ2) {
+          player.pos.z = b.max.z + pHalf.z;
+        }
+      }
+    }
+
+    // 念力ブロックとの衝突（掴んでいないとき）
+    for (const blk of teleBlocks) {
+      if (blk.held) continue;
+      const b = blk.box;
       if (
         player.pos.x + pHalf.x > b.min.x && player.pos.x - pHalf.x < b.max.x &&
         player.pos.z + pHalf.z > b.min.z && player.pos.z - pHalf.z < b.max.z &&
