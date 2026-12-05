@@ -1157,10 +1157,6 @@
             lastMouseX = e.clientX;
             lastMouseY = e.clientY;
             addCursorPlayerMovement(dx, dy);
-            if (!gyroEnabled) {
-              state.yaw -= dx * 0.002;
-              state.pitch = Math.max(-1.48, Math.min(1.48, state.pitch - dy * 0.002));
-            }
           }
           return;
         }
