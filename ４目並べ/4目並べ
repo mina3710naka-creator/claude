@@ -1,0 +1,1114 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>立体四目並べ (Score Four 3D)</title>
+<style>
+  :root{
+    --bg1:#0f172a; --bg2:#1e293b; --panel:#1e293bcc; --accent:#38bdf8;
+    --p1:#1a1a1a; --p1d:#000000; --p2:#f5f0e6; --p2d:#c9bfa8;
+    --text:#e2e8f0; --sub:#94a3b8;
+  }
+  *{box-sizing:border-box;}
+  html,body{
+    margin:0; padding:0; width:100%; height:100%;
+    background:radial-gradient(ellipse at 50% 0%, var(--bg2), var(--bg1));
+    color:var(--text); font-family:"Segoe UI","Hiragino Sans",sans-serif;
+    overflow:hidden; touch-action:none;
+  }
+  #canvasHolder{position:fixed; inset:0;}
+  canvas{display:block; width:100%; height:100%;}
+
+  #topbar{
+    position:fixed; top:0; left:0; right:0; z-index:10;
+    display:flex; align-items:center; justify-content:space-between;
+    padding:10px 16px; gap:10px; flex-wrap:wrap;
+    background:linear-gradient(to bottom, rgba(10,14,26,.85), rgba(10,14,26,0));
+    pointer-events:none;
+  }
+  #topbar *{pointer-events:auto;}
+  h1{font-size:16px; margin:0; font-weight:600; letter-spacing:.5px; color:#f1f5f9;}
+  .turnBadge{
+    display:flex; align-items:center; gap:8px; font-size:14px;
+    background:var(--panel); padding:6px 12px; border-radius:20px;
+    border:1px solid #334155;
+  }
+  .ballIcon{
+    width:18px; height:18px; border-radius:50%; display:inline-block;
+    box-shadow:inset -3px -3px 6px rgba(0,0,0,.4), inset 2px 2px 3px rgba(255,255,255,.3);
+  }
+  .ballIcon.p1{background:radial-gradient(circle at 35% 30%, #4a4a4a, var(--p1) 60%, var(--p1d)); border:1px solid #000;}
+  .ballIcon.p2{background:radial-gradient(circle at 35% 30%, #ffffff, var(--p2) 60%, var(--p2d)); border:1px solid #b8ac8f;}
+
+  #controls{
+    position:fixed; bottom:0; left:0; right:0; z-index:10;
+    display:flex; gap:8px; padding:12px; flex-wrap:wrap; justify-content:center;
+    background:linear-gradient(to top, rgba(10,14,26,.9), rgba(10,14,26,0));
+  }
+  button{
+    background:var(--panel); color:var(--text); border:1px solid #334155;
+    padding:9px 14px; border-radius:10px; font-size:13px; cursor:pointer;
+    transition:.15s; backdrop-filter:blur(4px);
+  }
+  button:hover{background:#334155;}
+  button:active{transform:scale(.95);}
+  button:disabled{opacity:.4; cursor:default;}
+  button.primary{border-color:var(--accent); color:var(--accent);}
+
+  #sidePanel{
+    position:fixed; top:56px; right:10px; z-index:10; width:168px;
+    background:var(--panel); border:1px solid #334155; border-radius:12px;
+    padding:10px; font-size:12px; color:var(--sub);
+  }
+  #sidePanel h3{margin:0 0 6px; font-size:12px; color:#cbd5e1;}
+  .scoreRow{display:flex; justify-content:space-between; margin:4px 0; align-items:center;}
+  #modeRow{display:flex; gap:6px; margin-top:8px;}
+  #modeRow button{flex:1; padding:6px; font-size:11px;}
+  #modeRow button.active{background:var(--accent); color:#06202e; font-weight:600;}
+
+  #msgOverlay{
+    position:fixed; inset:0; display:flex; align-items:center; justify-content:center;
+    z-index:20; pointer-events:none;
+  }
+  #msgBox{
+    background:rgba(15,23,42,.92); border:1px solid var(--accent); border-radius:16px;
+    padding:22px 34px; text-align:center; font-size:22px; font-weight:700;
+    box-shadow:0 0 40px rgba(56,189,248,.3); opacity:0; transform:scale(.85);
+    transition:.3s;
+  }
+  #msgBox.show{opacity:1; transform:scale(1);}
+  #msgSub{font-size:13px; font-weight:400; color:var(--sub); margin-top:6px;}
+
+  #hint{
+    position:fixed; left:10px; bottom:62px; z-index:10;
+    font-size:11px; color:var(--sub); background:var(--panel);
+    padding:6px 10px; border-radius:8px; border:1px solid #334155; max-width:220px;
+  }
+  #helpModal{
+    position:fixed; inset:0; z-index:30; background:rgba(5,8,16,.75);
+    display:none; align-items:center; justify-content:center;
+  }
+  #helpModal.show{display:flex;}
+  #helpCard{
+    background:#0f172a; border:1px solid #334155; border-radius:16px;
+    padding:24px; max-width:420px; width:90%; max-height:80vh; overflow:auto;
+    font-size:13px; line-height:1.7; color:#cbd5e1;
+  }
+  #helpCard h2{margin-top:0; font-size:17px; color:#f1f5f9;}
+  #helpCard code{background:#1e293b; padding:1px 5px; border-radius:4px;}
+
+  #eduPanel{
+    position:fixed; left:10px; top:56px; z-index:10; width:300px; max-height:62vh;
+    background:var(--panel); border:1px solid #334155; border-radius:12px;
+    padding:12px; font-size:12.5px; color:#cbd5e1; display:none; overflow:auto;
+    box-shadow:0 4px 20px rgba(0,0,0,.35);
+  }
+  #eduPanel.show{display:block;}
+  #eduPanel h3{margin:0 0 8px; font-size:13px; color:#f1f5f9;}
+  #hintToggleLabel{display:flex; align-items:center; gap:6px; font-size:11px; color:var(--sub); margin-bottom:8px; cursor:pointer;}
+  #eduText{line-height:1.7; white-space:pre-wrap;}
+  #eduText .tag{display:inline-block; padding:1px 7px; border-radius:6px; font-size:11px; font-weight:700; margin-right:4px;}
+  #eduText .tag.good{background:#14532d; color:#86efac;}
+  #eduText .tag.warn{background:#713f12; color:#fde68a;}
+  #eduText .tag.info{background:#1e3a5f; color:#93c5fd;}
+  #eduText .coord{color:var(--accent); font-weight:700;}
+  #eduDivider{border-top:1px dashed #334155; margin:8px 0;}
+  @media (max-width:860px){
+    #eduPanel{width:min(300px, 86vw);}
+  }
+  @media (max-width:560px){
+    #eduPanel{display:none !important;}
+  }
+  @media (max-width:560px){
+    #sidePanel{display:none;}
+    h1{font-size:13px;}
+    button{padding:8px 10px; font-size:12px;}
+  }
+</style>
+</head>
+<body>
+
+<div id="canvasHolder"></div>
+
+<div id="topbar">
+  <h1>⚫⚪ 立体四目並べ</h1>
+  <div class="turnBadge" id="turnBadge">
+    <span class="ballIcon p1" id="turnIcon"></span>
+    <span id="turnText">黒の番です</span>
+  </div>
+</div>
+
+<div id="sidePanel">
+  <h3>スコア</h3>
+  <div class="scoreRow"><span><span class="ballIcon p1" style="width:12px;height:12px;"></span> 黒</span><span id="scoreP1">0</span></div>
+  <div class="scoreRow"><span><span class="ballIcon p2" style="width:12px;height:12px;"></span> 白</span><span id="scoreP2">0</span></div>
+  <div class="scoreRow"><span>引分</span><span id="scoreDraw">0</span></div>
+  <h3 style="margin-top:10px;">モード</h3>
+  <div id="modeRow">
+    <button id="mode2p" class="active">2人対戦</button>
+    <button id="modeCPU">CPU対戦</button>
+    <button id="modeEdu">🎓 教育</button>
+  </div>
+</div>
+
+<div id="eduPanel">
+  <div id="eduHeader">
+    <h3>🎓 教育モード解説</h3>
+    <label id="hintToggleLabel"><input type="checkbox" id="hintToggle"> 次の一手ヒントを表示</label>
+  </div>
+  <div id="eduBody">
+    <div id="eduText">黒番（あなた）で対局を始めましょう。着手すると、AI教師がその手を評価し、最善手との比較を解説します。</div>
+  </div>
+</div>
+
+<div id="hint">ドラッグ: 回転 / ホイール: ズーム / 列をクリック: 着手</div>
+
+<div id="controls">
+  <button id="undoBtn">↩ 待った</button>
+  <button id="resetBtn">🔄 リセット</button>
+  <button id="autoRotateBtn">🌀 自動回転</button>
+  <button id="axisBtn">🧭 座標表示</button>
+  <button id="helpBtn" class="primary" onclick="document.getElementById('helpModal').classList.add('show')">❓ 遊び方</button>
+</div>
+
+<div id="msgOverlay"><div id="msgBox"><div id="msgMain"></div><div id="msgSub"></div></div></div>
+
+<div id="helpModal">
+  <div id="helpCard">
+    <h2>遊び方</h2>
+    <p><b>立体四目並べ（Score Four）</b>は4×4×4の立体盤に交互に球を落とし、先に自分の色を<b>一直線に4つ</b>並べた方が勝ちです。</p>
+    <p>直線は縦・横・高さ方向だけでなく、斜め（面の対角線、空間を貫く対角線）も含め、<b>全方向</b>が勝利条件になります。</p>
+    <ul>
+      <li>盤の上にある薄いマーカーが「その列に次に球を落とすと、どの高さに入るか」を示します。</li>
+      <li>重力があるので、球は必ずその列の一番下の空いている場所に落ちます。</li>
+      <li><code>待った</code>で1手戻せます。</li>
+      <li><code>CPU対戦</code>モードでは簡易AIと対戦できます（リーチや3つ並びを優先的にブロック／形成します）。</li>
+      <li>勝利ラインは光る球で強調表示されます。</li>
+      <li>ドラッグで視点回転、ホイール/ピンチでズームできます。見えにくい時は自動回転や座標表示をON にしてみてください。</li>
+    </ul>
+    <button onclick="document.getElementById('helpModal').classList.remove('show')" style="width:100%; margin-top:10px;">閉じる</button>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+/* ======================= 基本設定 ======================= */
+const SIZE = 4;              // 4x4x4
+const CELL = 1.35;           // マスの間隔
+const BALL_R = 0.5;          // 球の半径
+const BOARD_OFFSET = (SIZE-1)/2 * CELL;
+
+let scene, camera, renderer, controls;
+let raycaster, mouse;
+let columnMeshes = [];       // クリック判定用の列(柱)メッシュ
+let markerMeshes = [];       // 列ごとの「次に落ちる高さ」マーカー
+let ballGroup;
+let axisGroup;
+let board = []; // board[x][z] = array of player numbers stacked bottom->top (y index)
+let heights = []; // heights[x][z] = 現在の積み上げ高さ
+let currentPlayer = 1;
+let gameOver = false;
+let moveHistory = []; // {x,z,y,player,mesh}
+let mode = '2p'; // '2p' or 'cpu'
+let scores = {1:0, 2:0, draw:0};
+let autoRotate = false;
+let winningCells = [];
+
+/* ======================= Three.js 初期化 ======================= */
+function initThree(){
+  scene = new THREE.Scene();
+  scene.fog = new THREE.FogExp2(0x0f172a, 0.018);
+
+  camera = new THREE.PerspectiveCamera(45, window.innerWidth/window.innerHeight, 0.1, 100);
+  camera.position.set(8, 9, 11);
+
+  renderer = new THREE.WebGLRenderer({antialias:true, alpha:true});
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  document.getElementById('canvasHolder').appendChild(renderer.domElement);
+
+  controls = new THREE.OrbitControls(camera, renderer.domElement);
+  controls.target.set(0,1.2,0);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.08;
+  controls.minDistance = 6;
+  controls.maxDistance = 26;
+  controls.maxPolarAngle = Math.PI*0.49;
+
+  // ライト
+  const amb = new THREE.AmbientLight(0xffffff, 0.55);
+  scene.add(amb);
+  const dir = new THREE.DirectionalLight(0xffffff, 0.9);
+  dir.position.set(6,12,8);
+  dir.castShadow = true;
+  dir.shadow.mapSize.set(2048,2048);
+  dir.shadow.camera.left = -10; dir.shadow.camera.right = 10;
+  dir.shadow.camera.top = 10; dir.shadow.camera.bottom = -10;
+  scene.add(dir);
+  const fill = new THREE.PointLight(0x60a5fa, 0.4, 30);
+  fill.position.set(-8,4,-6);
+  scene.add(fill);
+
+  // 床（木製フローリング風）
+  const floorGeo = new THREE.CircleGeometry(16,48);
+  const floorWoodTex = makeWoodTexture('#8a5a30', '#5a3a1c', {lines:40, knots:5, repeatX:8, repeatY:8});
+  const floorMat = new THREE.MeshStandardMaterial({map:floorWoodTex, color:0xffffff, roughness:0.85, metalness:0.05});
+  const floor = new THREE.Mesh(floorGeo, floorMat);
+  floor.rotation.x = -Math.PI/2;
+  floor.position.y = -0.8;
+  floor.receiveShadow = true;
+  scene.add(floor);
+
+  ballGroup = new THREE.Group();
+  scene.add(ballGroup);
+
+  axisGroup = new THREE.Group();
+  axisGroup.visible = false;
+  scene.add(axisGroup);
+  buildAxisLabels();
+
+  initWoodTextures();
+  buildBoardFrame();
+  buildColumns();
+
+  raycaster = new THREE.Raycaster();
+  mouse = new THREE.Vector2();
+
+  window.addEventListener('resize', onResize);
+  renderer.domElement.addEventListener('click', onCanvasClick);
+  renderer.domElement.addEventListener('pointermove', onPointerMove);
+
+  animate();
+}
+
+function onResize(){
+  camera.aspect = window.innerWidth/window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+}
+
+/* ======================= 木目テクスチャ ======================= */
+function makeWoodTexture(baseColor, darkColor, opts={}){
+  const w = 256, h = 256;
+  const cv = document.createElement('canvas');
+  cv.width = w; cv.height = h;
+  const ctx = cv.getContext('2d');
+  ctx.fillStyle = baseColor;
+  ctx.fillRect(0,0,w,h);
+  // 木目の縞模様(縦方向)をランダムな波線で描く
+  const lines = opts.lines || 26;
+  for(let i=0;i<lines;i++){
+    const y0 = (i/lines)*h + (Math.random()-0.5)*8;
+    ctx.strokeStyle = darkColor;
+    ctx.globalAlpha = 0.12 + Math.random()*0.25;
+    ctx.lineWidth = 1 + Math.random()*2.5;
+    ctx.beginPath();
+    let y = y0;
+    ctx.moveTo(0,y);
+    for(let x=0;x<=w;x+=16){
+      y += (Math.random()-0.5)*10;
+      ctx.lineTo(x,y);
+    }
+    ctx.stroke();
+  }
+  // 節目(ノット)をいくつか追加
+  const knots = opts.knots || 2;
+  for(let i=0;i<knots;i++){
+    const kx = Math.random()*w, ky = Math.random()*h;
+    const grad = ctx.createRadialGradient(kx,ky,1,kx,ky,14+Math.random()*10);
+    grad.addColorStop(0, darkColor);
+    grad.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.globalAlpha = 0.35;
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(kx,ky,14+Math.random()*10,0,Math.PI*2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  const tex = new THREE.CanvasTexture(cv);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(opts.repeatX||1, opts.repeatY||1);
+  return tex;
+}
+
+let woodTexLight, woodTexMed, woodTexDark;
+function initWoodTextures(){
+  woodTexLight = makeWoodTexture('#c9995f', '#8a5a2b', {lines:22, knots:2, repeatX:2, repeatY:1});
+  woodTexMed   = makeWoodTexture('#a9722f', '#6b4521', {lines:30, knots:3, repeatX:1, repeatY:3});
+  woodTexDark  = makeWoodTexture('#5c3a1e', '#3a2412', {lines:18, knots:2, repeatX:2, repeatY:2});
+}
+
+/* ======================= 盤の骨組み ======================= */
+function cellPos(x,z,y){
+  return new THREE.Vector3(
+    x*CELL - BOARD_OFFSET,
+    y*CELL + 0.1,
+    z*CELL - BOARD_OFFSET
+  );
+}
+
+function buildBoardFrame(){
+  const poleMat = new THREE.MeshStandardMaterial({map:woodTexDark, color:0xffffff, metalness:0.0, roughness:0.75});
+  const baseMat = new THREE.MeshStandardMaterial({map:woodTexMed, color:0xffffff, metalness:0.0, roughness:0.8});
+
+  // ベース台（木製）
+  const baseGeo = new THREE.BoxGeometry(SIZE*CELL+0.8, 0.5, SIZE*CELL+0.8);
+  const base = new THREE.Mesh(baseGeo, baseMat);
+  base.position.set(0, -0.35, 0);
+  base.receiveShadow = true;
+  base.castShadow = true;
+  scene.add(base);
+
+  // 各列の支柱（木製の細い棒、球が通る軸の視覚ガイド）
+  for(let x=0;x<SIZE;x++){
+    for(let z=0;z<SIZE;z++){
+      const poleGeo = new THREE.CylinderGeometry(0.14,0.14, SIZE*CELL+0.3, 16);
+      const pole = new THREE.Mesh(poleGeo, poleMat);
+      const p = cellPos(x,z,0);
+      pole.position.set(p.x, (SIZE*CELL)/2 - 0.3, p.z);
+      pole.castShadow = true;
+      scene.add(pole);
+    }
+  }
+
+  // マス目のリング（木製、各交点に薄いリング）
+  const ringMat = new THREE.MeshStandardMaterial({map:woodTexLight, color:0xffffff, roughness:0.7, transparent:true, opacity:0.55});
+  for(let x=0;x<SIZE;x++){
+    for(let z=0;z<SIZE;z++){
+      for(let y=0;y<SIZE;y++){
+        const ringGeo = new THREE.TorusGeometry(BALL_R*0.55, 0.012, 6, 20);
+        const ring = new THREE.Mesh(ringGeo, ringMat);
+        ring.rotation.x = Math.PI/2;
+        const p = cellPos(x,z,y);
+        ring.position.copy(p);
+        scene.add(ring);
+      }
+    }
+  }
+}
+
+function buildColumns(){
+  // 透明なクリック判定用の柱（列全体をカバー）
+  const geo = new THREE.CylinderGeometry(CELL*0.42, CELL*0.42, SIZE*CELL+0.6, 12);
+  const mat = new THREE.MeshBasicMaterial({color:0x38bdf8, transparent:true, opacity:0.0, depthWrite:false});
+  for(let x=0;x<SIZE;x++){
+    for(let z=0;z<SIZE;z++){
+      const col = new THREE.Mesh(geo, mat.clone());
+      const p = cellPos(x,z,0);
+      col.position.set(p.x, (SIZE*CELL)/2 - 0.3, p.z);
+      col.userData = {x,z,isColumn:true};
+      scene.add(col);
+      columnMeshes.push(col);
+
+      // マーカー(次にここに落ちる位置を示す半透明の円盤)
+      const markGeo = new THREE.SphereGeometry(BALL_R*0.9, 16,16);
+      const markMat = new THREE.MeshStandardMaterial({color:0xffffff, transparent:true, opacity:0, emissive:0x222222});
+      const marker = new THREE.Mesh(markGeo, markMat);
+      marker.position.copy(cellPos(x,z,0));
+      marker.userData = {x,z};
+      scene.add(marker);
+      markerMeshes.push(marker);
+    }
+  }
+}
+
+/* ======================= 座標ラベル(簡易) ======================= */
+function buildAxisLabels(){
+  for(let x=0;x<SIZE;x++){
+    const spr = makeTextSprite(String(x+1), '#38bdf8');
+    spr.position.set(x*CELL-BOARD_OFFSET, -0.6, SIZE*CELL-BOARD_OFFSET+0.9);
+    axisGroup.add(spr);
+  }
+  for(let z=0;z<SIZE;z++){
+    const spr = makeTextSprite(String.fromCharCode(65+z), '#facc15');
+    spr.position.set(-(SIZE*CELL-BOARD_OFFSET)-0.9, -0.6, z*CELL-BOARD_OFFSET);
+    axisGroup.add(spr);
+  }
+}
+function makeTextSprite(text,color){
+  const cv = document.createElement('canvas');
+  cv.width = 64; cv.height = 64;
+  const ctx = cv.getContext('2d');
+  ctx.fillStyle = 'rgba(0,0,0,0)';
+  ctx.fillRect(0,0,64,64);
+  ctx.font = 'bold 40px sans-serif';
+  ctx.fillStyle = color;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text,32,34);
+  const tex = new THREE.CanvasTexture(cv);
+  const mat = new THREE.SpriteMaterial({map:tex, depthTest:false});
+  const spr = new THREE.Sprite(mat);
+  spr.scale.set(0.6,0.6,0.6);
+  return spr;
+}
+
+/* ======================= 球ジオメトリ(上下カット) ======================= */
+function makeBallGeometry(){
+  // Lathe で「完全な球の上下を少しカットした」形状を作る
+  const points = [];
+  const segs = 24;
+  const cutRatio = 0.78; // この角度より上/下は平らにカット
+  for(let i=0;i<=segs;i++){
+    const t = i/segs;          // 0..1
+    const phi = t*Math.PI;     // 0..PI (上から下)
+    let y = Math.cos(phi);     // 1..-1
+    let r = Math.sin(phi);     // 半径成分
+    // 上下カット: |y| > cutRatio の部分は cutRatio の高さで止めて平らにする
+    if (y > cutRatio) y = cutRatio;
+    if (y < -cutRatio) y = -cutRatio;
+    points.push(new THREE.Vector2(Math.max(r,0.0001), y));
+  }
+  // 平らな面を綺麗に見せるため、カット面の開始点を複製して垂直エッジを明確化
+  const geo = new THREE.LatheGeometry(points, 32);
+  geo.scale(BALL_R, BALL_R, BALL_R);
+  geo.computeVertexNormals();
+  return geo;
+}
+let sharedBallGeo = null;
+
+let ballWoodTexBlack, ballWoodTexWhite;
+function createBallMesh(player){
+  if(!sharedBallGeo) sharedBallGeo = makeBallGeometry();
+  if(!ballWoodTexBlack) ballWoodTexBlack = makeWoodTexture('#171412', '#000000', {lines:20, knots:2, repeatX:1, repeatY:1});
+  if(!ballWoodTexWhite) ballWoodTexWhite = makeWoodTexture('#f2ede1', '#d8cbab', {lines:20, knots:2, repeatX:1, repeatY:1});
+  const isP1 = player===1;
+  const mat = new THREE.MeshPhysicalMaterial({
+    map: isP1 ? ballWoodTexBlack : ballWoodTexWhite,
+    color: 0xffffff,
+    roughness: 0.4,
+    metalness: 0.0,
+    clearcoat: 0.45,
+    clearcoatRoughness: 0.3,
+    emissive: isP1 ? 0x000000 : 0x1a1812,
+    emissiveIntensity: isP1 ? 0 : 0.08,
+    transparent: false,
+    opacity: 1.0,
+    depthWrite: true,
+  });
+  const mesh = new THREE.Mesh(sharedBallGeo, mat.clone());
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  // ランダムな初期回転でバリエーション
+  mesh.rotation.y = Math.random()*Math.PI*2;
+  return mesh;
+}
+
+/* ======================= ゲームロジック ======================= */
+function initBoardData(){
+  board = [];
+  heights = [];
+  for(let x=0;x<SIZE;x++){
+    board.push([]);
+    heights.push([]);
+    for(let z=0;z<SIZE;z++){
+      board[x].push(new Array(SIZE).fill(0));
+      heights[x].push(0);
+    }
+  }
+}
+
+function resetGame(keepScore=true){
+  // 既存ボールを削除
+  while(ballGroup.children.length){
+    ballGroup.remove(ballGroup.children[0]);
+  }
+  initBoardData();
+  currentPlayer = 1;
+  gameOver = false;
+  moveHistory = [];
+  winningCells = [];
+  hintCols = [];
+  updateTurnUI();
+  hideMessage();
+  updateMarkers();
+}
+
+function canPlay(x,z){
+  return heights[x][z] < SIZE;
+}
+
+function dropBall(x,z,player,animated=true){
+  const y = heights[x][z];
+  board[x][z][y] = player;
+  heights[x][z]++;
+
+  const mesh = createBallMesh(player);
+  const target = cellPos(x,z,y);
+  if(animated){
+    mesh.position.set(target.x, SIZE*CELL + 2, target.z);
+  } else {
+    mesh.position.copy(target);
+  }
+  ballGroup.add(mesh);
+  moveHistory.push({x,z,y,player,mesh});
+
+  if(animated){
+    animateDrop(mesh, target.y);
+  }
+  return {x,z,y,mesh};
+}
+
+function animateDrop(mesh, targetY){
+  const start = performance.now();
+  const startY = mesh.position.y;
+  const dist = startY - targetY;
+  const duration = Math.max(260, Math.min(650, dist*90));
+  function step(now){
+    const t = Math.min(1,(now-start)/duration);
+    // ease-in bounce-ish
+    const ease = t<1 ? 1-Math.pow(1-t,2) : 1;
+    mesh.position.y = startY - dist*ease;
+    if(t<1){
+      requestAnimationFrame(step);
+    } else {
+      // 軽いバウンド
+      bounce(mesh, targetY);
+    }
+  }
+  requestAnimationFrame(step);
+}
+function bounce(mesh, baseY){
+  let t0 = performance.now();
+  const amp = 0.12;
+  function step(now){
+    const dt = (now-t0)/260;
+    if(dt>=1){ mesh.position.y = baseY; return; }
+    mesh.position.y = baseY + Math.sin(dt*Math.PI)*amp*(1-dt);
+    requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+
+function undoMove(){
+  if(gameOver || moveHistory.length===0) return;
+  const last = moveHistory.pop();
+  ballGroup.remove(last.mesh);
+  board[last.x][last.z][last.y] = 0;
+  heights[last.x][last.z]--;
+  currentPlayer = last.player;
+  clearWinHighlight();
+  gameOver = false;
+  updateTurnUI();
+  hideMessage();
+  refreshHints();
+}
+
+/* 全方向のライン(4つ組)を生成してキャッシュ */
+let allLines = null;
+function generateLines(){
+  const lines = [];
+  const dirs = [];
+  for(let dx=-1;dx<=1;dx++)
+  for(let dz=-1;dz<=1;dz++)
+  for(let dy=-1;dy<=1;dy++){
+    if(dx===0&&dz===0&&dy===0) continue;
+    dirs.push([dx,dz,dy]);
+  }
+  // 重複方向(逆向き)を除去
+  const uniqueDirs = [];
+  const seen = new Set();
+  for(const d of dirs){
+    const key = d.join(',');
+    const revKey = d.map(v=>-v).join(',');
+    if(seen.has(key) || seen.has(revKey)) continue;
+    seen.add(key);
+    uniqueDirs.push(d);
+  }
+  for(let x=0;x<SIZE;x++)
+  for(let z=0;z<SIZE;z++)
+  for(let y=0;y<SIZE;y++){
+    for(const [dx,dz,dy] of uniqueDirs){
+      const cells = [];
+      let ok = true;
+      for(let i=0;i<SIZE;i++){
+        const nx=x+dx*i, nz=z+dz*i, ny=y+dy*i;
+        if(nx<0||nx>=SIZE||nz<0||nz>=SIZE||ny<0||ny>=SIZE){ok=false;break;}
+        cells.push([nx,nz,ny]);
+      }
+      if(ok) lines.push(cells);
+    }
+  }
+  return lines;
+}
+
+function checkWin(player){
+  if(!allLines) allLines = generateLines();
+  for(const line of allLines){
+    let all = true;
+    for(const [x,z,y] of line){
+      if(board[x][z][y]!==player){ all=false; break; }
+    }
+    if(all) return line;
+  }
+  return null;
+}
+
+function isBoardFull(){
+  for(let x=0;x<SIZE;x++)
+    for(let z=0;z<SIZE;z++)
+      if(heights[x][z]<SIZE) return false;
+  return true;
+}
+
+function highlightWin(line){
+  winningCells = line;
+  for(const m of moveHistory){
+    const match = line.find(([x,z,y])=>x===m.x&&z===m.z&&y===m.y);
+    if(match){
+      m.mesh.material.emissive = new THREE.Color(0x66ffcc);
+      m.mesh.material.emissiveIntensity = 0.9;
+      pulseMesh(m.mesh);
+    }
+  }
+}
+function pulseMesh(mesh){
+  let t0 = performance.now();
+  function step(now){
+    const t = (now-t0)/600;
+    const s = 1 + Math.sin(t*Math.PI*2)*0.08;
+    mesh.scale.set(s,s,s);
+    if(winningCells.length) requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+function clearWinHighlight(){
+  winningCells = [];
+  for(const m of moveHistory){
+    m.mesh.scale.set(1,1,1);
+  }
+}
+
+/* ======================= 手番処理 ======================= */
+function playMove(x,z){
+  if(gameOver) return;
+  if(!canPlay(x,z)) return;
+  const player = currentPlayer;
+
+  // 教育モード: 人間(黒)の着手前に、その手を評価しておく
+  let humanEval = null;
+  if(mode==='edu' && player===1){
+    humanEval = evaluateHumanMove(x,z,player);
+  }
+
+  const result = dropBall(x,z,player,true);
+
+  if(mode==='edu' && player===1 && humanEval){
+    setEduText(`<span class="tag info">あなた（黒）の着手</span><span class="coord">${coord(x,z,result.y)}</span><div id="eduDivider"></div>${humanEval}`);
+  }
+
+  const winLine = checkWin(player);
+  updateMarkers();
+  if(winLine){
+    gameOver = true;
+    scores[player]++;
+    updateScoreUI();
+    setTimeout(()=>{
+      highlightWin(winLine);
+      showMessage(`${player===1?'黒':'白'}の勝利！`, '4つ並びました 🎉');
+    }, 350);
+    return;
+  }
+  if(isBoardFull()){
+    gameOver = true;
+    scores.draw++;
+    updateScoreUI();
+    setTimeout(()=> showMessage('引き分け', '盤面が埋まりました'), 350);
+    return;
+  }
+  currentPlayer = player===1?2:1;
+  updateTurnUI();
+  refreshHints();
+
+  if((mode==='cpu' || mode==='edu') && currentPlayer===2 && !gameOver){
+    setTimeout(cpuMove, mode==='edu' ? 700 : 500);
+  }
+}
+
+/* ======================= 強化AI（教育モード用 探索エンジン） ======================= */
+const SEARCH_DEPTH = 4; // 先読み手数（かなり高精度）
+
+function evaluateForPlayer(player){
+  if(!allLines) allLines = generateLines();
+  const opp = player===1?2:1;
+  let score = 0;
+  for(const line of allLines){
+    let me=0, you=0;
+    for(const [x,z,y] of line){
+      const v = board[x][z][y];
+      if(v===player) me++;
+      else if(v===opp) you++;
+    }
+    if(me>0 && you>0) continue;
+    if(me===3) score += 50;
+    else if(me===2) score += 8;
+    else if(me===1) score += 1;
+    if(you===3) score -= 55;
+    else if(you===2) score -= 7;
+    else if(you===1) score -= 1;
+  }
+  return score;
+}
+
+function minimax(depth, turnPlayer, perspective, alpha, beta){
+  const w1 = checkWin(1);
+  if(w1) return perspective===1 ? 100000+depth : -100000-depth;
+  const w2 = checkWin(2);
+  if(w2) return perspective===2 ? 100000+depth : -100000-depth;
+  const cols = getValidColumns();
+  if(depth<=0 || cols.length===0) return evaluateForPlayer(perspective);
+
+  const maximizing = (turnPlayer===perspective);
+  let best = maximizing ? -Infinity : Infinity;
+  for(const [x,z] of cols){
+    const y = simulateDrop(x,z,turnPlayer);
+    const val = minimax(depth-1, turnPlayer===1?2:1, perspective, alpha, beta);
+    undoSimulate(x,z,y);
+    if(maximizing){
+      if(val>best) best=val;
+      if(val>alpha) alpha=val;
+    } else {
+      if(val<best) best=val;
+      if(val<beta) beta=val;
+    }
+    if(beta<=alpha) break;
+  }
+  return best;
+}
+
+/* 指定プレイヤーにとっての最善手(複数あれば同点候補すべて)を探索 */
+function findBestMoves(player, depth=SEARCH_DEPTH){
+  const cols = getValidColumns();
+  const opp = player===1?2:1;
+
+  // 即勝ち
+  for(const [x,z] of cols){
+    const y = simulateDrop(x,z,player);
+    const win = checkWin(player);
+    undoSimulate(x,z,y);
+    if(win) return {moves:[[x,z]], reason:'win', score:999999};
+  }
+  // 即ブロック(相手の勝ちを阻止する手が一意かどうかも判定)
+  const blockCols = [];
+  for(const [x,z] of cols){
+    const y = simulateDrop(x,z,opp);
+    const win = checkWin(opp);
+    undoSimulate(x,z,y);
+    if(win) blockCols.push([x,z]);
+  }
+  if(blockCols.length===1){
+    return {moves:blockCols, reason:'block', score:-999999};
+  }
+  if(blockCols.length>1){
+    // 複数ブロックされていない勝ち筋がある=どう打っても負け(フォークされている)
+    return {moves:blockCols, reason:'forked', score:-999999};
+  }
+
+  // 通常探索
+  let bestScore = -Infinity;
+  const scored = [];
+  for(const [x,z] of cols){
+    const y = simulateDrop(x,z,player);
+    const val = minimax(depth-1, opp, player, -Infinity, Infinity);
+    undoSimulate(x,z,y);
+    scored.push({x,z,val});
+    if(val>bestScore) bestScore = val;
+  }
+  const bestMoves = scored.filter(s=>bestScore-s.val<=0.001).map(s=>[s.x,s.z]);
+  return {moves:bestMoves, reason:'search', score:bestScore, allScored:scored};
+}
+
+/* ある一手(x,z,player)の戦術的な意味を分析してテキスト化 */
+function analyzeMoveTactics(x,z,player){
+  const opp = player===1?2:1;
+  const y = simulateDrop(x,z,player);
+  if(!allLines) allLines = generateLines();
+
+  let myThreats=0;   // この手の後、自分が3つ並び+空き1で次に勝てるライン数
+  let blockedOppThreats=0; // この手が通る位置が、相手の3つ並びを塞いでいるか
+  for(const line of allLines){
+    const inLine = line.some(([lx,lz,ly])=>lx===x&&lz===z&&ly===y);
+    if(!inLine) continue;
+    let me=0, you=0, empty=0;
+    for(const [lx,lz,ly] of line){
+      const v = board[lx][lz][ly];
+      if(v===player) me++; else if(v===opp) you++; else empty++;
+    }
+    if(me===3 && you===0 && empty===1) myThreats++;
+  }
+  undoSimulate(x,z,y);
+
+  // この位置に相手が打っていたら相手の何本のラインが3つになっていたか(= ブロック価値)
+  const y2 = simulateDrop(x,z,opp);
+  let oppWouldThreaten = 0;
+  for(const line of allLines){
+    const inLine = line.some(([lx,lz,ly])=>lx===x&&lz===z&&ly===y2);
+    if(!inLine) continue;
+    let me=0, you=0, empty=0;
+    for(const [lx,lz,ly] of line){
+      const v = board[lx][lz][ly];
+      if(v===player) me++; else if(v===opp) you++; else empty++;
+    }
+    if(you===3 && me===0 && empty===1) oppWouldThreaten++;
+  }
+  undoSimulate(x,z,y2);
+
+  const centerDist = Math.abs(x-1.5)+Math.abs(z-1.5);
+  return {myThreats, oppWouldThreaten, centerDist, y};
+}
+
+function coord(x,z,y){ return `(列${x+1}${String.fromCharCode(65+z)} / 高さ${y+1})`; }
+function pname(p){ return p===1?'黒':'白'; }
+
+function buildExplanation(x,z,player,reason,tactics,isBestChoice){
+  const who = pname(player);
+  let html = '';
+  if(reason==='win'){
+    html = `<span class="tag good">勝利手</span>${who}が${coord(x,z,tactics.y)}に打つと<b>4つ並んで勝利</b>です。`;
+  } else if(reason==='block'){
+    html = `<span class="tag warn">必須ブロック</span>${coord(x,z,tactics.y)}に打たないと次に相手に4つ並べられて負けてしまいます。ここは唯一の正解手です。`;
+  } else if(reason==='forked'){
+    html = `<span class="tag warn">フォーク発生中</span>相手がすでに複数の勝ち筋（リーチ）を同時に作っており、<b>どこに打っても防ぎきれません</b>。被害を最小限にする一手を選びます。`;
+  } else {
+    if(tactics.myThreats>=2){
+      html += `<span class="tag good">フォーク形成</span>この手で同時に${tactics.myThreats}本のリーチ（3つ並び＋空き1）ができ、相手は全部を防げません。次でほぼ確実に勝てます。`;
+    } else if(tactics.myThreats===1){
+      html += `<span class="tag info">リーチ形成</span>この手で新しいリーチ（3つ並び）ができます。相手が塞がなければ次に勝てます。`;
+    } else if(tactics.oppWouldThreaten>=1){
+      html += `<span class="tag info">先回りブロック</span>この位置は相手が打つとリーチになる場所なので、先に押さえておく価値があります。`;
+    } else if(tactics.centerDist<=1){
+      html += `<span class="tag info">中央重視</span>中央に近いマスは縦・横・斜めの通過ライン数が多く、将来の選択肢が広がります。`;
+    } else {
+      html += `<span class="tag info">様子見</span>直接の脅威はありませんが、盤面のバランスを保つ手です。`;
+    }
+  }
+  return html;
+}
+
+/* 人間の着手を、最善手と比較して採点・解説する */
+function evaluateHumanMove(x,z,player){
+  const best = findBestMoves(player, SEARCH_DEPTH);
+  const chosenIsBest = best.moves.some(([bx,bz])=>bx===x&&bz===z);
+
+  // 人間の着手自体の性質(勝ち/ブロック/通常)を直接判定
+  const opp = player===1?2:1;
+  const y = simulateDrop(x,z,player);
+  const ownWin = checkWin(player);
+  undoSimulate(x,z,y);
+  let ownReason = 'search';
+  if(ownWin) ownReason = 'win';
+  else if(best.reason==='block' && chosenIsBest) ownReason = 'block';
+  else if(best.reason==='forked') ownReason = 'forked';
+
+  const tactics = analyzeMoveTactics(x,z,player);
+  let verdictHtml;
+  if(ownReason==='win'){
+    verdictHtml = `<span class="tag good">🎉 勝利手</span>この手で勝利です！`;
+  } else if(chosenIsBest){
+    verdictHtml = `<span class="tag good">✓ 最善手</span>その手がAIの読みでも最善です！`;
+  } else {
+    const by = heights[best.moves[0][0]][best.moves[0][1]];
+    const severity = best.reason==='block' ? 'warn' : 'info';
+    const label = best.reason==='block' ? '⚠ 要注意' : '△ 他の選択肢';
+    verdictHtml = `<span class="tag ${severity}">${label}</span>` +
+      (best.reason==='block' ? `実はこのままだと次に相手に勝たれてしまいます。防ぐべきだったのは ` : `悪手ではありませんが、より良い手として `) +
+      `<span class="coord">${coord(best.moves[0][0], best.moves[0][1], by)}</span> でした。`;
+  }
+  const detail = buildExplanation(x,z,player,ownReason==='search'?'search':ownReason,tactics,chosenIsBest);
+  return `${verdictHtml}<div id="eduDivider"></div>${detail}`;
+}
+
+/* ======================= 簡易CPU ======================= */
+function getValidColumns(){
+  const cols = [];
+  for(let x=0;x<SIZE;x++)
+    for(let z=0;z<SIZE;z++)
+      if(canPlay(x,z)) cols.push([x,z]);
+  return cols;
+}
+
+function simulateDrop(x,z,player){
+  const y = heights[x][z];
+  if(y>=SIZE) return null;
+  board[x][z][y] = player;
+  heights[x][z]++;
+  return y;
+}
+function undoSimulate(x,z,y){
+  board[x][z][y] = 0;
+  heights[x][z]--;
+}
+
+function cpuMove(){
+  if(gameOver) return;
+  const cols = getValidColumns();
+  if(cols.length===0) return;
+
+  const depth = mode==='edu' ? SEARCH_DEPTH : 3; // 教育モードのAI教師はより深く読む
+  const result = findBestMoves(2, depth);
+  const choice = result.moves[Math.floor(Math.random()*result.moves.length)];
+
+  if(mode==='edu'){
+    const tactics = analyzeMoveTactics(choice[0], choice[1], 2);
+    const expl = buildExplanation(choice[0], choice[1], 2, result.reason, tactics, true);
+    setEduText(`<span class="tag info">AI（白）の着手</span><span class="coord">${coord(choice[0],choice[1],tactics.y)}</span><div id="eduDivider"></div>${expl}`);
+  }
+  playMove(choice[0], choice[1]);
+}
+
+function evaluateBoard(){
+  if(!allLines) allLines = generateLines();
+  let score = 0;
+  for(const line of allLines){
+    let p1=0, p2=0;
+    for(const [x,z,y] of line){
+      const v = board[x][z][y];
+      if(v===1) p1++;
+      else if(v===2) p2++;
+    }
+    if(p1>0 && p2>0) continue; // ブロックされたライン
+    if(p2===3) score += 50;
+    else if(p2===2) score += 8;
+    else if(p2===1) score += 1;
+    if(p1===3) score -= 55;
+    else if(p1===2) score -= 7;
+    else if(p1===1) score -= 1;
+  }
+  return score;
+}
+
+/* ======================= マーカー更新 ======================= */
+let hintCols = []; // 教育モードのヒントで強調する列
+function updateMarkers(){
+  for(const marker of markerMeshes){
+    const {x,z} = marker.userData;
+    if(gameOver || !canPlay(x,z)){
+      marker.material.opacity = 0;
+      continue;
+    }
+    const y = heights[x][z];
+    marker.position.copy(cellPos(x,z,y));
+    const isHint = hintCols.some(([hx,hz])=>hx===x&&hz===z);
+    if(isHint){
+      marker.material.opacity = 0.85;
+      marker.material.color.set(0x38bdf8);
+    } else {
+      marker.material.opacity = hoveredCol && hoveredCol.x===x && hoveredCol.z===z ? 0.55 : 0.12;
+      marker.material.color.set(currentPlayer===1?0x1a1a1a:0xf5f0e6);
+    }
+  }
+}
+
+function refreshHints(){
+  hintCols = [];
+  const hintOn = document.getElementById('hintToggle').checked;
+  if(mode==='edu' && hintOn && currentPlayer===1 && !gameOver){
+    const best = findBestMoves(1, SEARCH_DEPTH);
+    hintCols = best.moves;
+  }
+  updateMarkers();
+}
+
+/* ======================= 入力処理 ======================= */
+let hoveredCol = null;
+function getIntersectedColumn(event){
+  const rect = renderer.domElement.getBoundingClientRect();
+  mouse.x = ((event.clientX-rect.left)/rect.width)*2-1;
+  mouse.y = -((event.clientY-rect.top)/rect.height)*2+1;
+  raycaster.setFromCamera(mouse, camera);
+  const hits = raycaster.intersectObjects(columnMeshes);
+  if(hits.length>0) return hits[0].object.userData;
+  return null;
+}
+function onPointerMove(e){
+  const col = getIntersectedColumn(e);
+  hoveredCol = col;
+  renderer.domElement.style.cursor = col ? 'pointer' : 'grab';
+  updateMarkers();
+}
+function onCanvasClick(e){
+  const col = getIntersectedColumn(e);
+  if(col) playMove(col.x, col.z);
+}
+
+/* ======================= UI更新 ======================= */
+function updateTurnUI(){
+  const icon = document.getElementById('turnIcon');
+  const text = document.getElementById('turnText');
+  icon.className = 'ballIcon ' + (currentPlayer===1?'p1':'p2');
+  if(mode==='cpu' && currentPlayer===2){
+    text.textContent = 'CPU（白）の番です';
+  } else {
+    text.textContent = (currentPlayer===1?'黒':'白') + 'の番です';
+  }
+}
+function updateScoreUI(){
+  document.getElementById('scoreP1').textContent = scores[1];
+  document.getElementById('scoreP2').textContent = scores[2];
+  document.getElementById('scoreDraw').textContent = scores.draw;
+}
+function setEduText(html){
+  document.getElementById('eduText').innerHTML = html;
+}
+function showMessage(main, sub){
+  const box = document.getElementById('msgBox');
+  document.getElementById('msgMain').textContent = main;
+  document.getElementById('msgSub').textContent = sub;
+  box.classList.add('show');
+}
+function hideMessage(){
+  document.getElementById('msgBox').classList.remove('show');
+}
+
+/* ======================= ボタン類 ======================= */
+document.getElementById('undoBtn').addEventListener('click', undoMove);
+document.getElementById('resetBtn').addEventListener('click', ()=>resetGame());
+document.getElementById('autoRotateBtn').addEventListener('click', (e)=>{
+  autoRotate = !autoRotate;
+  controls.autoRotate = autoRotate;
+  controls.autoRotateSpeed = 1.2;
+  e.target.style.color = autoRotate ? 'var(--accent)' : '';
+});
+document.getElementById('axisBtn').addEventListener('click', (e)=>{
+  axisGroup.visible = !axisGroup.visible;
+  e.target.style.color = axisGroup.visible ? 'var(--accent)' : '';
+});
+document.getElementById('mode2p').addEventListener('click', ()=>setMode('2p'));
+document.getElementById('modeCPU').addEventListener('click', ()=>setMode('cpu'));
+document.getElementById('modeEdu').addEventListener('click', ()=>setMode('edu'));
+document.getElementById('hintToggle').addEventListener('change', refreshHints);
+function setMode(m){
+  mode = m;
+  document.getElementById('mode2p').classList.toggle('active', m==='2p');
+  document.getElementById('modeCPU').classList.toggle('active', m==='cpu');
+  document.getElementById('modeEdu').classList.toggle('active', m==='edu');
+  document.getElementById('eduPanel').classList.toggle('show', m==='edu');
+  resetGame();
+  if(m==='edu'){
+    setEduText('黒番（あなた）で対局を始めましょう。着手すると、AI教師がその手を評価し、最善手との比較を解説します。');
+    refreshHints();
+  }
+}
+document.getElementById('helpModal').addEventListener('click', (e)=>{
+  if(e.target.id==='helpModal') e.target.classList.remove('show');
+});
+
+/* ======================= アニメーションループ ======================= */
+function animate(){
+  requestAnimationFrame(animate);
+  controls.update();
+  renderer.render(scene, camera);
+}
+
+/* ======================= 起動 ======================= */
+initThree();
+resetGame();
+updateScoreUI();
+</script>
+</body>
+</html>
