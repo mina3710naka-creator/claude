@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>VRレーザーカッター</title>
+<style>
+  html, body {
+    margin: 0; padding: 0; overflow: hidden; background: #000;
+    width: 100%; height: 100%;
+    touch-action: none;
+    font-family: -apple-system, 'Hiragino Sans', sans-serif;
+  }
+  #canvas-wrap { position: fixed; inset: 0; }
+  canvas { display: block; }
+
+  /* ---------- VR対応: 画面を左右2分割し、各目に同じUIを表示 ---------- */
+  .vr-overlay {
+    position: fixed; inset: 0; z-index: 100;
+    display: flex; flex-direction: row;
+  }
+  .vr-half {
+    width: 50%; height: 100%;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    box-sizing: border-box; padding: 14px; overflow: hidden;
+    color: #cdeeff; text-align: center;
+  }
+  .vr-half + .vr-half { border-left: 1px solid rgba(255,255,255,0.06); }
+
+  #startScreen { background: radial-gradient(ellipse at center, #0a1830 0%, #000005 100%); }
+  #startScreen h1 { font-size: 20px; margin: 0 0 8px; color: #7fe8ff; text-shadow: 0 0 10px #3cf; }
+  #startScreen p { font-size: 11.5px; line-height: 1.55; max-width: 320px; opacity: 0.9; margin: 0 0 10px; }
+
+  .modeSelect { display:flex; gap:8px; margin: 8px 0; }
+  .modeBtn {
+    flex: 1; min-width: 110px; padding: 8px 6px; font-size: 11px; line-height:1.4;
+    background: rgba(255,255,255,0.06); border: 2px solid rgba(255,255,255,0.15);
+    border-radius: 12px; color: #cdeeff; cursor: pointer;
+  }
+  .modeBtn .modeDesc { display:block; font-size: 9.5px; opacity: 0.7; margin-top:2px; }
+  .modeBtn.active { border-color: #5fe; background: rgba(90,255,230,0.18); box-shadow: 0 0 12px rgba(90,255,230,0.5); }
+
+  .hsLine { font-size: 11px; opacity: 0.85; margin: 6px 0; color: #ffe29e; }
+
+  .startBtn, .retryBtn {
+    margin-top: 14px; padding: 12px 26px; font-size: 15px; font-weight: bold;
+    background: linear-gradient(180deg,#5fe,#09d); border: none; border-radius: 34px;
+    color: #002; box-shadow: 0 0 20px rgba(0,220,255,0.7); cursor: pointer;
+  }
+  .startBtn:active, .retryBtn:active { transform: scale(0.97); }
+
+  /* ---------- HUD ---------- */
+  #hud {
+    position: fixed; inset: 0; z-index: 10; pointer-events: none;
+    display: none; flex-direction: row;
+  }
+  #hud .vr-half { justify-content: flex-start; padding-top: 14px; }
+  .hudRow { display:flex; flex-direction: column; align-items:center; gap: 3px; }
+  .score {
+    color: #9eefff; font-size: 17px; font-weight: bold;
+    text-shadow: 0 0 8px rgba(0,200,255,0.9);
+  }
+  .life-group .score { color:#ff8a8a; text-shadow:0 0 8px rgba(255,80,80,0.9); }
+  .time-group .score { color:#ffd27a; text-shadow:0 0 8px rgba(255,180,60,0.9); }
+  .life-group, .time-group { display: none; }
+  body.mode-survival .life-group { display: flex; }
+  body.mode-timeattack .time-group { display: flex; }
+
+  .comboWrap { margin-top: 2px; min-height: 18px; }
+  .comboVal {
+    font-size: 14px; font-weight: bold; color: #ffdf6b;
+    text-shadow: 0 0 10px rgba(255,220,80,0.9);
+    opacity: 0; transform: scale(0.8); transition: opacity 0.15s, transform 0.15s;
+  }
+  .comboVal.show { opacity: 1; transform: scale(1); }
+
+  .levelVal {
+    font-size: 11px; color: #b8ffcf; opacity: 0.85; margin-top: 2px;
+  }
+
+  .levelUpMsg {
+    position: absolute; top: 46%; font-size: 20px; font-weight: bold; color: #fff87a;
+    text-shadow: 0 0 16px rgba(255,240,120,0.9); opacity: 0; transition: opacity 0.3s, transform 0.3s;
+    transform: translateY(10px) scale(0.9); pointer-events:none;
+  }
+  .levelUpMsg.show { opacity: 1; transform: translateY(0) scale(1); }
+
+  #missOverlay {
+    position: fixed; inset: 0; pointer-events: none; z-index: 5;
+    background: rgba(255,0,60,0); transition: background 0.18s;
+  }
+
+  #gameover { display: none; background: rgba(0,5,15,0.9); }
+  #gameover h2 { color: #ff6b6b; font-size: 22px; margin:0 0 6px; text-shadow: 0 0 10px #f33; }
+  #gameover .finalscore { font-size: 15px; color: #7fe8ff; margin: 4px 0; }
+  #gameover .finalCombo { font-size: 12px; color: #ffdf6b; margin: 2px 0 8px; }
+  .newRecordMsg {
+    font-size: 13px; font-weight: bold; color: #ffe066; margin: 4px 0 8px;
+    text-shadow: 0 0 10px rgba(255,220,80,0.9);
+  }
+</style>
+</head>
+<body>
+
+<div id="startScreen" class="vr-overlay">
+  <div class="vr-half">
+    <h1>VR レーザーカッター</h1>
+    <p>
+      レーザーは常時照射中。頭(端末)を動かしてレティクルを合わせるだけ。<br>
+      奥から来るブロックが手前の水色の壁に触れた瞬間、自動で切断される。<br>
+      <b>小さいブロックほど高得点</b>(狙いはシビア)。<br>
+      <b style="color:#ff9a9a">黒いトゲ状の爆弾ブロック</b>は切ると減点・ライフ(or時間)減少!<br>
+      連続成功で<b style="color:#ffdf6b">コンボ倍率</b>アップ、ミスでリセット。
+    </p>
+    <div class="modeSelect">
+      <button class="modeBtn active" data-mode="survival">🛡 サバイバル<span class="modeDesc">ライフ5、尽きるまで</span></button>
+      <button class="modeBtn" data-mode="timeattack">⏱ タイムアタック<span class="modeDesc">60秒勝負</span></button>
+    </div>
+    <div class="hsLine">自己ベスト サバイバル: <span class="hsSurvival">0</span> / タイムアタック: <span class="hsTimeAttack">0</span></div>
+    <button class="startBtn">開始する</button>
+  </div>
+  <div class="vr-half">
+    <h1>VR レーザーカッター</h1>
+    <p>
+      レーザーは常時照射中。頭(端末)を動かしてレティクルを合わせるだけ。<br>
+      奥から来るブロックが手前の水色の壁に触れた瞬間、自動で切断される。<br>
+      <b>小さいブロックほど高得点</b>(狙いはシビア)。<br>
+      <b style="color:#ff9a9a">黒いトゲ状の爆弾ブロック</b>は切ると減点・ライフ(or時間)減少!<br>
+      連続成功で<b style="color:#ffdf6b">コンボ倍率</b>アップ、ミスでリセット。
+    </p>
+    <div class="modeSelect">
+      <button class="modeBtn active" data-mode="survival">🛡 サバイバル<span class="modeDesc">ライフ5、尽きるまで</span></button>
+      <button class="modeBtn" data-mode="timeattack">⏱ タイムアタック<span class="modeDesc">60秒勝負</span></button>
+    </div>
+    <div class="hsLine">自己ベスト サバイバル: <span class="hsSurvival">0</span> / タイムアタック: <span class="hsTimeAttack">0</span></div>
+    <button class="startBtn">開始する</button>
+  </div>
+</div>
+
+<div id="hud">
+  <div class="vr-half">
+    <div class="hudRow">
+      <div class="score">SCORE: <span class="scoreVal">0</span></div>
+      <div class="score life-group">LIFE: <span class="lifeVal">5</span></div>
+      <div class="score time-group">TIME: <span class="timeVal">60</span></div>
+      <div class="comboWrap"><span class="comboVal">COMBO ×1.0</span></div>
+      <div class="levelVal">LEVEL <span class="levelValNum">1</span></div>
+    </div>
+    <div class="levelUpMsg">LEVEL UP!</div>
+  </div>
+  <div class="vr-half">
+    <div class="hudRow">
+      <div class="score">SCORE: <span class="scoreVal">0</span></div>
+      <div class="score life-group">LIFE: <span class="lifeVal">5</span></div>
+      <div class="score time-group">TIME: <span class="timeVal">60</span></div>
+      <div class="comboWrap"><span class="comboVal">COMBO ×1.0</span></div>
+      <div class="levelVal">LEVEL <span class="levelValNum">1</span></div>
+    </div>
+    <div class="levelUpMsg">LEVEL UP!</div>
+  </div>
+</div>
+
+<div id="missOverlay"></div>
+
+<div id="gameover" class="vr-overlay">
+  <div class="vr-half">
+    <h2>GAME OVER</h2>
+    <div class="finalscore">SCORE: <span class="finalScoreVal">0</span></div>
+    <div class="finalCombo">最大コンボ倍率: ×<span class="finalComboVal">1.0</span></div>
+    <div class="newRecordMsg" style="display:none;">🎉 NEW RECORD! 🎉</div>
+    <div class="hsLine">自己ベスト: <span class="finalHsVal">0</span></div>
+    <button class="retryBtn">もう一度</button>
+  </div>
+  <div class="vr-half">
+    <h2>GAME OVER</h2>
+    <div class="finalscore">SCORE: <span class="finalScoreVal">0</span></div>
+    <div class="finalCombo">最大コンボ倍率: ×<span class="finalComboVal">1.0</span></div>
+    <div class="newRecordMsg" style="display:none;">🎉 NEW RECORD! 🎉</div>
+    <div class="hsLine">自己ベスト: <span class="finalHsVal">0</span></div>
+    <button class="retryBtn">もう一度</button>
+  </div>
+</div>
+
+<div id="canvas-wrap"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function(){
+  "use strict";
+
+  // ---------- 基本設定 ----------
+  const WALL_Z = -6;              // 水色の壁の位置
+  const WALL_CUT_RANGE = 0.9;     // 壁の前後、この範囲内にいるときだけ切断可能
+  const SPAWN_Z = -40;            // ブロックが湧く奥の位置
+  const EYE_SEP = 0.064;          // 瞳孔間距離(stereo視差)
+  const SPLIT_TRIGGER_Z = WALL_Z - 3; // 分裂ブロックが分裂する位置
+
+  let scene, renderer;
+  let leftCam, rightCam;
+  let clock = new THREE.Clock();
+
+  let score = 0, life = 5, maxLife = 5;
+  let combo = 0, comboMultiplier = 1, maxComboMultiplier = 1;
+  let elapsed = 0, level = 1;
+  let gameMode = 'survival'; // 'survival' | 'timeattack'
+  let timeLeft = 60;
+  const TIME_ATTACK_DURATION = 60;
+
+  let running = false;
+  let cubes = [];
+  let wallMesh;
+  let crosshairGroupL, crosshairGroupR;
+
+  const container = document.getElementById('canvas-wrap');
+
+  // ---------- ハイスコア (localStorage) ----------
+  const HS_KEY_SURVIVAL = 'vrLaserCutter_hs_survival';
+  const HS_KEY_TIMEATTACK = 'vrLaserCutter_hs_timeattack';
+  function loadHighScore(mode){
+    const key = mode === 'survival' ? HS_KEY_SURVIVAL : HS_KEY_TIMEATTACK;
+    const v = parseInt(localStorage.getItem(key) || '0', 10);
+    return isNaN(v) ? 0 : v;
+  }
+  function saveHighScoreIfNeeded(mode, s){
+    const key = mode === 'survival' ? HS_KEY_SURVIVAL : HS_KEY_TIMEATTACK;
+    const cur = loadHighScore(mode);
+    if(s > cur){ localStorage.setItem(key, String(s)); return true; }
+    return false;
+  }
+  function refreshHighScoreDisplay(){
+    setAllText('.hsSurvival', loadHighScore('survival'));
+    setAllText('.hsTimeAttack', loadHighScore('timeattack'));
+  }
+
+  // ---------- 小ヘルパー: 複製UI(左右)への一括反映 ----------
+  function setAllText(selector, text){
+    document.querySelectorAll(selector).forEach(el => el.textContent = text);
+  }
+  function setAllDisplay(selector, value){
+    document.querySelectorAll(selector).forEach(el => el.style.display = value);
+  }
+  function addClassAll(selector, cls){ document.querySelectorAll(selector).forEach(el=>el.classList.add(cls)); }
+  function removeClassAll(selector, cls){ document.querySelectorAll(selector).forEach(el=>el.classList.remove(cls)); }
+
+  // ---------- 初期化 ----------
+  function init(){
+    scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0x000814, 0.018);
+
+    renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setClearColor(0x000510, 1);
+    container.appendChild(renderer.domElement);
+
+    leftCam = new THREE.PerspectiveCamera(70, (window.innerWidth/2)/window.innerHeight, 0.1, 200);
+    rightCam = new THREE.PerspectiveCamera(70, (window.innerWidth/2)/window.innerHeight, 0.1, 200);
+
+    // ---- ライト ----
+    scene.add(new THREE.AmbientLight(0x8899ff, 0.6));
+    const dl = new THREE.DirectionalLight(0xffffff, 0.8);
+    dl.position.set(3,5,4);
+    scene.add(dl);
+    const dl2 = new THREE.PointLight(0x33ccff, 0.8, 50);
+    dl2.position.set(0,2,-3);
+    scene.add(dl2);
+
+    // ---- 背景の星っぽい粒子 ----
+    const starGeo = new THREE.BufferGeometry();
+    const starCount = 600;
+    const starPos = new Float32Array(starCount*3);
+    for(let i=0;i<starCount;i++){
+      starPos[i*3]   = (Math.random()-0.5)*80;
+      starPos[i*3+1] = (Math.random()-0.5)*80;
+      starPos[i*3+2] = -Math.random()*100;
+    }
+    starGeo.setAttribute('position', new THREE.BufferAttribute(starPos,3));
+    const starMat = new THREE.PointsMaterial({ color: 0x88ccff, size: 0.15, transparent:true, opacity:0.6 });
+    scene.add(new THREE.Points(starGeo, starMat));
+
+    // ---- 水色半透明の壁 ----
+    const wallGeo = new THREE.PlaneGeometry(14, 9);
+    const wallMat = new THREE.MeshPhysicalMaterial({
+      color: 0x66e0ff,
+      transparent: true,
+      opacity: 0.22,
+      roughness: 0.1,
+      metalness: 0,
+      side: THREE.DoubleSide,
+      emissive: 0x1177aa,
+      emissiveIntensity: 0.3
+    });
+    wallMesh = new THREE.Mesh(wallGeo, wallMat);
+    wallMesh.position.set(0,0,WALL_Z);
+    scene.add(wallMesh);
+
+    const edgeGeo = new THREE.EdgesGeometry(wallGeo);
+    const edgeMat = new THREE.LineBasicMaterial({ color: 0xaef4ff, transparent:true, opacity:0.8 });
+    const wallEdges = new THREE.LineSegments(edgeGeo, edgeMat);
+    wallMesh.add(wallEdges);
+
+    const grid = new THREE.GridHelper(80, 40, 0x2266aa, 0x113355);
+    grid.position.y = -3.2;
+    scene.add(grid);
+
+    // ---- クロスヘア (単一デザイン、各目に1つ) ----
+    crosshairGroupL = buildCrosshair();
+    crosshairGroupR = buildCrosshair();
+    leftCam.add(crosshairGroupL);
+    rightCam.add(crosshairGroupR);
+    scene.add(leftCam, rightCam);
+
+    window.addEventListener('resize', onResize);
+    onResize();
+
+    setupMouseLook();
+    refreshHighScoreDisplay();
+  }
+
+  function buildCrosshair(){
+    const g = new THREE.Group();
+    const ringGeo = new THREE.RingGeometry(0.006, 0.009, 24);
+    const ringMat = new THREE.MeshBasicMaterial({ color: 0x66ffee, transparent:true, opacity:0.9, side: THREE.DoubleSide });
+    const ring = new THREE.Mesh(ringGeo, ringMat);
+    const dotGeo = new THREE.CircleGeometry(0.002, 12);
+    const dotMat = new THREE.MeshBasicMaterial({ color: 0x66ffee, transparent:true, opacity:0.95 });
+    const dot = new THREE.Mesh(dotGeo, dotMat);
+    g.add(ring, dot);
+    g.position.set(0,0,-0.5);
+    return g;
+  }
+
+  function onResize(){
+    const w = window.innerWidth, h = window.innerHeight;
+    renderer.setSize(w,h);
+    const halfW = w/2;
+    leftCam.aspect = halfW/h;
+    rightCam.aspect = halfW/h;
+    leftCam.updateProjectionMatrix();
+    rightCam.updateProjectionMatrix();
+  }
+
+  // ---------- 視点制御 (ジャイロ / マウス) ----------
+  let deviceQuat = new THREE.Quaternion();
+  let screenOrientation = window.orientation || 0;
+  let hasGyro = false;
+  let mouseYaw = 0, mousePitch = 0;
+
+  function setupMouseLook(){
+    let dragging = false;
+    let lastX=0, lastY=0;
+    renderer.domElement.addEventListener('mousedown', e=>{ dragging=true; lastX=e.clientX; lastY=e.clientY; });
+    window.addEventListener('mouseup', ()=> dragging=false);
+    window.addEventListener('mousemove', e=>{
+      if(!dragging || hasGyro) return;
+      const dx = e.clientX - lastX;
+      const dy = e.clientY - lastY;
+      lastX = e.clientX; lastY = e.clientY;
+      mouseYaw -= dx * 0.0025;
+      mousePitch -= dy * 0.0025;
+      mousePitch = Math.max(-1.3, Math.min(1.3, mousePitch));
+    });
+  }
+
+  function onDeviceOrientation(e){
+    if(e.alpha === null) return;
+    hasGyro = true;
+    const alpha = THREE.MathUtils.degToRad(e.alpha);
+    const beta  = THREE.MathUtils.degToRad(e.beta);
+    const gamma = THREE.MathUtils.degToRad(e.gamma);
+    const orient = THREE.MathUtils.degToRad(screenOrientation || 0);
+
+    const zee = new THREE.Vector3(0,0,1);
+    const euler = new THREE.Euler();
+    const q0 = new THREE.Quaternion();
+    const q1 = new THREE.Quaternion(-Math.sqrt(0.5),0,0,Math.sqrt(0.5));
+
+    euler.set(beta, alpha, -gamma, 'YXZ');
+    deviceQuat.setFromEuler(euler);
+    deviceQuat.multiply(q1);
+    deviceQuat.multiply(q0.setFromAxisAngle(zee, -orient));
+  }
+
+  window.addEventListener('orientationchange', ()=>{ screenOrientation = window.orientation || 0; });
+
+  function updateCameraOrientation(){
+    let q;
+    if(hasGyro){
+      q = deviceQuat;
+    } else {
+      const euler = new THREE.Euler(mousePitch, mouseYaw, 0, 'YXZ');
+      q = new THREE.Quaternion().setFromEuler(euler);
+    }
+    leftCam.quaternion.copy(q);
+    rightCam.quaternion.copy(q);
+    const right = new THREE.Vector3(1,0,0).applyQuaternion(q);
+    leftCam.position.copy(right.clone().multiplyScalar(-EYE_SEP/2));
+    rightCam.position.copy(right.clone().multiplyScalar(EYE_SEP/2));
+  }
+
+  // ---------- ブロック種類の重み付け抽選 ----------
+  function pickCubeKind(){
+    const bombChance = Math.min(0.08 + level*0.012, 0.22);
+    const zigzagChance = level >= 2 ? Math.min(0.10 + (level-2)*0.02, 0.22) : 0;
+    const splitChance  = level >= 3 ? Math.min(0.08 + (level-3)*0.015, 0.18) : 0;
+    const r = Math.random();
+    if(r < bombChance) return 'bomb';
+    if(r < bombChance + zigzagChance) return 'zigzag';
+    if(r < bombChance + zigzagChance + splitChance) return 'splitter';
+    return 'normal';
+  }
+
+  function sizeToScore(size){
+    return Math.max(10, Math.round(55 / size));
+  }
+
+  // ---------- ブロック生成 ----------
+  function spawnCube(forcedKind, overridePos, overrideSize, overrideSpeed){
+    const kind = forcedKind || pickCubeKind();
+    const size = overrideSize || (0.55 + Math.random()*1.1); // 小さい=高得点、大きい=当てやすい
+    let geo, mat, color;
+
+    if(kind === 'bomb'){
+      geo = new THREE.IcosahedronGeometry(size*0.6, 0);
+      mat = new THREE.MeshStandardMaterial({ color: 0x1a0a0a, roughness:0.6, metalness:0.3, emissive: 0xff2200, emissiveIntensity: 0.6 });
+    } else if(kind === 'zigzag'){
+      color = new THREE.Color(0xff33cc);
+      geo = new THREE.BoxGeometry(size,size,size);
+      mat = new THREE.MeshStandardMaterial({ color, roughness:0.35, metalness:0.2, emissive: color.clone().multiplyScalar(0.3) });
+    } else if(kind === 'splitter'){
+      color = new THREE.Color(0xffd23c);
+      geo = new THREE.BoxGeometry(size,size,size);
+      mat = new THREE.MeshStandardMaterial({ color, roughness:0.35, metalness:0.2, emissive: color.clone().multiplyScalar(0.3) });
+    } else if(kind === 'splitchild'){
+      color = new THREE.Color(0x3ce8ff);
+      geo = new THREE.BoxGeometry(size,size,size);
+      mat = new THREE.MeshStandardMaterial({ color, roughness:0.35, metalness:0.2, emissive: color.clone().multiplyScalar(0.3) });
+    } else {
+      const hue = Math.random();
+      color = new THREE.Color().setHSL(hue, 0.7, 0.55);
+      geo = new THREE.BoxGeometry(size,size,size);
+      mat = new THREE.MeshStandardMaterial({ color, roughness:0.35, metalness:0.2, emissive: color.clone().multiplyScalar(0.15) });
+    }
+
+    const mesh = new THREE.Mesh(geo, mat);
+    const x = overridePos ? overridePos.x : (Math.random()-0.5)*9;
+    const y = overridePos ? overridePos.y : (Math.random()-0.5)*5.5;
+    const z = overridePos ? overridePos.z : SPAWN_Z;
+    mesh.position.set(x,y,z);
+
+    const speed = overrideSpeed || (6 + Math.random()*3.2 + Math.min(score*0.02, 5));
+
+    mesh.userData = {
+      kind: kind,
+      size: size,
+      speed: speed,
+      cut: false,
+      age: 0,
+      baseX: x,
+      hasSplit: false,
+      zigzagAmp: 1 + Math.random()*1.5,
+      zigzagFreq: 2 + Math.random()*2,
+      zigzagPhase: Math.random()*10,
+      rotSpeed: new THREE.Vector3((Math.random()-0.5)*2,(Math.random()-0.5)*2,(Math.random()-0.5)*2),
+      passedWall: false
+    };
+    scene.add(mesh);
+    cubes.push(mesh);
+    return mesh;
+  }
+
+  function splitCube(cube){
+    cube.userData.hasSplit = true;
+    const p = cube.position.clone();
+    const newSize = Math.max(0.35, cube.userData.size * 0.55);
+    const speed = cube.userData.speed * 1.05;
+    for(let i=0;i<2;i++){
+      const pos = { x: p.x + (i===0?-1:1)*newSize*0.8, y: p.y, z: p.z };
+      spawnCube('splitchild', pos, newSize, speed);
+    }
+    scene.remove(cube);
+    cube.geometry.dispose();
+    cube.material.dispose();
+  }
+
+  // 出現間隔は常に一定以上あける(同時に複数来て対処不能になるのを防ぐ)
+  const MIN_SPAWN_INTERVAL = 1.3;
+  const MAX_SPAWN_INTERVAL = 2.0;
+  let spawnTimer = 0;
+  let spawnInterval = MAX_SPAWN_INTERVAL;
+
+  function nextSpawnInterval(){
+    const base = Math.max(MIN_SPAWN_INTERVAL, MAX_SPAWN_INTERVAL - score*0.006);
+    return base + Math.random()*0.3;
+  }
+
+  function updateCubes(dt){
+    spawnTimer += dt;
+    if(spawnTimer > spawnInterval){
+      spawnTimer = 0;
+      spawnInterval = nextSpawnInterval();
+      spawnCube();
+    }
+
+    for(let i=cubes.length-1;i>=0;i--){
+      const c = cubes[i];
+      const ud = c.userData;
+      ud.age += dt;
+
+      if(ud.kind === 'zigzag'){
+        c.position.x = ud.baseX + Math.sin(ud.age*ud.zigzagFreq + ud.zigzagPhase) * ud.zigzagAmp;
+      }
+      c.position.z += ud.speed * dt;
+      c.rotation.x += ud.rotSpeed.x*dt;
+      c.rotation.y += ud.rotSpeed.y*dt;
+
+      if(ud.kind === 'bomb'){
+        const pulse = 0.5 + Math.sin(ud.age*8)*0.4;
+        c.material.emissiveIntensity = 0.4 + pulse*0.6;
+      }
+
+      if(ud.kind === 'splitter' && !ud.hasSplit && c.position.z >= SPLIT_TRIGGER_Z){
+        splitCube(c);
+        cubes.splice(i,1);
+        continue;
+      }
+
+      if(!ud.cut && c.position.z > WALL_Z + WALL_CUT_RANGE && !ud.passedWall){
+        ud.passedWall = true;
+        onMiss();
+      }
+
+      if(c.position.z > 3){
+        scene.remove(c);
+        c.geometry.dispose();
+        c.material.dispose();
+        cubes.splice(i,1);
+      }
+    }
+  }
+
+  // ---------- コンボ / レベル ----------
+  function updateComboHud(){
+    const el1 = document.querySelectorAll('.comboVal');
+    if(combo > 0){
+      el1.forEach(el=>{
+        el.textContent = 'COMBO ×' + comboMultiplier.toFixed(1) + ' (' + combo + ')';
+        el.classList.add('show');
+      });
+    } else {
+      el1.forEach(el=> el.classList.remove('show'));
+    }
+  }
+
+  function registerHit(){
+    combo++;
+    comboMultiplier = 1 + Math.min(Math.floor(combo/5), 6) * 0.5;
+    if(comboMultiplier > maxComboMultiplier) maxComboMultiplier = comboMultiplier;
+    updateComboHud();
+  }
+
+  function resetCombo(){
+    combo = 0;
+    comboMultiplier = 1;
+    updateComboHud();
+  }
+
+  function updateLevel(dt){
+    elapsed += dt;
+    const newLevel = 1 + Math.floor(elapsed / 15);
+    if(newLevel !== level){
+      level = newLevel;
+      onLevelUp();
+    }
+  }
+
+  function onLevelUp(){
+    const hue = (level * 0.09) % 1;
+    wallMesh.material.color.setHSL(hue, 0.65, 0.6);
+    wallMesh.material.emissive.setHSL(hue, 0.7, 0.35);
+    scene.fog.color.setHSL(hue, 0.5, 0.08);
+    renderer.setClearColor(scene.fog.color, 1);
+    setAllText('.levelValNum', level);
+    addClassAll('.levelUpMsg', 'show');
+    setTimeout(()=> removeClassAll('.levelUpMsg', 'show'), 1100);
+  }
+
+  function resetLevelVisuals(){
+    wallMesh.material.color.set(0x66e0ff);
+    wallMesh.material.emissive.set(0x1177aa);
+    scene.fog.color.set(0x000814);
+    renderer.setClearColor(0x000510, 1);
+    setAllText('.levelValNum', 1);
+  }
+
+  // ---------- ミス / 爆弾ヒット ----------
+  function onMiss(){
+    resetCombo();
+    if(gameMode === 'survival'){
+      life -= 1;
+      setAllText('.lifeVal', life);
+      if(life <= 0){ endGame(); return; }
+    } else {
+      timeLeft = Math.max(0, timeLeft - 3);
+      setAllText('.timeVal', Math.ceil(timeLeft));
+      if(timeLeft <= 0){ endGame(); return; }
+    }
+    flashOverlay('rgba(255,0,60,0.35)');
+  }
+
+  function onBombHit(){
+    resetCombo();
+    score = Math.max(0, score - 15);
+    setAllText('.scoreVal', score);
+    if(gameMode === 'survival'){
+      life -= 1;
+      setAllText('.lifeVal', life);
+      if(life <= 0){ endGame(); return; }
+    } else {
+      timeLeft = Math.max(0, timeLeft - 5);
+      setAllText('.timeVal', Math.ceil(timeLeft));
+      if(timeLeft <= 0){ endGame(); return; }
+    }
+    flashOverlay('rgba(255,120,0,0.45)');
+  }
+
+  function flashOverlay(color){
+    const el = document.getElementById('missOverlay');
+    el.style.background = color;
+    setTimeout(()=>{ el.style.background = 'rgba(255,0,60,0)'; }, 160);
+  }
+
+  // ---------- レーザー(常時照射・自動切断) ----------
+  const raycaster = new THREE.Raycaster();
+  raycaster.far = 300;
+
+  function updateAutoFire(){
+    if(!running) return;
+    const q = leftCam.quaternion;
+    const origin = new THREE.Vector3(0,0,0);
+    const dir = new THREE.Vector3(0,0,-1).applyQuaternion(q).normalize();
+
+    raycaster.set(origin, dir);
+    const targets = cubes.filter(c=>!c.userData.cut);
+    const hits = raycaster.intersectObjects(targets);
+
+    for(const hit of hits){
+      const cube = hit.object;
+      const z = cube.position.z;
+      if(Math.abs(z - WALL_Z) <= WALL_CUT_RANGE){
+        cutCube(cube);
+        showLaserBeam(origin, dir);
+        break;
+      }
+    }
+  }
+
+  function cutCube(cube){
+    cube.userData.cut = true;
+    const kind = cube.userData.kind;
+    const isBomb = kind === 'bomb';
+
+    if(isBomb){
+      onBombHit();
+      spawnExplosion(cube, true);
+    } else {
+      registerHit();
+      const gained = Math.round(sizeToScore(cube.userData.size) * comboMultiplier);
+      score += gained;
+      setAllText('.scoreVal', score);
+      spawnExplosion(cube, false);
+    }
+
+    scene.remove(cube);
+  }
+
+  function spawnExplosion(cube, isBomb){
+    const p = cube.position.clone();
+    const s = cube.userData.size;
+    const baseMat = cube.material;
+    const pieceCount = isBomb ? 6 : 2;
+
+    for(let i=0;i<pieceCount;i++){
+      const pieceSize = isBomb ? s*0.3 : s*0.5;
+      const geo = isBomb ? new THREE.IcosahedronGeometry(pieceSize*0.6,0) : new THREE.BoxGeometry(pieceSize,s,s);
+      const mat = baseMat.clone();
+      mat.transparent = true;
+      const piece = new THREE.Mesh(geo, mat);
+      piece.position.copy(p);
+      if(!isBomb) piece.position.x += (i===0? -1:1)*s*0.3;
+      scene.add(piece);
+
+      const ang = isBomb ? (Math.PI*2*i/pieceCount) : null;
+      const dir = isBomb
+        ? new THREE.Vector3(Math.cos(ang), Math.sin(ang)*0.6 + 0.3, (Math.random()-0.5))
+        : new THREE.Vector3((i===0?-1:1)*(1+Math.random()), (Math.random()-0.3)*2, (Math.random()-0.5));
+
+      const state = { t:0 };
+      const anim = ()=>{
+        state.t += 0.016;
+        piece.position.addScaledVector(dir, isBomb ? 0.08 : 0.04);
+        piece.rotation.x += 0.12; piece.rotation.y += 0.14;
+        piece.material.opacity = Math.max(0, 1 - state.t*1.1);
+        if(state.t < 1.2) requestAnimationFrame(anim);
+        else { scene.remove(piece); piece.geometry.dispose(); piece.material.dispose(); }
+      };
+      requestAnimationFrame(anim);
+    }
+
+    cube.geometry.dispose();
+  }
+
+  function showLaserBeam(origin, dir){
+    const length = 60;
+    const end = origin.clone().addScaledVector(dir, length);
+    const geo = new THREE.BufferGeometry().setFromPoints([origin, end]);
+    const mat = new THREE.LineBasicMaterial({ color: 0x55ffee, transparent:true, opacity:0.9 });
+    const line = new THREE.Line(geo, mat);
+    scene.add(line);
+    let t = 0;
+    const fade = ()=>{
+      t += 0.016;
+      mat.opacity = Math.max(0, 0.9 - t*4);
+      if(t < 0.25) requestAnimationFrame(fade);
+      else { scene.remove(line); geo.dispose(); mat.dispose(); }
+    };
+    requestAnimationFrame(fade);
+  }
+
+  // ---------- メインループ ----------
+  function animate(){
+    requestAnimationFrame(animate);
+    const dt = Math.min(clock.getDelta(), 0.05);
+    if(running){
+      updateCameraOrientation();
+      updateCubes(dt);
+      updateAutoFire();
+      updateLevel(dt);
+
+      if(gameMode === 'timeattack'){
+        timeLeft -= dt;
+        if(timeLeft <= 0){
+          timeLeft = 0;
+          setAllText('.timeVal', 0);
+          endGame();
+        } else {
+          setAllText('.timeVal', Math.ceil(timeLeft));
+        }
+      }
+    }
+    renderStereo();
+  }
+
+  function renderStereo(){
+    const w = window.innerWidth, h = window.innerHeight;
+    renderer.setScissorTest(true);
+    renderer.setViewport(0,0,w/2,h);
+    renderer.setScissor(0,0,w/2,h);
+    renderer.render(scene, leftCam);
+    renderer.setViewport(w/2,0,w/2,h);
+    renderer.setScissor(w/2,0,w/2,h);
+    renderer.render(scene, rightCam);
+    renderer.setScissorTest(false);
+  }
+
+  // ---------- モード選択 ----------
+  document.querySelectorAll('.modeBtn').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const mode = btn.dataset.mode;
+      gameMode = mode;
+      document.querySelectorAll('.modeBtn').forEach(b=>{
+        b.classList.toggle('active', b.dataset.mode === mode);
+      });
+    });
+  });
+
+  // ---------- ゲーム開始 / 終了 ----------
+  function startGame(){
+    score = 0;
+    life = maxLife;
+    combo = 0; comboMultiplier = 1; maxComboMultiplier = 1;
+    elapsed = 0; level = 1;
+    timeLeft = TIME_ATTACK_DURATION;
+
+    setAllText('.scoreVal', score);
+    setAllText('.lifeVal', life);
+    setAllText('.timeVal', timeLeft);
+    updateComboHud();
+    resetLevelVisuals();
+
+    document.body.classList.remove('mode-survival','mode-timeattack');
+    document.body.classList.add(gameMode === 'survival' ? 'mode-survival' : 'mode-timeattack');
+
+    cubes.forEach(c=>{ scene.remove(c); c.geometry.dispose(); c.material.dispose(); });
+    cubes = [];
+    spawnTimer = 0; spawnInterval = MAX_SPAWN_INTERVAL;
+    running = true;
+
+    document.getElementById('hud').style.display = 'flex';
+    document.getElementById('gameover').style.display = 'none';
+  }
+
+  function endGame(){
+    running = false;
+    setAllText('.finalScoreVal', score);
+    setAllText('.finalComboVal', maxComboMultiplier.toFixed(1));
+
+    const isNewRecord = saveHighScoreIfNeeded(gameMode, score);
+    const hs = loadHighScore(gameMode);
+    setAllText('.finalHsVal', hs);
+    setAllDisplay('.newRecordMsg', isNewRecord ? 'block' : 'none');
+    refreshHighScoreDisplay();
+
+    document.getElementById('gameover').style.display = 'flex';
+  }
+
+  // ---------- UIイベント ----------
+  document.querySelectorAll('.startBtn').forEach(btn=>{
+    btn.addEventListener('click', async ()=>{
+      if(typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function'){
+        try{
+          const res = await DeviceOrientationEvent.requestPermission();
+          if(res === 'granted'){
+            window.addEventListener('deviceorientation', onDeviceOrientation);
+          }
+        }catch(e){ /* 拒否・非対応時はマウス操作にフォールバック */ }
+      } else {
+        window.addEventListener('deviceorientation', onDeviceOrientation);
+      }
+      document.getElementById('startScreen').style.display = 'none';
+      startGame();
+    });
+  });
+
+  document.querySelectorAll('.retryBtn').forEach(btn=>{
+    btn.addEventListener('click', startGame);
+  });
+
+  // ---------- 起動 ----------
+  init();
+  animate();
+})();
+</script>
+</body>
+</html>
