@@ -1,0 +1,1027 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>3D立体移動＆念力アスレチック VR - 全30チャンバー</title>
+<style>
+  * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+  body { margin: 0; overflow: hidden; background: #050814; font-family: 'Segoe UI', 'Hiragino Sans', sans-serif; color: #fff; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+
+  /* HUD */
+  #hud {
+    position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    pointer-events: none; z-index: 10;
+  }
+  #top-bar {
+    display: flex; justify-content: space-between; align-items: flex-start;
+    padding: 12px 16px; gap: 10px; flex-wrap: wrap;
+  }
+  .panel {
+    background: rgba(10, 16, 36, 0.78);
+    border: 1px solid rgba(100, 200, 255, 0.35);
+    border-radius: 10px; padding: 8px 14px;
+    backdrop-filter: blur(6px);
+    box-shadow: 0 4px 16px rgba(0,0,0,0.4);
+  }
+  #chamber-info { font-size: 18px; font-weight: 700; letter-spacing: 0.05em; color: #7df9ff; }
+  #mode-info { font-size: 15px; font-weight: 600; margin-top: 4px; }
+  .mode-anchor { color: #00f0ff; }
+  .mode-tele { color: #d580ff; }
+
+  #controls-bar {
+    display: flex; gap: 8px; pointer-events: auto; flex-wrap: wrap;
+  }
+  button {
+    background: rgba(20, 35, 70, 0.88);
+    color: #fff; border: 1px solid rgba(120, 210, 255, 0.5);
+    border-radius: 8px; padding: 8px 12px; font-size: 13px; font-weight: 600;
+    cursor: pointer; transition: 0.15s;
+  }
+  button:hover { background: rgba(40, 75, 140, 0.95); transform: translateY(-1px); }
+  button:active { transform: translateY(0); }
+
+  /* Crosshair */
+  #crosshair, #crosshair-r {
+    position: fixed; top: 50%; left: 50%;
+    width: 18px; height: 18px; transform: translate(-50%, -50%);
+    pointer-events: none; z-index: 15;
+  }
+  #crosshair::before, #crosshair::after,
+  #crosshair-r::before, #crosshair-r::after {
+    content: ''; position: absolute; background: rgba(255,255,255,0.85);
+    border-radius: 2px;
+  }
+  #crosshair::before, #crosshair-r::before { left: 8px; top: 0; width: 2px; height: 18px; }
+  #crosshair::after, #crosshair-r::after { top: 8px; left: 0; width: 18px; height: 2px; }
+  #crosshair.active::before, #crosshair.active::after,
+  #crosshair-r.active::before, #crosshair-r.active::after { background: #00ffff; box-shadow: 0 0 8px #00ffff; }
+  #crosshair-r { display: none; }
+
+  /* VR Divider */
+  #vr-divider {
+    display: none; position: fixed; top: 0; left: 50%; width: 2px; height: 100%;
+    background: rgba(255,255,255,0.35); z-index: 14; pointer-events: none;
+  }
+
+  /* Touch / Mobile Controls */
+  #touch-controls {
+    position: fixed; bottom: 20px; left: 0; width: 100%;
+    display: flex; justify-content: space-between; align-items: flex-end;
+    padding: 0 24px; pointer-events: none; z-index: 20;
+  }
+  #joystick-zone {
+    width: 120px; height: 120px; border-radius: 50%;
+    background: rgba(255,255,255,0.08); border: 2px solid rgba(255,255,255,0.25);
+    position: relative; pointer-events: auto; touch-action: none;
+  }
+  #joystick-knob {
+    width: 48px; height: 48px; border-radius: 50%;
+    background: rgba(120, 220, 255, 0.65); border: 2px solid #fff;
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+  }
+  #touch-actions {
+    display: flex; gap: 12px; pointer-events: auto;
+  }
+  .touch-btn {
+    width: 70px; height: 70px; border-radius: 50%;
+    background: rgba(20, 40, 80, 0.75); border: 2px solid rgba(120, 220, 255, 0.6);
+    color: #fff; font-weight: 700; font-size: 13px;
+    display: flex; align-items: center; justify-content: center;
+    touch-action: none;
+  }
+  .touch-btn.pressed { background: rgba(0, 200, 255, 0.6); }
+
+  /* Toast */
+  #toast {
+    position: fixed; top: 80px; left: 50%; transform: translateX(-50%);
+    background: rgba(0, 20, 50, 0.88); border: 1px solid #00f0ff;
+    padding: 8px 18px; border-radius: 20px; font-size: 14px; font-weight: 600;
+    opacity: 0; transition: opacity 0.25s; pointer-events: none; z-index: 25;
+  }
+
+  /* Clear Screen */
+  #clear-screen {
+    display: none; position: fixed; inset: 0;
+    background: rgba(4, 10, 28, 0.9); backdrop-filter: blur(8px);
+    z-index: 50; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; padding: 24px;
+  }
+  #clear-screen h1 { font-size: 42px; color: #55ff99; margin-bottom: 10px; text-shadow: 0 0 20px #55ff99; }
+  #clear-screen p { font-size: 18px; color: #cceeff; margin-bottom: 24px; }
+  #replay-btn { font-size: 18px; padding: 14px 32px; background: #00aa66; border-color: #55ff99; }
+
+  /* Help hint */
+  #help-hint {
+    position: fixed; bottom: 8px; left: 50%; transform: translateX(-50%);
+    font-size: 12px; color: rgba(200, 225, 255, 0.75);
+    background: rgba(5, 10, 25, 0.6); padding: 4px 12px; border-radius: 12px;
+    pointer-events: none; z-index: 11; white-space: nowrap;
+  }
+</style>
+</head>
+<body>
+
+<div id="hud">
+  <div id="top-bar">
+    <div class="panel">
+      <div id="chamber-info">CHAMBER 1 / 30</div>
+      <div id="mode-info" class="mode-anchor">⚓ アンカーモード (射程30m)</div>
+    </div>
+    <div id="controls-bar">
+      <button id="btn-lock">カーソルロック</button>
+      <button id="btn-mode">[1][2] モード切替</button>
+      <button id="btn-vr">[V] 表示: 普通</button>
+      <button id="btn-respawn">リスポーン</button>
+    </div>
+  </div>
+</div>
+
+<div id="crosshair"></div>
+<div id="crosshair-r"></div>
+<div id="vr-divider"></div>
+<div id="toast"></div>
+
+<div id="touch-controls">
+  <div id="joystick-zone"><div id="joystick-knob"></div></div>
+  <div id="touch-actions">
+    <div class="touch-btn" id="btn-jump">JUMP</div>
+    <div class="touch-btn" id="btn-action">ACTION</div>
+  </div>
+</div>
+
+<div id="help-hint">WASD/矢印: 移動 | Space: ジャンプ | 左クリック/ACTION: 能力 | 1/2: 切替 | V: VR切替</div>
+
+<div id="clear-screen">
+  <h1>STAGE CLEAR!</h1>
+  <p id="clear-stats">全30チャンバーを踏破しました！</p>
+  <button id="replay-btn">最初から再プレイ</button>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(() => {
+  // ===== 基本セットアップ =====
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x060b1a);
+  scene.fog = new THREE.FogExp2(0x060b1a, 0.012);
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.shadowMap.enabled = false;
+  document.body.appendChild(renderer.domElement);
+
+  const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 200);
+  const cameraL = new THREE.PerspectiveCamera(75, (window.innerWidth / 2) / window.innerHeight, 0.1, 200);
+  const cameraR = new THREE.PerspectiveCamera(75, (window.innerWidth / 2) / window.innerHeight, 0.1, 200);
+
+  // ライト
+  const ambient = new THREE.AmbientLight(0x88aadd, 0.65);
+  scene.add(ambient);
+  const dirLight = new THREE.DirectionalLight(0xffffff, 0.85);
+  dirLight.position.set(15, 40, 20);
+  scene.add(dirLight);
+
+  // ===== ゲーム状態 =====
+  const TOTAL_CHAMBERS = 30;
+  const CHAMBER_LEN = 26;
+  const PLAYER_HEIGHT = 1.7;
+  const PLAYER_RADIUS = 0.45;
+  const GRAVITY = -26;
+  const JUMP_SPEED = 10.5;
+  const MOVE_SPEED = 11;
+
+  let currentChamber = 1;
+  let checkpointPos = new THREE.Vector3(0, 2.0, 2);
+  let abilityMode = 'anchor'; // 'anchor' | 'tele'
+  let vrMode = false;
+  let isCleared = false;
+  let startTime = performance.now();
+
+  // プレイヤー状態
+  const player = {
+    pos: new THREE.Vector3(0, 2.0, 2),
+    vel: new THREE.Vector3(0, 0, 0),
+    yaw: 0,
+    pitch: 0,
+    onGround: false,
+    standingPlatform: null
+  };
+
+  // アンカー状態
+  const anchorState = {
+    active: false,
+    target: new THREE.Vector3(),
+    line: null
+  };
+
+  // 念力状態
+  const teleState = {
+    heldBlock: null,
+    holdDist: 5.5
+  };
+
+  // ===== ステージ要素配列 =====
+  const colliders = [];      // { mesh, box, type: 'solid'|'anchor'|'barrier', active: true }
+  const anchorWalls = [];    // THREE.Mesh
+  const teleBlocks = [];     // { mesh, box, vel, spawnPos, droppable, dropTimer, isDropping, held }
+  const buttons = [];        // { mesh, box, targetBarrier, pressed }
+  const jumpPads = [];       // { mesh, box, boostY, boostZ }
+  const seesaws = [];        // { group, mesh, pivotZ, length, width, angle, angVel }
+  const lifts = [];          // { mesh, box, origin, axis, range, speed, phase, delta }
+  const lasers = [];         // { mesh, box, period, duty, phase, active }
+  const switches = [];       // { mesh, pos, cooldown }
+  const checkpoints = [];    // { z, chamber, triggered, mesh }
+  let goalRing = null;
+
+  // ===== マテリアル =====
+  const matFloor = new THREE.MeshLambertMaterial({ color: 0x1a2642 });
+  const matBridge = new THREE.MeshLambertMaterial({ color: 0x263b66 });
+  const matWall = new THREE.MeshLambertMaterial({ color: 0x141d33 });
+  const matAnchor = new THREE.MeshPhongMaterial({ color: 0x00e5ff, emissive: 0x006688, shininess: 80 });
+  const matBarrier = new THREE.MeshPhongMaterial({ color: 0xff3366, emissive: 0x660022, transparent: true, opacity: 0.72 });
+  const matButtonOff = new THREE.MeshPhongMaterial({ color: 0x882244, emissive: 0x220011 });
+  const matButtonOn = new THREE.MeshPhongMaterial({ color: 0x33ff88, emissive: 0x118844 });
+  const matJumpPad = new THREE.MeshPhongMaterial({ color: 0x00ffaa, emissive: 0x008855 });
+  const matSeesaw = new THREE.MeshLambertMaterial({ color: 0xdd9933 });
+  const matLift = new THREE.MeshPhongMaterial({ color: 0x4488ff, emissive: 0x113377 });
+  const matLaser = new THREE.MeshBasicMaterial({ color: 0xff2244 });
+  const matTeleStable = new THREE.MeshPhongMaterial({ color: 0xaa44ff, emissive: 0x330066 });
+  const matTeleDrop = new THREE.MeshPhongMaterial({ color: 0xff8822, emissive: 0x662200 });
+  const matSwitch = new THREE.MeshPhongMaterial({ color: 0xffee22, emissive: 0x886600 });
+  const matGoal = new THREE.MeshPhongMaterial({ color: 0x33ff77, emissive: 0x11aa44 });
+
+  // アンカーワイヤー
+  const wireGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
+  const wireMat = new THREE.LineBasicMaterial({ color: 0x00ffff, linewidth: 2 });
+  anchorState.line = new THREE.Line(wireGeo, wireMat);
+  anchorState.line.visible = false;
+  scene.add(anchorState.line);
+
+  // ===== ヘルパー関数 =====
+  function addBox(w, h, d, x, y, z, mat, type = 'solid') {
+    const geo = new THREE.BoxGeometry(w, h, d);
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.set(x, y, z);
+    scene.add(mesh);
+    const col = { mesh, box: new THREE.Box3().setFromObject(mesh), type, active: true };
+    colliders.push(col);
+    if (type === 'anchor') anchorWalls.push(mesh);
+    return col;
+  }
+
+  function addSlopeBridge(x, y1, z1, y2, z2, width = 5) {
+    const dz = z2 - z1;
+    const dy = y2 - y1;
+    const len = Math.hypot(dz, dy);
+    const angle = Math.atan2(dy, -dz);
+    const geo = new THREE.BoxGeometry(width, 0.6, len + 0.4);
+    const mesh = new THREE.Mesh(geo, matBridge);
+    mesh.position.set(x, (y1 + y2) / 2 - 0.3, (z1 + z2) / 2);
+    mesh.rotation.x = angle;
+    scene.add(mesh);
+    // スロープは簡易的に階段状の当たり判定セグメントに分割して滑らかに歩けるようにする
+    const steps = 6;
+    for (let i = 0; i < steps; i++) {
+      const t = (i + 0.5) / steps;
+      const sy = y1 + dy * t;
+      const sz = z1 + dz * t;
+      const segGeo = new THREE.BoxGeometry(width, 0.8, Math.abs(dz) / steps + 0.3);
+      const segMesh = new THREE.Mesh(segGeo, matBridge);
+      segMesh.visible = false;
+      segMesh.position.set(x, sy - 0.4, sz);
+      scene.add(segMesh);
+      colliders.push({ mesh: segMesh, box: new THREE.Box3().setFromObject(segMesh), type: 'solid', active: true });
+    }
+  }
+
+  function addTeleBlock(x, y, z, droppable = false) {
+    const size = 1.3;
+    const geo = new THREE.BoxGeometry(size, size, size);
+    const mesh = new THREE.Mesh(geo, droppable ? matTeleDrop : matTeleStable);
+    mesh.position.set(x, y, z);
+    scene.add(mesh);
+    teleBlocks.push({
+      mesh,
+      box: new THREE.Box3().setFromObject(mesh),
+      vel: new THREE.Vector3(),
+      spawnPos: new THREE.Vector3(x, y, z),
+      droppable,
+      dropTimer: 0,
+      isDropping: false,
+      held: false
+    });
+  }
+
+  function addSwitch(x, y, z) {
+    const geo = new THREE.OctahedronGeometry(0.65, 0);
+    const mesh = new THREE.Mesh(geo, matSwitch);
+    mesh.position.set(x, y, z);
+    scene.add(mesh);
+    switches.push({ mesh, pos: new THREE.Vector3(x, y, z), cooldown: 0 });
+  }
+
+  function addJumpPad(x, y, z, boostY = 18, boostZ = -10) {
+    const geo = new THREE.CylinderGeometry(1.4, 1.6, 0.3, 16);
+    const mesh = new THREE.Mesh(geo, matJumpPad);
+    mesh.position.set(x, y + 0.15, z);
+    scene.add(mesh);
+    jumpPads.push({ mesh, box: new THREE.Box3().setFromObject(mesh), boostY, boostZ });
+  }
+
+  function addButtonAndBarrier(bx, by, bz, wx, wy, wz, ww = 8, wh = 5) {
+    const bGeo = new THREE.CylinderGeometry(1.2, 1.3, 0.25, 16);
+    const bMesh = new THREE.Mesh(bGeo, matButtonOff);
+    bMesh.position.set(bx, by + 0.12, bz);
+    scene.add(bMesh);
+
+    const barrier = addBox(ww, wh, 0.6, wx, wy + wh / 2, wz, matBarrier, 'barrier');
+    buttons.push({
+      mesh: bMesh,
+      box: new THREE.Box3().setFromObject(bMesh),
+      targetBarrier: barrier,
+      pressed: false
+    });
+  }
+
+  function addSeesaw(x, y, z, length = 10, width = 3.6) {
+    const group = new THREE.Group();
+    group.position.set(x, y, z);
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(width, 0.5, length), matSeesaw);
+    group.add(mesh);
+    scene.add(group);
+    seesaws.push({ group, mesh, pivotZ: z, length, width, angle: 0, angVel: 0 });
+  }
+
+  function addLift(x, y, z, axis = 'y', range = 4, speed = 1.5, phase = 0) {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(4, 0.6, 4), matLift);
+    mesh.position.set(x, y, z);
+    scene.add(mesh);
+    lifts.push({
+      mesh,
+      box: new THREE.Box3().setFromObject(mesh),
+      origin: new THREE.Vector3(x, y, z),
+      axis, range, speed, phase,
+      delta: new THREE.Vector3()
+    });
+  }
+
+  function addLaser(x, y, z, w = 10, period = 3.0, phase = 0) {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, 0.25, 0.25), matLaser);
+    mesh.position.set(x, y, z);
+    scene.add(mesh);
+    lasers.push({ mesh, box: new THREE.Box3().setFromObject(mesh), period, duty: 0.5, phase, active: true });
+  }
+
+  // ===== 全30チャンバーの生成 =====
+  function buildStage() {
+    // スタート地点の床
+    addBox(12, 1, 10, 0, -0.5, 2, matFloor);
+
+    let prevY = 0;
+    for (let i = 1; i <= TOTAL_CHAMBERS; i++) {
+      const zStart = -(i - 1) * CHAMBER_LEN - 3;
+      const zMid = zStart - CHAMBER_LEN / 2;
+      const zEnd = zStart - CHAMBER_LEN;
+      const y = prevY + ((i % 4 === 0) ? 1.5 : 0);
+
+      // チャンバー間の連続スロープ橋
+      addSlopeBridge(0, prevY, zStart, y, zStart - 4, 6);
+
+      // チャンバー床（途切れず連続）
+      addBox(14, 1, CHAMBER_LEN - 4, 0, y - 0.5, zMid - 2, matFloor);
+
+      // 左右のガイド壁
+      addBox(0.8, 7, CHAMBER_LEN, -7.4, y + 3.5, zMid, matWall);
+      addBox(0.8, 7, CHAMBER_LEN, 7.4, y + 3.5, zMid, matWall);
+
+      // チェックポイント（各チャンバー入口）
+      const cpMat = new THREE.MeshBasicMaterial({ color: 0x00aaff, transparent: true, opacity: 0.25 });
+      const cpMesh = new THREE.Mesh(new THREE.BoxGeometry(12, 0.15, 0.5), cpMat);
+      cpMesh.position.set(0, y + 0.08, zStart - 4.2);
+      scene.add(cpMesh);
+      checkpoints.push({ z: zStart - 4.2, y: y + 1.8, chamber: i, triggered: i === 1, mesh: cpMesh });
+
+      // チャンバーごとのギミック配置（30部屋バリエーション）
+      const pattern = i % 6;
+      if (i === 1) {
+        // チュートリアル：モード切替スイッチ＆アンカー壁
+        addSwitch(-3, y + 1.5, zMid + 4);
+        addBox(3, 3, 2, 0, y + 6.5, zMid - 4, matAnchor, 'anchor');
+        addJumpPad(3.5, y, zMid + 2, 15, -8);
+      } else if (pattern === 2) {
+        // 念力＋感圧ボタンパズル
+        addSwitch(4, y + 1.5, zMid + 6);
+        addTeleBlock(-3.5, y + 1.0, zMid + 4, i > 10);
+        addButtonAndBarrier(3.5, y, zMid - 1, 0, y, zMid - 6, 12, 5);
+      } else if (pattern === 3) {
+        // アンカーグラップリング＋レーザー
+        addBox(3, 3, 2, -4, y + 7, zMid, matAnchor, 'anchor');
+        addBox(3, 3, 2, 4, y + 7, zMid - 6, matAnchor, 'anchor');
+        addLaser(0, y + 1.2, zMid - 2, 12, 2.8, i * 0.5);
+        addLaser(0, y + 2.5, zMid - 5, 12, 2.8, i * 0.5 + 1.4);
+      } else if (pattern === 4) {
+        // シーソー＋念力ブロック
+        addSeesaw(0, y + 1.2, zMid - 1, 10, 4);
+        addTeleBlock(-4, y + 1.0, zMid + 6, i % 2 === 0);
+        addSwitch(4, y + 1.5, zMid + 6);
+      } else if (pattern === 5) {
+        // 可動リフト＋ジャンプパッド
+        addLift(-3, y + 1.5, zMid + 2, 'y', 3.5, 1.6, i);
+        addLift(3, y + 2.5, zMid - 4, 'x', 3.5, 1.4, i + 1);
+        addJumpPad(0, y, zMid + 7, 17, -10);
+      } else {
+        // 複合チャレンジ（アンカー＋ボタン＋レーザー）
+        addSwitch(0, y + 1.5, zMid + 7);
+        addBox(3, 3, 2, 0, y + 7.5, zMid, matAnchor, 'anchor');
+        addTeleBlock(4, y + 1.0, zMid + 4, true);
+        addButtonAndBarrier(-4, y, zMid - 2, 0, y, zMid - 7, 12, 5);
+        addLaser(0, y + 1.4, zMid + 1, 12, 2.4, i * 0.3);
+      }
+
+      prevY = y;
+    }
+
+    // ゴールリング（30チャンバー最奥）
+    const goalZ = -TOTAL_CHAMBERS * CHAMBER_LEN - 4;
+    const goalGeo = new THREE.TorusGeometry(2.6, 0.35, 16, 48);
+    goalRing = new THREE.Mesh(goalGeo, matGoal);
+    goalRing.position.set(0, prevY + 3.0, goalZ);
+    scene.add(goalRing);
+  }
+  buildStage();
+
+  // ===== 入力管理 =====
+  const keys = {};
+  window.addEventListener('keydown', e => {
+    keys[e.code] = true;
+    if (e.code === 'Digit1') setMode('tele');
+    if (e.code === 'Digit2') setMode('anchor');
+    if (e.code === 'KeyV') toggleVR();
+  });
+  window.addEventListener('keyup', e => { keys[e.code] = false; });
+
+  // ポインターロック & マウス視点
+  const btnLock = document.getElementById('btn-lock');
+  btnLock.addEventListener('click', () => {
+    renderer.domElement.requestPointerLock();
+  });
+
+  let isDragging = false;
+  let lastMouseX = 0, lastMouseY = 0;
+
+  renderer.domElement.addEventListener('mousedown', e => {
+    if (e.button === 0) {
+      if (document.pointerLockElement === renderer.domElement) {
+        onActionStart();
+      } else {
+        isDragging = true;
+        lastMouseX = e.clientX;
+        lastMouseY = e.clientY;
+        onActionStart();
+      }
+    }
+  });
+  window.addEventListener('mouseup', e => {
+    if (e.button === 0) {
+      isDragging = false;
+      onActionEnd();
+    }
+  });
+
+  window.addEventListener('mousemove', e => {
+    if (vrMode) {
+      // VRモード時はカーソル/ドラッグでプレイヤー移動
+      if (document.pointerLockElement === renderer.domElement || isDragging) {
+        const dx = document.pointerLockElement ? e.movementX : (e.clientX - lastMouseX);
+        const dy = document.pointerLockElement ? e.movementY : (e.clientY - lastMouseY);
+        lastMouseX = e.clientX; lastMouseY = e.clientY;
+        const forward = new THREE.Vector3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
+        const right = new THREE.Vector3(Math.cos(player.yaw), 0, -Math.sin(player.yaw));
+        player.pos.addScaledVector(right, dx * 0.015);
+        player.pos.addScaledVector(forward, -dy * 0.015);
+      }
+      return;
+    }
+    if (document.pointerLockElement === renderer.domElement) {
+      player.yaw -= e.movementX * 0.0022;
+      player.pitch = Math.max(-1.45, Math.min(1.45, player.pitch - e.movementY * 0.0022));
+    } else if (isDragging) {
+      const dx = e.clientX - lastMouseX;
+      const dy = e.clientY - lastMouseY;
+      lastMouseX = e.clientX; lastMouseY = e.clientY;
+      player.yaw -= dx * 0.004;
+      player.pitch = Math.max(-1.45, Math.min(1.45, player.pitch - dy * 0.004));
+    }
+  });
+
+  // スマホジャイロ（VRモード視点）
+  window.addEventListener('deviceorientation', e => {
+    if (!vrMode || e.alpha === null) return;
+    player.yaw = THREE.MathUtils.degToRad(e.alpha || 0);
+    player.pitch = THREE.MathUtils.clamp(THREE.MathUtils.degToRad((e.beta || 90) - 90), -1.4, 1.4);
+  });
+
+  // タッチ仮想スティック
+  const joyZone = document.getElementById('joystick-zone');
+  const joyKnob = document.getElementById('joystick-knob');
+  let joyVec = { x: 0, y: 0 };
+  let joyTouchId = null;
+
+  joyZone.addEventListener('touchstart', e => {
+    e.preventDefault();
+    joyTouchId = e.changedTouches[0].identifier;
+  });
+  joyZone.addEventListener('touchmove', e => {
+    e.preventDefault();
+    for (const t of e.changedTouches) {
+      if (t.identifier === joyTouchId) {
+        const rect = joyZone.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        let dx = t.clientX - cx;
+        let dy = t.clientY - cy;
+        const dist = Math.hypot(dx, dy);
+        const maxR = 42;
+        if (dist > maxR) { dx = dx / dist * maxR; dy = dy / dist * maxR; }
+        joyKnob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+        joyVec.x = dx / maxR;
+        joyVec.y = dy / maxR;
+      }
+    }
+  });
+  joyZone.addEventListener('touchend', () => {
+    joyTouchId = null;
+    joyKnob.style.transform = 'translate(-50%, -50%)';
+    joyVec = { x: 0, y: 0 };
+  });
+
+  const btnAction = document.getElementById('btn-action');
+  btnAction.addEventListener('touchstart', e => { e.preventDefault(); btnAction.classList.add('pressed'); onActionStart(); });
+  btnAction.addEventListener('touchend', e => { e.preventDefault(); btnAction.classList.remove('pressed'); onActionEnd(); });
+
+  const btnJump = document.getElementById('btn-jump');
+  btnJump.addEventListener('touchstart', e => { e.preventDefault(); btnJump.classList.add('pressed'); tryJump(); });
+  btnJump.addEventListener('touchend', e => { e.preventDefault(); btnJump.classList.remove('pressed'); });
+
+  // UIボタン
+  document.getElementById('btn-mode').addEventListener('click', () => {
+    setMode(abilityMode === 'anchor' ? 'tele' : 'anchor');
+  });
+  document.getElementById('btn-vr').addEventListener('click', toggleVR);
+  document.getElementById('btn-respawn').addEventListener('click', respawn);
+  document.getElementById('replay-btn').addEventListener('click', () => location.reload());
+
+  // ===== モード・UI制御 =====
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.style.opacity = '1';
+    clearTimeout(el._t);
+    el._t = setTimeout(() => { el.style.opacity = '0'; }, 1600);
+  }
+
+  function setMode(mode) {
+    abilityMode = mode;
+    onActionEnd();
+    const el = document.getElementById('mode-info');
+    if (mode === 'anchor') {
+      el.textContent = '⚓ アンカーモード (射程30m)';
+      el.className = 'mode-anchor';
+      showToast('⚓ アンカーモードに切替');
+    } else {
+      el.textContent = '🔮 念力モード';
+      el.className = 'mode-tele';
+      showToast('🔮 念力モードに切替');
+    }
+  }
+
+  function toggleVR() {
+    vrMode = !vrMode;
+    document.getElementById('btn-vr').textContent = vrMode ? '[V] 表示: 左右VR' : '[V] 表示: 普通';
+    document.getElementById('vr-divider').style.display = vrMode ? 'block' : 'none';
+    document.getElementById('crosshair-r').style.display = vrMode ? 'block' : 'none';
+    if (vrMode) {
+      document.getElementById('crosshair').style.left = '25%';
+      document.getElementById('crosshair-r').style.left = '75%';
+    } else {
+      document.getElementById('crosshair').style.left = '50%';
+    }
+    showToast(vrMode ? '左右VRモード ON' : '普通モード ON');
+  }
+
+  function respawn() {
+    onActionEnd();
+    player.pos.copy(checkpointPos);
+    player.vel.set(0, 0, 0);
+    showToast(`チャンバー ${currentChamber} にリスポーン`);
+  }
+
+  function tryJump() {
+    if (player.onGround) {
+      player.vel.y = JUMP_SPEED;
+      player.onGround = false;
+    }
+  }
+
+  // ===== 能力アクション =====
+  const raycaster = new THREE.Raycaster();
+  function getLookDir() {
+    const dir = new THREE.Vector3(0, 0, -1);
+    dir.applyEuler(new THREE.Euler(player.pitch, player.yaw, 0, 'YXZ'));
+    return dir;
+  }
+
+  function onActionStart() {
+    if (isCleared) return;
+    const eye = player.pos.clone().add(new THREE.Vector3(0, PLAYER_HEIGHT * 0.4, 0));
+    const dir = getLookDir();
+    raycaster.set(eye, dir);
+
+    if (abilityMode === 'anchor') {
+      raycaster.far = 30;
+      const hits = raycaster.intersectObjects(anchorWalls, false);
+      if (hits.length > 0) {
+        anchorState.active = true;
+        anchorState.target.copy(hits[0].point);
+        anchorState.line.visible = true;
+      }
+    } else {
+      raycaster.far = 18;
+      const blockMeshes = teleBlocks.map(b => b.mesh);
+      const hits = raycaster.intersectObjects(blockMeshes, false);
+      if (hits.length > 0) {
+        const blk = teleBlocks.find(b => b.mesh === hits[0].object);
+        if (blk) {
+          teleState.heldBlock = blk;
+          teleState.holdDist = Math.max(3, Math.min(10, hits[0].distance));
+          blk.held = true;
+          blk.isDropping = false;
+          blk.dropTimer = 0;
+        }
+      }
+    }
+  }
+
+  function onActionEnd() {
+    anchorState.active = false;
+    anchorState.line.visible = false;
+    if (teleState.heldBlock) {
+      const blk = teleState.heldBlock;
+      blk.held = false;
+      if (blk.droppable) {
+        blk.isDropping = true;
+        blk.dropTimer = 2.0; // 手を離すと2秒後に落下
+      }
+      teleState.heldBlock = null;
+    }
+  }
+
+  // ===== メインループ =====
+  let lastTime = performance.now();
+
+  function animate(now) {
+    requestAnimationFrame(animate);
+    const dt = Math.min(0.05, (now - lastTime) / 1000);
+    lastTime = now;
+
+    if (!isCleared) {
+      updateWorld(dt, now / 1000);
+      updatePlayer(dt);
+      updateCrosshair();
+    }
+
+    // カメラ位置更新
+    const eyePos = player.pos.clone().add(new THREE.Vector3(0, PLAYER_HEIGHT * 0.4, 0));
+    camera.position.copy(eyePos);
+    camera.rotation.set(player.pitch, player.yaw, 0, 'YXZ');
+
+    if (!vrMode) {
+      renderer.setScissorTest(false);
+      renderer.setViewport(0, 0, window.innerWidth, window.innerHeight);
+      renderer.render(scene, camera);
+    } else {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      const halfW = w / 2;
+      const ipd = 0.065;
+      const right = new THREE.Vector3(Math.cos(player.yaw), 0, -Math.sin(player.yaw));
+
+      renderer.setScissorTest(true);
+
+      cameraL.aspect = halfW / h;
+      cameraL.updateProjectionMatrix();
+      cameraL.position.copy(eyePos).addScaledVector(right, -ipd / 2);
+      cameraL.rotation.copy(camera.rotation);
+      renderer.setViewport(0, 0, halfW, h);
+      renderer.setScissor(0, 0, halfW, h);
+      renderer.render(scene, cameraL);
+
+      cameraR.aspect = halfW / h;
+      cameraR.updateProjectionMatrix();
+      cameraR.position.copy(eyePos).addScaledVector(right, ipd / 2);
+      cameraR.rotation.copy(camera.rotation);
+      renderer.setViewport(halfW, 0, halfW, h);
+      renderer.setScissor(halfW, 0, halfW, h);
+      renderer.render(scene, cameraR);
+    }
+  }
+
+  function updateWorld(dt, t) {
+    // 黄色い八面体スイッチ回転＆接触判定
+    for (const sw of switches) {
+      sw.mesh.rotation.y += dt * 2.2;
+      if (sw.cooldown > 0) sw.cooldown -= dt;
+      if (sw.cooldown <= 0 && player.pos.distanceTo(sw.pos) < 1.6) {
+        sw.cooldown = 1.5;
+        setMode(abilityMode === 'anchor' ? 'tele' : 'anchor');
+      }
+    }
+
+    // 可動リフト
+    for (const lf of lifts) {
+      const prev = lf.mesh.position.clone();
+      const offset = Math.sin(t * lf.speed + lf.phase) * lf.range;
+      lf.mesh.position.copy(lf.origin);
+      lf.mesh.position[lf.axis] += offset;
+      lf.delta.subVectors(lf.mesh.position, prev);
+      lf.box.setFromObject(lf.mesh);
+    }
+
+    // レーザーバリア
+    for (const ls of lasers) {
+      const cycle = ((t + ls.phase) % ls.period) / ls.period;
+      ls.active = cycle < ls.duty;
+      ls.mesh.visible = ls.active;
+      if (ls.active) {
+        const pBox = new THREE.Box3().setFromCenterAndSize(
+          player.pos,
+          new THREE.Vector3(PLAYER_RADIUS * 2, PLAYER_HEIGHT, PLAYER_RADIUS * 2)
+        );
+        if (pBox.intersectsBox(ls.box)) {
+          respawn();
+        }
+      }
+    }
+
+    // 念力ブロック更新
+    const eye = player.pos.clone().add(new THREE.Vector3(0, PLAYER_HEIGHT * 0.4, 0));
+    const look = getLookDir();
+    for (const blk of teleBlocks) {
+      if (blk.held) {
+        const target = eye.clone().addScaledVector(look, teleState.holdDist);
+        blk.mesh.position.lerp(target, 0.25);
+        blk.vel.set(0, 0, 0);
+      } else {
+        if (blk.isDropping) {
+          blk.dropTimer -= dt;
+          if (blk.dropTimer <= 0) {
+            blk.vel.y += GRAVITY * dt;
+            blk.mesh.position.y += blk.vel.y * dt;
+          }
+        } else {
+          // 簡易重力で床に着地
+          blk.vel.y += GRAVITY * dt;
+          blk.mesh.position.y += blk.vel.y * dt;
+          blk.box.setFromObject(blk.mesh);
+          for (const col of colliders) {
+            if (!col.active) continue;
+            if (blk.box.intersectsBox(col.box) && blk.vel.y <= 0) {
+              blk.mesh.position.y = col.box.max.y + 0.65;
+              blk.vel.y = 0;
+            }
+          }
+        }
+        if (blk.mesh.position.y < -25) {
+          blk.mesh.position.copy(blk.spawnPos);
+          blk.vel.set(0, 0, 0);
+          blk.isDropping = false;
+        }
+      }
+      blk.box.setFromObject(blk.mesh);
+    }
+
+    // 感圧ボタン＆バリア
+    const pBox = new THREE.Box3().setFromCenterAndSize(
+      player.pos,
+      new THREE.Vector3(PLAYER_RADIUS * 2, PLAYER_HEIGHT, PLAYER_RADIUS * 2)
+    );
+    for (const btn of buttons) {
+      let pressed = pBox.intersectsBox(btn.box);
+      if (!pressed) {
+        for (const blk of teleBlocks) {
+          if (!blk.held && blk.box.intersectsBox(btn.box)) {
+            pressed = true;
+            break;
+          }
+        }
+      }
+      btn.pressed = pressed;
+      btn.mesh.material = pressed ? matButtonOn : matButtonOff;
+      btn.targetBarrier.active = !pressed;
+      btn.targetBarrier.mesh.visible = !pressed;
+    }
+
+    // シーソー
+    for (const ss of seesaws) {
+      let torque = 0;
+      const distZ = player.pos.z - ss.pivotZ;
+      if (Math.abs(player.pos.x - ss.group.position.x) < ss.width / 2 && Math.abs(distZ) < ss.length / 2) {
+        if (Math.abs(player.pos.y - ss.group.position.y) < 2.2) {
+          torque += distZ * 0.35;
+        }
+      }
+      for (const blk of teleBlocks) {
+        const bz = blk.mesh.position.z - ss.pivotZ;
+        if (Math.abs(blk.mesh.position.x - ss.group.position.x) < ss.width / 2 && Math.abs(bz) < ss.length / 2) {
+          torque += bz * 0.45;
+        }
+      }
+      ss.angVel += (torque - ss.angle * 2.5) * dt;
+      ss.angVel *= 0.92;
+      ss.angle = THREE.MathUtils.clamp(ss.angle + ss.angVel * dt, -0.45, 0.45);
+      ss.group.rotation.x = ss.angle;
+    }
+
+    // ゴールリング回転＆クリア判定
+    if (goalRing) {
+      goalRing.rotation.z += dt * 1.5;
+      if (player.pos.distanceTo(goalRing.position) < 3.0) {
+        isCleared = true;
+        const sec = ((performance.now() - startTime) / 1000).toFixed(1);
+        document.getElementById('clear-stats').textContent = `全30チャンバーを踏破しました！ クリアタイム: ${sec}秒`;
+        document.getElementById('clear-screen').style.display = 'flex';
+        if (document.pointerLockElement) document.exitPointerLock();
+      }
+    }
+  }
+
+  function updatePlayer(dt) {
+    // 移動入力
+    let moveF = 0, moveR = 0;
+    if (keys['KeyW'] || keys['ArrowUp']) moveF += 1;
+    if (keys['KeyS'] || keys['ArrowDown']) moveF -= 1;
+    if (keys['KeyD'] || keys['ArrowRight']) moveR += 1;
+    if (keys['KeyA'] || keys['ArrowLeft']) moveR -= 1;
+    moveF -= joyVec.y;
+    moveR += joyVec.x;
+
+    if (keys['Space']) tryJump();
+
+    const forward = new THREE.Vector3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
+    const right = new THREE.Vector3(Math.cos(player.yaw), 0, -Math.sin(player.yaw));
+    const wishDir = new THREE.Vector3()
+      .addScaledVector(forward, moveF)
+      .addScaledVector(right, moveR);
+    if (wishDir.lengthSq() > 1) wishDir.normalize();
+
+    if (anchorState.active) {
+      // アンカー牽引
+      const toTarget = anchorState.target.clone().sub(player.pos);
+      const dist = toTarget.length();
+      if (dist < 1.8) {
+        onActionEnd();
+      } else {
+        toTarget.normalize();
+        player.vel.lerp(toTarget.multiplyScalar(24), 0.18);
+      }
+      // ワイヤー描画更新
+      const handPos = player.pos.clone().add(new THREE.Vector3(0, 0.3, 0));
+      anchorState.line.geometry.setFromPoints([handPos, anchorState.target]);
+    } else {
+      player.vel.x = wishDir.x * MOVE_SPEED;
+      player.vel.z = wishDir.z * MOVE_SPEED;
+      player.vel.y += GRAVITY * dt;
+    }
+
+    // 乗っているリフトの移動分を加算
+    if (player.onGround && player.standingPlatform) {
+      player.pos.add(player.standingPlatform.delta);
+    }
+
+    player.pos.addScaledVector(player.vel, dt);
+    player.onGround = false;
+    player.standingPlatform = null;
+
+    // 静的コライダー＆バリアとの衝突
+    const pHalf = new THREE.Vector3(PLAYER_RADIUS, PLAYER_HEIGHT / 2, PLAYER_RADIUS);
+    for (const col of colliders) {
+      if (!col.active) continue;
+      const b = col.box;
+      if (
+        player.pos.x + pHalf.x > b.min.x && player.pos.x - pHalf.x < b.max.x &&
+        player.pos.z + pHalf.z > b.min.z && player.pos.z - pHalf.z < b.max.z &&
+        player.pos.y + pHalf.y > b.min.y && player.pos.y - pHalf.y < b.max.y
+      ) {
+        const overlapYTop = b.max.y - (player.pos.y - pHalf.y);
+        const overlapYBot = (player.pos.y + pHalf.y) - b.min.y;
+        const overlapX1 = (player.pos.x + pHalf.x) - b.min.x;
+        const overlapX2 = b.max.x - (player.pos.x - pHalf.x);
+        const overlapZ1 = (player.pos.z + pHalf.z) - b.min.z;
+        const overlapZ2 = b.max.z - (player.pos.z - pHalf.z);
+        const minOverlap = Math.min(overlapYTop, overlapYBot, overlapX1, overlapX2, overlapZ1, overlapZ2);
+
+        if (minOverlap === overlapYTop && player.vel.y <= 0) {
+          player.pos.y = b.max.y + pHalf.y;
+          player.vel.y = 0;
+          player.onGround = true;
+        } else if (minOverlap === overlapYBot && player.vel.y > 0) {
+          player.pos.y = b.min.y - pHalf.y;
+          player.vel.y = 0;
+        } else if (minOverlap === overlapX1) {
+          player.pos.x = b.min.x - pHalf.x;
+        } else if (minOverlap === overlapX2) {
+          player.pos.x = b.max.x + pHalf.x;
+        } else if (minOverlap === overlapZ1) {
+          player.pos.z = b.min.z - pHalf.z;
+        } else if (minOverlap === overlapZ2) {
+          player.pos.z = b.max.z + pHalf.z;
+        }
+      }
+    }
+
+    // リフトとの衝突
+    for (const lf of lifts) {
+      const b = lf.box;
+      if (
+        player.pos.x + pHalf.x > b.min.x && player.pos.x - pHalf.x < b.max.x &&
+        player.pos.z + pHalf.z > b.min.z && player.pos.z - pHalf.z < b.max.z &&
+        player.pos.y - pHalf.y <= b.max.y + 0.2 && player.pos.y - pHalf.y >= b.min.y &&
+        player.vel.y <= 0
+      ) {
+        player.pos.y = b.max.y + pHalf.y;
+        player.vel.y = 0;
+        player.onGround = true;
+        player.standingPlatform = lf;
+      }
+    }
+
+    // シーソーとの衝突
+    for (const ss of seesaws) {
+      const dx = player.pos.x - ss.group.position.x;
+      const dz = player.pos.z - ss.pivotZ;
+      if (Math.abs(dx) < ss.width / 2 + 0.3 && Math.abs(dz) < ss.length / 2) {
+        const surfY = ss.group.position.y + Math.sin(ss.angle) * (-dz) + 0.25;
+        if (player.pos.y - pHalf.y <= surfY + 0.3 && player.pos.y - pHalf.y >= surfY - 1.0 && player.vel.y <= 0) {
+          player.pos.y = surfY + pHalf.y;
+          player.vel.y = 0;
+          player.onGround = true;
+        }
+      }
+    }
+
+    // ジャンプパッド
+    const pBox = new THREE.Box3().setFromCenterAndSize(player.pos, new THREE.Vector3(PLAYER_RADIUS * 2, PLAYER_HEIGHT, PLAYER_RADIUS * 2));
+    for (const jp of jumpPads) {
+      if (pBox.intersectsBox(jp.box)) {
+        player.vel.y = jp.boostY;
+        player.vel.z = jp.boostZ;
+        player.onGround = false;
+      }
+    }
+
+    // チェックポイント更新
+    for (const cp of checkpoints) {
+      if (!cp.triggered && player.pos.z <= cp.z) {
+        cp.triggered = true;
+        currentChamber = cp.chamber;
+        checkpointPos.set(0, cp.y, cp.z);
+        document.getElementById('chamber-info').textContent = `CHAMBER ${currentChamber} / ${TOTAL_CHAMBERS}`;
+        cp.mesh.material.color.setHex(0x33ff88);
+      }
+    }
+
+    // 落下リスポーン
+    if (player.pos.y < -25) {
+      respawn();
+    }
+  }
+
+  function updateCrosshair() {
+    const eye = player.pos.clone().add(new THREE.Vector3(0, PLAYER_HEIGHT * 0.4, 0));
+    raycaster.set(eye, getLookDir());
+    let hit = false;
+    if (abilityMode === 'anchor') {
+      raycaster.far = 30;
+      hit = raycaster.intersectObjects(anchorWalls, false).length > 0;
+    } else {
+      raycaster.far = 18;
+      hit = raycaster.intersectObjects(teleBlocks.map(b => b.mesh), false).length > 0;
+    }
+    document.getElementById('crosshair').classList.toggle('active', hit);
+    document.getElementById('crosshair-r').classList.toggle('active', hit);
+  }
+
+  window.addEventListener('resize', () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+
+  requestAnimationFrame(animate);
+})();
+</script>
+</body>
+</html>
