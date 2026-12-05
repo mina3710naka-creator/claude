@@ -114,6 +114,8 @@
   #eduText .tag.info{background:#1e3a5f; color:#93c5fd;}
   #eduText .coord{color:var(--accent); font-weight:700;}
   #eduDivider{border-top:1px dashed #334155; margin:8px 0;}
+  #eduNextBtn{display:none; width:100%; margin-top:12px; font-weight:600;}
+  #eduNextBtn.show{display:block;}
   @media (max-width:860px){
     #eduPanel{width:min(300px, 86vw);}
   }
@@ -160,6 +162,7 @@
   <div id="eduBody">
     <div id="eduText">黒番（あなた）で対局を始めましょう。着手すると、AI教師がその手を評価し、最善手との比較を解説します。</div>
   </div>
+  <button id="eduNextBtn" class="primary">▶ 次へ進む（AIの手番へ）</button>
 </div>
 
 <div id="hint">ドラッグ: 回転 / ホイール: ズーム / 列をクリック: 着手</div>
@@ -206,6 +209,7 @@ let columnMeshes = [];       // クリック判定用の列(柱)メッシュ
 let markerMeshes = [];       // 列ごとの「次に落ちる高さ」マーカー
 let ballGroup;
 let axisGroup;
+let shouldHaveMarker; // 教育モード「本来打つべきだった場所」マーカー
 let board = []; // board[x][z] = array of player numbers stacked bottom->top (y index)
 let heights = []; // heights[x][z] = 現在の積み上げ高さ
 let currentPlayer = 1;
@@ -274,6 +278,12 @@ function initThree(){
   initWoodTextures();
   buildBoardFrame();
   buildColumns();
+
+  // 教育モード: 「本来打つべきだった場所」を示す半透明の黄色マーカー
+  const shouldGeo = new THREE.SphereGeometry(BALL_R*1.05, 20,20);
+  const shouldMat = new THREE.MeshBasicMaterial({color:0xfbbf24, transparent:true, opacity:0, depthWrite:false});
+  shouldHaveMarker = new THREE.Mesh(shouldGeo, shouldMat);
+  scene.add(shouldHaveMarker);
 
   raycaster = new THREE.Raycaster();
   mouse = new THREE.Vector2();
@@ -527,6 +537,8 @@ function resetGame(keepScore=true){
   updateTurnUI();
   hideMessage();
   updateMarkers();
+  document.getElementById('eduNextBtn').classList.remove('show');
+  hideShouldHaveMarker();
 }
 
 function canPlay(x,z){
@@ -597,6 +609,8 @@ function undoMove(){
   updateTurnUI();
   hideMessage();
   refreshHints();
+  document.getElementById('eduNextBtn').classList.remove('show');
+  hideShouldHaveMarker();
 }
 
 /* 全方向のライン(4つ組)を生成してキャッシュ */
@@ -725,8 +739,11 @@ function playMove(x,z){
   updateTurnUI();
   refreshHints();
 
-  if((mode==='cpu' || mode==='edu') && currentPlayer===2 && !gameOver){
-    setTimeout(cpuMove, mode==='edu' ? 700 : 500);
+  if(mode==='cpu' && currentPlayer===2 && !gameOver){
+    setTimeout(cpuMove, 500);
+  }
+  if(mode==='edu' && currentPlayer===2 && !gameOver){
+    document.getElementById('eduNextBtn').classList.add('show');
   }
 }
 
@@ -920,7 +937,43 @@ function evaluateHumanMove(x,z,player){
       `<span class="coord">${coord(best.moves[0][0], best.moves[0][1], by)}</span> でした。`;
   }
   const detail = buildExplanation(x,z,player,ownReason==='search'?'search':ownReason,tactics,chosenIsBest);
+
+  if(ownReason==='win' || chosenIsBest){
+    hideShouldHaveMarker();
+  } else {
+    const [bx,bz] = best.moves[0];
+    const by = heights[bx][bz];
+    showShouldHaveMarker(bx,bz,by);
+  }
+
   return `${verdictHtml}<div id="eduDivider"></div>${detail}`;
+}
+
+function showShouldHaveMarker(x,z,y){
+  if(!shouldHaveMarker) return;
+  shouldHaveMarker.position.copy(cellPos(x,z,y));
+  shouldHaveMarker.material.opacity = 0.45;
+  shouldHaveMarker.visible = true;
+  pulseShouldHaveMarker();
+}
+function hideShouldHaveMarker(){
+  if(!shouldHaveMarker) return;
+  shouldHaveMarker.material.opacity = 0;
+  shouldHaveMarker.visible = false;
+}
+let shouldPulseToken = 0;
+function pulseShouldHaveMarker(){
+  const myToken = ++shouldPulseToken;
+  const t0 = performance.now();
+  function step(now){
+    if(myToken!==shouldPulseToken || !shouldHaveMarker.visible) return;
+    const t = (now-t0)/1000;
+    const s = 1 + Math.sin(t*Math.PI*2)*0.12;
+    shouldHaveMarker.scale.set(s,s,s);
+    shouldHaveMarker.material.opacity = 0.3 + Math.sin(t*Math.PI*2)*0.15;
+    requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
 }
 
 /* ======================= 簡易CPU ======================= */
@@ -1082,12 +1135,18 @@ document.getElementById('mode2p').addEventListener('click', ()=>setMode('2p'));
 document.getElementById('modeCPU').addEventListener('click', ()=>setMode('cpu'));
 document.getElementById('modeEdu').addEventListener('click', ()=>setMode('edu'));
 document.getElementById('hintToggle').addEventListener('change', refreshHints);
+document.getElementById('eduNextBtn').addEventListener('click', ()=>{
+  document.getElementById('eduNextBtn').classList.remove('show');
+  hideShouldHaveMarker();
+  cpuMove();
+});
 function setMode(m){
   mode = m;
   document.getElementById('mode2p').classList.toggle('active', m==='2p');
   document.getElementById('modeCPU').classList.toggle('active', m==='cpu');
   document.getElementById('modeEdu').classList.toggle('active', m==='edu');
   document.getElementById('eduPanel').classList.toggle('show', m==='edu');
+  hideShouldHaveMarker();
   resetGame();
   if(m==='edu'){
     setEduText('黒番（あなた）で対局を始めましょう。着手すると、AI教師がその手を評価し、最善手との比較を解説します。');
