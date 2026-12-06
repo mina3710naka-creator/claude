@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VR ストレス発散シミュレーター</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      user-select: none;
+    }
+    body {
+      overflow: hidden;
+      background: #0a0a12;
+      font-family: 'Segoe UI', 'Hiragino Kaku Gothic ProN', sans-serif;
+      color: #fff;
+    }
+    #canvas-container {
+      width: 100vw;
+      height: 100vh;
+      position: relative;
+    }
+    /* 中央レティクル */
+    #reticle {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      width: 24px;
+      height: 24px;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      z-index: 10;
+      transition: transform 0.08s ease, border-color 0.08s ease;
+    }
+    #reticle::before, #reticle::after {
+      content: '';
+      position: absolute;
+      background: rgba(255, 255, 255, 0.85);
+      border-radius: 2px;
+      box-shadow: 0 0 6px rgba(0, 220, 255, 0.8);
+    }
+    #reticle::before {
+      top: 50%;
+      left: 0;
+      width: 100%;
+      height: 2px;
+      transform: translateY(-50%);
+    }
+    #reticle::after {
+      left: 50%;
+      top: 0;
+      height: 100%;
+      width: 2px;
+      transform: translateX(-50%);
+    }
+    #reticle.hit {
+      transform: translate(-50%, -50%) scale(1.45);
+    }
+    #reticle.hit::before, #reticle.hit::after {
+      background: #ff3b5c;
+      box-shadow: 0 0 12px #ff3b5c;
+    }
+
+    /* HUD */
+    #hud {
+      position: fixed;
+      top: 20px;
+      left: 24px;
+      z-index: 10;
+      pointer-events: none;
+      text-shadow: 0 2px 8px rgba(0,0,0,0.8);
+    }
+    #hud .count {
+      font-size: 32px;
+      font-weight: 800;
+      color: #00e5ff;
+      letter-spacing: 1px;
+    }
+    #hud .label {
+      font-size: 13px;
+      color: rgba(255,255,255,0.7);
+      margin-top: 2px;
+    }
+    #combo {
+      position: fixed;
+      top: 20px;
+      right: 28px;
+      z-index: 10;
+      pointer-events: none;
+      text-align: right;
+      opacity: 0;
+      transition: opacity 0.2s, transform 0.1s;
+    }
+    #combo.active {
+      opacity: 1;
+    }
+    #combo .num {
+      font-size: 42px;
+      font-weight: 900;
+      color: #ffbe0b;
+      text-shadow: 0 0 18px rgba(255, 190, 11, 0.8);
+    }
+    #combo .txt {
+      font-size: 14px;
+      font-weight: 700;
+      color: #fff;
+      letter-spacing: 2px;
+    }
+
+    /* スタートオーバーレイ */
+    #overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(8, 10, 20, 0.78);
+      backdrop-filter: blur(8px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 20;
+      cursor: pointer;
+      transition: opacity 0.25s ease;
+    }
+    #overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+    #overlay h1 {
+      font-size: 36px;
+      font-weight: 800;
+      margin-bottom: 12px;
+      background: linear-gradient(90deg, #00e5ff, #ff3b5c);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    #overlay p {
+      font-size: 16px;
+      color: rgba(255,255,255,0.85);
+      margin-bottom: 24px;
+      text-align: center;
+      line-height: 1.6;
+    }
+    #overlay .start-btn {
+      padding: 14px 36px;
+      font-size: 18px;
+      font-weight: 700;
+      color: #fff;
+      background: linear-gradient(135deg, #ff3b5c, #ff7b00);
+      border: none;
+      border-radius: 999px;
+      box-shadow: 0 8px 25px rgba(255, 59, 92, 0.5);
+      pointer-events: none;
+    }
+    .vr-btn-wrap {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      z-index: 25;
+    }
+  </style>
+</head>
+<body>
+  <div id="canvas-container"></div>
+  <div id="reticle"></div>
+
+  <div id="hud">
+    <div class="count" id="destroy-count">0</div>
+    <div class="label">DESTROYED</div>
+  </div>
+
+  <div id="combo">
+    <div class="num" id="combo-num">0</div>
+    <div class="txt">COMBO!</div>
+  </div>
+
+  <div id="overlay">
+    <h1>VR ストレス発散</h1>
+    <p>
+      <b>操作は「視点移動」と「左クリック」だけ！</b><br>
+      クリックで開始（マウスで360°見渡す / 左クリックで破壊）<br>
+      <span style="font-size: 13px; color: #aaa;">※ESCキーで一時停止 / 右下のボタンからVRモード起動</span>
+    </p>
+    <div class="start-btn">クリックして破壊を始める</div>
+  </div>
+
+  <div class="vr-btn-wrap" id="vr-btn-container"></div>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { VRButton } from 'three/addons/webxr/VRButton.js';
+
+    // ==========================================
+    // 1. Web Audio API (爽快なプロシージャル効果音)
+    // ==========================================
+    class SoundEngine {
+      constructor() {
+        this.ctx = null;
+      }
+      init() {
+        if (!this.ctx) {
+          this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+      playShoot() {
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(320, now);
+        osc.frequency.exponentialRampToValueAtTime(70, now + 0.12);
+        gain.gain.setValueAtTime(0.22, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.12);
+      }
+      playGlass() {
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        // 高音のキラキラした破砕音
+        [1800, 2600, 3400, 4200].forEach((freq, idx) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq + Math.random() * 400, now + idx * 0.015);
+          osc.frequency.exponentialRampToValueAtTime(freq * 0.5, now + 0.18 + idx * 0.02);
+          gain.gain.setValueAtTime(0.14, now + idx * 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2 + idx * 0.02);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now + idx * 0.015);
+          osc.stop(now + 0.22 + idx * 0.02);
+        });
+      }
+      playBreak(pitch = 1.0) {
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        // ノイズによる打撃・破壊音
+        const bufferSize = this.ctx.sampleRate * 0.18;
+        const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.3));
+        }
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = buffer;
+
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(900 * pitch, now);
+
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(0.35, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.18);
+
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.ctx.destination);
+        noise.start(now);
+      }
+      playExplosion() {
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        // 重低音 + ノイズ爆発
+        const osc = this.ctx.createOscillator();
+        const oscGain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(140, now);
+        osc.frequency.exponentialRampToValueAtTime(28, now + 0.45);
+        oscGain.gain.setValueAtTime(0.6, now);
+        oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+        osc.connect(oscGain);
+        oscGain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.45);
+
+        const bufferSize = this.ctx.sampleRate * 0.45;
+        const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.35));
+        }
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = buffer;
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(600, now);
+        const nGain = this.ctx.createGain();
+        nGain.gain.setValueAtTime(0.5, now);
+        nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+        noise.connect(filter);
+        filter.connect(nGain);
+        nGain.connect(this.ctx.destination);
+        noise.start(now);
+      }
+    }
+    const sound = new SoundEngine();
+
+    // ==========================================
+    // 2. Three.js シーン & VRセットアップ
+    // ==========================================
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0b0d17);
+    scene.fog = new THREE.FogExp2(0x0b0d17, 0.022);
+
+    const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 100);
+    // プレイヤーリグ（VR時の高さ調整用）
+    const playerRig = new THREE.Group();
+    playerRig.position.set(0, 1.6, 0);
+    playerRig.add(camera);
+    scene.add(playerRig);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.xr.enabled = true;
+    container.appendChild(renderer.domElement);
+
+    // VRボタン配置
+    const vrBtn = VRButton.createButton(renderer);
+    document.getElementById('vr-btn-container').appendChild(vrBtn);
+
+    // ライティング
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.55);
+    scene.add(ambientLight);
+
+    const dirLight = new THREE.DirectionalLight(0xffffff, 1.2);
+    dirLight.position.set(8, 16, 10);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.width = 2048;
+    dirLight.shadow.mapSize.height = 2048;
+    dirLight.shadow.camera.near = 1;
+    dirLight.shadow.camera.far = 45;
+    const d = 18;
+    dirLight.shadow.camera.left = -d;
+    dirLight.shadow.camera.right = d;
+    dirLight.shadow.camera.top = d;
+    dirLight.shadow.camera.bottom = -d;
+    scene.add(dirLight);
+
+    // ネオン風のポイントライト
+    const pLight1 = new THREE.PointLight(0x00e5ff, 2.5, 25);
+    pLight1.position.set(-6, 4, -6);
+    scene.add(pLight1);
+    const pLight2 = new THREE.PointLight(0xff3b5c, 2.5, 25);
+    pLight2.position.set(6, 4, 6);
+    scene.add(pLight2);
+
+    // 床（サイバーグリッド）
+    const floorGeo = new THREE.PlaneGeometry(80, 80);
+    const floorMat = new THREE.MeshStandardMaterial({
+      color: 0x111524,
+      roughness: 0.4,
+      metalness: 0.3
+    });
+    const floor = new THREE.Mesh(floorGeo, floorMat);
+    floor.rotation.x = -Math.PI / 2;
+    floor.receiveShadow = true;
+    scene.add(floor);
+
+    const grid = new THREE.GridHelper(80, 80, 0x00e5ff, 0x1e253d);
+    grid.position.y = 0.01;
+    scene.add(grid);
+
+    // ==========================================
+    // 3. 破壊可能オブジェクト & 物理・破片管理
+    // ==========================================
+    const targets = [];      // 破壊可能なオブジェクト
+    const projectiles = [];  // 発射した弾
+    const debrisList = [];   // 飛び散る破片
+
+    let destroyCount = 0;
+    let comboCount = 0;
+    let comboTimer = 0;
+    let shakeIntensity = 0;
+
+    const countEl = document.getElementById('destroy-count');
+    const comboEl = document.getElementById('combo');
+    const comboNumEl = document.getElementById('combo-num');
+    const reticleEl = document.getElementById('reticle');
+
+    function addScore() {
+      destroyCount++;
+      countEl.textContent = destroyCount;
+      comboCount++;
+      comboTimer = 2.0;
+      comboNumEl.textContent = comboCount;
+      comboEl.classList.add('active');
+    }
+
+    // 破片を生成
+    function spawnDebris(pos, color, count, isGlass = false, power = 1.0) {
+      const geo = isGlass
+        ? new THREE.OctahedronGeometry(0.14, 0)
+        : new THREE.BoxGeometry(0.18, 0.18, 0.18);
+
+      for (let i = 0; i < count; i++) {
+        const mat = new THREE.MeshStandardMaterial({
+          color: color,
+          roughness: isGlass ? 0.1 : 0.6,
+          metalness: isGlass ? 0.8 : 0.2,
+          transparent: isGlass,
+          opacity: isGlass ? 0.85 : 1.0
+        });
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.position.copy(pos).add(new THREE.Vector3(
+          (Math.random() - 0.5) * 0.4,
+          (Math.random() - 0.5) * 0.4,
+          (Math.random() - 0.5) * 0.4
+        ));
+        mesh.rotation.set(Math.random() * Math.PI, Math.random() * Math.PI, Math.random() * Math.PI);
+        scene.add(mesh);
+
+        const vel = new THREE.Vector3(
+          (Math.random() - 0.5) * 9 * power,
+          (Math.random() * 6 + 2) * power,
+          (Math.random() - 0.5) * 9 * power
+        );
+        const rotVel = new THREE.Vector3(
+          (Math.random() - 0.5) * 14,
+          (Math.random() - 0.5) * 14,
+          (Math.random() - 0.5) * 14
+        );
+        debrisList.push({ mesh, vel, rotVel, life: 2.2 + Math.random() * 0.8 });
+      }
+    }
+
+    // ターゲット生成ヘルパー
+    function createTarget(type, pos, size = 0.8) {
+      let geo, mat, color;
+      if (type === 'glass') {
+        geo = new THREE.OctahedronGeometry(size * 0.65, 0);
+        color = 0x00e5ff;
+        mat = new THREE.MeshStandardMaterial({
+          color,
+          emissive: 0x004466,
+          roughness: 0.05,
+          metalness: 0.9,
+          transparent: true,
+          opacity: 0.82
+        });
+      } else if (type === 'bomb') {
+        geo = new THREE.SphereGeometry(size * 0.75, 16, 16);
+        color = 0xff2a55;
+        mat = new THREE.MeshStandardMaterial({
+          color,
+          emissive: 0x88001b,
+          roughness: 0.3,
+          metalness: 0.4
+        });
+      } else if (type === 'monitor') {
+        geo = new THREE.BoxGeometry(size * 1.2, size * 0.85, size * 0.25);
+        color = 0x2b2d42;
+        mat = new THREE.MeshStandardMaterial({
+          color,
+          emissive: 0x112244,
+          roughness: 0.4,
+          metalness: 0.6
+        });
+      } else {
+        // 木箱・ブロック
+        geo = new THREE.BoxGeometry(size, size, size);
+        const palette = [0xffbe0b, 0xfb5607, 0x8338ec, 0x3a86ff];
+        color = palette[Math.floor(Math.random() * palette.length)];
+        mat = new THREE.MeshStandardMaterial({
+          color,
+          roughness: 0.5,
+          metalness: 0.1
+        });
+      }
+
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.copy(pos);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      scene.add(mesh);
+
+      const obj = {
+        mesh,
+        type,
+        color,
+        size,
+        vel: new THREE.Vector3(),
+        rotVel: new THREE.Vector3(),
+        isFalling: false
+      };
+      targets.push(obj);
+      return obj;
+    }
+
+    // 周囲360度に破壊エリアを構築
+    function buildZone(zoneIndex) {
+      // 0: 正面（ガラスのピラミッド）
+      if (zoneIndex === 0) {
+        const baseZ = -6.5;
+        for (let row = 0; row < 4; row++) {
+          const count = 4 - row;
+          for (let col = 0; col < count; col++) {
+            const x = (col - (count - 1) / 2) * 1.05;
+            const y = 0.55 + row * 0.95;
+            createTarget('glass', new THREE.Vector3(x, y, baseZ), 0.85);
+          }
+        }
+      }
+      // 1: 右側（カラフルなブロックの壁）
+      else if (zoneIndex === 1) {
+        const baseX = 6.5;
+        for (let row = 0; row < 4; row++) {
+          for (let col = -2; col <= 2; col++) {
+            createTarget('box', new THREE.Vector3(baseX, 0.5 + row * 0.92, col * 0.95), 0.88);
+          }
+        }
+      }
+      // 2: 左側（モニター＆オフィス機器タワー）
+      else if (zoneIndex === 2) {
+        const baseX = -6.5;
+        for (let row = 0; row < 3; row++) {
+          for (let col = -1; col <= 1; col++) {
+            const m = createTarget('monitor', new THREE.Vector3(baseX, 0.6 + row * 1.0, col * 1.3), 0.9);
+            m.mesh.rotation.y = Math.PI / 2;
+          }
+        }
+      }
+      // 3: 背面（爆発するストレス玉とガラス）
+      else if (zoneIndex === 3) {
+        const baseZ = 6.5;
+        for (let i = -2; i <= 2; i++) {
+          createTarget(i === 0 ? 'bomb' : 'box', new THREE.Vector3(i * 1.1, 0.6, baseZ), 0.9);
+          createTarget(i % 2 === 0 ? 'bomb' : 'glass', new THREE.Vector3(i * 1.1, 1.8, baseZ), 0.9);
+        }
+      }
+    }
+
+    // 初期配置
+    for (let z = 0; z < 4; z++) buildZone(z);
+
+    // ターゲット破壊処理
+    function destroyTarget(obj, hitDir) {
+      const idx = targets.indexOf(obj);
+      if (idx === -1) return;
+      targets.splice(idx, 1);
+      scene.remove(obj.mesh);
+      addScore();
+
+      const pos = obj.mesh.position;
+
+      if (obj.type === 'glass') {
+        sound.playGlass();
+        spawnDebris(pos, obj.color, 14, true, 1.1);
+        shakeIntensity = Math.max(shakeIntensity, 0.06);
+      } else if (obj.type === 'bomb') {
+        sound.playExplosion();
+        spawnDebris(pos, 0xff5500, 24, false, 1.8);
+        shakeIntensity = Math.max(shakeIntensity, 0.22);
+        // 周囲のターゲットを吹き飛ばす
+        for (let i = targets.length - 1; i >= 0; i--) {
+          const other = targets[i];
+          const dist = other.mesh.position.distanceTo(pos);
+          if (dist < 4.0) {
+            const push = other.mesh.position.clone().sub(pos).normalize().multiplyScalar(14 / Math.max(dist, 0.8));
+            push.y += 5;
+            other.vel.add(push);
+            other.rotVel.set((Math.random() - 0.5) * 10, (Math.random() - 0.5) * 10, (Math.random() - 0.5) * 10);
+            other.isFalling = true;
+          }
+        }
+      } else {
+        sound.playBreak(0.85 + Math.random() * 0.3);
+        spawnDebris(pos, obj.color, 12, false, 1.0);
+        shakeIntensity = Math.max(shakeIntensity, 0.08);
+      }
+    }
+
+    // ==========================================
+    // 4. 視点操作 & 左クリック発射
+    // ==========================================
+    let yaw = 0;
+    let pitch = 0;
+    let isLocked = false;
+    let isMouseDown = false;
+    let fireCooldown = 0;
+
+    const overlay = document.getElementById('overlay');
+
+    overlay.addEventListener('click', () => {
+      sound.init();
+      renderer.domElement.requestPointerLock();
+    });
+
+    document.addEventListener('pointerlockchange', () => {
+      isLocked = document.pointerLockElement === renderer.domElement;
+      if (isLocked) {
+        overlay.classList.add('hidden');
+      } else {
+        overlay.classList.remove('hidden');
+        isMouseDown = false;
+      }
+    });
+
+    document.addEventListener('mousemove', (e) => {
+      if (!isLocked || renderer.xr.isPresenting) return;
+      const sensitivity = 0.0022;
+      yaw -= e.movementX * sensitivity;
+      pitch -= e.movementY * sensitivity;
+      pitch = Math.max(-Math.PI / 2 + 0.05, Math.min(Math.PI / 2 - 0.05, pitch));
+      camera.rotation.order = 'YXZ';
+      camera.rotation.y = yaw;
+      camera.rotation.x = pitch;
+    });
+
+    document.addEventListener('mousedown', (e) => {
+      if (e.button === 0 && isLocked) {
+        isMouseDown = true;
+        shoot();
+      }
+    });
+    document.addEventListener('mouseup', (e) => {
+      if (e.button === 0) isMouseDown = false;
+    });
+
+    // VRコントローラーのトリガー対応
+    const controller0 = renderer.xr.getController(0);
+    const controller1 = renderer.xr.getController(1);
+    controller0.addEventListener('selectstart', () => { sound.init(); shoot(controller0); });
+    controller1.addEventListener('selectstart', () => { sound.init(); shoot(controller1); });
+    scene.add(controller0);
+    scene.add(controller1);
+
+    // 発射処理
+    function shoot(vrController = null) {
+      if (fireCooldown > 0) return;
+      fireCooldown = 0.14; // 連射間隔
+
+      sound.playShoot();
+
+      const origin = new THREE.Vector3();
+      const dir = new THREE.Vector3(0, 0, -1);
+
+      if (vrController) {
+        vrController.getWorldPosition(origin);
+        dir.applyQuaternion(vrController.getWorldQuaternion(new THREE.Quaternion()));
+      } else {
+        camera.getWorldPosition(origin);
+        dir.applyQuaternion(camera.getWorldQuaternion(new THREE.Quaternion()));
+      }
+
+      // 弾丸生成
+      const projGeo = new THREE.SphereGeometry(0.14, 10, 10);
+      const projMat = new THREE.MeshBasicMaterial({ color: 0x00ffff });
+      const proj = new THREE.Mesh(projGeo, projMat);
+      proj.position.copy(origin).addScaledVector(dir, 0.6);
+      scene.add(proj);
+
+      projectiles.push({
+        mesh: proj,
+        vel: dir.multiplyScalar(38),
+        life: 1.5
+      });
+    }
+
+    // ==========================================
+    // 5. メインループ
+    // ==========================================
+    const clock = new THREE.Clock();
+    const raycaster = new THREE.Raycaster();
+    let respawnTimer = 0;
+
+    renderer.setAnimationLoop(() => {
+      const dt = Math.min(clock.getDelta(), 0.05);
+
+      if (fireCooldown > 0) fireCooldown -= dt;
+      if (isMouseDown && isLocked && fireCooldown <= 0) {
+        shoot();
+      }
+
+      // コンボタイマー
+      if (comboTimer > 0) {
+        comboTimer -= dt;
+        if (comboTimer <= 0) {
+          comboCount = 0;
+          comboEl.classList.remove('active');
+        }
+      }
+
+      // カメラシェイク（非VR時のみ）
+      if (!renderer.xr.isPresenting && shakeIntensity > 0.001) {
+        playerRig.position.set(
+          (Math.random() - 0.5) * shakeIntensity,
+          1.6 + (Math.random() - 0.5) * shakeIntensity,
+          (Math.random() - 0.5) * shakeIntensity
+        );
+        shakeIntensity *= 0.85;
+      } else if (!renderer.xr.isPresenting) {
+        playerRig.position.set(0, 1.6, 0);
+      }
+
+      // レティクルのターゲット判定
+      if (!renderer.xr.isPresenting) {
+        raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
+        const meshes = targets.map(t => t.mesh);
+        const hits = raycaster.intersectObjects(meshes, false);
+        if (hits.length > 0) {
+          reticleEl.classList.add('hit');
+        } else {
+          reticleEl.classList.remove('hit');
+        }
+      }
+
+      // 弾丸の移動と衝突判定
+      for (let i = projectiles.length - 1; i >= 0; i--) {
+        const p = projectiles[i];
+        p.mesh.position.addScaledVector(p.vel, dt);
+        p.life -= dt;
+
+        let hit = false;
+        for (let j = targets.length - 1; j >= 0; j--) {
+          const t = targets[j];
+          if (p.mesh.position.distanceTo(t.mesh.position) < t.size * 0.85) {
+            destroyTarget(t, p.vel.clone().normalize());
+            hit = true;
+            break;
+          }
+        }
+
+        if (hit || p.life <= 0 || p.mesh.position.y < 0) {
+          scene.remove(p.mesh);
+          projectiles.splice(i, 1);
+        }
+      }
+
+      // 吹き飛んだターゲットの物理更新
+      for (let i = targets.length - 1; i >= 0; i--) {
+        const t = targets[i];
+        if (t.isFalling) {
+          t.vel.y -= 18 * dt;
+          t.mesh.position.addScaledVector(t.vel, dt);
+          t.mesh.rotation.x += t.rotVel.x * dt;
+          t.mesh.rotation.y += t.rotVel.y * dt;
+          t.mesh.rotation.z += t.rotVel.z * dt;
+
+          if (t.mesh.position.y < t.size * 0.5) {
+            destroyTarget(t, new THREE.Vector3(0, 1, 0));
+          }
+        }
+      }
+
+      // 破片パーティクルの物理更新
+      for (let i = debrisList.length - 1; i >= 0; i--) {
+        const d = debrisList[i];
+        d.vel.y -= 20 * dt;
+        d.mesh.position.addScaledVector(d.vel, dt);
+        d.mesh.rotation.x += d.rotVel.x * dt;
+        d.mesh.rotation.y += d.rotVel.y * dt;
+
+        if (d.mesh.position.y < 0.09) {
+          d.mesh.position.y = 0.09;
+          d.vel.y *= -0.45;
+          d.vel.x *= 0.8;
+          d.vel.z *= 0.8;
+        }
+
+        d.life -= dt;
+        if (d.life <= 0) {
+          scene.remove(d.mesh);
+          debrisList.splice(i, 1);
+        } else if (d.life < 0.5) {
+          d.mesh.scale.setScalar(d.life * 2);
+        }
+      }
+
+      // ターゲットが減ったら自動補充
+      if (targets.length < 15) {
+        respawnTimer += dt;
+        if (respawnTimer > 1.5) {
+          respawnTimer = 0;
+          const randomZone = Math.floor(Math.random() * 4);
+          buildZone(randomZone);
+        }
+      }
+
+      renderer.render(scene, camera);
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+  </script>
+</body>
+</html>
