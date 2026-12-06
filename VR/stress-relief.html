@@ -444,54 +444,51 @@
       }
     }
 
+    // ジオメトリとマテリアルのキャッシュ（大量配置でも軽量に動作させる）
+    const geoCache = {
+      glass: new THREE.OctahedronGeometry(0.55, 0),
+      bomb: new THREE.SphereGeometry(0.62, 12, 12),
+      monitor: new THREE.BoxGeometry(1.05, 0.75, 0.22),
+      box: new THREE.BoxGeometry(0.88, 0.88, 0.88)
+    };
+    const boxPalette = [0xffbe0b, 0xfb5607, 0x8338ec, 0x3a86ff, 0x06d6a0];
+    const matCache = {
+      glass: new THREE.MeshStandardMaterial({
+        color: 0x00e5ff, emissive: 0x004466, roughness: 0.05, metalness: 0.9, transparent: true, opacity: 0.82
+      }),
+      bomb: new THREE.MeshStandardMaterial({
+        color: 0xff2a55, emissive: 0x88001b, roughness: 0.3, metalness: 0.4
+      }),
+      monitor: new THREE.MeshStandardMaterial({
+        color: 0x2b2d42, emissive: 0x112244, roughness: 0.4, metalness: 0.6
+      }),
+      boxes: boxPalette.map(c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.5, metalness: 0.1 }))
+    };
+
     // ターゲット生成ヘルパー
-    function createTarget(type, pos, size = 0.8) {
+    function createTarget(type, pos, size = 0.88) {
       let geo, mat, color;
       if (type === 'glass') {
-        geo = new THREE.OctahedronGeometry(size * 0.65, 0);
+        geo = geoCache.glass;
+        mat = matCache.glass;
         color = 0x00e5ff;
-        mat = new THREE.MeshStandardMaterial({
-          color,
-          emissive: 0x004466,
-          roughness: 0.05,
-          metalness: 0.9,
-          transparent: true,
-          opacity: 0.82
-        });
       } else if (type === 'bomb') {
-        geo = new THREE.SphereGeometry(size * 0.75, 16, 16);
+        geo = geoCache.bomb;
+        mat = matCache.bomb;
         color = 0xff2a55;
-        mat = new THREE.MeshStandardMaterial({
-          color,
-          emissive: 0x88001b,
-          roughness: 0.3,
-          metalness: 0.4
-        });
       } else if (type === 'monitor') {
-        geo = new THREE.BoxGeometry(size * 1.2, size * 0.85, size * 0.25);
+        geo = geoCache.monitor;
+        mat = matCache.monitor;
         color = 0x2b2d42;
-        mat = new THREE.MeshStandardMaterial({
-          color,
-          emissive: 0x112244,
-          roughness: 0.4,
-          metalness: 0.6
-        });
       } else {
-        // 木箱・ブロック
-        geo = new THREE.BoxGeometry(size, size, size);
-        const palette = [0xffbe0b, 0xfb5607, 0x8338ec, 0x3a86ff];
-        color = palette[Math.floor(Math.random() * palette.length)];
-        mat = new THREE.MeshStandardMaterial({
-          color,
-          roughness: 0.5,
-          metalness: 0.1
-        });
+        geo = geoCache.box;
+        const idx = Math.floor(Math.random() * boxPalette.length);
+        color = boxPalette[idx];
+        mat = matCache.boxes[idx];
       }
 
       const mesh = new THREE.Mesh(geo, mat);
       mesh.position.copy(pos);
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
       scene.add(mesh);
 
       const obj = {
@@ -507,51 +504,45 @@
       return obj;
     }
 
-    // 周囲360度に破壊エリアを構築
-    function buildZone(zoneIndex) {
-      // 0: 正面（ガラスのピラミッド）
-      if (zoneIndex === 0) {
-        const baseZ = -6.5;
-        for (let row = 0; row < 4; row++) {
-          const count = 4 - row;
-          for (let col = 0; col < count; col++) {
-            const x = (col - (count - 1) / 2) * 1.05;
-            const y = 0.55 + row * 0.95;
-            createTarget('glass', new THREE.Vector3(x, y, baseZ), 0.85);
-          }
-        }
-      }
-      // 1: 右側（カラフルなブロックの壁）
-      else if (zoneIndex === 1) {
-        const baseX = 6.5;
-        for (let row = 0; row < 4; row++) {
-          for (let col = -2; col <= 2; col++) {
-            createTarget('box', new THREE.Vector3(baseX, 0.5 + row * 0.92, col * 0.95), 0.88);
-          }
-        }
-      }
-      // 2: 左側（モニター＆オフィス機器タワー）
-      else if (zoneIndex === 2) {
-        const baseX = -6.5;
-        for (let row = 0; row < 3; row++) {
-          for (let col = -1; col <= 1; col++) {
-            const m = createTarget('monitor', new THREE.Vector3(baseX, 0.6 + row * 1.0, col * 1.3), 0.9);
-            m.mesh.rotation.y = Math.PI / 2;
-          }
-        }
-      }
-      // 3: 背面（爆発するストレス玉とガラス）
-      else if (zoneIndex === 3) {
-        const baseZ = 6.5;
-        for (let i = -2; i <= 2; i++) {
-          createTarget(i === 0 ? 'bomb' : 'box', new THREE.Vector3(i * 1.1, 0.6, baseZ), 0.9);
-          createTarget(i % 2 === 0 ? 'bomb' : 'glass', new THREE.Vector3(i * 1.1, 1.8, baseZ), 0.9);
+    // 周囲360度に巨大なブロック群を大量配置
+    function spawnCluster(angle, radius) {
+      const cx = Math.cos(angle) * radius;
+      const cz = Math.sin(angle) * radius;
+      const types = ['box', 'glass', 'monitor', 'bomb'];
+      const mainType = types[Math.floor(Math.random() * 3)]; // box, glass, monitor中心
+      const cols = 3 + Math.floor(Math.random() * 3); // 横3〜5列
+      const rows = 3 + Math.floor(Math.random() * 4); // 高さ3〜6段
+
+      // 接線方向ベクトル
+      const tx = -Math.sin(angle);
+      const tz = Math.cos(angle);
+
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const offset = (c - (cols - 1) / 2) * 1.02;
+          const x = cx + tx * offset;
+          const z = cz + tz * offset;
+          const y = 0.5 + r * 0.96;
+          // たまに爆発玉を混ぜる
+          const t = Math.random() < 0.14 ? 'bomb' : mainType;
+          const obj = createTarget(t, new THREE.Vector3(x, y, z), 0.88);
+          obj.mesh.lookAt(0, y, 0);
         }
       }
     }
 
-    // 初期配置
-    for (let z = 0; z < 4; z++) buildZone(z);
+    // 初期配置：360度・何重にもびっしり埋める
+    function initWorld() {
+      const rings = [5.5, 9.0, 13.0, 17.5];
+      rings.forEach((radius, rIdx) => {
+        const count = 8 + rIdx * 4;
+        for (let i = 0; i < count; i++) {
+          const angle = (i / count) * Math.PI * 2 + rIdx * 0.25;
+          spawnCluster(angle, radius);
+        }
+      });
+    }
+    initWorld();
 
     // ターゲット破壊処理
     function destroyTarget(obj, hitDir) {
@@ -787,13 +778,14 @@
         }
       }
 
-      // ターゲットが減ったら自動補充
-      if (targets.length < 15) {
+      // ターゲットが減ったら周囲に無限補充
+      if (targets.length < 300) {
         respawnTimer += dt;
-        if (respawnTimer > 1.5) {
+        if (respawnTimer > 0.35) {
           respawnTimer = 0;
-          const randomZone = Math.floor(Math.random() * 4);
-          buildZone(randomZone);
+          const angle = Math.random() * Math.PI * 2;
+          const radius = 5.5 + Math.random() * 13.0;
+          spawnCluster(angle, radius);
         }
       }
 
