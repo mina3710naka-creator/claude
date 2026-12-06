@@ -95,7 +95,7 @@
 
   /* Toast */
   #toast {
-    position: fixed; top: 80px; left: 50%; transform: translateX(-50%);
+    position: fixed; top: 120px; left: 50%; transform: translateX(-50%);
     background: rgba(0, 20, 50, 0.88); border: 1px solid #00f0ff;
     padding: 8px 18px; border-radius: 20px; font-size: 14px; font-weight: 600;
     opacity: 0; transition: opacity 0.25s; pointer-events: none; z-index: 25;
@@ -454,9 +454,9 @@
 
       if (pattern === 1) {
         // 崩れる足場＋アンカー連続渡り＋レーザー
-        addFragileFloor(-4, y, zStart - 11, 3.0, 3.0);
-        addFragileFloor(0, y + 0.5, zStart - 16, 3.0, 3.0);
-        addFragileFloor(4, y + 1.0, zStart - 21, 3.0, 3.0);
+        addFragileFloor(-3, y, zStart - 10.5, 3.0, 3.0);
+        addFragileFloor(0, y, zStart - 15.0, 3.0, 3.0);
+        addFragileFloor(3, y, zStart - 19.5, 3.0, 3.0);
         addBox(2.5, 2.5, 2, 0, y + 8, zMid - 4, matAnchor, 'anchor');
         addLaser(0, y + 1.5, zStart - 18, 16, 2.0, i * 0.4);
         addLaser(0, y + 2.8, zStart - 24, 16, 2.0, i * 0.4 + 1.0);
@@ -534,7 +534,9 @@
   // ポインターロック & マウス視点
   const btnLock = document.getElementById('btn-lock');
   btnLock.addEventListener('click', () => {
-    renderer.domElement.requestPointerLock();
+    try {
+      Promise.resolve(renderer.domElement.requestPointerLock()).catch(() => {});
+    } catch (_) {}
   });
 
   let isDragging = false;
@@ -561,15 +563,19 @@
 
   window.addEventListener('mousemove', e => {
     if (vrMode) {
-      // VRモード時はカーソル/ドラッグでプレイヤー移動
+      // VRモード時はカーソル/ドラッグでプレイヤー移動（念力中はブロックの奥行き操作）
       if (document.pointerLockElement === renderer.domElement || isDragging) {
         const dx = document.pointerLockElement ? e.movementX : (e.clientX - lastMouseX);
         const dy = document.pointerLockElement ? e.movementY : (e.clientY - lastMouseY);
         lastMouseX = e.clientX; lastMouseY = e.clientY;
-        const forward = new THREE.Vector3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
-        const right = new THREE.Vector3(Math.cos(player.yaw), 0, -Math.sin(player.yaw));
-        player.pos.addScaledVector(right, dx * 0.015);
-        player.pos.addScaledVector(forward, -dy * 0.015);
+        if (teleState.heldBlock) {
+          teleState.holdDist = THREE.MathUtils.clamp(teleState.holdDist - dy * 0.02, 2.0, 18.0);
+        } else {
+          const forward = new THREE.Vector3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
+          const right = new THREE.Vector3(Math.cos(player.yaw), 0, -Math.sin(player.yaw));
+          player.pos.addScaledVector(right, dx * 0.015);
+          player.pos.addScaledVector(forward, -dy * 0.015);
+        }
       }
       return;
     }
@@ -692,11 +698,17 @@
     if (vrMode) {
       document.getElementById('crosshair').style.left = '25%';
       document.getElementById('crosshair-r').style.left = '75%';
+      document.getElementById('top-bar').style.display = 'none';
+      document.getElementById('help-hint').style.display = 'none';
       if (document.pointerLockElement !== renderer.domElement && renderer.domElement.requestPointerLock) {
-        renderer.domElement.requestPointerLock();
+        try {
+          Promise.resolve(renderer.domElement.requestPointerLock()).catch(() => {});
+        } catch (_) {}
       }
     } else {
       document.getElementById('crosshair').style.left = '50%';
+      document.getElementById('top-bar').style.display = 'flex';
+      document.getElementById('help-hint').style.display = 'block';
     }
     showToast(vrMode ? '左右VRモード ON' : '普通モード ON');
   }
@@ -796,7 +808,7 @@
       const w = window.innerWidth;
       const h = window.innerHeight;
       const halfW = w / 2;
-      const ipd = 0.065;
+      const ipd = 0.15;
       const right = new THREE.Vector3(Math.cos(player.yaw), 0, -Math.sin(player.yaw));
 
       renderer.setScissorTest(true);
@@ -1201,7 +1213,7 @@
         currentChamber = cp.chamber;
         checkpointPos.set(0, cp.y, cp.z);
         document.getElementById('chamber-info').textContent = `CHAMBER ${currentChamber} / ${TOTAL_CHAMBERS}`;
-        cp.mesh.material.color.setHex(0x33ff88);
+        if (cp.mesh) cp.mesh.material.color.setHex(0x33ff88);
       }
     }
 
