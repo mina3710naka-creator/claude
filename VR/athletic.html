@@ -34,10 +34,11 @@
     display: flex; gap: 8px; pointer-events: auto; flex-wrap: wrap;
   }
   button {
-    background: rgba(20, 35, 70, 0.88);
-    color: #fff; border: 1px solid rgba(120, 210, 255, 0.5);
-    border-radius: 8px; padding: 8px 12px; font-size: 13px; font-weight: 600;
+    background: rgba(15, 30, 65, 0.96);
+    color: #ffffff; border: 2px solid #55ddff;
+    border-radius: 8px; padding: 8px 12px; font-size: 13px; font-weight: 700;
     cursor: pointer; transition: 0.15s;
+    box-shadow: 0 2px 10px rgba(0, 200, 255, 0.35);
   }
   button:hover { background: rgba(40, 75, 140, 0.95); transform: translateY(-1px); }
   button:active { transform: translateY(0); }
@@ -64,6 +65,20 @@
     display: none; position: fixed; top: 0; left: 50%; width: 2px; height: 100%;
     background: rgba(255,255,255,0.35); z-index: 14; pointer-events: none;
   }
+
+  /* VRモード時の左右分割HUD */
+  #top-bar-r {
+    display: none; position: fixed; top: 0; left: 50%; width: 50%;
+    justify-content: space-between; align-items: flex-start;
+    padding: 6px 8px; gap: 4px; flex-wrap: wrap; pointer-events: none; z-index: 10;
+  }
+  body.vr-active #top-bar { width: 50%; padding: 6px 8px; gap: 4px; }
+  body.vr-active #top-bar-r { display: flex; }
+  body.vr-active .panel { padding: 4px 8px; border-radius: 6px; }
+  body.vr-active #chamber-info, body.vr-active .vr-chamber-info { font-size: 11px; }
+  body.vr-active #mode-info, body.vr-active .vr-mode-info { font-size: 10px; margin-top: 2px; }
+  body.vr-active button { font-size: 9px; padding: 3px 6px; border-width: 1px; border-radius: 5px; }
+  body.vr-active #controls-bar, body.vr-active .vr-controls-bar { gap: 4px; }
 
   /* Touch / Mobile Controls */
   #touch-controls {
@@ -172,9 +187,9 @@
   renderer.shadowMap.enabled = false;
   document.body.appendChild(renderer.domElement);
 
-  const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 200);
-  const cameraL = new THREE.PerspectiveCamera(75, (window.innerWidth / 2) / window.innerHeight, 0.1, 200);
-  const cameraR = new THREE.PerspectiveCamera(75, (window.innerWidth / 2) / window.innerHeight, 0.1, 200);
+  const camera = new THREE.PerspectiveCamera(95, window.innerWidth / window.innerHeight, 0.1, 200);
+  const cameraL = new THREE.PerspectiveCamera(95, (window.innerWidth / 2) / window.innerHeight, 0.1, 200);
+  const cameraR = new THREE.PerspectiveCamera(95, (window.innerWidth / 2) / window.innerHeight, 0.1, 200);
 
   // ライト
   const ambient = new THREE.AmbientLight(0x88aadd, 0.65);
@@ -190,7 +205,7 @@
   const PLAYER_RADIUS = 0.45;
   const GRAVITY = -26;
   const JUMP_SPEED = 10.5;
-  const MOVE_SPEED = 11;
+  const MOVE_SPEED = 8.0;
 
   let currentChamber = 1;
   let checkpointPos = new THREE.Vector3(0, 2.0, 2);
@@ -569,7 +584,7 @@
         const dy = document.pointerLockElement ? e.movementY : (e.clientY - lastMouseY);
         lastMouseX = e.clientX; lastMouseY = e.clientY;
         if (teleState.heldBlock) {
-          teleState.holdDist = THREE.MathUtils.clamp(teleState.holdDist - dy * 0.02, 2.0, 18.0);
+          teleState.holdDist = THREE.MathUtils.clamp(teleState.holdDist - dy * 0.02, 2.0, 23.4);
         } else {
           const forward = new THREE.Vector3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
           const right = new THREE.Vector3(Math.cos(player.yaw), 0, -Math.sin(player.yaw));
@@ -620,6 +635,21 @@
     player.pitch = THREE.MathUtils.clamp(_gyroOut.x, -1.45, 1.45);
   });
 
+  // スマホ歩行検知（VRモード中に歩くと前へ進む）
+  let vrWalkTimer = 0;
+  let lastAccelMag = 9.8;
+  window.addEventListener('devicemotion', e => {
+    if (!vrMode) return;
+    const acc = e.accelerationIncludingGravity || e.acceleration;
+    if (!acc || acc.x === null) return;
+    const mag = Math.hypot(acc.x || 0, acc.y || 0, acc.z || 0);
+    const delta = Math.abs(mag - lastAccelMag);
+    lastAccelMag = mag;
+    if (delta > 1.6) {
+      vrWalkTimer = 0.35;
+    }
+  });
+
   // タッチ仮想スティック
   const joyZone = document.getElementById('joystick-zone');
   const joyKnob = document.getElementById('joystick-knob');
@@ -667,6 +697,21 @@
   document.getElementById('replay-btn').addEventListener('click', () => location.reload());
 
   // ===== モード・UI制御 =====
+  // VR右目用HUDの生成と同期
+  const topBarR = document.createElement('div');
+  topBarR.id = 'top-bar-r';
+  document.getElementById('hud').appendChild(topBarR);
+  function syncRightHUD() {
+    if (!vrMode) return;
+    topBarR.innerHTML = document.getElementById('top-bar').innerHTML;
+    const btnsL = document.querySelectorAll('#top-bar button');
+    const btnsR = topBarR.querySelectorAll('button');
+    btnsR.forEach((b, idx) => {
+      b.style.pointerEvents = 'auto';
+      b.addEventListener('click', () => btnsL[idx] && btnsL[idx].click());
+    });
+  }
+
   function showToast(msg) {
     const el = document.getElementById('toast');
     el.textContent = msg;
@@ -692,9 +737,11 @@
 
   function toggleVR() {
     vrMode = !vrMode;
+    document.body.classList.toggle('vr-active', vrMode);
     document.getElementById('btn-vr').textContent = vrMode ? '[V] 表示: 左右VR' : '[V] 表示: 普通';
     document.getElementById('vr-divider').style.display = vrMode ? 'block' : 'none';
     document.getElementById('crosshair-r').style.display = vrMode ? 'block' : 'none';
+    syncRightHUD();
     if (vrMode) {
       document.getElementById('crosshair').style.left = '25%';
       document.getElementById('crosshair-r').style.left = '75%';
@@ -747,7 +794,7 @@
         anchorState.line.visible = true;
       }
     } else {
-      raycaster.far = 18;
+      raycaster.far = 23.4;
       const blockMeshes = teleBlocks.map(b => b.mesh);
       const hits = raycaster.intersectObjects(blockMeshes, false);
       if (hits.length > 0) {
@@ -1027,9 +1074,15 @@
     moveF -= joyVec.y;
     moveR += joyVec.x;
 
+    // VRモード中の歩行検知による前進
+    if (vrMode && vrWalkTimer > 0) {
+      vrWalkTimer -= dt;
+      if (moveF === 0) moveF = 1;
+    }
+
     // 念力ブロック操作中はプレイヤー移動をロックし、前後移動で奥行きを調整
     if (teleState.heldBlock) {
-      teleState.holdDist = THREE.MathUtils.clamp(teleState.holdDist + moveF * 10 * dt, 2.0, 18.0);
+      teleState.holdDist = THREE.MathUtils.clamp(teleState.holdDist + moveF * 10 * dt, 2.0, 23.4);
       moveF = 0;
       moveR = 0;
     }
@@ -1055,8 +1108,8 @@
       const handPos = player.pos.clone().add(new THREE.Vector3(0, 0.3, 0));
       anchorState.line.geometry.setFromPoints([handPos, anchorState.target]);
     } else {
-      player.vel.x = wishDir.x * MOVE_SPEED;
-      player.vel.z = wishDir.z * MOVE_SPEED;
+      player.vel.x = THREE.MathUtils.lerp(player.vel.x, wishDir.x * MOVE_SPEED, 0.18);
+      player.vel.z = THREE.MathUtils.lerp(player.vel.z, wishDir.z * MOVE_SPEED, 0.18);
       player.vel.y += GRAVITY * dt;
     }
 
@@ -1227,7 +1280,7 @@
       raycaster.far = 30;
       hit = raycaster.intersectObjects(anchorWalls, false).length > 0;
     } else {
-      raycaster.far = 18;
+      raycaster.far = 23.4;
       hit = raycaster.intersectObjects(teleBlocks.map(b => b.mesh), false).length > 0;
     }
     document.getElementById('crosshair').classList.toggle('active', hit);
