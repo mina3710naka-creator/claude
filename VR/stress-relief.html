@@ -163,7 +163,9 @@
 </head>
 <body>
   <div id="canvas-container"></div>
-  <div id="reticle"></div>
+  <div id="reticle" style="display: none;"></div>
+  <div id="reticle-left" class="reticle-vr" style="position: fixed; top: 50%; left: 25%; width: 18px; height: 18px; transform: translate(-50%, -50%); pointer-events: none; z-index: 10; border: 2px solid rgba(0,229,255,0.85); border-radius: 50%; box-shadow: 0 0 8px rgba(0,229,255,0.8);"></div>
+  <div id="reticle-right" class="reticle-vr" style="position: fixed; top: 50%; left: 75%; width: 18px; height: 18px; transform: translate(-50%, -50%); pointer-events: none; z-index: 10; border: 2px solid rgba(0,229,255,0.85); border-radius: 50%; box-shadow: 0 0 8px rgba(0,229,255,0.8);"></div>
 
   <div id="hud">
     <div class="count" id="destroy-count">0</div>
@@ -589,16 +591,28 @@
     stereoEffect.setSize(window.innerWidth, window.innerHeight);
 
     const modeToggleBtn = document.getElementById('mode-toggle-btn');
+    const reticleLeft = document.getElementById('reticle-left');
+    const reticleRight = document.getElementById('reticle-right');
     modeToggleBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       isStereoVR = !isStereoVR;
       modeToggleBtn.textContent = isStereoVR ? '通常画面にする' : 'VR画面にする';
+      reticleEl.style.display = isStereoVR ? 'none' : 'block';
+      reticleLeft.style.display = isStereoVR ? 'block' : 'none';
+      reticleRight.style.display = isStereoVR ? 'block' : 'none';
       if (!isStereoVR) {
         renderer.setSize(window.innerWidth, window.innerHeight);
       } else {
         stereoEffect.setSize(window.innerWidth, window.innerHeight);
       }
     });
+
+    // スマホVRゴーグルのタップ操作でも発射・ジャイロ許可できるようにする
+    renderer.domElement.addEventListener('touchstart', (e) => {
+      sound.init();
+      initGyro();
+      shoot();
+    }, { passive: true });
 
     // ジャイロセンサー（DeviceOrientation）対応
     let gyroEnabled = false;
@@ -820,15 +834,11 @@
         }
       }
 
-      // ターゲットが減ったら周囲に無限補充
+      // ターゲットが減ったら周囲に即座に無限補充
       if (targets.length < 300) {
-        respawnTimer += dt;
-        if (respawnTimer > 0.35) {
-          respawnTimer = 0;
-          const angle = Math.random() * Math.PI * 2;
-          const radius = 5.5 + Math.random() * 13.0;
-          spawnCluster(angle, radius);
-        }
+        const angle = Math.random() * Math.PI * 2;
+        const radius = 5.5 + Math.random() * 13.0;
+        spawnCluster(angle, radius);
       }
 
       if (isStereoVR && !renderer.xr.isPresenting) {
