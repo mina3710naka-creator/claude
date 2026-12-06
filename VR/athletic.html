@@ -698,8 +698,6 @@
     if (vrMode) {
       document.getElementById('crosshair').style.left = '25%';
       document.getElementById('crosshair-r').style.left = '75%';
-      document.getElementById('top-bar').style.display = 'none';
-      document.getElementById('help-hint').style.display = 'none';
       if (document.pointerLockElement !== renderer.domElement && renderer.domElement.requestPointerLock) {
         try {
           Promise.resolve(renderer.domElement.requestPointerLock()).catch(() => {});
@@ -707,8 +705,6 @@
       }
     } else {
       document.getElementById('crosshair').style.left = '50%';
-      document.getElementById('top-bar').style.display = 'flex';
-      document.getElementById('help-hint').style.display = 'block';
     }
     showToast(vrMode ? '左右VRモード ON' : '普通モード ON');
   }
