@@ -175,17 +175,9 @@
     <div class="txt">COMBO!</div>
   </div>
 
-  <div id="overlay">
-    <h1>VR ストレス発散</h1>
-    <p>
-      <b>操作は「視点移動」と「左クリック」だけ！</b><br>
-      クリックで開始（マウスで360°見渡す / 左クリックで破壊）<br>
-      <span style="font-size: 13px; color: #aaa;">※ESCキーで一時停止 / 右下のボタンからVRモード起動</span>
-    </p>
-    <div class="start-btn">クリックして破壊を始める</div>
+  <div class="vr-btn-wrap" id="vr-btn-container" style="display: flex; gap: 10px; align-items: center;">
+    <button id="mode-toggle-btn" style="padding: 10px 18px; font-size: 14px; font-weight: 700; color: #fff; background: rgba(20, 25, 45, 0.85); border: 1px solid #00e5ff; border-radius: 6px; cursor: pointer;">通常画面にする</button>
   </div>
-
-  <div class="vr-btn-wrap" id="vr-btn-container"></div>
 
   <script type="importmap">
     {
@@ -199,6 +191,7 @@
   <script type="module">
     import * as THREE from 'three';
     import { VRButton } from 'three/addons/webxr/VRButton.js';
+    import { StereoEffect } from 'three/addons/effects/StereoEffect.js';
 
     // ==========================================
     // 1. Web Audio API (爽快なプロシージャル効果音)
@@ -590,25 +583,74 @@
     let isMouseDown = false;
     let fireCooldown = 0;
 
-    const overlay = document.getElementById('overlay');
+    // デフォルトはVR（二眼ステレオ表示）
+    let isStereoVR = true;
+    const stereoEffect = new StereoEffect(renderer);
+    stereoEffect.setSize(window.innerWidth, window.innerHeight);
 
-    overlay.addEventListener('click', () => {
+    const modeToggleBtn = document.getElementById('mode-toggle-btn');
+    modeToggleBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      isStereoVR = !isStereoVR;
+      modeToggleBtn.textContent = isStereoVR ? '通常画面にする' : 'VR画面にする';
+      if (!isStereoVR) {
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      } else {
+        stereoEffect.setSize(window.innerWidth, window.innerHeight);
+      }
+    });
+
+    // ジャイロセンサー（DeviceOrientation）対応
+    let gyroEnabled = false;
+    const gyroEuler = new THREE.Euler();
+    const gyroQ0 = new THREE.Quaternion();
+    const gyroQ1 = new THREE.Quaternion(-Math.sqrt(0.5), 0, 0, Math.sqrt(0.5)); // -PI/2 around X
+    const zee = new THREE.Vector3(0, 0, 1);
+
+    function handleOrientation(e) {
+      if (e.alpha === null || renderer.xr.isPresenting) return;
+      gyroEnabled = true;
+      const alpha = THREE.MathUtils.degToRad(e.alpha || 0); // Z
+      const beta = THREE.MathUtils.degToRad(e.beta || 0);   // X'
+      const gamma = THREE.MathUtils.degToRad(e.gamma || 0); // Y''
+      const orient = THREE.MathUtils.degToRad(window.orientation || 0);
+
+      gyroEuler.set(beta, alpha, -gamma, 'YXZ');
+      camera.quaternion.setFromEuler(gyroEuler);
+      camera.quaternion.multiply(gyroQ1);
+      camera.quaternion.multiply(gyroQ0.setFromAxisAngle(zee, -orient));
+    }
+
+    function initGyro() {
+      if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+        DeviceOrientationEvent.requestPermission().then((state) => {
+          if (state === 'granted') {
+            window.addEventListener('deviceorientation', handleOrientation);
+          }
+        }).catch(() => {});
+      } else {
+        window.addEventListener('deviceorientation', handleOrientation);
+      }
+    }
+    initGyro();
+
+    renderer.domElement.addEventListener('click', () => {
       sound.init();
-      renderer.domElement.requestPointerLock();
+      initGyro();
+      if (!isLocked && renderer.domElement.requestPointerLock) {
+        renderer.domElement.requestPointerLock();
+      }
     });
 
     document.addEventListener('pointerlockchange', () => {
       isLocked = document.pointerLockElement === renderer.domElement;
-      if (isLocked) {
-        overlay.classList.add('hidden');
-      } else {
-        overlay.classList.remove('hidden');
+      if (!isLocked) {
         isMouseDown = false;
       }
     });
 
     document.addEventListener('mousemove', (e) => {
-      if (!isLocked || renderer.xr.isPresenting) return;
+      if (!isLocked || renderer.xr.isPresenting || gyroEnabled) return;
       const sensitivity = 0.0022;
       yaw -= e.movementX * sensitivity;
       pitch -= e.movementY * sensitivity;
@@ -789,13 +831,18 @@
         }
       }
 
-      renderer.render(scene, camera);
+      if (isStereoVR && !renderer.xr.isPresenting) {
+        stereoEffect.render(scene, camera);
+      } else {
+        renderer.render(scene, camera);
+      }
     });
 
     window.addEventListener('resize', () => {
       camera.aspect = window.innerWidth / window.innerHeight;
       camera.updateProjectionMatrix();
       renderer.setSize(window.innerWidth, window.innerHeight);
+      stereoEffect.setSize(window.innerWidth, window.innerHeight);
     });
   </script>
 </body>
