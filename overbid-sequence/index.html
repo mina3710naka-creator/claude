@@ -1,0 +1,1346 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OVERBID SEQUENCE</title>
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --panel: #131a2a;
+      --panel-light: #1b2438;
+      --border: #2a3754;
+      --text: #e2e8f0;
+      --muted: #8b9bb4;
+      --you: #38bdf8;
+      --you-glow: rgba(56, 189, 248, 0.35);
+      --cpu: #fb7185;
+      --cpu-glow: rgba(251, 113, 133, 0.35);
+      --en: #facc15;
+      --hp: #4ade80;
+      --danger: #ef4444;
+      --accent: #818cf8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    body {
+      font-family: 'Segoe UI', 'Hiragino Kaku Gothic ProN', 'Meiryo', sans-serif;
+      background: radial-gradient(circle at top, #162038 0%, var(--bg) 70%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 16px;
+    }
+
+    header {
+      width: 100%;
+      max-width: 1080px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .title-wrap h1 {
+      font-size: 1.5rem;
+      letter-spacing: 2px;
+      background: linear-gradient(90deg, var(--you), var(--accent), var(--cpu));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      font-weight: 800;
+    }
+
+    .title-wrap span {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .turn-badge {
+      background: var(--panel-light);
+      border: 1px solid var(--border);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      color: var(--en);
+    }
+
+    button.btn-secondary {
+      background: var(--panel-light);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 7px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      font-weight: 600;
+      transition: 0.15s;
+    }
+
+    button.btn-secondary:hover {
+      background: #25314d;
+      border-color: var(--accent);
+    }
+
+    /* Status Bars */
+    .status-grid {
+      width: 100%;
+      max-width: 1080px;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      gap: 16px;
+      margin-bottom: 16px;
+      align-items: center;
+    }
+
+    .player-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 16px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+    }
+
+    .player-card.you {
+      border-left: 4px solid var(--you);
+    }
+
+    .player-card.cpu {
+      border-right: 4px solid var(--cpu);
+    }
+
+    .player-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-weight: 700;
+    }
+
+    .player-name.you { color: var(--you); }
+    .player-name.cpu { color: var(--cpu); }
+
+    .bar-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 6px;
+      font-size: 0.85rem;
+    }
+
+    .bar-label {
+      width: 28px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .bar-track {
+      flex: 1;
+      height: 12px;
+      background: #090d16;
+      border-radius: 6px;
+      overflow: hidden;
+      border: 1px solid #1e293b;
+    }
+
+    .bar-fill {
+      height: 100%;
+      transition: width 0.35s ease;
+    }
+
+    .bar-fill.hp { background: linear-gradient(90deg, #22c55e, #4ade80); }
+    .bar-fill.hp.low { background: linear-gradient(90deg, #dc2626, #f87171); }
+    .bar-fill.en { background: linear-gradient(90deg, #eab308, #fde047); }
+
+    .bar-val {
+      width: 56px;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+    }
+
+    .distance-box {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 18px;
+      text-align: center;
+      min-width: 130px;
+    }
+
+    .distance-box .label {
+      font-size: 0.72rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .distance-box .val {
+      font-size: 1.6rem;
+      font-weight: 800;
+      color: var(--accent);
+      line-height: 1.2;
+    }
+
+    .distance-box .sub {
+      font-size: 0.75rem;
+      color: var(--text);
+    }
+
+    /* Main Arena */
+    .main-layout {
+      width: 100%;
+      max-width: 1080px;
+      display: grid;
+      grid-template-columns: 220px 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+
+    /* 7-cell Vertical Board */
+    .board-panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .board-title {
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--muted);
+      font-weight: 700;
+      margin-bottom: 4px;
+      letter-spacing: 1px;
+    }
+
+    .lane-cell {
+      height: 54px;
+      background: #0d1322;
+      border: 1px solid #23304c;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 10px;
+      position: relative;
+      transition: 0.2s;
+    }
+
+    .lane-cell.wall {
+      border-color: rgba(239, 68, 68, 0.45);
+      background: linear-gradient(90deg, rgba(239, 68, 68, 0.08), #0d1322 30%, #0d1322 70%, rgba(239, 68, 68, 0.08));
+    }
+
+    .cell-num {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--muted);
+      width: 26px;
+    }
+
+    .wall-tag {
+      font-size: 0.65rem;
+      color: #f87171;
+      font-weight: 700;
+      opacity: 0.85;
+    }
+
+    .token {
+      padding: 5px 12px;
+      border-radius: 6px;
+      font-weight: 800;
+      font-size: 0.85rem;
+      letter-spacing: 0.5px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      animation: popIn 0.2s ease;
+    }
+
+    .token.you {
+      background: rgba(56, 189, 248, 0.18);
+      border: 1px solid var(--you);
+      color: var(--you);
+      box-shadow: 0 0 12px var(--you-glow);
+    }
+
+    .token.cpu {
+      background: rgba(251, 113, 133, 0.18);
+      border: 1px solid var(--cpu);
+      color: var(--cpu);
+      box-shadow: 0 0 12px var(--cpu-glow);
+    }
+
+    @keyframes popIn {
+      from { transform: scale(0.85); opacity: 0.4; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    /* Right Side: Plotter + Reveal + Log */
+    .right-col {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .slots-panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+    }
+
+    .slots-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .slots-header h2 {
+      font-size: 1rem;
+      font-weight: 700;
+    }
+
+    .en-budget {
+      font-size: 0.9rem;
+      font-weight: 700;
+      background: #0d1322;
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+
+    .en-budget span {
+      color: var(--en);
+    }
+
+    .slots-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .slot-card {
+      background: var(--panel-light);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: 0.2s;
+    }
+
+    .slot-card.active-resolve {
+      border-color: var(--en);
+      box-shadow: 0 0 16px rgba(250, 204, 21, 0.25);
+    }
+
+    .slot-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .cpu-reveal-box {
+      background: #0d1322;
+      border: 1px dashed #334155;
+      border-radius: 8px;
+      padding: 8px;
+      text-align: center;
+      font-size: 0.82rem;
+      min-height: 46px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .cpu-reveal-box.revealed {
+      border-style: solid;
+      border-color: var(--cpu);
+      background: rgba(251, 113, 133, 0.08);
+    }
+
+    .cmd-select {
+      width: 100%;
+      background: #0d1322;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 7px 8px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .cmd-desc-mini {
+      font-size: 0.74rem;
+      color: var(--muted);
+      min-height: 32px;
+      line-height: 1.35;
+    }
+
+    .bid-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      background: #0d1322;
+      padding: 8px;
+      border-radius: 8px;
+    }
+
+    .bid-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+
+    .bid-top .total-en {
+      color: var(--en);
+    }
+
+    .bid-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .bid-controls input[type="range"] {
+      flex: 1;
+      accent-color: var(--en);
+      cursor: pointer;
+    }
+
+    .bid-btn {
+      background: #1e293b;
+      color: var(--text);
+      border: 1px solid var(--border);
+      width: 24px;
+      height: 24px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-weight: 700;
+    }
+
+    .bid-btn:hover {
+      background: #334155;
+    }
+
+    .action-bar {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      align-items: center;
+    }
+
+    button.btn-primary {
+      background: linear-gradient(135deg, #3b82f6, #6366f1);
+      color: #fff;
+      border: none;
+      padding: 11px 26px;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(99, 102, 241, 0.4);
+      transition: 0.15s;
+    }
+
+    button.btn-primary:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 20px rgba(99, 102, 241, 0.55);
+    }
+
+    button.btn-primary:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* Battle Log */
+    .log-panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+
+    .log-panel h3 {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 8px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .log-list {
+      height: 170px;
+      overflow-y: auto;
+      background: #090d16;
+      border: 1px solid #1e293b;
+      border-radius: 8px;
+      padding: 10px;
+      font-size: 0.83rem;
+      line-height: 1.5;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .log-entry.turn-sep {
+      color: var(--en);
+      font-weight: 700;
+      border-top: 1px solid #1e293b;
+      padding-top: 4px;
+      margin-top: 4px;
+    }
+
+    .log-entry.you { color: #7dd3fc; }
+    .log-entry.cpu { color: #fda4af; }
+    .log-entry.sys { color: #cbd5e1; }
+    .log-entry.dmg { color: #fca5a5; font-weight: 700; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 8, 15, 0.8);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 100;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      max-width: 760px;
+      width: 100%;
+      max-height: 85vh;
+      overflow-y: auto;
+      padding: 20px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .modal h2 { font-size: 1.15rem; }
+
+    table.guide-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+      margin: 10px 0 16px;
+    }
+
+    table.guide-table th, table.guide-table td {
+      border: 1px solid var(--border);
+      padding: 7px 8px;
+      text-align: left;
+    }
+
+    table.guide-table th {
+      background: var(--panel-light);
+      color: var(--en);
+    }
+
+    .guide-section {
+      margin-bottom: 12px;
+      font-size: 0.86rem;
+      line-height: 1.55;
+    }
+
+    .guide-section h3 {
+      font-size: 0.95rem;
+      color: var(--you);
+      margin-bottom: 4px;
+    }
+
+    .gameover-banner {
+      display: none;
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.15), rgba(129, 140, 248, 0.15));
+      border: 1px solid var(--accent);
+      border-radius: 12px;
+      padding: 16px;
+      text-align: center;
+      margin-bottom: 12px;
+    }
+
+    .gameover-banner.show {
+      display: block;
+    }
+
+    .gameover-banner h2 {
+      font-size: 1.5rem;
+      margin-bottom: 6px;
+    }
+
+    @media (max-width: 820px) {
+      .main-layout { grid-template-columns: 1fr; }
+      .slots-grid { grid-template-columns: 1fr; }
+      .status-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="title-wrap">
+      <h1>OVERBID SEQUENCE</h1>
+      <span>同時プロット＆EN競り合いタクティカルバトル</span>
+    </div>
+    <div class="header-actions">
+      <div class="turn-badge" id="turnBadge">TURN 1</div>
+      <button class="btn-secondary" id="guideBtn">📖 遊び方</button>
+      <button class="btn-secondary" id="resetBtn">🔄 リセット</button>
+    </div>
+  </header>
+
+  <div class="status-grid">
+    <div class="player-card you">
+      <div class="player-header">
+        <span class="player-name you">YOU (あなた)</span>
+        <span id="youPosLabel">位置: #6</span>
+      </div>
+      <div class="bar-row">
+        <span class="bar-label">HP</span>
+        <div class="bar-track"><div class="bar-fill hp" id="youHpBar" style="width: 100%"></div></div>
+        <span class="bar-val" id="youHpVal">100 / 100</span>
+      </div>
+      <div class="bar-row">
+        <span class="bar-label">EN</span>
+        <div class="bar-track"><div class="bar-fill en" id="youEnBar" style="width: 83.3%"></div></div>
+        <span class="bar-val" id="youEnVal">50 / 60</span>
+      </div>
+    </div>
+
+    <div class="distance-box">
+      <div class="label">間合い (空きマス)</div>
+      <div class="val" id="distanceVal">3</div>
+      <div class="sub" id="distanceHint">遠距離</div>
+    </div>
+
+    <div class="player-card cpu">
+      <div class="player-header">
+        <span class="player-name cpu">CPU (相手)</span>
+        <span id="cpuPosLabel">位置: #2</span>
+      </div>
+      <div class="bar-row">
+        <span class="bar-label">HP</span>
+        <div class="bar-track"><div class="bar-fill hp" id="cpuHpBar" style="width: 100%"></div></div>
+        <span class="bar-val" id="cpuHpVal">100 / 100</span>
+      </div>
+      <div class="bar-row">
+        <span class="bar-label">EN</span>
+        <div class="bar-track"><div class="bar-fill en" id="cpuEnBar" style="width: 83.3%"></div></div>
+        <span class="bar-val" id="cpuEnVal">50 / 60</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="main-layout">
+    <!-- 7x1 Vertical Board -->
+    <div class="board-panel">
+      <div class="board-title">BATTLE LANE (#1 - #7)</div>
+      <div id="boardCells"></div>
+    </div>
+
+    <!-- Right Column -->
+    <div class="right-col">
+      <div class="gameover-banner" id="gameoverBanner">
+        <h2 id="gameoverTitle">VICTORY!</h2>
+        <p id="gameoverSub" style="color: var(--muted); margin-bottom: 10px;"></p>
+        <button class="btn-primary" id="playAgainBtn">もう一度プレイ</button>
+      </div>
+
+      <div class="slots-panel">
+        <div class="slots-header">
+          <h2>3手プロット＆ENビッド</h2>
+          <div class="en-budget">
+            合計消費EN: <span id="totalCostVal">0</span> / 残り予約可能: <span id="remainEnVal">50</span>
+          </div>
+        </div>
+
+        <div class="slots-grid" id="slotsGrid"></div>
+
+        <div class="action-bar">
+          <button class="btn-secondary" id="clearPlotBtn">リセット</button>
+          <button class="btn-primary" id="executeBtn">⚔️ 3手を確定してバトル！</button>
+        </div>
+      </div>
+
+      <div class="log-panel">
+        <h3>バトルログ</h3>
+        <div class="log-list" id="logList"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Guide Modal -->
+  <div class="modal-backdrop" id="guideModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>📖 OVERBID SEQUENCE 遊び方ガイド</h2>
+        <button class="btn-secondary" id="closeGuideBtn">閉じる</button>
+      </div>
+      <div class="guide-section">
+        <h3>1. ゲームの目的と初期配置</h3>
+        <p>相手の <b>HP（初期値 100）</b> を 0 にすれば勝利です。盤面は縦7マス（#1〜#7）。開始時は YOU が #6、CPU が #2（間合い＝3）。ENは初期値50（上限60）、2ターン目以降、毎ターン開始時に双方 +15 回復します。</p>
+      </div>
+      <div class="guide-section">
+        <h3>2. 同時プロット＆競り合い</h3>
+        <p>「1手目」「2手目」「3手目」にコマンドと追加EN（0〜20）をセットして一斉公開します。同じスロット内では <b>合計消費EN（基本EN＋追加EN）が高い方が先制</b> し、攻撃威力やガード強度も上がります。</p>
+      </div>
+      <table class="guide-table">
+        <thead>
+          <tr>
+            <th>コマンド</th>
+            <th>基本EN</th>
+            <th>射程</th>
+            <th>効果・ポイント</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>⬆️ 前進</td><td>1</td><td>移動</td><td>相手へ1マス進む。同マス進入時は合計ENが高い方が奪い低い方は押し戻される。密着で両方前進なら位置入替。</td></tr>
+          <tr><td>⬇️ 後退</td><td>1</td><td>移動</td><td>相手から1マス離れる（#1・#7より後ろには下がれない）。</td></tr>
+          <tr><td>⚔️ ストライク</td><td>5</td><td>空き0</td><td>15+追加EN ダメージ。ブレイクに勝つ（先制・同値で不発にする）。ガードに防がれる。</td></tr>
+          <tr><td>🔱 スラスト</td><td>6</td><td>空き1</td><td>10+追加EN ダメージ。1マス空けの中距離牽制技。ガードに防がれる。</td></tr>
+          <tr><td>💥 ブレイク</td><td>8</td><td>空き0</td><td>10+追加EN ダメージ。相手がガード中なら 25+追加EN に跳ね上がる。ストライクに撃ち負ける。</td></tr>
+          <tr><td>🛡️ ガード</td><td>3</td><td>防御</td><td>相手合計EN以下なら完全防御し、防いだ基本ダメージ分EN回復（最大+10）。上回られると超過EN分貫通。ブレイクに割られる。</td></tr>
+          <tr><td>💨 ステップ</td><td>4</td><td>回避</td><td>このスロットの攻撃・ブレイクを完全回避し、次のスロットの自分の攻撃威力を +5 する。</td></tr>
+          <tr><td>⚡ チャージ</td><td>0</td><td>溜め</td><td>ENを +12 + floor(追加EN×1.5) 回復。無防備で、攻撃・ブレイクを受けると回復キャンセル。</td></tr>
+        </tbody>
+      </table>
+      <div class="guide-section">
+        <h3>3. 🧱 端（壁激突）ボーナス</h3>
+        <p>レーンの端（#1 または #7）にいる状態で攻撃・ブレイクを受けると、壁に叩きつけられ <b>追加で +5 ダメージ</b> を受けます。</p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const COMMANDS = {
+      advance: { id: 'advance', name: '⬆️ 前進', baseEn: 1, range: '移動', desc: '相手へ1マス進む。同マス競り合いは合計EN勝負。' },
+      retreat: { id: 'retreat', name: '⬇️ 後退', baseEn: 1, range: '移動', desc: '相手から1マス離れる（端より後ろへは下がれない）。' },
+      strike:  { id: 'strike',  name: '⚔️ ストライク', baseEn: 5, range: '空き0', desc: '15+追加EN。ブレイクを潰す。ガードに防がれる。' },
+      thrust:  { id: 'thrust',  name: '🔱 スラスト', baseEn: 6, range: '空き1', desc: '10+追加EN。1マス空けの中距離攻撃。ガードに防がれる。' },
+      break:   { id: 'break',   name: '💥 ブレイク', baseEn: 8, range: '空き0', desc: '10+追加EN（ガード中なら25+追加EN）。ストライクに負ける。' },
+      guard:   { id: 'guard',   name: '🛡️ ガード', baseEn: 3, range: '防御', desc: '相手EN以下で完全防御＆EN回復。超過EN分貫通。ブレイクに弱い。' },
+      step:    { id: 'step',    name: '💨 ステップ', baseEn: 4, range: '回避', desc: '攻撃・ブレイクを完全回避し、次の手の攻撃威力+5。' },
+      charge:  { id: 'charge',  name: '⚡ チャージ', baseEn: 0, range: '溜め', desc: 'EN +12 + floor(追加EN×1.5)回復。被弾でキャンセル。' }
+    };
+
+    const MAX_HP = 100;
+    const MAX_EN = 60;
+    const INIT_EN = 50;
+
+    let state = {};
+
+    function initGame() {
+      state = {
+        turn: 1,
+        phase: 'plot', // 'plot' | 'resolving' | 'gameover'
+        you: { hp: MAX_HP, en: INIT_EN, pos: 6, stepBuff: false },
+        cpu: { hp: MAX_HP, en: INIT_EN, pos: 2, stepBuff: false },
+        plots: [
+          { cmd: 'advance', bid: 0 },
+          { cmd: 'advance', bid: 0 },
+          { cmd: 'thrust', bid: 0 }
+        ],
+        cpuPlots: [null, null, null],
+        activeSlot: -1
+      };
+      document.getElementById('gameoverBanner').classList.remove('show');
+      document.getElementById('logList').innerHTML = '';
+      addLog('ゲーム開始！ YOUは #6、CPUは #2（間合い 3）からスタート。', 'sys');
+      renderAll();
+    }
+
+    function getDistance() {
+      return Math.abs(state.you.pos - state.cpu.pos) - 1;
+    }
+
+    function getPlotTotalEn(slotIdx) {
+      const p = state.plots[slotIdx];
+      return COMMANDS[p.cmd].baseEn + p.bid;
+    }
+
+    function getAllPlotTotalEn() {
+      return getPlotTotalEn(0) + getPlotTotalEn(1) + getPlotTotalEn(2);
+    }
+
+    function renderAll() {
+      renderStatus();
+      renderBoard();
+      renderSlots();
+    }
+
+    function renderStatus() {
+      document.getElementById('turnBadge').textContent = `TURN ${state.turn}`;
+
+      // YOU
+      document.getElementById('youPosLabel').textContent = `位置: #${state.you.pos}`;
+      const youHpPct = Math.max(0, (state.you.hp / MAX_HP) * 100);
+      const youHpBar = document.getElementById('youHpBar');
+      youHpBar.style.width = `${youHpPct}%`;
+      youHpBar.classList.toggle('low', state.you.hp <= 30);
+      document.getElementById('youHpVal').textContent = `${state.you.hp} / ${MAX_HP}`;
+
+      document.getElementById('youEnBar').style.width = `${(state.you.en / MAX_EN) * 100}%`;
+      document.getElementById('youEnVal').textContent = `${state.you.en} / ${MAX_EN}`;
+
+      // CPU
+      document.getElementById('cpuPosLabel').textContent = `位置: #${state.cpu.pos}`;
+      const cpuHpPct = Math.max(0, (state.cpu.hp / MAX_HP) * 100);
+      const cpuHpBar = document.getElementById('cpuHpBar');
+      cpuHpBar.style.width = `${cpuHpPct}%`;
+      cpuHpBar.classList.toggle('low', state.cpu.hp <= 30);
+      document.getElementById('cpuHpVal').textContent = `${state.cpu.hp} / ${MAX_HP}`;
+
+      document.getElementById('cpuEnBar').style.width = `${(state.cpu.en / MAX_EN) * 100}%`;
+      document.getElementById('cpuEnVal').textContent = `${state.cpu.en} / ${MAX_EN}`;
+
+      // Distance
+      const dist = getDistance();
+      document.getElementById('distanceVal').textContent = dist;
+      let hint = '遠距離';
+      if (dist === 0) hint = '密着 (ストライク/ブレイク圏内)';
+      else if (dist === 1) hint = '中距離 (スラスト圏内)';
+      document.getElementById('distanceHint').textContent = hint;
+    }
+
+    function renderBoard() {
+      const container = document.getElementById('boardCells');
+      container.innerHTML = '';
+      for (let i = 1; i <= 7; i++) {
+        const cell = document.createElement('div');
+        const isWall = i === 1 || i === 7;
+        cell.className = 'lane-cell' + (isWall ? ' wall' : '');
+
+        const num = document.createElement('span');
+        num.className = 'cell-num';
+        num.textContent = `#${i}`;
+        cell.appendChild(num);
+
+        const center = document.createElement('div');
+        center.style.display = 'flex';
+        center.style.gap = '6px';
+        if (state.cpu.pos === i) {
+          const t = document.createElement('div');
+          t.className = 'token cpu';
+          t.textContent = 'CPU';
+          center.appendChild(t);
+        }
+        if (state.you.pos === i) {
+          const t = document.createElement('div');
+          t.className = 'token you';
+          t.textContent = 'YOU';
+          center.appendChild(t);
+        }
+        cell.appendChild(center);
+
+        const wallTag = document.createElement('span');
+        wallTag.className = 'wall-tag';
+        wallTag.textContent = isWall ? 'WALL +5' : '';
+        cell.appendChild(wallTag);
+
+        container.appendChild(cell);
+      }
+    }
+
+    function renderSlots() {
+      const grid = document.getElementById('slotsGrid');
+      grid.innerHTML = '';
+
+      const totalCost = getAllPlotTotalEn();
+      const remain = state.you.en - totalCost;
+      document.getElementById('totalCostVal').textContent = totalCost;
+      const remainEl = document.getElementById('remainEnVal');
+      remainEl.textContent = remain;
+      remainEl.style.color = remain < 0 ? 'var(--danger)' : 'var(--en)';
+
+      const isPlot = state.phase === 'plot';
+      document.getElementById('executeBtn').disabled = !isPlot || remain < 0;
+      document.getElementById('clearPlotBtn').disabled = !isPlot;
+
+      for (let idx = 0; idx < 3; idx++) {
+        const plot = state.plots[idx];
+        const cmdObj = COMMANDS[plot.cmd];
+        const card = document.createElement('div');
+        card.className = 'slot-card' + (state.activeSlot === idx ? ' active-resolve' : '');
+
+        // Title
+        const title = document.createElement('div');
+        title.className = 'slot-title';
+        title.innerHTML = `<span>${idx + 1}手目</span><span>${cmdObj.range}</span>`;
+        card.appendChild(title);
+
+        // CPU Reveal
+        const cpuBox = document.createElement('div');
+        const cpuPlot = state.cpuPlots[idx];
+        if (cpuPlot && state.phase !== 'plot') {
+          cpuBox.className = 'cpu-reveal-box revealed';
+          const cCmd = COMMANDS[cpuPlot.cmd];
+          cpuBox.innerHTML = `<div><b>CPU:</b> ${cCmd.name}</div><div style="color:var(--en); font-size:0.75rem;">合計EN: ${cCmd.baseEn + cpuPlot.bid} (基本${cCmd.baseEn}+追加${cpuPlot.bid})</div>`;
+        } else {
+          cpuBox.className = 'cpu-reveal-box';
+          cpuBox.textContent = 'CPU: ??? (非公開)';
+        }
+        card.appendChild(cpuBox);
+
+        // Select
+        const sel = document.createElement('select');
+        sel.className = 'cmd-select';
+        sel.disabled = !isPlot;
+        Object.values(COMMANDS).forEach(c => {
+          const opt = document.createElement('option');
+          opt.value = c.id;
+          opt.textContent = `${c.name} (EN:${c.baseEn})`;
+          if (c.id === plot.cmd) opt.selected = true;
+          sel.appendChild(opt);
+        });
+        sel.addEventListener('change', (e) => {
+          state.plots[idx].cmd = e.target.value;
+          renderSlots();
+        });
+        card.appendChild(sel);
+
+        // Desc
+        const desc = document.createElement('div');
+        desc.className = 'cmd-desc-mini';
+        desc.textContent = cmdObj.desc;
+        card.appendChild(desc);
+
+        // Bid
+        const bidRow = document.createElement('div');
+        bidRow.className = 'bid-row';
+        const totalSlotEn = cmdObj.baseEn + plot.bid;
+        bidRow.innerHTML = `
+          <div class="bid-top">
+            <span>追加EN: <b>${plot.bid}</b></span>
+            <span class="total-en">合計EN: ${totalSlotEn}</span>
+          </div>
+        `;
+
+        const controls = document.createElement('div');
+        controls.className = 'bid-controls';
+
+        const minusBtn = document.createElement('button');
+        minusBtn.className = 'bid-btn';
+        minusBtn.textContent = '-';
+        minusBtn.disabled = !isPlot || plot.bid <= 0;
+        minusBtn.onclick = () => { state.plots[idx].bid = Math.max(0, plot.bid - 1); renderSlots(); };
+
+        const slider = document.createElement('input');
+        slider.type = 'range';
+        slider.min = 0;
+        slider.max = 20;
+        slider.value = plot.bid;
+        slider.disabled = !isPlot;
+        slider.oninput = (e) => { state.plots[idx].bid = Number(e.target.value); renderSlots(); };
+
+        const plusBtn = document.createElement('button');
+        plusBtn.className = 'bid-btn';
+        plusBtn.textContent = '+';
+        plusBtn.disabled = !isPlot || plot.bid >= 20;
+        plusBtn.onclick = () => { state.plots[idx].bid = Math.min(20, plot.bid + 1); renderSlots(); };
+
+        controls.appendChild(minusBtn);
+        controls.appendChild(slider);
+        controls.appendChild(plusBtn);
+        bidRow.appendChild(controls);
+        card.appendChild(bidRow);
+
+        grid.appendChild(card);
+      }
+    }
+
+    function addLog(msg, type = 'sys') {
+      const list = document.getElementById('logList');
+      const div = document.createElement('div');
+      div.className = `log-entry ${type}`;
+      div.textContent = msg;
+      list.appendChild(div);
+      list.scrollTop = list.scrollHeight;
+    }
+
+    // CPU AI
+    function generateCpuPlots() {
+      let availEn = state.cpu.en;
+      let simDist = getDistance();
+      const chosen = [];
+
+      for (let i = 0; i < 3; i++) {
+        let cmd = 'charge';
+        let bid = 0;
+
+        if (availEn < 4) {
+          cmd = 'charge';
+        } else if (simDist >= 2) {
+          if (Math.random() < 0.78) {
+            cmd = 'advance';
+            bid = availEn >= 8 && Math.random() < 0.4 ? Math.min(4, availEn - 1) : 0;
+            simDist = Math.max(0, simDist - 1);
+          } else {
+            cmd = 'charge';
+          }
+        } else if (simDist === 1) {
+          const r = Math.random();
+          if (r < 0.4 && availEn >= 6) {
+            cmd = 'thrust';
+            bid = Math.min(6, Math.floor(Math.random() * Math.min(8, availEn - 6)));
+          } else if (r < 0.72) {
+            cmd = 'advance';
+            bid = Math.min(4, Math.floor(Math.random() * Math.min(5, availEn - 1)));
+            simDist = 0;
+          } else if (r < 0.88 && availEn >= 4) {
+            cmd = 'step';
+          } else {
+            cmd = 'charge';
+          }
+        } else {
+          // simDist === 0 (密着)
+          const r = Math.random();
+          if (r < 0.35 && availEn >= 5) {
+            cmd = 'strike';
+            bid = Math.min(8, Math.floor(Math.random() * Math.min(10, availEn - 5)));
+          } else if (r < 0.55 && availEn >= 8) {
+            cmd = 'break';
+            bid = Math.min(6, Math.floor(Math.random() * Math.min(8, availEn - 8)));
+          } else if (r < 0.75 && availEn >= 3) {
+            cmd = 'guard';
+            bid = Math.min(6, Math.floor(Math.random() * Math.min(7, availEn - 3)));
+          } else if (r < 0.9 && availEn >= 4) {
+            cmd = 'step';
+          } else {
+            cmd = 'retreat';
+            simDist = 1;
+          }
+        }
+
+        const base = COMMANDS[cmd].baseEn;
+        if (base + bid > availEn) {
+          if (base <= availEn) {
+            bid = availEn - base;
+          } else {
+            cmd = 'charge';
+            bid = 0;
+          }
+        }
+        availEn -= (COMMANDS[cmd].baseEn + bid);
+        chosen.push({ cmd, bid });
+      }
+      return chosen;
+    }
+
+    const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+
+    async function executeTurn() {
+      if (state.phase !== 'plot') return;
+      state.phase = 'resolving';
+      state.cpuPlots = generateCpuPlots();
+
+      addLog(`=== TURN ${state.turn} 開始 ===`, 'turn-sep');
+      renderSlots();
+
+      for (let i = 0; i < 3; i++) {
+        if (state.you.hp <= 0 || state.cpu.hp <= 0) break;
+        state.activeSlot = i;
+        renderSlots();
+        await sleep(450);
+        resolveSlot(i);
+        renderStatus();
+        renderBoard();
+        await sleep(650);
+      }
+
+      state.activeSlot = -1;
+
+      if (state.you.hp <= 0 || state.cpu.hp <= 0) {
+        finishGame();
+        return;
+      }
+
+      // Next Turn
+      state.turn += 1;
+      const youBefore = state.you.en;
+      const cpuBefore = state.cpu.en;
+      state.you.en = Math.min(MAX_EN, state.you.en + 15);
+      state.cpu.en = Math.min(MAX_EN, state.cpu.en + 15);
+      state.you.stepBuff = false;
+      state.cpu.stepBuff = false;
+
+      addLog(`ターン終了：双方 EN +15 回復 (YOU: ${youBefore}→${state.you.en}, CPU: ${cpuBefore}→${state.cpu.en})`, 'sys');
+
+      // Clamp bids if needed
+      state.phase = 'plot';
+      renderAll();
+    }
+
+    function resolveSlot(idx) {
+      const yPlot = state.plots[idx];
+      const cPlot = state.cpuPlots[idx];
+      const yCmd = COMMANDS[yPlot.cmd];
+      const cCmd = COMMANDS[cPlot.cmd];
+      const yTotal = yCmd.baseEn + yPlot.bid;
+      const cTotal = cCmd.baseEn + cPlot.bid;
+
+      // Consume EN
+      state.you.en = Math.max(0, state.you.en - yTotal);
+      state.cpu.en = Math.max(0, state.cpu.en - cTotal);
+
+      addLog(`[${idx + 1}手目] YOU: ${yCmd.name}(EN:${yTotal}) vs CPU: ${cCmd.name}(EN:${cTotal})`, 'sys');
+
+      // Step buff consumption
+      const yBuff = state.you.stepBuff ? 5 : 0;
+      const cBuff = state.cpu.stepBuff ? 5 : 0;
+      state.you.stepBuff = false;
+      state.cpu.stepBuff = false;
+
+      // 1. Movement Phase
+      resolveMovement(yPlot.cmd, cPlot.cmd, yTotal, cTotal);
+
+      // 2. Attack / Defense / Charge Phase
+      const dist = getDistance();
+      const yAttackType = ['strike', 'thrust', 'break'].includes(yPlot.cmd) ? yPlot.cmd : null;
+      const cAttackType = ['strike', 'thrust', 'break'].includes(cPlot.cmd) ? cPlot.cmd : null;
+
+      // Check Strike vs Break clash
+      let yCancelled = false;
+      let cCancelled = false;
+      if (yPlot.cmd === 'break' && cPlot.cmd === 'strike' && dist === 0 && cTotal >= yTotal) {
+        yCancelled = true;
+        addLog('💥 YOUのブレイクはCPUのストライクに潰されて不発！', 'cpu');
+      }
+      if (cPlot.cmd === 'break' && yPlot.cmd === 'strike' && dist === 0 && yTotal >= cTotal) {
+        cCancelled = true;
+        addLog('💥 CPUのブレイクはYOUのストライクに潰されて不発！', 'you');
+      }
+
+      // Resolve Attacks
+      let yHit = false;
+      let cHit = false;
+
+      if (yAttackType && !yCancelled) {
+        yHit = resolveAttack('you', 'cpu', yPlot.cmd, yPlot.bid, yTotal, yBuff, cPlot.cmd, cTotal, dist);
+      }
+      if (cAttackType && !cCancelled) {
+        cHit = resolveAttack('cpu', 'you', cPlot.cmd, cPlot.bid, cTotal, cBuff, yPlot.cmd, yTotal, dist);
+      }
+
+      // Step buff grant
+      if (yPlot.cmd === 'step') {
+        state.you.stepBuff = true;
+        addLog('💨 YOUはステップで回避態勢！次の手の攻撃威力 +5', 'you');
+      }
+      if (cPlot.cmd === 'step') {
+        state.cpu.stepBuff = true;
+        addLog('💨 CPUはステップで回避態勢！次の手の攻撃威力 +5', 'cpu');
+      }
+
+      // Charge
+      if (yPlot.cmd === 'charge') {
+        if (cHit) {
+          addLog('⚡ YOUのチャージは被弾によりキャンセルされた！', 'cpu');
+        } else {
+          const rec = 12 + Math.floor(yPlot.bid * 1.5);
+          state.you.en = Math.min(MAX_EN, state.you.en + rec);
+          addLog(`⚡ YOUはチャージで EN +${rec} 回復！`, 'you');
+        }
+      }
+      if (cPlot.cmd === 'charge') {
+        if (yHit) {
+          addLog('⚡ CPUのチャージは被弾によりキャンセルされた！', 'you');
+        } else {
+          const rec = 12 + Math.floor(cPlot.bid * 1.5);
+          state.cpu.en = Math.min(MAX_EN, state.cpu.en + rec);
+          addLog(`⚡ CPUはチャージで EN +${rec} 回復！`, 'cpu');
+        }
+      }
+    }
+
+    function resolveMovement(yCmd, cCmd, yTotal, cTotal) {
+      const yDir = state.you.pos > state.cpu.pos ? -1 : 1; // toward CPU
+      const cDir = -yDir; // toward YOU
+
+      let yTarget = state.you.pos;
+      let cTarget = state.cpu.pos;
+
+      if (yCmd === 'advance') yTarget += yDir;
+      else if (yCmd === 'retreat') yTarget -= yDir;
+
+      if (cCmd === 'advance') cTarget += cDir;
+      else if (cCmd === 'retreat') cTarget -= cDir;
+
+      yTarget = Math.max(1, Math.min(7, yTarget));
+      cTarget = Math.max(1, Math.min(7, cTarget));
+
+      // 密着で両方前進 → 位置入れ替わり
+      if (getDistance() === 0 && yCmd === 'advance' && cCmd === 'advance') {
+        const tmp = state.you.pos;
+        state.you.pos = state.cpu.pos;
+        state.cpu.pos = tmp;
+        addLog(`🔄 密着で双方が前進し、位置が入れ替わった！(YOU:#${state.you.pos}, CPU:#${state.cpu.pos})`, 'sys');
+        return;
+      }
+
+      // 同じマスへ同時に進入した場合
+      if (yTarget === cTarget) {
+        if (yTotal > cTotal) {
+          state.you.pos = yTarget;
+          addLog(`⬆️ 競り合い勝利！YOUが #${yTarget} を奪い、CPUを押し戻した！`, 'you');
+        } else if (cTotal > yTotal) {
+          state.cpu.pos = cTarget;
+          addLog(`⬆️ 競り合い勝利！CPUが #${cTarget} を奪い、YOUを押し戻した！`, 'cpu');
+        } else {
+          addLog(`⬆️ 同じマス(#${yTarget})への進入が同値で相殺！双方元の位置に留まった。`, 'sys');
+        }
+        return;
+      }
+
+      // 片方が動いて相手の現在地にぶつかる場合（相手が動かない等）
+      if (yTarget === state.cpu.pos && cTarget === state.cpu.pos) {
+        // already handled above, but safe
+        return;
+      }
+
+      state.you.pos = yTarget;
+      state.cpu.pos = cTarget;
+    }
+
+    function resolveAttack(atkKey, defKey, atkCmd, atkBid, atkTotal, atkBuff, defCmd, defTotal, dist) {
+      const atkName = atkKey === 'you' ? 'YOU' : 'CPU';
+      const defName = defKey === 'you' ? 'YOU' : 'CPU';
+      const defender = state[defKey];
+
+      // Range check
+      const reqDist = atkCmd === 'thrust' ? 1 : 0;
+      if (dist !== reqDist) {
+        addLog(`${COMMANDS[atkCmd].name}（${atkName}）は射程外（間合い${dist}）で空振り！`, atkKey);
+        return false;
+      }
+
+      // Step evasion
+      if (defCmd === 'step') {
+        addLog(`💨 ${defName}はステップで${atkName}の${COMMANDS[atkCmd].name}を完全回避！`, defKey);
+        return false;
+      }
+
+      let baseDmg = atkCmd === 'strike' ? 15 : 10;
+      if (atkCmd === 'break' && defCmd === 'guard') {
+        baseDmg = 25;
+      }
+
+      // Guard check
+      if (defCmd === 'guard' && atkCmd !== 'break') {
+        if (defTotal >= atkTotal) {
+          const rec = Math.min(10, baseDmg);
+          defender.en = Math.min(MAX_EN, defender.en + rec);
+          addLog(`🛡️ ${defName}が${atkName}の攻撃を完全防御！EN +${rec} 回復！`, defKey);
+          return false;
+        } else {
+          const pierce = atkTotal - defTotal;
+          const wallBonus = (defender.pos === 1 || defender.pos === 7) ? 5 : 0;
+          const totalDmg = pierce + wallBonus;
+          defender.hp = Math.max(0, defender.hp - totalDmg);
+          addLog(`🛡️ ${defName}のガードを貫通！${totalDmg} ダメージ（超過${pierce}${wallBonus ? '+壁激突5' : ''}）`, 'dmg');
+          return true;
+        }
+      }
+
+      // Direct Hit
+      const wallBonus = (defender.pos === 1 || defender.pos === 7) ? 5 : 0;
+      const totalDmg = baseDmg + atkBid + atkBuff + wallBonus;
+      defender.hp = Math.max(0, defender.hp - totalDmg);
+      const breakNote = (atkCmd === 'break' && defCmd === 'guard') ? '【ガードブレイク！】' : '';
+      const wallNote = wallBonus ? '【壁激突+5】' : '';
+      const buffNote = atkBuff ? '【ステップ+5】' : '';
+      addLog(`${COMMANDS[atkCmd].name}命中！ ${defName}に ${totalDmg} ダメージ！ ${breakNote}${buffNote}${wallNote}`, 'dmg');
+      return true;
+    }
+
+    function finishGame() {
+      state.phase = 'gameover';
+      const banner = document.getElementById('gameoverBanner');
+      const title = document.getElementById('gameoverTitle');
+      const sub = document.getElementById('gameoverSub');
+
+      if (state.you.hp <= 0 && state.cpu.hp <= 0) {
+        title.textContent = 'DRAW!';
+        sub.textContent = '相打ち！双方のHPが0になりました。';
+      } else if (state.cpu.hp <= 0) {
+        title.textContent = '🏆 VICTORY!';
+        sub.textContent = `${state.turn}ターンでCPUを撃破しました！`;
+      } else {
+        title.textContent = '💀 DEFEAT...';
+        sub.textContent = `CPUに敗北しました。再挑戦しよう！`;
+      }
+      banner.classList.add('show');
+      renderSlots();
+    }
+
+    // Event Listeners
+    document.getElementById('executeBtn').addEventListener('click', executeTurn);
+    document.getElementById('clearPlotBtn').addEventListener('click', () => {
+      state.plots = [
+        { cmd: 'advance', bid: 0 },
+        { cmd: 'advance', bid: 0 },
+        { cmd: 'advance', bid: 0 }
+      ];
+      renderSlots();
+    });
+    document.getElementById('resetBtn').addEventListener('click', initGame);
+    document.getElementById('playAgainBtn').addEventListener('click', initGame);
+
+    const guideModal = document.getElementById('guideModal');
+    document.getElementById('guideBtn').addEventListener('click', () => guideModal.classList.add('open'));
+    document.getElementById('closeGuideBtn').addEventListener('click', () => guideModal.classList.remove('open'));
+    guideModal.addEventListener('click', (e) => {
+      if (e.target === guideModal) guideModal.classList.remove('open');
+    });
+
+    initGame();
+  </script>
+</body>
+</html>
