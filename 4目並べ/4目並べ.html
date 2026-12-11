@@ -476,7 +476,8 @@ function makeBallGeometry(){
     if (y < -cutRatio) y = -cutRatio;
     points.push(new THREE.Vector2(Math.max(r,0.0001), y));
   }
-  // 平らな面を綺麗に見せるため、カット面の開始点を複製して垂直エッジを明確化
+  // LatheGeometry は下から上の順に点を並べると外向き法線になるため反転する
+  points.reverse();
   const geo = new THREE.LatheGeometry(points, 32);
   geo.scale(BALL_R, BALL_R, BALL_R);
   geo.computeVertexNormals();

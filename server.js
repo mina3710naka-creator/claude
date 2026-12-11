@@ -825,6 +825,80 @@ io.on('connection', (socket) => {
     });
 });
 
+// ===== OVERBID SEQUENCE オンライン対戦用名前空間 =====
+const overbidIo = io.of('/overbid');
+let overbidQueue = []; // { socket, name, gimmick }
+const overbidRooms = new Map(); // roomId -> { p1, p2, plots: { p1: null, p2: null } }
+
+overbidIo.on('connection', (socket) => {
+    socket.on('find_match', ({ name, gimmick }) => {
+        const playerName = (name || 'Player').slice(0, 12);
+        // 既にキューにいれば重複登録しない
+        if (overbidQueue.some(q => q.socket.id === socket.id)) return;
+
+        if (overbidQueue.length > 0) {
+            const opponent = overbidQueue.shift();
+            if (!opponent.socket.connected) {
+                overbidQueue.push({ socket, name: playerName, gimmick: !!gimmick });
+                socket.emit('waiting_match');
+                return;
+            }
+            const roomId = `ob_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+            const useGimmick = opponent.gimmick && !!gimmick;
+            const room = {
+                id: roomId,
+                p1: { id: opponent.socket.id, name: opponent.name },
+                p2: { id: socket.id, name: playerName },
+                plots: { p1: null, p2: null }
+            };
+            overbidRooms.set(roomId, room);
+            opponent.socket.join(roomId);
+            socket.join(roomId);
+
+            overbidIo.to(opponent.socket.id).emit('match_found', {
+                roomId, role: 'p1', myName: opponent.name, oppName: playerName, gimmick: useGimmick
+            });
+            overbidIo.to(socket.id).emit('match_found', {
+                roomId, role: 'p2', myName: playerName, oppName: opponent.name, gimmick: useGimmick
+            });
+        } else {
+            overbidQueue.push({ socket, name: playerName, gimmick: !!gimmick });
+            socket.emit('waiting_match');
+        }
+    });
+
+    socket.on('cancel_match', () => {
+        overbidQueue = overbidQueue.filter(q => q.socket.id !== socket.id);
+    });
+
+    socket.on('submit_plots', ({ roomId, role, plots }) => {
+        const room = overbidRooms.get(roomId);
+        if (!room) return;
+        room.plots[role] = plots;
+
+        const oppId = role === 'p1' ? room.p2.id : room.p1.id;
+        overbidIo.to(oppId).emit('opponent_ready');
+
+        if (room.plots.p1 && room.plots.p2) {
+            const p1Plots = room.plots.p1;
+            const p2Plots = room.plots.p2;
+            room.plots.p1 = null;
+            room.plots.p2 = null;
+            overbidIo.to(roomId).emit('both_plots_ready', { p1: p1Plots, p2: p2Plots });
+        }
+    });
+
+    socket.on('disconnect', () => {
+        overbidQueue = overbidQueue.filter(q => q.socket.id !== socket.id);
+        for (const [roomId, room] of overbidRooms.entries()) {
+            if (room.p1.id === socket.id || room.p2.id === socket.id) {
+                overbidIo.to(roomId).emit('opponent_disconnected');
+                overbidRooms.delete(roomId);
+            }
+        }
+    });
+});
+
 const PORT = process.env.PORT || 3000;
 server.listen(PORT, () => {
     console.log(`Server is running on port ${PORT}`);
