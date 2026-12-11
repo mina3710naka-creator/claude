@@ -289,7 +289,9 @@ function initThree(){
   mouse = new THREE.Vector2();
 
   window.addEventListener('resize', onResize);
-  renderer.domElement.addEventListener('click', onCanvasClick);
+  renderer.domElement.addEventListener('pointerdown', onPointerDown);
+  renderer.domElement.addEventListener('pointerup', onPointerUp);
+  renderer.domElement.addEventListener('pointercancel', onPointerCancel);
   renderer.domElement.addEventListener('pointermove', onPointerMove);
 
   animate();
@@ -1084,9 +1086,36 @@ function onPointerMove(e){
   renderer.domElement.style.cursor = col ? 'pointer' : 'grab';
   updateMarkers();
 }
-function onCanvasClick(e){
-  const col = getIntersectedColumn(e);
-  if(col) playMove(col.x, col.z);
+let activePointerId = null;
+let pointerDownPos = null;
+let pointerDownTime = 0;
+function onPointerDown(e){
+  if(activePointerId !== null){
+    // マルチタッチ（ピンチ操作など）時はタップ判定を無効化
+    activePointerId = null;
+    pointerDownPos = null;
+    return;
+  }
+  activePointerId = e.pointerId;
+  pointerDownPos = {x: e.clientX, y: e.clientY};
+  pointerDownTime = performance.now();
+}
+function onPointerCancel(){
+  activePointerId = null;
+  pointerDownPos = null;
+}
+function onPointerUp(e){
+  if(e.pointerId !== activePointerId || !pointerDownPos){
+    return;
+  }
+  const dist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+  const elapsed = performance.now() - pointerDownTime;
+  activePointerId = null;
+  pointerDownPos = null;
+  if(dist <= 12 && elapsed <= 450){
+    const col = getIntersectedColumn(e);
+    if(col) playMove(col.x, col.z);
+  }
 }
 
 /* ======================= UI更新 ======================= */
