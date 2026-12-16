@@ -5,6 +5,7 @@ import re
 import shutil
 import subprocess
 import urllib.parse
+import urllib.request
 import uuid
 import wave
 import math
@@ -57,6 +58,30 @@ def parse_multipart(headers, body):
         else:
             fields[field_name] = content.decode("utf-8", errors="ignore")
     return fields, files
+
+
+def send_to_colab_extract(colab_url, voice_name, filename, file_bytes, out_wav_path):
+    """Colab側のAPIに動画/音声を送信し、Demucsで分離されたボーカルWAVを受け取る"""
+    boundary = f"----WebKitFormBoundary{uuid.uuid4().hex}"
+    body = (
+        f"--{boundary}\r\n"
+        f'Content-Disposition: form-data; name="name"\r\n\r\n'
+        f"{voice_name}\r\n"
+        f"--{boundary}\r\n"
+        f'Content-Disposition: form-data; name="file"; filename="{filename}"\r\n'
+        f"Content-Type: application/octet-stream\r\n\r\n"
+    ).encode("utf-8") + file_bytes + f"\r\n--{boundary}--\r\n".encode("utf-8")
+
+    url = colab_url.rstrip("/") + "/api/extract_voice"
+    req = urllib.request.Request(
+        url,
+        data=body,
+        headers={"Content-Type": f"multipart/form-data; boundary={boundary}"},
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=300) as resp:
+        with open(out_wav_path, "wb") as f:
+            f.write(resp.read())
 
 
 def extract_voice_with_ffmpeg(input_path, output_wav_path):
@@ -153,6 +178,7 @@ class AppHandler(http.server.SimpleHTTPRequestHandler):
         if parsed.path == "/api/upload_voice":
             fields, files = parse_multipart(self.headers, body)
             voice_name = fields.get("name", "").strip()
+            colab_url = fields.get("colab_url", "").strip()
             file_info = files.get("file")
 
             if not voice_name or not file_info:
@@ -164,10 +190,20 @@ class AppHandler(http.server.SimpleHTTPRequestHandler):
             wav_path = os.path.join(VOICES_DIR, f"{safe_name}.wav")
 
             try:
-                with open(temp_path, "wb") as f:
-                    f.write(file_info["content"])
-                extract_voice_with_ffmpeg(temp_path, wav_path)
-                self.send_json(200, {"message": f"「{safe_name}」を登録しました！", "name": safe_name})
+                if colab_url:
+                    temp_colab_wav = wav_path + ".colab.wav"
+                    send_to_colab_extract(
+                        colab_url, safe_name, file_info["filename"], file_info["content"], temp_colab_wav
+                    )
+                    extract_voice_with_ffmpeg(temp_colab_wav, wav_path)
+                    if os.path.exists(temp_colab_wav):
+                        os.remove(temp_colab_wav)
+                    self.send_json(200, {"message": f"「{safe_name}」をColab AI（高精度分離）で登録しました！", "name": safe_name})
+                else:
+                    with open(temp_path, "wb") as f:
+                        f.write(file_info["content"])
+                    extract_voice_with_ffmpeg(temp_path, wav_path)
+                    self.send_json(200, {"message": f"「{safe_name}」を登録しました！", "name": safe_name})
             except Exception as e:
                 self.send_json(500, {"error": f"音声抽出に失敗しました: {str(e)}"})
             finally:

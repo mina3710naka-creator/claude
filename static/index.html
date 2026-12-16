@@ -120,6 +120,9 @@
     <!-- Step 1: 声の登録 -->
     <div class="card">
       <h2>1. 動画や音楽から声を登録する</h2>
+      <label for="colabUrl">Colab AIサーバーURL（任意・高精度なボーカル分離を使う場合）</label>
+      <input type="text" id="colabUrl" placeholder="例: https://xxxx.trycloudflare.com （空欄ならPC単体で高速処理）">
+
       <label for="voiceName">登録する声の名前（例：ともだち、自分）</label>
       <input type="text" id="voiceName" placeholder="名前を入力...">
 
@@ -197,6 +200,7 @@
 
       const formData = new FormData();
       formData.append("name", name);
+      formData.append("colab_url", document.getElementById("colabUrl").value.trim());
       formData.append("file", fileInput.files[0]);
 
       try {
