@@ -79,8 +79,10 @@ HTML_PAGE = """<!DOCTYPE html>
     <h1>🎤 声を登録して歌わせるアプリ</h1>
     <div class="card">
       <h2>1. 動画や音楽から声を登録する</h2>
-      <label for="colabUrl">Colab AIサーバーURL（任意・高精度なボーカル分離を使う場合）</label>
-      <input type="text" id="colabUrl" placeholder="例: https://xxxx.trycloudflare.com （空欄ならPC単体で高速処理）">
+      <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+        <input type="checkbox" id="useDemucs" style="width:auto;" checked>
+        <span>高精度AI（Demucs）でBGMを消して声だけ抜く（数分かかります）</span>
+      </label>
       <label for="voiceName">登録する声の名前（例：ともだち、自分）</label>
       <input type="text" id="voiceName" placeholder="名前を入力...">
       <label for="voiceFile">動画または音声ファイル（MP4, MP3, WAVなど）</label>
@@ -139,7 +141,7 @@ HTML_PAGE = """<!DOCTYPE html>
       status.textContent = "音声を抽出して登録中...（数秒かかります）";
       const formData = new FormData();
       formData.append("name", name);
-      formData.append("colab_url", document.getElementById("colabUrl").value.trim());
+      formData.append("use_demucs", document.getElementById("useDemucs").checked ? "1" : "0");
       formData.append("file", fileInput.files[0]);
       try {
         const res = await fetch("/api/upload_voice", { method: "POST", body: formData });
@@ -269,28 +271,17 @@ def parse_multipart(headers, body):
     return fields, files
 
 
-def send_to_colab_extract(colab_url, voice_name, filename, file_bytes, out_wav_path):
-    """Colab側のAPIに動画/音声を送信し、Demucsで分離されたボーカルWAVを受け取る"""
-    boundary = f"----WebKitFormBoundary{uuid.uuid4().hex}"
-    body = (
-        f"--{boundary}\r\n"
-        f'Content-Disposition: form-data; name="name"\r\n\r\n'
-        f"{voice_name}\r\n"
-        f"--{boundary}\r\n"
-        f'Content-Disposition: form-data; name="file"; filename="{filename}"\r\n'
-        f"Content-Type: application/octet-stream\r\n\r\n"
-    ).encode("utf-8") + file_bytes + f"\r\n--{boundary}--\r\n".encode("utf-8")
-
-    url = colab_url.rstrip("/") + "/api/extract_voice"
-    req = urllib.request.Request(
-        url,
-        data=body,
-        headers={"Content-Type": f"multipart/form-data; boundary={boundary}"},
-        method="POST",
-    )
-    with urllib.request.urlopen(req, timeout=300) as resp:
-        with open(out_wav_path, "wb") as f:
-            f.write(resp.read())
+def extract_vocals_with_demucs(input_wav_path, out_wav_path):
+    """ローカルのDemucsを使ってボーカルのみを分離する"""
+    sep_dir = os.path.join(BASE_DIR, "separated")
+    os.makedirs(sep_dir, exist_ok=True)
+    cmd = ["python", "-m", "demucs", "--two-stems=vocals", "-o", sep_dir, input_wav_path]
+    subprocess.run(cmd, check=True)
+    base_name = os.path.splitext(os.path.basename(input_wav_path))[0]
+    vocals_path = os.path.join(sep_dir, "htdemucs", base_name, "vocals.wav")
+    if not os.path.exists(vocals_path):
+        raise RuntimeError("Demucsでのボーカル分離に失敗しました")
+    extract_voice_with_ffmpeg(vocals_path, out_wav_path)
 
 
 def extract_voice_with_ffmpeg(input_path, output_wav_path):
@@ -392,7 +383,7 @@ class AppHandler(http.server.SimpleHTTPRequestHandler):
         if parsed.path == "/api/upload_voice":
             fields, files = parse_multipart(self.headers, body)
             voice_name = fields.get("name", "").strip()
-            colab_url = fields.get("colab_url", "").strip()
+            use_demucs = fields.get("use_demucs", "0") == "1"
             file_info = files.get("file")
 
             if not voice_name or not file_info:
@@ -404,19 +395,13 @@ class AppHandler(http.server.SimpleHTTPRequestHandler):
             wav_path = os.path.join(VOICES_DIR, f"{safe_name}.wav")
 
             try:
-                if colab_url:
-                    temp_colab_wav = wav_path + ".colab.wav"
-                    send_to_colab_extract(
-                        colab_url, safe_name, file_info["filename"], file_info["content"], temp_colab_wav
-                    )
-                    extract_voice_with_ffmpeg(temp_colab_wav, wav_path)
-                    if os.path.exists(temp_colab_wav):
-                        os.remove(temp_colab_wav)
-                    self.send_json(200, {"message": f"「{safe_name}」をColab AI（高精度分離）で登録しました！", "name": safe_name})
+                with open(temp_path, "wb") as f:
+                    f.write(file_info["content"])
+                extract_voice_with_ffmpeg(temp_path, wav_path)
+                if use_demucs:
+                    extract_vocals_with_demucs(wav_path, wav_path)
+                    self.send_json(200, {"message": f"「{safe_name}」をDemucs（高精度分離）で登録しました！", "name": safe_name})
                 else:
-                    with open(temp_path, "wb") as f:
-                        f.write(file_info["content"])
-                    extract_voice_with_ffmpeg(temp_path, wav_path)
                     self.send_json(200, {"message": f"「{safe_name}」を登録しました！", "name": safe_name})
             except Exception as e:
                 self.send_json(500, {"error": f"音声抽出に失敗しました: {str(e)}"})
