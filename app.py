@@ -13,13 +13,222 @@ import struct
 
 PORT = 8000
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-STATIC_DIR = os.path.join(BASE_DIR, "static")
 VOICES_DIR = os.path.join(BASE_DIR, "voices")
 OUTPUT_DIR = os.path.join(BASE_DIR, "outputs")
 
-os.makedirs(STATIC_DIR, exist_ok=True)
 os.makedirs(VOICES_DIR, exist_ok=True)
 os.makedirs(OUTPUT_DIR, exist_ok=True)
+
+HTML_PAGE = """<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🎤 声を登録して歌わせるアプリ</title>
+  <style>
+    body {
+      font-family: "Segoe UI", "Hiragino Sans", sans-serif;
+      background: #0f172a;
+      color: #f8fafc;
+      margin: 0;
+      padding: 24px;
+      display: flex;
+      justify-content: center;
+    }
+    .container { max-width: 820px; width: 100%; }
+    h1 { text-align: center; color: #38bdf8; margin-bottom: 24px; }
+    .card {
+      background: #1e293b;
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    }
+    .card h2 {
+      margin-top: 0;
+      font-size: 1.2rem;
+      color: #7dd3fc;
+      border-bottom: 1px solid #334155;
+      padding-bottom: 8px;
+    }
+    label { display: block; margin-top: 12px; margin-bottom: 6px; font-size: 0.9rem; color: #cbd5e1; }
+    input[type="text"], input[type="file"], select, input[type="number"] {
+      width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #475569;
+      background: #0f172a; color: #f8fafc; box-sizing: border-box;
+    }
+    button {
+      margin-top: 14px; padding: 10px 18px; border: none; border-radius: 8px;
+      background: #0284c7; color: white; font-weight: bold; cursor: pointer;
+    }
+    button:hover { background: #0369a1; }
+    button.secondary { background: #475569; }
+    button.secondary:hover { background: #334155; }
+    button.success { background: #059669; width: 100%; font-size: 1.05rem; padding: 12px; }
+    button.success:hover { background: #047857; }
+    .status { margin-top: 10px; font-size: 0.9rem; color: #34d399; }
+    .error { color: #f87171; }
+    .note-row { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
+    .note-row select, .note-row input { margin-top: 0; }
+    .note-row button { margin-top: 0; background: #dc2626; padding: 8px 12px; }
+    .note-row button:hover { background: #b91c1c; }
+    audio { width: 100%; margin-top: 14px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🎤 声を登録して歌わせるアプリ</h1>
+    <div class="card">
+      <h2>1. 動画や音楽から声を登録する</h2>
+      <label for="colabUrl">Colab AIサーバーURL（任意・高精度なボーカル分離を使う場合）</label>
+      <input type="text" id="colabUrl" placeholder="例: https://xxxx.trycloudflare.com （空欄ならPC単体で高速処理）">
+      <label for="voiceName">登録する声の名前（例：ともだち、自分）</label>
+      <input type="text" id="voiceName" placeholder="名前を入力...">
+      <label for="voiceFile">動画または音声ファイル（MP4, MP3, WAVなど）</label>
+      <input type="file" id="voiceFile" accept="video/*,audio/*">
+      <button onclick="uploadVoice()">声を登録する</button>
+      <div id="uploadStatus" class="status"></div>
+    </div>
+    <div class="card">
+      <h2>2. ボカロのようにメロディを作って歌わせる</h2>
+      <label for="voiceSelect">歌わせる声を選ぶ</label>
+      <select id="voiceSelect"></select>
+      <div style="margin-top: 14px; display: flex; gap: 8px;">
+        <button class="secondary" onclick="addNote(60, 0.5)">＋ 音符を追加</button>
+        <button class="secondary" onclick="loadSample()">🎵 サンプル（カエルの歌）を読み込む</button>
+      </div>
+      <div id="notesContainer" style="margin-top: 10px;"></div>
+      <button class="success" onclick="generateSong()">🎶 このメロディで歌わせる！</button>
+      <div id="singStatus" class="status"></div>
+      <audio id="audioPlayer" controls style="display:none;"></audio>
+    </div>
+  </div>
+  <script>
+    const MIDI_NOTES = [
+      { midi: 60, name: "ド (C4)" }, { midi: 62, name: "レ (D4)" },
+      { midi: 64, name: "ミ (E4)" }, { midi: 65, name: "ファ (F4)" },
+      { midi: 67, name: "ソ (G4)" }, { midi: 69, name: "ラ (A4)" },
+      { midi: 71, name: "シ (B4)" }, { midi: 72, name: "高いド (C5)" }
+    ];
+    async function fetchVoices() {
+      const res = await fetch("/api/voices");
+      const data = await res.json();
+      const select = document.getElementById("voiceSelect");
+      select.innerHTML = "";
+      if (data.voices.length === 0) {
+        const opt = document.createElement("option");
+        opt.value = ""; opt.textContent = "（まだ声が登録されていません）";
+        select.appendChild(opt);
+      } else {
+        data.voices.forEach(v => {
+          const opt = document.createElement("option");
+          opt.value = v; opt.textContent = v;
+          select.appendChild(opt);
+        });
+      }
+    }
+    async function uploadVoice() {
+      const name = document.getElementById("voiceName").value.trim();
+      const fileInput = document.getElementById("voiceFile");
+      const status = document.getElementById("uploadStatus");
+      if (!name || !fileInput.files.length) {
+        status.className = "status error";
+        status.textContent = "名前とファイルの両方を指定してください。";
+        return;
+      }
+      status.className = "status";
+      status.textContent = "音声を抽出して登録中...（数秒かかります）";
+      const formData = new FormData();
+      formData.append("name", name);
+      formData.append("colab_url", document.getElementById("colabUrl").value.trim());
+      formData.append("file", fileInput.files[0]);
+      try {
+        const res = await fetch("/api/upload_voice", { method: "POST", body: formData });
+        const data = await res.json();
+        if (res.ok) {
+          status.textContent = data.message;
+          await fetchVoices();
+          document.getElementById("voiceSelect").value = data.name;
+        } else {
+          status.className = "status error";
+          status.textContent = data.error || "エラーが発生しました。";
+        }
+      } catch (e) {
+        status.className = "status error";
+        status.textContent = "通信エラーが発生しました。";
+      }
+    }
+    function addNote(midi = 60, duration = 0.5) {
+      const container = document.getElementById("notesContainer");
+      const row = document.createElement("div");
+      row.className = "note-row";
+      const select = document.createElement("select");
+      MIDI_NOTES.forEach(n => {
+        const opt = document.createElement("option");
+        opt.value = n.midi; opt.textContent = n.name;
+        if (n.midi === midi) opt.selected = true;
+        select.appendChild(opt);
+      });
+      const durInput = document.createElement("input");
+      durInput.type = "number"; durInput.step = "0.1"; durInput.min = "0.1"; durInput.max = "3.0";
+      durInput.value = duration; durInput.style.width = "100px";
+      const unit = document.createElement("span");
+      unit.textContent = "秒"; unit.style.fontSize = "0.9rem";
+      const delBtn = document.createElement("button");
+      delBtn.textContent = "削除"; delBtn.onclick = () => row.remove();
+      row.appendChild(select); row.appendChild(durInput); row.appendChild(unit); row.appendChild(delBtn);
+      container.appendChild(row);
+    }
+    function loadSample() {
+      document.getElementById("notesContainer").innerHTML = "";
+      [[60,0.4],[62,0.4],[64,0.4],[65,0.4],[64,0.4],[62,0.4],[60,0.8]].forEach(([m, d]) => addNote(m, d));
+    }
+    async function generateSong() {
+      const voice = document.getElementById("voiceSelect").value;
+      const status = document.getElementById("singStatus");
+      const audio = document.getElementById("audioPlayer");
+      if (!voice) {
+        status.className = "status error";
+        status.textContent = "先にステップ1で声を登録してください。";
+        return;
+      }
+      const rows = document.querySelectorAll(".note-row");
+      const notes = Array.from(rows).map(r => ({
+        midi: parseInt(r.querySelector("select").value, 10),
+        duration: parseFloat(r.querySelector("input").value)
+      }));
+      if (notes.length === 0) {
+        status.className = "status error";
+        status.textContent = "音符を1つ以上追加してください。";
+        return;
+      }
+      status.className = "status";
+      status.textContent = "歌声を作成中...";
+      try {
+        const res = await fetch("/api/sing", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ voice, notes })
+        });
+        const data = await res.json();
+        if (res.ok) {
+          status.textContent = "✅ 完成しました！下のプレイヤーで再生できます。";
+          audio.src = data.url + "?t=" + Date.now();
+          audio.style.display = "block";
+          audio.play();
+        } else {
+          status.className = "status error";
+          status.textContent = data.error || "生成に失敗しました。";
+        }
+      } catch (e) {
+        status.className = "status error";
+        status.textContent = "通信エラーが発生しました。";
+      }
+    }
+    fetchVoices();
+    loadSample();
+  </script>
+</body>
+</html>"""
 
 
 def parse_multipart(headers, body):
@@ -158,8 +367,13 @@ class AppHandler(http.server.SimpleHTTPRequestHandler):
     def do_GET(self):
         parsed = urllib.parse.urlparse(self.path)
         if parsed.path == "/":
-            self.path = "/static/index.html"
-            return super().do_GET()
+            payload = HTML_PAGE.encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(payload)))
+            self.end_headers()
+            self.wfile.write(payload)
+            return
         elif parsed.path == "/api/voices":
             voices = [
                 f[:-4] for f in os.listdir(VOICES_DIR) if f.endswith(".wav")
