@@ -83,27 +83,34 @@
     });
   });
 
-  // --- Gemini API 呼び出し（AQ. / AIzaSy 両対応・エラーハンドリング強化） ---
+  // --- Gemini API 呼び出し（AQ. / AIzaSy 対応・ヘッダー自動フォールバック） ---
   async function callGemini(prompt) {
     const key = state.settings.apiKey.trim();
     if (!key) {
       throw new Error("Gemini APIキーが未設定です。「設定・ファイル」タブから入力してください。");
     }
-    const isBearer = key.startsWith("AQ.");
-    const url = isBearer
-      ? "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent"
-      : `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(key)}`;
-    const headers = { "Content-Type": "application/json" };
-    if (isBearer) headers["Authorization"] = `Bearer ${key}`;
-
-    const res = await fetch(url, {
-      method: "POST",
-      headers,
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: { temperature: 0.7 }
-      })
+    const baseUrl = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent";
+    const payload = JSON.stringify({
+      contents: [{ parts: [{ text: prompt }] }],
+      generationConfig: { temperature: 0.7 }
     });
+
+    // 1. まず x-goog-api-key ヘッダーで送信
+    let res = await fetch(baseUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+      body: payload
+    });
+
+    // 2. 401/403 の場合は ?key= クエリパラメータでも試行
+    if (res.status === 401 || res.status === 403) {
+      res = await fetch(`${baseUrl}?key=${encodeURIComponent(key)}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: payload
+      });
+    }
+
     if (!res.ok) {
       const errText = await res.text();
       throw new Error(`APIエラー (${res.status}): ${errText.slice(0, 120)}`);
