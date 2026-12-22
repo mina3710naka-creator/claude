@@ -37,7 +37,13 @@
     state.recordsBookmark = JSON.parse(localStorage.getItem(STORAGE_KEYS.RECORDS_BOOKMARK) || "[]");
 
     const v = localStorage.getItem(STORAGE_KEYS.VOCAB);
-    state.vocabDb = v ? JSON.parse(v) : JSON.parse(JSON.stringify(window.INITIAL_VOCAB_DB));
+    const savedVocab = v ? JSON.parse(v) : [];
+    const existingIds = new Set(savedVocab.map(x => x.id));
+    const mergedVocab = [...savedVocab];
+    (window.INITIAL_VOCAB_DB || []).forEach(item => {
+      if (!existingIds.has(item.id)) mergedVocab.push(item);
+    });
+    state.vocabDb = mergedVocab;
 
     const s = localStorage.getItem(STORAGE_KEYS.SETTINGS);
     if (s) state.settings = { ...state.settings, ...JSON.parse(s) };
@@ -302,6 +308,7 @@
     fb.style.display = "block";
     fb.innerHTML = `<strong>${isCorrect ? "正解！" : "不正解…"}</strong><br>${item.explanation || ""}`;
     document.getElementById("quiz-next-row").style.display = "flex";
+    sessionResults.push({ question: item.question, answer: item.answer, isCorrect });
 
     // 過去100問の記録用に追加
     state.recordsHistory.unshift({
@@ -373,6 +380,33 @@
 
   // --- 複合テスト・種類＆形式カスタム出題 ---
   let customQueue = [];
+  let sessionResults = [];
+
+  function showSummaryScreen() {
+    document.getElementById("quiz-area").style.display = "none";
+    const sumBox = document.getElementById("quiz-summary-box");
+    sumBox.style.display = "block";
+    const total = sessionResults.length;
+    const ok = sessionResults.filter(r => r.isCorrect).length;
+    const pct = total > 0 ? Math.round((ok / total) * 100) : 0;
+    document.getElementById("quiz-summary-score").textContent = `${total}問中 ${ok}問正解（正答率 ${pct}%）`;
+    const wrongs = sessionResults.filter(r => !r.isCorrect);
+    document.getElementById("quiz-summary-wrongs").innerHTML = wrongs.length === 0
+      ? `<p class="muted">全問正解です！素晴らしい！</p>`
+      : `<div style="font-weight:700; margin-bottom:6px;">間違えた問題（自動復習リストへ登録済み）:</div>` +
+        wrongs.map(w => `<div class="record-item"><strong>${w.question}</strong><div class="muted mt-2">正解: ${w.answer}</div></div>`).join("");
+  }
+
+  document.getElementById("btn-summary-retry")?.addEventListener("click", () => {
+    document.getElementById("quiz-summary-box").style.display = "none";
+    document.getElementById("quiz-area").style.display = "block";
+    showQuizView("select");
+  });
+  document.getElementById("btn-summary-home")?.addEventListener("click", () => {
+    document.getElementById("quiz-summary-box").style.display = "none";
+    document.getElementById("quiz-area").style.display = "block";
+    showQuizView("home");
+  });
 
   function buildCustomQuestions(types, formats) {
     const list = [];
@@ -475,8 +509,7 @@
 
   function showCustomQuestion() {
     if (customQueue.length === 0) {
-      document.getElementById("quiz-area").style.display = "none";
-      alert("複合テストがすべて完了しました！");
+      showSummaryScreen();
       return;
     }
     const q = customQueue.shift();
@@ -529,26 +562,55 @@
 
   document.getElementById("btn-start-selected-test")?.addEventListener("click", () => {
     const cat = document.getElementById("sel-test-category").value;
-    const grade = document.getElementById("sel-grade-filter")?.value || "all";
     const count = Math.max(1, Math.min(50, Number(document.getElementById("sel-question-count").value) || 10));
     const formats = [...document.querySelectorAll(".ct-format:checked")].map(el => el.value);
     if (formats.length === 0) return alert("出題形式を1つ以上選んでください。");
 
-    const types = [];
-    if (cat.startsWith("word_")) types.push("noun_col");
-    else if (cat.startsWith("gram_") || cat.startsWith("unit_")) types.push("grammar");
-    else if (cat === "reading") types.push("reading");
-    else if (cat === "listening") types.push("listening");
-    else types.push("noun_col", "grammar", "reading", "listening");
+    sessionResults = [];
+    document.getElementById("quiz-summary-box").style.display = "none";
+    document.getElementById("quiz-area").style.display = "block";
+
+    const posMap = {
+      word_noun: ["noun"], word_verb: ["verb"], word_adj: ["adjective"],
+      word_adv: ["adverb"], word_prep: ["preposition"], word_col: ["collocation"],
+      word_combo: ["noun", "verb", "adjective", "adverb", "preposition", "collocation"]
+    };
 
     customQueue = [];
-    while (customQueue.length < count) {
-      const batch = buildCustomQuestions(types, formats);
-      if (batch.length === 0) break;
-      customQueue.push(...batch);
+    const pickRandom = (arr, n) => [...arr].sort(() => Math.random() - 0.5).slice(0, n);
+
+    if (posMap[cat]) {
+      const pool = state.vocabDb.filter(v => posMap[cat].includes(v.pos));
+      for (let i = 0; i < count && pool.length > 0; i++) {
+        const item = pool[Math.floor(Math.random() * pool.length)];
+        const useEnToJa = formats.includes("en_to_ja") && (!formats.includes("ja_to_en") || i % 2 === 0);
+        const dist = pickRandom(pool.filter(x => x.id !== item.id), 3);
+        customQueue.push({
+          catId: item.pos,
+          label: `単語｜${window.VOCAB_TARGETS[item.pos]?.label || item.pos}`,
+          question: useEnToJa ? `次の英語の意味を選びなさい：\n「${item.word}」` : `次の日本語に合う英語を選びなさい：\n「${item.meaning}」`,
+          options: pickRandom(useEnToJa ? [item.meaning, ...dist.map(d => d.meaning)] : [item.word, ...dist.map(d => d.word)], 4),
+          answer: useEnToJa ? item.meaning : item.word,
+          explanation: `${item.word} = ${item.meaning}${item.forms ? "（" + item.forms + "）" : ""}`
+        });
+      }
+    } else if (cat === "weakness") {
+      const weakPool = [...state.reviewPool, ...state.recordsHistory.filter(r => !r.isCorrect)];
+      pickRandom(weakPool, count).forEach(w => customQueue.push({ catId: w.category || "weakness", label: "弱点テスト", ...w }));
+    } else {
+      const types = cat === "reading" ? ["reading"]
+        : cat === "listening" ? ["listening"]
+        : (cat.startsWith("gram_") || cat.startsWith("unit_")) ? ["grammar"]
+        : ["noun_col", "grammar", "reading", "listening"];
+      while (customQueue.length < count) {
+        const batch = buildCustomQuestions(types, formats);
+        if (batch.length === 0) break;
+        customQueue.push(...batch);
+      }
+      customQueue = customQueue.slice(0, count);
     }
-    customQueue = customQueue.slice(0, count);
-    if (customQueue.length === 0) return alert("問題を作成できませんでした。");
+
+    if (customQueue.length === 0) return alert("条件に合う問題がまだありません（弱点テストの場合は先に問題を解いてください）。");
     showQuizView("run");
     showCustomQuestion();
   });
