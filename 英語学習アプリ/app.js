@@ -98,12 +98,19 @@
       throw new Error("Gemini APIキーが未設定です。「設定・ファイル」タブから入力してください。");
     }
     const GoogleGenAI = await getGenAiClass();
-    const ai = new GoogleGenAI({ apiKey: key });
-    const response = await ai.models.generateContent({
-      model: "gemini-2.5-flash",
-      contents: prompt
-    });
-    return response.text || "";
+    const ai = new GoogleGenAI({ apiKey: key, apiVersion: "v1beta" });
+    const models = ["gemini-3.5-flash-lite"];
+    let lastErr = null;
+    for (const model of models) {
+      try {
+        const response = await ai.models.generateContent({ model, contents: prompt });
+        return response.text || "";
+      } catch (e) {
+        lastErr = e;
+        if (!String(e.message || e).includes("404")) throw e;
+      }
+    }
+    throw lastErr;
   }
 
   // --- 画面遷移（ホーム → 選択画面 → テスト実行別画面） ---
