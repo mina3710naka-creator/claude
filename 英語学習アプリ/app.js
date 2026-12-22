@@ -77,16 +77,22 @@
     });
   });
 
-  // --- Gemini API 呼び出し ---
+  // --- Gemini API 呼び出し（AQ. / AIzaSy 両対応・エラーハンドリング強化） ---
   async function callGemini(prompt) {
     const key = state.settings.apiKey.trim();
     if (!key) {
       throw new Error("Gemini APIキーが未設定です。「設定・ファイル」タブから入力してください。");
     }
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(key)}`;
+    const isBearer = key.startsWith("AQ.");
+    const url = isBearer
+      ? "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent"
+      : `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(key)}`;
+    const headers = { "Content-Type": "application/json" };
+    if (isBearer) headers["Authorization"] = `Bearer ${key}`;
+
     const res = await fetch(url, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers,
       body: JSON.stringify({
         contents: [{ parts: [{ text: prompt }] }],
         generationConfig: { temperature: 0.7 }
@@ -94,33 +100,77 @@
     });
     if (!res.ok) {
       const errText = await res.text();
-      throw new Error(`APIエラー (${res.status}): ${errText.slice(0, 150)}`);
+      throw new Error(`APIエラー (${res.status}): ${errText.slice(0, 120)}`);
     }
     const data = await res.json();
     return data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
   }
 
-  // --- 問題集（出題・消費・10問以下優先補充） ---
-  function renderCategories() {
-    const grid = document.getElementById("category-grid");
-    grid.innerHTML = "";
-    window.QUESTION_CATEGORIES.forEach(cat => {
-      const count = (state.questionsPool[cat.id] || []).length;
-      const isLow = count <= 10;
-      const div = document.createElement("div");
-      div.className = `cat-card ${isLow ? "low-stock" : ""}`;
-      div.innerHTML = `
-        <div class="cat-group">${cat.group}</div>
-        <div class="cat-name">${cat.label}</div>
-        <div class="cat-count">
-          <span>残り <strong>${count}</strong> / 100問</span>
-          ${isLow ? '<span class="badge">要補充</span>' : ''}
-        </div>
-      `;
-      div.addEventListener("click", () => startQuiz(cat.id));
-      grid.appendChild(div);
+  // --- 画面遷移（ホーム → 選択画面 → テスト実行別画面） ---
+  function showQuizView(viewName) {
+    ["view-quiz-home", "view-quiz-select", "view-quiz-run"].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.style.display = "none";
     });
+    const target = document.getElementById(`view-quiz-${viewName}`);
+    if (target) target.style.display = "block";
+  }
 
+  document.getElementById("btn-go-select")?.addEventListener("click", () => showQuizView("select"));
+  document.getElementById("btn-back-home")?.addEventListener("click", () => showQuizView("home"));
+  document.getElementById("btn-quit-quiz")?.addEventListener("click", () => showQuizView("select"));
+
+  // --- バックグラウンドAI自動補充（名詞はAI不使用、長文は最大20問・5問以下で優先） ---
+  let bgRunning = false;
+  async function runBackgroundRefill() {
+    if (bgRunning || !state.settings.apiKey.trim()) return;
+    const statusEl = document.getElementById("bg-ai-status");
+
+    // 長文は最大20・5問以下で最優先、その他（名詞以外）は10問以下で補充
+    const readingCount = (state.questionsPool.reading || []).length;
+    let targetId = null;
+    let addCount = 0;
+
+    if (readingCount <= 5 && readingCount < 20) {
+      targetId = "reading";
+      addCount = Math.min(5, 20 - readingCount);
+    } else {
+      const lowCat = window.QUESTION_CATEGORIES
+        .filter(c => c.id !== "noun" && c.id !== "reading") // 名詞はAI不使用
+        .map(c => ({ id: c.id, count: (state.questionsPool[c.id] || []).length }))
+        .filter(c => c.count <= 10)
+        .sort((a, b) => a.count - b.count)[0];
+      if (lowCat) {
+        targetId = lowCat.id;
+        addCount = Math.min(10, 100 - lowCat.count);
+      }
+    }
+
+    if (!targetId) {
+      if (statusEl) statusEl.textContent = "バックグラウンドAI: ストック十分";
+      return;
+    }
+
+    bgRunning = true;
+    if (statusEl) statusEl.textContent = `バックグラウンドAI: ${targetId} を補充中...`;
+    try {
+      const prompt = `英語学習用の4択問題をJSON配列で${addCount}問作成してください。カテゴリ:${targetId}。形式:[{"question":"問題文","options":["A","B","C","D"],"answer":"正解","explanation":"解説"${targetId==="reading"?',"subtheme":"細分化テーマ","passage":"英文"':""}}]`;
+      const raw = await callGemini(prompt);
+      const m = raw.match(/\[[\s\S]*\]/);
+      if (m) {
+        const qs = JSON.parse(m[0]);
+        qs.forEach((g, i) => state.questionsPool[targetId].push({ id: `bg_${targetId}_${Date.now()}_${i}`, ...g }));
+        saveAll();
+      }
+      if (statusEl) statusEl.textContent = `バックグラウンドAI: ${targetId} を補充完了`;
+    } catch (e) {
+      if (statusEl) statusEl.textContent = `バックグラウンドAI: 停止 (${e.message.slice(0, 28)}...)`;
+    } finally {
+      bgRunning = false;
+    }
+  }
+
+  function renderCategories() {
     document.getElementById("reading-history-count").textContent =
       `長文重複防止履歴: ${state.readingHistory.length} / 30問`;
 
@@ -138,6 +188,7 @@
       }
     }
     renderStats();
+    runBackgroundRefill();
   }
 
   window.__delReadingHist = (idx) => {
@@ -475,6 +526,32 @@
     document.getElementById("quiz-area").style.display = "block";
     document.getElementById("quiz-area").scrollIntoView({ behavior: "smooth", block: "nearest" });
   }
+
+  document.getElementById("btn-start-selected-test")?.addEventListener("click", () => {
+    const cat = document.getElementById("sel-test-category").value;
+    const grade = document.getElementById("sel-grade-filter")?.value || "all";
+    const count = Math.max(1, Math.min(50, Number(document.getElementById("sel-question-count").value) || 10));
+    const formats = [...document.querySelectorAll(".ct-format:checked")].map(el => el.value);
+    if (formats.length === 0) return alert("出題形式を1つ以上選んでください。");
+
+    const types = [];
+    if (cat.startsWith("word_")) types.push("noun_col");
+    else if (cat.startsWith("gram_") || cat.startsWith("unit_")) types.push("grammar");
+    else if (cat === "reading") types.push("reading");
+    else if (cat === "listening") types.push("listening");
+    else types.push("noun_col", "grammar", "reading", "listening");
+
+    customQueue = [];
+    while (customQueue.length < count) {
+      const batch = buildCustomQuestions(types, formats);
+      if (batch.length === 0) break;
+      customQueue.push(...batch);
+    }
+    customQueue = customQueue.slice(0, count);
+    if (customQueue.length === 0) return alert("問題を作成できませんでした。");
+    showQuizView("run");
+    showCustomQuestion();
+  });
 
   document.getElementById("btn-start-custom-test")?.addEventListener("click", () => {
     const types = [...document.querySelectorAll(".ct-type:checked")].map(el => el.value);
