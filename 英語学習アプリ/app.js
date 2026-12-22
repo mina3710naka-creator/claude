@@ -83,29 +83,13 @@
     });
   });
 
-  // --- Gemini API 呼び出し（ListModelsで利用可能なモデルを動的取得・AQ.対応） ---
-  let cachedModelName = null;
-
-  async function resolveAvailableModel(key) {
-    if (cachedModelName) return cachedModelName;
-    const listUrl = "https://generativelanguage.googleapis.com/v1beta/models";
-    let res = await fetch(listUrl, { headers: { "x-goog-api-key": key } });
-    if (res.status === 401 || res.status === 403) {
-      res = await fetch(`${listUrl}?key=${encodeURIComponent(key)}`);
+  // --- Gemini API 呼び出し（最新公式SDK @google/genai を使用して AQ. 形式に対応） ---
+  let genAiSdkPromise = null;
+  async function getGenAiClass() {
+    if (!genAiSdkPromise) {
+      genAiSdkPromise = import("https://esm.sh/@google/genai").then(m => m.GoogleGenAI);
     }
-    if (!res.ok) {
-      throw new Error(`モデル一覧取得エラー (${res.status}): ${(await res.text()).slice(0, 100)}`);
-    }
-    const data = await res.json();
-    const models = (data.models || []).filter(m =>
-      Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes("generateContent")
-    );
-    if (models.length === 0) {
-      throw new Error("利用可能な generateContent 対応モデルが見つかりませんでした。");
-    }
-    const preferred = models.find(m => m.name.includes("flash")) || models[0];
-    cachedModelName = preferred.name; // 例: "models/gemini-2.5-flash"
-    return cachedModelName;
+    return genAiSdkPromise;
   }
 
   async function callGemini(prompt) {
@@ -113,31 +97,13 @@
     if (!key) {
       throw new Error("Gemini APIキーが未設定です。「設定・ファイル」タブから入力してください。");
     }
-    const modelName = await resolveAvailableModel(key);
-    const baseUrl = `https://generativelanguage.googleapis.com/v1beta/${modelName}:generateContent`;
-    const payload = JSON.stringify({
-      contents: [{ parts: [{ text: prompt }] }],
-      generationConfig: { temperature: 0.7 }
+    const GoogleGenAI = await getGenAiClass();
+    const ai = new GoogleGenAI({ apiKey: key });
+    const response = await ai.models.generateContent({
+      model: "gemini-2.5-flash",
+      contents: prompt
     });
-
-    let res = await fetch(baseUrl, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-      body: payload
-    });
-    if (res.status === 401 || res.status === 403) {
-      res = await fetch(`${baseUrl}?key=${encodeURIComponent(key)}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: payload
-      });
-    }
-    if (!res.ok) {
-      cachedModelName = null;
-      throw new Error(`APIエラー (${res.status} / ${modelName}): ${(await res.text()).slice(0, 100)}`);
-    }
-    const data = await res.json();
-    return data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+    return response.text || "";
   }
 
   // --- 画面遷移（ホーム → 選択画面 → テスト実行別画面） ---
