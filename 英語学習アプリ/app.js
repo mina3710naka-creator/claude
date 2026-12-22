@@ -739,7 +739,7 @@
   });
 
   // --- AI優先補充（10問以下の少ないカテゴリから20問ずつ・最大100問） ---
-  document.getElementById("btn-ai-refill").addEventListener("click", async () => {
+  document.getElementById("btn-ai-refill")?.addEventListener("click", async () => {
     const candidates = window.QUESTION_CATEGORIES
       .map(c => ({ ...c, count: (state.questionsPool[c.id] || []).length }))
       .filter(c => c.count < 100)
