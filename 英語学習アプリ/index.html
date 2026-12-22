@@ -493,7 +493,31 @@
 
       <div class="card mt-3">
         <h2 class="card-title">
-          <span>カテゴリを選んで出題</span>
+          <span>複合テスト・種類＆形式カスタム出題</span>
+          <button class="btn btn-primary btn-sm" id="btn-start-custom-test">選んだ条件でテスト開始</button>
+        </h2>
+        <p class="muted">種類や形式を自由に組み合わせて（複合して）出題できます。</p>
+        <div class="grid-2 mt-2">
+          <div style="background:var(--bg-aqua-tint); padding:12px; border-radius:12px; border:1px solid var(--border-soft);">
+            <div style="font-weight:700; font-size:0.88rem; margin-bottom:6px; color:var(--aqua-dark);">1. テストの種類（複数選択可）</div>
+            <label style="display:block; margin:4px 0;"><input type="checkbox" class="ct-type" value="noun_col" checked /> 名詞（連語含む）</label>
+            <label style="display:block; margin:4px 0;"><input type="checkbox" class="ct-type" value="grammar" checked /> 文法（代名詞・前置詞・接続詞・助動詞・間投詞・冠詞）</label>
+            <label style="display:block; margin:4px 0;"><input type="checkbox" class="ct-type" value="reading" /> 長文読解（細分化テーマ）</label>
+            <label style="display:block; margin:4px 0;"><input type="checkbox" class="ct-type" value="listening" /> リスニング（音声聞き取り）</label>
+          </div>
+          <div style="background:var(--latte-soft); padding:12px; border-radius:12px; border:1px solid var(--latte-border);">
+            <div style="font-weight:700; font-size:0.88rem; margin-bottom:6px; color:var(--latte-text);">2. 出題形式（複数選択可）</div>
+            <label style="display:block; margin:4px 0;"><input type="checkbox" class="ct-format" value="en_to_ja" checked /> 和訳（英→日）※名詞・文法</label>
+            <label style="display:block; margin:4px 0;"><input type="checkbox" class="ct-format" value="ja_to_en" checked /> 英訳（日→英）※名詞・文法</label>
+            <label style="display:block; margin:4px 0;"><input type="checkbox" class="ct-format" value="fill_blank" checked /> 穴埋め ※文法</label>
+            <label style="display:block; margin:4px 0;"><input type="checkbox" class="ct-format" value="composition" checked /> 英作文（記述）※文法</label>
+          </div>
+        </div>
+      </div>
+
+      <div class="card mt-3">
+        <h2 class="card-title">
+          <span>カテゴリ別ストック（クリックで単体出題）</span>
           <div class="flex-row">
             <button class="btn btn-latte btn-sm" id="btn-start-dictation">リスニング＆ディクテーション</button>
             <button class="btn btn-primary btn-sm" id="btn-ai-weakness">AI弱点分析＆克服テスト</button>

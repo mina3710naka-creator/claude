@@ -288,7 +288,8 @@
   }
 
   document.getElementById("btn-next-question").addEventListener("click", () => {
-    if (state.currentQuiz) startQuiz(state.currentQuiz.catId);
+    if (state.currentQuiz?.isCustom) showCustomQuestion();
+    else if (state.currentQuiz) startQuiz(state.currentQuiz.catId);
   });
 
   document.getElementById("btn-speak-quiz").addEventListener("click", () => {
@@ -317,6 +318,174 @@
     });
     saveAll();
     alert("別枠100問に保存しました！「記録用・AI解説」タブで確認・質問できます。");
+  });
+
+  // --- 複合テスト・種類＆形式カスタム出題 ---
+  let customQueue = [];
+
+  function buildCustomQuestions(types, formats) {
+    const list = [];
+    const pickRandom = (arr, n) => [...arr].sort(() => Math.random() - 0.5).slice(0, n);
+
+    if (types.includes("noun_col")) {
+      const pool = state.vocabDb.filter(v => v.pos === "noun" || v.pos === "collocation");
+      const picked = pickRandom(pool, 4);
+      picked.forEach((item, i) => {
+        const useEnToJa = formats.includes("en_to_ja") && (!formats.includes("ja_to_en") || i % 2 === 0);
+        const distractors = pickRandom(pool.filter(x => x.id !== item.id), 3);
+        if (useEnToJa) {
+          list.push({
+            catId: item.pos,
+            label: "名詞(連語含む)｜和訳",
+            question: `次の英語の意味を選びなさい：\n「${item.word}」`,
+            options: pickRandom([item.meaning, ...distractors.map(d => d.meaning)], 4),
+            answer: item.meaning,
+            explanation: `${item.word} = ${item.meaning}`
+          });
+        } else {
+          list.push({
+            catId: item.pos,
+            label: "名詞(連語含む)｜英訳",
+            question: `次の日本語に合う英語を選びなさい：\n「${item.meaning}」`,
+            options: pickRandom([item.word, ...distractors.map(d => d.word)], 4),
+            answer: item.word,
+            explanation: `${item.meaning} = ${item.word}`
+          });
+        }
+      });
+    }
+
+    if (types.includes("grammar")) {
+      const gCats = ["grammar_pronoun", "grammar_preposition", "grammar_conjunction", "grammar_auxiliary", "grammar_interjection", "grammar_article", "grammar_combo"];
+      if (formats.includes("fill_blank")) {
+        gCats.forEach(gc => {
+          const pool = state.questionsPool[gc] || [];
+          if (pool.length > 0 && list.length < 10) {
+            const q = pool[0];
+            list.push({ catId: gc, label: "文法｜穴埋め", ...q });
+          }
+        });
+      }
+      if (formats.includes("composition")) {
+        list.push({
+          catId: "grammar_combo",
+          label: "文法｜英作文（記述）",
+          isInput: true,
+          question: "次の日本文を英語に直しなさい（英作文）：\n「環境を守るために、私たちはプラスチックの使用を減らすべきだ。」",
+          answer: "We should reduce the use of plastic to protect the environment.",
+          explanation: "不定詞の副詞的用法（to protect...）と助動詞 should を使います。"
+        });
+      }
+      if (formats.includes("en_to_ja")) {
+        list.push({
+          catId: "grammar_combo",
+          label: "文法｜和訳",
+          question: "次の英文の和訳として最も適切なものはどれ？\n\"Although it was raining, they decided to go hiking.\"",
+          options: ["雨が降っていたが、彼らはハイキングに行くことにした。", "雨が降っていたので、彼らはハイキングを中止した。", "雨が降る前に、彼らはハイキングから帰った。", "雨が降っていなければ、彼らはハイキングに行っただろう。"],
+          answer: "雨が降っていたが、彼らはハイキングに行くことにした。",
+          explanation: "Although は『〜だけれども』という譲歩の接続詞です。"
+        });
+      }
+      if (formats.includes("ja_to_en")) {
+        list.push({
+          catId: "grammar_combo",
+          label: "文法｜英訳",
+          question: "次の日本文の英訳として最も適切なものはどれ？\n「彼女はピアノをとても上手に弾きます。」",
+          options: ["She plays the piano very well.", "She plays piano very well.", "She plays a piano very well.", "She play the piano very well."],
+          answer: "She plays the piano very well.",
+          explanation: "楽器を演奏する場合は定冠詞 the をつけて play the piano とします。"
+        });
+      }
+    }
+
+    if (types.includes("reading")) {
+      const rPool = state.questionsPool.reading || [];
+      if (rPool.length > 0) {
+        list.push({ catId: "reading", label: `長文｜${rPool[0].subtheme || "読解"}`, ...rPool[0] });
+      }
+    }
+
+    if (types.includes("listening")) {
+      const vPool = state.vocabDb;
+      const item = vPool[Math.floor(Math.random() * vPool.length)];
+      list.push({
+        catId: "listening",
+        label: "リスニング｜音声聞き取り",
+        isInput: true,
+        speakOnStart: item.word,
+        question: "🔊 再生された英語を聞いて、スペルを入力してください。",
+        answer: item.word,
+        explanation: `正解: ${item.word}（${item.meaning}）`
+      });
+    }
+
+    return list.sort(() => Math.random() - 0.5).slice(0, 10);
+  }
+
+  function showCustomQuestion() {
+    if (customQueue.length === 0) {
+      document.getElementById("quiz-area").style.display = "none";
+      alert("複合テストがすべて完了しました！");
+      return;
+    }
+    const q = customQueue.shift();
+    state.currentQuiz = { catId: q.catId, item: q, answered: false, isCustom: true };
+    document.getElementById("quiz-cat-badge").textContent = `${q.label}（残り ${customQueue.length + 1}問）`;
+
+    const passageEl = document.getElementById("quiz-passage");
+    if (q.passage) { passageEl.style.display = "block"; passageEl.textContent = q.passage; }
+    else { passageEl.style.display = "none"; }
+
+    document.getElementById("quiz-question").textContent = q.question;
+    const optsEl = document.getElementById("quiz-options");
+    optsEl.innerHTML = "";
+
+    if (q.isInput) {
+      const inp = document.createElement("input");
+      inp.type = "text";
+      inp.placeholder = "英語を入力してください...";
+      const btn = document.createElement("button");
+      btn.className = "btn btn-primary mt-2";
+      btn.textContent = "解答を確認する";
+      btn.addEventListener("click", () => {
+        if (state.currentQuiz.answered) return;
+        state.currentQuiz.answered = true;
+        const userVal = inp.value.trim();
+        const isOk = userVal.toLowerCase() === q.answer.toLowerCase();
+        const fb = document.getElementById("quiz-feedback");
+        fb.style.display = "block";
+        fb.innerHTML = `<strong>${isOk ? "正解！" : "解答例を確認してください"}</strong><br>模範解答: <strong>${q.answer}</strong><br>${q.explanation || ""}`;
+        document.getElementById("quiz-next-row").style.display = "flex";
+      });
+      optsEl.appendChild(inp);
+      optsEl.appendChild(btn);
+      if (q.speakOnStart) speakText(q.speakOnStart);
+    } else {
+      q.options.forEach(opt => {
+        const btn = document.createElement("button");
+        btn.className = "option-btn";
+        btn.textContent = opt;
+        btn.addEventListener("click", () => handleQuizAnswer(opt, btn));
+        optsEl.appendChild(btn);
+      });
+    }
+
+    document.getElementById("quiz-feedback").style.display = "none";
+    document.getElementById("quiz-next-row").style.display = "none";
+    document.getElementById("quiz-area").style.display = "block";
+    document.getElementById("quiz-area").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+
+  document.getElementById("btn-start-custom-test")?.addEventListener("click", () => {
+    const types = [...document.querySelectorAll(".ct-type:checked")].map(el => el.value);
+    const formats = [...document.querySelectorAll(".ct-format:checked")].map(el => el.value);
+    if (types.length === 0) return alert("テストの種類を1つ以上選んでください。");
+    if (formats.length === 0 && (types.includes("noun_col") || types.includes("grammar"))) {
+      return alert("出題形式を1つ以上選んでください。");
+    }
+    customQueue = buildCustomQuestions(types, formats);
+    if (customQueue.length === 0) return alert("条件に合う問題が見つかりませんでした。");
+    showCustomQuestion();
   });
 
   // --- リスニング＆ディクテーションモード ---
