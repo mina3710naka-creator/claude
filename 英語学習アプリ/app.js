@@ -83,40 +83,41 @@
     });
   });
 
-  // --- Gemini API 呼び出し（AQ. / AIzaSy 対応・ヘッダー自動フォールバック） ---
+  // --- Gemini API 呼び出し（モデル自動フォールバック・AQ.対応） ---
   async function callGemini(prompt) {
     const key = state.settings.apiKey.trim();
     if (!key) {
       throw new Error("Gemini APIキーが未設定です。「設定・ファイル」タブから入力してください。");
     }
-    const baseUrl = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent";
+    const models = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"];
     const payload = JSON.stringify({
       contents: [{ parts: [{ text: prompt }] }],
       generationConfig: { temperature: 0.7 }
     });
 
-    // 1. まず x-goog-api-key ヘッダーで送信
-    let res = await fetch(baseUrl, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-      body: payload
-    });
-
-    // 2. 401/403 の場合は ?key= クエリパラメータでも試行
-    if (res.status === 401 || res.status === 403) {
-      res = await fetch(`${baseUrl}?key=${encodeURIComponent(key)}`, {
+    let lastErr = "";
+    for (const model of models) {
+      const baseUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+      let res = await fetch(baseUrl, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "x-goog-api-key": key },
         body: payload
       });
+      if (res.status === 401 || res.status === 403) {
+        res = await fetch(`${baseUrl}?key=${encodeURIComponent(key)}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: payload
+        });
+      }
+      if (res.ok) {
+        const data = await res.json();
+        return data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+      }
+      lastErr = `APIエラー (${res.status} / ${model}): ${(await res.text()).slice(0, 100)}`;
+      if (res.status !== 404) break; // 404以外（401等）は即終了
     }
-
-    if (!res.ok) {
-      const errText = await res.text();
-      throw new Error(`APIエラー (${res.status}): ${errText.slice(0, 120)}`);
-    }
-    const data = await res.json();
-    return data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+    throw new Error(lastErr);
   }
 
   // --- 画面遷移（ホーム → 選択画面 → テスト実行別画面） ---
