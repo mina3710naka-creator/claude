@@ -381,7 +381,7 @@
   document.getElementById("btn-speak-quiz").addEventListener("click", () => {
     if (!state.currentQuiz) return;
     const q = state.currentQuiz.item;
-    speakText((q.passage ? q.passage + " " : "") + q.question);
+    speakText(q.speakOnStart || ((q.passage ? q.passage + " " : "") + q.question));
   });
 
   document.getElementById("btn-save-bookmark").addEventListener("click", () => {
@@ -553,9 +553,17 @@
     optsEl.innerHTML = "";
 
     if (q.isInput) {
+      if (q.speakOnStart) {
+        const replayBtn = document.createElement("button");
+        replayBtn.className = "btn btn-latte mb-2";
+        replayBtn.style.marginBottom = "10px";
+        replayBtn.textContent = "🔊 もう一度聞く（読み直し）";
+        replayBtn.addEventListener("click", () => speakText(q.speakOnStart));
+        optsEl.appendChild(replayBtn);
+      }
       const inp = document.createElement("input");
       inp.type = "text";
-      inp.placeholder = "英語を入力してください...";
+      inp.placeholder = q.inputPlaceholder || "解答を入力してください...";
       const btn = document.createElement("button");
       btn.className = "btn btn-primary mt-2";
       btn.textContent = "解答を確認する";
@@ -564,9 +572,10 @@
         state.currentQuiz.answered = true;
         const userVal = inp.value.trim();
         const isOk = userVal.toLowerCase() === q.answer.toLowerCase();
+        sessionResults.push({ question: q.question, answer: q.answer, isCorrect: isOk });
         const fb = document.getElementById("quiz-feedback");
         fb.style.display = "block";
-        fb.innerHTML = `<strong>${isOk ? "正解！" : "解答例を確認してください"}</strong><br>模範解答: <strong>${q.answer}</strong><br>${q.explanation || ""}`;
+        fb.innerHTML = `<strong>${isOk ? "正解！" : "解答例を確認してください"}</strong><br>正解: <strong>${q.answer}</strong><br>${q.explanation || ""}`;
         document.getElementById("quiz-next-row").style.display = "flex";
       });
       optsEl.appendChild(inp);
@@ -609,18 +618,47 @@
 
     if (posMap[cat]) {
       const pool = state.vocabDb.filter(v => posMap[cat].includes(v.pos));
+      const wordFormats = formats.filter(f => ["en_to_ja", "ja_to_en", "fill_blank"].includes(f));
+      const activeFormats = wordFormats.length ? wordFormats : ["en_to_ja"];
+      const maskWord = (w) => {
+        if (w.length <= 2) return w[0] + "_";
+        const chars = w.split("");
+        return chars.map((ch, idx) => (idx === 0 || idx === w.length - 1 || ch === " ") ? ch : (idx % 2 === 1 ? "_" : ch)).join("");
+      };
       for (let i = 0; i < count && pool.length > 0; i++) {
         const item = pool[Math.floor(Math.random() * pool.length)];
-        const useEnToJa = formats.includes("en_to_ja") && (!formats.includes("ja_to_en") || i % 2 === 0);
-        const dist = pickRandom(pool.filter(x => x.id !== item.id), 3);
-        customQueue.push({
-          catId: item.pos,
-          label: `単語｜${window.VOCAB_TARGETS[item.pos]?.label || item.pos}`,
-          question: useEnToJa ? `次の英語の意味を選びなさい：\n「${item.word}」` : `次の日本語に合う英語を選びなさい：\n「${item.meaning}」`,
-          options: pickRandom(useEnToJa ? [item.meaning, ...dist.map(d => d.meaning)] : [item.word, ...dist.map(d => d.word)], 4),
-          answer: useEnToJa ? item.meaning : item.word,
-          explanation: `${item.word} = ${item.meaning}${item.forms ? "（" + item.forms + "）" : ""}`
-        });
+        const fmt = activeFormats[i % activeFormats.length];
+        if (fmt === "en_to_ja") {
+          customQueue.push({
+            catId: item.pos,
+            label: `単語｜和訳（記述）`,
+            isInput: true,
+            inputPlaceholder: "日本語の意味を入力...",
+            question: `次の英語を和訳しなさい：\n「${item.word}」`,
+            answer: item.meaning,
+            explanation: `${item.word} = ${item.meaning}${item.forms ? "（" + item.forms + "）" : ""}`
+          });
+        } else if (fmt === "ja_to_en") {
+          customQueue.push({
+            catId: item.pos,
+            label: `単語｜英訳（記述）`,
+            isInput: true,
+            inputPlaceholder: "英単語を入力...",
+            question: `次の日本語を英訳しなさい：\n「${item.meaning}」`,
+            answer: item.word,
+            explanation: `${item.meaning} = ${item.word}${item.forms ? "（" + item.forms + "）" : ""}`
+          });
+        } else {
+          customQueue.push({
+            catId: item.pos,
+            label: `単語｜穴埋め`,
+            isInput: true,
+            inputPlaceholder: "完全な英単語を入力...",
+            question: `空欄を埋めて英単語を完成させなさい：\n「${item.meaning}」 → ${maskWord(item.word)}`,
+            answer: item.word,
+            explanation: `正解: ${item.word}（${item.meaning}）`
+          });
+        }
       }
     } else if (cat === "weakness") {
       const weakPool = [...state.reviewPool, ...state.recordsHistory.filter(r => !r.isCorrect)];
