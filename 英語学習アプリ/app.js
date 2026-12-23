@@ -5,7 +5,7 @@
     READING_HISTORY: "eng_app_reading_history_v1",
     RECORDS_HISTORY: "eng_app_records_history_v1",
     RECORDS_BOOKMARK: "eng_app_records_bookmark_v1",
-    VOCAB: "eng_app_vocab_db_v1",
+    VOCAB: "eng_app_vocab_db_v2",
     SETTINGS: "eng_app_settings_v1"
   };
 
