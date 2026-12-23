@@ -24,11 +24,17 @@
 
   function loadState() {
     const q = localStorage.getItem(STORAGE_KEYS.QUESTIONS);
-    state.questionsPool = q ? JSON.parse(q) : JSON.parse(JSON.stringify(window.INITIAL_QUESTIONS_POOL));
-
-    // 全カテゴリが存在することを保証
+    const savedQ = q ? JSON.parse(q) : {};
+    state.questionsPool = {};
     window.QUESTION_CATEGORIES.forEach(c => {
-      if (!Array.isArray(state.questionsPool[c.id])) state.questionsPool[c.id] = [];
+      const cur = Array.isArray(savedQ[c.id]) ? savedQ[c.id] : [];
+      const init = (window.INITIAL_QUESTIONS_POOL && window.INITIAL_QUESTIONS_POOL[c.id]) || [];
+      const maxCap = c.id === "reading" ? 20 : 100;
+      if (cur.length === 0 && init.length > 0) {
+        state.questionsPool[c.id] = JSON.parse(JSON.stringify(init)).slice(0, maxCap);
+      } else {
+        state.questionsPool[c.id] = cur.slice(0, maxCap);
+      }
     });
 
     state.reviewPool = JSON.parse(localStorage.getItem(STORAGE_KEYS.REVIEW) || "[]");
@@ -92,22 +98,39 @@
     return genAiSdkPromise;
   }
 
+  function getApiKeys() {
+    return (state.settings.apiKey || "")
+      .split(/[\n,]+/)
+      .map(s => s.trim())
+      .filter(Boolean);
+  }
+
   async function callGemini(prompt) {
-    const key = state.settings.apiKey.trim();
-    if (!key) {
+    const keys = getApiKeys();
+    if (keys.length === 0) {
       throw new Error("Gemini APIキーが未設定です。「設定・ファイル」タブから入力してください。");
     }
     const GoogleGenAI = await getGenAiClass();
-    const ai = new GoogleGenAI({ apiKey: key, apiVersion: "v1beta" });
     const models = ["gemini-3.5-flash-lite"];
     let lastErr = null;
-    for (const model of models) {
-      try {
-        const response = await ai.models.generateContent({ model, contents: prompt });
-        return response.text || "";
-      } catch (e) {
-        lastErr = e;
-        if (!String(e.message || e).includes("404")) throw e;
+
+    for (let kIdx = 0; kIdx < keys.length; kIdx++) {
+      const ai = new GoogleGenAI({ apiKey: keys[kIdx], apiVersion: "v1beta" });
+      for (const model of models) {
+        for (let attempt = 0; attempt < 2; attempt++) {
+          try {
+            const response = await ai.models.generateContent({ model, contents: prompt });
+            return response.text || "";
+          } catch (e) {
+            lastErr = e;
+            const msg = String(e.message || e);
+            if (msg.includes("503") && attempt === 0) {
+              await new Promise(r => setTimeout(r, 1200));
+              continue;
+            }
+            break; // 429/401/403/503等は次のAPIキーへローテーション
+          }
+        }
       }
     }
     throw lastErr;
@@ -443,43 +466,34 @@
 
     if (types.includes("grammar")) {
       const gCats = ["grammar_pronoun", "grammar_preposition", "grammar_conjunction", "grammar_auxiliary", "grammar_interjection", "grammar_article", "grammar_combo"];
-      if (formats.includes("fill_blank")) {
+      const gramFormats = formats.filter(f => f === "fill_blank" || f === "composition");
+      const activeGram = gramFormats.length ? gramFormats : ["fill_blank"];
+      if (activeGram.includes("fill_blank")) {
         gCats.forEach(gc => {
           const pool = state.questionsPool[gc] || [];
           if (pool.length > 0 && list.length < 10) {
-            const q = pool[0];
-            list.push({ catId: gc, label: "文法｜穴埋め", ...q });
+            const q = pool[Math.floor(Math.random() * pool.length)];
+            list.push({
+              catId: gc,
+              label: "文法｜穴埋め",
+              isInput: true,
+              inputPlaceholder: "空欄に入る英語を入力...",
+              question: q.question,
+              answer: q.answer,
+              explanation: q.explanation
+            });
           }
         });
       }
-      if (formats.includes("composition")) {
+      if (activeGram.includes("composition")) {
         list.push({
           catId: "grammar_combo",
           label: "文法｜英作文（記述）",
           isInput: true,
+          inputPlaceholder: "英文を入力...",
           question: "次の日本文を英語に直しなさい（英作文）：\n「環境を守るために、私たちはプラスチックの使用を減らすべきだ。」",
           answer: "We should reduce the use of plastic to protect the environment.",
           explanation: "不定詞の副詞的用法（to protect...）と助動詞 should を使います。"
-        });
-      }
-      if (formats.includes("en_to_ja")) {
-        list.push({
-          catId: "grammar_combo",
-          label: "文法｜和訳",
-          question: "次の英文の和訳として最も適切なものはどれ？\n\"Although it was raining, they decided to go hiking.\"",
-          options: ["雨が降っていたが、彼らはハイキングに行くことにした。", "雨が降っていたので、彼らはハイキングを中止した。", "雨が降る前に、彼らはハイキングから帰った。", "雨が降っていなければ、彼らはハイキングに行っただろう。"],
-          answer: "雨が降っていたが、彼らはハイキングに行くことにした。",
-          explanation: "Although は『〜だけれども』という譲歩の接続詞です。"
-        });
-      }
-      if (formats.includes("ja_to_en")) {
-        list.push({
-          catId: "grammar_combo",
-          label: "文法｜英訳",
-          question: "次の日本文の英訳として最も適切なものはどれ？\n「彼女はピアノをとても上手に弾きます。」",
-          options: ["She plays the piano very well.", "She plays piano very well.", "She plays a piano very well.", "She play the piano very well."],
-          answer: "She plays the piano very well.",
-          explanation: "楽器を演奏する場合は定冠詞 the をつけて play the piano とします。"
         });
       }
     }
@@ -546,6 +560,39 @@
         const userVal = inp.value.trim();
         const isOk = userVal.toLowerCase() === q.answer.toLowerCase();
         sessionResults.push({ question: q.question, answer: q.answer, isCorrect: isOk });
+
+        // 過去100問の記録＆間違い復習プールへ保存
+        state.recordsHistory.unshift({
+          id: "rec_" + Date.now(),
+          category: q.catId || "custom",
+          passage: q.passage || "",
+          question: q.question,
+          options: q.options || [],
+          userAnswer: userVal || "(未入力)",
+          answer: q.answer,
+          isCorrect: isOk,
+          explanation: q.explanation || "",
+          createdAt: new Date().toISOString()
+        });
+        if (state.recordsHistory.length > 100) state.recordsHistory.length = 100;
+        if (!isOk) {
+          const waitMs = (Number(state.settings.reviewDays) || 2) * 24 * 60 * 60 * 1000;
+          state.reviewPool.push({
+            id: "rev_" + Date.now(),
+            category: q.catId || "custom",
+            passage: q.passage || "",
+            question: q.question,
+            options: q.options || [],
+            answer: q.answer,
+            explanation: q.explanation || "",
+            wrongAt: Date.now(),
+            nextReviewAt: Date.now() + waitMs,
+            correctStreak: 0
+          });
+        }
+        saveAll();
+        updateDueBadge();
+
         const fb = document.getElementById("quiz-feedback");
         fb.style.display = "block";
         fb.innerHTML = `<strong>${isOk ? "正解！" : "解答例を確認してください"}</strong><br>正解: <strong>${q.answer}</strong><br>${q.explanation || ""}`;
