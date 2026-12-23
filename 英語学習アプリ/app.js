@@ -146,7 +146,27 @@
     if (target) target.style.display = "block";
   }
 
-  document.getElementById("btn-go-select")?.addEventListener("click", () => showQuizView("select"));
+  function updateFormatCheckboxes() {
+    const cat = document.getElementById("sel-test-category")?.value || "";
+    const isWord = cat.startsWith("word_");
+    const isGram = cat.startsWith("gram_") || cat.startsWith("unit_");
+    document.querySelectorAll(".ct-format").forEach(cb => {
+      const val = cb.value;
+      let allowed = true;
+      if (isWord) allowed = ["en_to_ja", "ja_to_en", "fill_blank"].includes(val);
+      else if (isGram) allowed = ["fill_blank", "composition"].includes(val);
+      cb.disabled = !allowed;
+      if (!allowed) cb.checked = false;
+      else if (cb.parentElement) cb.parentElement.style.opacity = "1";
+      if (!allowed && cb.parentElement) cb.parentElement.style.opacity = "0.45";
+    });
+  }
+
+  document.getElementById("sel-test-category")?.addEventListener("change", updateFormatCheckboxes);
+  document.getElementById("btn-go-select")?.addEventListener("click", () => {
+    updateFormatCheckboxes();
+    showQuizView("select");
+  });
   document.getElementById("btn-back-home")?.addEventListener("click", () => showQuizView("home"));
   document.getElementById("btn-quit-quiz")?.addEventListener("click", () => showQuizView("select"));
 
