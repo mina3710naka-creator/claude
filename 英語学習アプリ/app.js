@@ -5,7 +5,7 @@
     READING_HISTORY: "eng_app_reading_history_v1",
     RECORDS_HISTORY: "eng_app_records_history_v1",
     RECORDS_BOOKMARK: "eng_app_records_bookmark_v1",
-    VOCAB: "eng_app_vocab_db_v2",
+    VOCAB: "eng_app_vocab_db_v3",
     SETTINGS: "eng_app_settings_v1"
   };
 
@@ -488,32 +488,39 @@
       const gCats = ["grammar_pronoun", "grammar_preposition", "grammar_conjunction", "grammar_auxiliary", "grammar_interjection", "grammar_article", "grammar_combo"];
       const gramFormats = formats.filter(f => f === "fill_blank" || f === "composition");
       const activeGram = gramFormats.length ? gramFormats : ["fill_blank"];
+      const allGramSeeds = gCats.flatMap(gc => (state.questionsPool[gc] || []).map(q => ({ catId: gc, ...q })));
+      const shuffledGram = pickRandom(allGramSeeds, 10);
+
       if (activeGram.includes("fill_blank")) {
-        gCats.forEach(gc => {
-          const pool = state.questionsPool[gc] || [];
-          if (pool.length > 0 && list.length < 10) {
-            const q = pool[Math.floor(Math.random() * pool.length)];
-            list.push({
-              catId: gc,
-              label: "文法｜穴埋め",
-              isInput: true,
-              inputPlaceholder: "空欄に入る英語を入力...",
-              question: q.question,
-              answer: q.answer,
-              explanation: q.explanation
-            });
-          }
+        shuffledGram.forEach(q => {
+          list.push({
+            catId: q.catId,
+            label: "文法｜穴埋め",
+            isInput: true,
+            inputPlaceholder: "空欄に入る英語を入力...",
+            question: q.question,
+            answer: q.answer,
+            explanation: q.explanation
+          });
         });
       }
       if (activeGram.includes("composition")) {
-        list.push({
-          catId: "grammar_combo",
-          label: "文法｜英作文（記述）",
-          isInput: true,
-          inputPlaceholder: "英文を入力...",
-          question: "次の日本文を英語に直しなさい（英作文）：\n「環境を守るために、私たちはプラスチックの使用を減らすべきだ。」",
-          answer: "We should reduce the use of plastic to protect the environment.",
-          explanation: "不定詞の副詞的用法（to protect...）と助動詞 should を使います。"
+        const compSeeds = [
+          ["環境を守るために、私たちはプラスチックの使用を減らすべきだ。", "We should reduce the use of plastic to protect the environment.", "不定詞の副詞的用法（to protect...）と助動詞 should を使います。"],
+          ["彼女は毎日1時間英語を勉強します。", "She studies English for an hour every day.", "三人称単数現在の studies と、母音で始まる hour の前の an に注意します。"],
+          ["昨日、雨が降っていたけれども、私たちは公園へ行った。", "Although it was raining yesterday, we went to the park.", "譲歩の接続詞 Although と過去進行形を使います。"],
+          ["この本は読む価値がある。", "This book is worth reading.", "be worth -ing で「〜する価値がある」を表します。"]
+        ];
+        pickRandom(compSeeds, 4).forEach(([ja, en, exp]) => {
+          list.push({
+            catId: "grammar_combo",
+            label: "文法｜英作文（記述）",
+            isInput: true,
+            inputPlaceholder: "英文を入力...",
+            question: `次の日本文を英語に直しなさい（英作文）：\n「${ja}」`,
+            answer: en,
+            explanation: exp
+          });
         });
       }
     }
@@ -917,20 +924,30 @@ ${extraPrompt}
       return;
     }
     const now = Date.now();
-    listEl.innerHTML = state.reviewPool.map(r => {
+    listEl.innerHTML = state.reviewPool.map((r, idx) => {
       const isDue = r.nextReviewAt <= now;
       const dateStr = new Date(r.nextReviewAt).toLocaleString("ja-JP");
       return `
         <div class="record-item">
           <div class="flex-row" style="justify-content:space-between;">
             <span class="badge">${isDue ? "復習可能" : "待機中: " + dateStr}</span>
-            <span class="muted">連続正解: ${r.correctStreak} / 2回</span>
+            <div class="flex-row">
+              <span class="muted">連続正解: ${r.correctStreak} / 2回</span>
+              <button class="btn btn-outline btn-sm" onclick="window.__delReview(${idx})">削除</button>
+            </div>
           </div>
           <div class="mt-2"><strong>${r.question}</strong></div>
         </div>
       `;
     }).join("");
   }
+
+  window.__delReview = (idx) => {
+    state.reviewPool.splice(idx, 1);
+    saveAll();
+    updateDueBadge();
+    renderReviewList();
+  };
 
   document.getElementById("btn-start-review").addEventListener("click", () => {
     const due = getDueReviews();
